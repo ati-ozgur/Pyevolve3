@@ -32,7 +32,7 @@ DATASETS = [
     "slab_data_csp_final_number_of_orders_80_piece_count_per_order_10",
     "slab_data_csp_final_number_of_orders_200_piece_count_per_order_10",
 ]
-COSTS = ["simple", "widening"]
+COSTS = ["simple", "widening", "combined_penalty"]
 GENERATIONS = 100  # same GA settings as the slab examples; runs take < 1 s, so try 1000+
 POPULATION_SIZE = 80
 RANDOM_SEED = 1024
