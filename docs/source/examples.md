@@ -477,3 +477,54 @@ Filename: `examples/pyevolve_ex_tsp_09_steel_slabs.py`
 {{< include ../../examples/pyevolve_ex_tsp_09_steel_slabs.py >}}
 
 ```
+
+## Example Traveling Sales Person 10 Steel Slabs Direct
+
+
+Steel slab sequencing without a TSP file
+
+Same datasets as the previous example (`pyevolve/planning/data/steel/*.csv`), but no `.tsp` file and no
+distance matrix: the GA evolves a permutation of the slabs and the evaluator computes the transition cost
+directly from the slab rows (`pyevolve.planning.steel.read_slabs`).
+
+- the sequence is an **open path** (no cost from the last slab back to the first), as on a caster
+- memory is O(n) instead of O(n²), and any `cost(from_slab, to_slab)` function can be plugged in
+- only matrix-free crossovers can be used (OX, PMX, Edge, Cycle, POS, ...); the distance-aware ones
+  (Greedy, IGX, SCX) need `distance_matrix_list` on the genome
+
+Both bundled transition costs are run: `simple` (symmetric) and `widening` (moving to a wider slab costs 3x).
+
+Filename: `examples/pyevolve_ex_tsp_10_steel_slabs_direct.py`
+
+```python
+
+{{< include ../../examples/pyevolve_ex_tsp_10_steel_slabs_direct.py >}}
+
+```
+
+## Example Traveling Sales Person 11 Steel Orders
+
+
+Steel order sequencing: evolve orders instead of slabs
+
+In the bundled steel datasets (`pyevolve/planning/data/steel/*.csv`) every order has 10 pieces, identified by the
+`piece_id` prefix (`"12_118"` is a piece of order `12`).
+Its pieces are identical, so they cost nothing to cast one after another and stay together in a good sequence anyway.
+
+Instead of a permutation of 800/2000 slabs, the GA evolves a permutation of the 80/200 **orders**:
+
+- each order keeps its pieces in file order; the cost inside an order is a constant computed once
+- the evaluator adds the transition cost from the last piece of an order to the first piece of the next one,
+  which is exact even when the pieces of an order differ
+- the sequence is an open path, as in the previous example, and the best order sequence is expanded back to slabs
+
+The search space shrinks from 800! (2000!) to 80! (200!) and every evaluation is 10x cheaper, so with the same
+GA settings the result is far better than sequencing slabs directly.
+
+Filename: `examples/pyevolve_ex_tsp_11_steel_orders.py`
+
+```python
+
+{{< include ../../examples/pyevolve_ex_tsp_11_steel_orders.py >}}
+
+```
