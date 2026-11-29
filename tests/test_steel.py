@@ -12,9 +12,13 @@ from pyevolve.planning.steel import (
     PENALTY_COST_WEIGHTS,
     ROLL_CHANGE_COST,
     SPLIT_PENALTY,
+    THICKNESS_DOWN_FACTOR,
     THICKNESS_DOWN_PENALTY_TABLE,
     THICKNESS_UP_PENALTY_TABLE,
     TRANSITION_COSTS,
+    WIDTH_INWARD_PENALTY_TABLE,
+    WIDTH_OUTWARD_FACTOR,
+    WIDTH_OUTWARD_PENALTY_TABLE,
     WIDTH_PENALTY_TABLE,
     CampaignRules,
     OrderCampaignModel,
@@ -44,6 +48,7 @@ from pyevolve.planning.steel import (
     make_width_penalty_cost,
     order_sequence_of,
     read_slabs,
+    scale_penalty_table,
     sequence_cost,
     simple_transition_cost,
     slabs_to_tsp,
@@ -57,11 +62,11 @@ from pyevolve.planning.tsp_helper import dict_crossoever_operators
 from pyevolve.planning.tsplib import parse_tsplib
 from pyevolve.representations import G1DList
 
-CSV = """width,thickness_end,carbon_content,weight,piece_id,carbon_group,mold_group,job_id
-1500.0,4.0,0.05,27.5,1_1,10,100,1
-1500.0,4.0,0.05,27.5,1_2,10,100,2
-1600.0,3.5,0.15,30.0,2_3,100,100,3
-1550.0,5.0,0.05,28.0,3_4,10,10,4
+CSV = """width,thickness_end,carbon_content,weight,piece_id,carbon_group,job_id
+1500.0,4.0,0.05,27.5,1_1,10,1
+1500.0,4.0,0.05,27.5,1_2,10,2
+1600.0,3.5,0.15,30.0,2_3,100,3
+1550.0,5.0,0.05,28.0,3_4,10,4
 """
 
 
@@ -86,8 +91,8 @@ class SteelConversionTestCase(TestCase):
         self.assertEqual(simple_transition_cost(a, a), 0)
         # 100 width + 100 * 0.5 thickness + 1000 * 0.1 carbon + 500 carbon group change
         self.assertEqual(simple_transition_cost(a, b), 750)
-        # 50 width + 100 * 1.0 thickness + 500 mold group change
-        self.assertEqual(simple_transition_cost(a, c), 650)
+        # 50 width + 100 * 1.0 thickness
+        self.assertEqual(simple_transition_cost(a, c), 150)
         self.assertEqual(make_simple_transition_cost(width=0, thickness=0, carbon_content=0)(a, b), 500)
 
     def test_symmetric_cost_round_trips_as_upper_row(self):
@@ -121,7 +126,7 @@ class SteelConversionTestCase(TestCase):
         # 1500 -> 1600 widens by 100: simple 750 plus 2 * 100 extra; narrowing back is the simple 750
         self.assertEqual(widening_transition_cost(a, b), 950)
         self.assertEqual(widening_transition_cost(b, a), 750)
-        self.assertEqual(widening_transition_cost(a, c), 650 + 2 * 50)
+        self.assertEqual(widening_transition_cost(a, c), 150 + 2 * 50)
         self.assertEqual(make_widening_transition_cost(widening_factor=1)(a, b), simple_transition_cost(a, b))
         self.assertEqual(make_widening_transition_cost(widening_factor=2, width=2)(a, b), 750 + 100 + 2 * 100)
 
@@ -148,12 +153,34 @@ class SteelConversionTestCase(TestCase):
             width_jump_penalty(-1)
 
     def test_penalty_tables_increase(self):
-        tables = (WIDTH_PENALTY_TABLE, THICKNESS_UP_PENALTY_TABLE, THICKNESS_DOWN_PENALTY_TABLE, HARDNESS_PENALTY_TABLE)
+        tables = (WIDTH_INWARD_PENALTY_TABLE, WIDTH_OUTWARD_PENALTY_TABLE, THICKNESS_UP_PENALTY_TABLE,
+                  THICKNESS_DOWN_PENALTY_TABLE, HARDNESS_PENALTY_TABLE)
         for table in tables:
             bounds = [bound for bound, _ in table]
             points = [penalty for _, penalty in table]
             self.assertEqual(bounds, sorted(set(bounds)))
             self.assertEqual(points, sorted(set(points)))
+
+    def test_derived_penalty_tables(self):
+        self.assertEqual(scale_penalty_table(((1, 2), (5, 7)), 3), ((1, 6), (5, 21)))
+        # the article's Table 3 "gauge jump down" column, printed values
+        self.assertEqual([points for _, points in THICKNESS_DOWN_PENALTY_TABLE],
+                         [6, 14, 24, 36, 50, 66, 84, 104, 132, 198, 398])
+        self.assertEqual(THICKNESS_DOWN_PENALTY_TABLE,
+                         scale_penalty_table(THICKNESS_UP_PENALTY_TABLE, THICKNESS_DOWN_FACTOR))
+        self.assertEqual(THICKNESS_DOWN_FACTOR, 2)
+        self.assertEqual(WIDTH_OUTWARD_PENALTY_TABLE,
+                         scale_penalty_table(WIDTH_INWARD_PENALTY_TABLE, WIDTH_OUTWARD_FACTOR))
+        self.assertIs(WIDTH_PENALTY_TABLE, WIDTH_INWARD_PENALTY_TABLE)  # old name kept as an alias
+        self.assertEqual(WIDTH_OUTWARD_FACTOR, 3)
+
+    def test_width_outward_uses_derived_table(self):
+        a, _, b, _ = slabs()  # widths 1500, 1600 mm: 3.94 in -> 5 points inward
+        self.assertEqual(width_penalty_transition_cost(a, b), WIDTH_OUTWARD_FACTOR * 5)
+        self.assertEqual(make_width_penalty_cost(outward_factor=2)(a, b), 10)
+        far = {**b, "width": 1500 + 60 * 25.4}  # a 60 inch jump is beyond the table
+        self.assertEqual(make_width_penalty_cost(beyond=2000)(far, a), 2000)
+        self.assertEqual(make_width_penalty_cost(beyond=2000, outward_factor=3)(a, far), 6000)
 
     def test_thickness_penalty_cost(self):
         a, a2, b, c = slabs()  # thickness_end 4.0, 4.0, 3.5, 5.0 mm
@@ -233,12 +260,12 @@ class SteelConversionTestCase(TestCase):
             self.assertIn("simple_transition_cost", problem.comment)
 
 
-ORDERS_CSV = """width,thickness_end,carbon_content,weight,piece_id,carbon_group,mold_group,job_id
-1600.0,4.0,0.05,10.0,1_1,10,100,1
-1600.0,4.0,0.05,10.0,1_2,10,100,2
-1500.0,4.0,0.05,10.0,2_3,10,100,3
-1500.0,4.0,0.05,10.0,2_4,10,100,4
-1700.0,4.0,0.05,10.0,3_5,10,100,5
+ORDERS_CSV = """width,thickness_end,carbon_content,weight,piece_id,carbon_group,job_id
+1600.0,4.0,0.05,10.0,1_1,10,1
+1600.0,4.0,0.05,10.0,1_2,10,2
+1500.0,4.0,0.05,10.0,2_3,10,3
+1500.0,4.0,0.05,10.0,2_4,10,4
+1700.0,4.0,0.05,10.0,3_5,10,5
 """
 
 
@@ -514,7 +541,7 @@ def heat_slabs():
                                                            (0.10, 50.0, 1700.0, 3)), start=1):
         for piece in range(count):
             rows.append({"width": width, "thickness_end": 4.0, "carbon_content": carbon, "weight": weight,
-                         "piece_id": f"{order}_{len(rows)}", "carbon_group": 10, "mold_group": 100,
+                         "piece_id": f"{order}_{len(rows)}", "carbon_group": 10,
                          "job_id": len(rows)})
     return SlabOrders(rows)  # slabs 0-2 order 1, 3-4 order 2, 5-7 order 3
 

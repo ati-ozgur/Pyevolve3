@@ -5,7 +5,7 @@
 - :func:`widening_transition_cost` (asymmetric): the simple cost, but widening the next slab costs more than
   narrowing it; :func:`make_widening_transition_cost` sets the factor and weights
 - :func:`width_penalty_transition_cost` (asymmetric) scores only the width jump, with the stepwise penalty table
-  :data:`WIDTH_PENALTY_TABLE` (points per inward jump in inches, from Kosiba, Wright & Cobbs 1992);
+  :data:`WIDTH_INWARD_PENALTY_TABLE` (points per inward jump in inches, from Kosiba, Wright & Cobbs 1992);
   :func:`make_width_penalty_cost` configures it
 - :func:`thickness_penalty_transition_cost` (asymmetric) scores only the end thickness jump with
   :data:`THICKNESS_UP_PENALTY_TABLE` / :data:`THICKNESS_DOWN_PENALTY_TABLE` (the article's gauge table);
@@ -24,6 +24,10 @@ import bisect
 from pyevolve.planning.tsplib import nint
 
 __all__ = [
+    "THICKNESS_DOWN_FACTOR",
+    "WIDTH_OUTWARD_FACTOR",
+    "WIDTH_OUTWARD_PENALTY_TABLE",
+    "scale_penalty_table",
     "HEAT_WASTE_PENALTY",
     "ROLL_CHANGE_COST",
     "SPLIT_PENALTY",
@@ -35,6 +39,7 @@ __all__ = [
     "THICKNESS_DOWN_PENALTY_TABLE",
     "THICKNESS_UP_PENALTY_TABLE",
     "TRANSITION_COSTS",
+    "WIDTH_INWARD_PENALTY_TABLE",
     "WIDTH_PENALTY_TABLE",
     "carbon_points",
     "combined_penalty_transition_cost",
@@ -62,15 +67,13 @@ SIMPLE_COST_WEIGHTS = {
     "thickness": 100.0,
     "carbon_content": 1000.0,
     "carbon_group_change": 500.0,
-    "mold_group_change": 500.0,
 }
 
 
 def make_simple_transition_cost(round=nint, **weights):
-    """Return a symmetric cost: weighted absolute differences plus a penalty for each group change.
+    """Return a symmetric cost: weighted absolute differences plus a penalty for a carbon group change.
 
-    ``cost = width * |dw| + thickness * |dt| + carbon_content * |dc|
-    + carbon_group_change * [carbon groups differ] + mold_group_change * [mold groups differ]``,
+    ``cost = width * |dw| + thickness * |dt| + carbon_content * |dc| + carbon_group_change * [carbon groups differ]``,
     rounded with ``round`` (TSPLIB's ``nint`` by default; pass ``round=None`` to keep floats).
     ``weights`` override entries of :data:`SIMPLE_COST_WEIGHTS`.
     The default weights only bring the columns to a similar scale (width in mm ~ hundreds, thickness in mm ~
@@ -87,7 +90,6 @@ def make_simple_transition_cost(round=nint, **weights):
             + w["thickness"] * abs(from_slab["thickness_end"] - to_slab["thickness_end"])
             + w["carbon_content"] * abs(from_slab["carbon_content"] - to_slab["carbon_content"])
             + w["carbon_group_change"] * (from_slab["carbon_group"] != to_slab["carbon_group"])
-            + w["mold_group_change"] * (from_slab["mold_group"] != to_slab["mold_group"])
         )
         return value if round is None else round(value)
 
@@ -130,7 +132,7 @@ widening_transition_cost = make_widening_transition_cost()
 #: A jump falls into the first row whose upper bound it does not exceed (0-1 in -> 1 point, 1-2 in -> 2, ...).
 #: The source table prints 12-18 in -> 120, below 11-12 in -> 150; that looks like a typo, so 200 is used here
 #: to keep the penalties increasing with the jump.
-WIDTH_PENALTY_TABLE = (
+WIDTH_INWARD_PENALTY_TABLE = (
     (1, 1),
     (2, 2),
     (3, 3),
@@ -148,7 +150,24 @@ WIDTH_PENALTY_TABLE = (
     (50, 1000),
 )
 
+#: Old name of :data:`WIDTH_INWARD_PENALTY_TABLE`, kept for compatibility.
+WIDTH_PENALTY_TABLE = WIDTH_INWARD_PENALTY_TABLE
+
 MM_PER_INCH = 25.4
+
+
+def scale_penalty_table(table, factor):
+    """Return ``table`` (rows ``(upper bound, points)``) with every penalty multiplied by ``factor``."""
+    return tuple((bound, points * factor) for bound, points in table)
+
+
+#: Penalty multiplier for an outward (widening) width jump relative to an inward one; the article's Table 1 only
+#: defines inward jumps.
+WIDTH_OUTWARD_FACTOR = 3
+
+#: Penalty points for an outward (widening) width jump: :data:`WIDTH_INWARD_PENALTY_TABLE` scaled by
+#: :data:`WIDTH_OUTWARD_FACTOR`.
+WIDTH_OUTWARD_PENALTY_TABLE = scale_penalty_table(WIDTH_INWARD_PENALTY_TABLE, WIDTH_OUTWARD_FACTOR)
 
 
 def table_penalty(jump, table, beyond=None, what="jump"):
@@ -170,7 +189,7 @@ def table_penalty(jump, table, beyond=None, what="jump"):
     return table[row][1]
 
 
-def width_jump_penalty(jump_inches, table=WIDTH_PENALTY_TABLE, beyond=None):
+def width_jump_penalty(jump_inches, table=WIDTH_INWARD_PENALTY_TABLE, beyond=None):
     """Return the penalty points of a width jump of ``jump_inches`` (>= 0) from ``table``.
 
     A jump of exactly 0 (no width change) costs 0.
@@ -179,22 +198,29 @@ def width_jump_penalty(jump_inches, table=WIDTH_PENALTY_TABLE, beyond=None):
     return table_penalty(jump_inches, table, beyond, what="width jump")
 
 
-def make_width_penalty_cost(table=WIDTH_PENALTY_TABLE, outward_factor=3.0, units_per_inch=MM_PER_INCH, beyond=None):
+def make_width_penalty_cost(table=WIDTH_INWARD_PENALTY_TABLE, outward_factor=WIDTH_OUTWARD_FACTOR,
+                            units_per_inch=MM_PER_INCH, beyond=None):
     """Return a width-only cost using the stepwise penalty ``table`` (inward jumps, in inches).
 
-    - inward jump (next slab narrower): ``width_jump_penalty(jump)``
-    - outward jump (next slab wider): ``outward_factor * width_jump_penalty(jump)``; the table only defines
-      inward jumps, so outward ones reuse it with a factor (a large factor practically forbids widening)
+    - inward jump (next slab narrower): ``width_jump_penalty(jump)`` looked up in ``table``
+    - outward jump (next slab wider): looked up in ``scale_penalty_table(table, outward_factor)`` (default factor
+      :data:`WIDTH_OUTWARD_FACTOR`); the article only defines inward jumps, so the outward table is derived from the
+      inward one (a large factor practically forbids widening)
     - slab widths are divided by ``units_per_inch`` (the bundled data is in mm)
+    - a jump beyond the table costs ``beyond`` inward and ``outward_factor * beyond`` outward
 
-    Thickness, carbon and mold changes are ignored; add another cost to combine them, e.g.
+    Thickness and carbon changes are ignored; add another cost to combine them, e.g.
     ``lambda a, b: width_cost(a, b) + make_simple_transition_cost(width=0)(a, b)``.
     """
 
+    outward_table = scale_penalty_table(table, outward_factor)
+    outward_beyond = None if beyond is None else outward_factor * beyond
+
     def cost(from_slab, to_slab):
         delta = (to_slab["width"] - from_slab["width"]) / units_per_inch
-        penalty = width_jump_penalty(abs(delta), table, beyond)
-        return outward_factor * penalty if delta > 0 else penalty
+        if delta > 0:
+            return width_jump_penalty(delta, outward_table, outward_beyond)
+        return width_jump_penalty(-delta, table, beyond)
 
     cost.__name__ = cost.__qualname__ = "width_penalty_transition_cost"
     return cost
@@ -206,7 +232,7 @@ width_penalty_transition_cost = make_width_penalty_cost()
 #: Penalty points for an excess end thickness jump to a thicker slab: ``(upper bound in inches, points)``.
 #: Source: Table 3 "Gauge penalty structure" (column "gauge jump up"; gauge is the end thickness) in
 #: Kosiba, Wright & Cobbs 1992 (see
-#: :data:`WIDTH_PENALTY_TABLE`). The table rows are 0.0001-0.0100, 0.0101-0.0200, ...; an excess between two
+#: :data:`WIDTH_INWARD_PENALTY_TABLE`). The table rows are 0.0001-0.0100, 0.0101-0.0200, ...; an excess between two
 #: printed rows (e.g. 0.01005) falls into the higher row.
 THICKNESS_UP_PENALTY_TABLE = (
     (0.0100, 3),
@@ -222,21 +248,13 @@ THICKNESS_UP_PENALTY_TABLE = (
     (0.9999, 199),
 )
 
-#: Penalty points for an excess end thickness jump to a thinner slab (Table 3, column "gauge jump down", twice the up
-#: penalties).
-THICKNESS_DOWN_PENALTY_TABLE = (
-    (0.0100, 6),
-    (0.0200, 14),
-    (0.0300, 24),
-    (0.0400, 36),
-    (0.0500, 50),
-    (0.0600, 66),
-    (0.0700, 84),
-    (0.0800, 104),
-    (0.1000, 132),
-    (0.1500, 198),
-    (0.9999, 398),
-)
+#: Penalty multiplier for a thickness jump down (to a thinner slab) relative to a jump up; the article's Table 3
+#: "gauge jump down" column is exactly twice its "gauge jump up" column.
+THICKNESS_DOWN_FACTOR = 2
+
+#: Penalty points for an excess end thickness jump to a thinner slab: :data:`THICKNESS_UP_PENALTY_TABLE` scaled by
+#: :data:`THICKNESS_DOWN_FACTOR` (Table 3, column "gauge jump down").
+THICKNESS_DOWN_PENALTY_TABLE = scale_penalty_table(THICKNESS_UP_PENALTY_TABLE, THICKNESS_DOWN_FACTOR)
 
 
 def make_thickness_penalty_cost(up_table=THICKNESS_UP_PENALTY_TABLE, down_table=THICKNESS_DOWN_PENALTY_TABLE,
@@ -267,7 +285,7 @@ def make_thickness_penalty_cost(up_table=THICKNESS_UP_PENALTY_TABLE, down_table=
 thickness_penalty_transition_cost = make_thickness_penalty_cost()
 
 #: Penalty points for a change of the hardness factor: ``(upper bound in whole units, points)``.
-#: Source: Table 2 "Hardness penalty structure" in Kosiba, Wright & Cobbs 1992 (see :data:`WIDTH_PENALTY_TABLE`).
+#: Source: Table 2 "Hardness penalty structure" in Kosiba, Wright & Cobbs 1992 (see :data:`WIDTH_INWARD_PENALTY_TABLE`).
 #: The rows are 0-9, 10-19, ..., 50-99 units; the change is rounded to whole units before the lookup.
 HARDNESS_PENALTY_TABLE = (
     (9, 0),
