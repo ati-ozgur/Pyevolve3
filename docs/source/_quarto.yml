@@ -131,6 +131,7 @@ quartodoc:
     - title: Planning (TSP / CVRP)
       contents:
         - planning.datasets
+        - planning.tsplib
         - planning.tsp_helper
         - planning.selector_helper
         - planning.cvrp
