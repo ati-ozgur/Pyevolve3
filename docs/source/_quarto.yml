@@ -135,3 +135,7 @@ quartodoc:
         - planning.tsp_helper
         - planning.selector_helper
         - planning.cvrp
+        - planning.steel.slabs
+        - planning.steel.costs
+        - planning.steel.tsp
+        - planning.steel.sequencing

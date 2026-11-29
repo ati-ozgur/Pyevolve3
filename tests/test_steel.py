@@ -351,7 +351,7 @@ class SteelOperatorsTestCase(TestCase):
     def test_order_block_initializator(self):
         orders = slab_orders()
         genome = FakeChromosome([])
-        with patch("pyevolve.planning.steel.rand_sample", return_value=[[4], [0, 1], [2, 3]]):
+        with patch("pyevolve.planning.steel.sequencing.rand_sample", return_value=[[4], [0, 1], [2, 3]]):
             make_order_block_initializator(orders)(genome)
         self.assertEqual(genome.genomeList, [4, 0, 1, 2, 3])
 
@@ -359,12 +359,12 @@ class SteelOperatorsTestCase(TestCase):
         orders = slab_orders()
         mutator = make_block_move_mutator(orders)
         genome = FakeChromosome([0, 1, 2, 3, 4])
-        with patch("pyevolve.planning.steel.randomFlipCoin", return_value=True), \
-                patch("pyevolve.planning.steel.rand_randrange", return_value=1), \
-                patch("pyevolve.planning.steel.rand_randint", return_value=3):
+        with patch("pyevolve.planning.steel.sequencing.randomFlipCoin", return_value=True), \
+                patch("pyevolve.planning.steel.sequencing.rand_randrange", return_value=1), \
+                patch("pyevolve.planning.steel.sequencing.rand_randint", return_value=3):
             self.assertEqual(mutator(genome, pmut=1.0), 1)
         # the run of order 0 (slabs 0, 1) moves after slabs 2, 3, 4
         self.assertEqual(genome.genomeList, [2, 3, 4, 0, 1])
-        with patch("pyevolve.planning.steel.randomFlipCoin", return_value=False):
+        with patch("pyevolve.planning.steel.sequencing.randomFlipCoin", return_value=False):
             self.assertEqual(mutator(genome, pmut=0.0), 0)
         self.assertEqual(genome.genomeList, [2, 3, 4, 0, 1])
