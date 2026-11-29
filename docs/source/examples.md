@@ -589,6 +589,8 @@ Operators that keep orders mostly together, so the GA does not have to rediscove
 
 - `make_sorted_initializator(unit="slab")`: whole orders as blocks; a `SORTED_SHARE` of the individuals sorted by
   carbon group (groups in a random order) and descending width, the rest in a random order
+- `make_order_crossover`: OX on the parents' order sequences; children keep every order as one block, so splits
+  come only from mutation; with `CROSSOVER_RATE` 0.5 half of the children keep their parent's useful splits
 - `make_block_move_mutator`: moves a run of slabs of one order to another position
 - the insertion mutator moves a single slab, which is how orders get split
 

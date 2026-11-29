@@ -6,6 +6,7 @@
   and :class:`SlabCampaignModel` (slab permutation, orders may be split)
 - operators for slab permutations that keep orders together: :func:`make_order_block_initializator`,
   :func:`make_block_move_mutator`
+- :func:`make_order_crossover`: OX on the parents' order sequences, children keep every order as one block
 - :func:`make_sorted_initializator` seeds part of the population with coffin-friendly sorted sequences (carbon
   groups in a random order, descending width inside a group), for order or slab permutations
 """
@@ -21,6 +22,8 @@ from pyevolve.planning.steel.costs import (
 )
 
 __all__ = [
+    "make_order_crossover",
+    "order_sequence_of",
     "carbon_group_of",
     "descending_width",
     "make_sorted_initializator",
@@ -346,3 +349,63 @@ def make_block_move_mutator(slab_orders):
         return 1
 
     return block_move_mutator
+
+
+def order_sequence_of(slab_orders, slab_sequence):
+    """Return the orders of a slab sequence in the order of their first slab (each order once)."""
+    order_of_slab = slab_orders.order_of_slab
+    seen = set()
+    sequence = []
+    for slab in slab_sequence:
+        order = order_of_slab[slab]
+        if order not in seen:
+            seen.add(order)
+            sequence.append(order)
+    return sequence
+
+
+def _ox(main, donor, c1, c2):
+    """OX child: ``donor[c1:c2]`` in place, the other items in ``main``'s order starting after ``c2``."""
+    size = len(main)
+    middle = donor[c1:c2]
+    taken = set(middle)
+    rest = [item for item in main[c2:] + main[:c2] if item not in taken]
+    return rest[size - c2:] + middle + rest[:size - c2]
+
+
+def make_order_crossover(slab_orders):
+    """Return a crossover for slab permutations that never splits an order.
+
+    Each parent is reduced to its order sequence (an order sits where its first slab is, see
+    :func:`order_sequence_of`), the order sequences are recombined with OX (order crossover, as
+    ``G1DListCrossoverOX``), and the children are expanded back to slabs with every order as one block (its slabs in
+    file order).
+    Children therefore have no splits, even if a parent had some; splits only come from mutators such as
+    ``G1DListMutatorInsertion`` and survive only when they pay off (see ``CampaignRules.split_penalty``).
+    """
+
+    def order_crossover(genome, **args):
+        mom, dad = args["mom"], args["dad"]
+        mom_orders = order_sequence_of(slab_orders, mom.getInternalList())
+        dad_orders = order_sequence_of(slab_orders, dad.getInternalList())
+        size = len(mom_orders)
+        if size < 3:  # nothing to cut: the children are copies of the parents with whole orders
+            c1, c2 = 0, 0
+        else:
+            c1, c2 = rand_randint(1, size - 1), rand_randint(1, size - 1)
+            while c1 == c2:
+                c2 = rand_randint(1, size - 1)
+            c1, c2 = min(c1, c2), max(c1, c2)
+
+        sister = brother = None
+        if args["count"] >= 1:
+            sister = mom.clone()
+            sister.resetStats()
+            sister.setInternalList(slab_orders.expand(_ox(mom_orders, dad_orders, c1, c2)))
+        if args["count"] == 2:
+            brother = dad.clone()
+            brother.resetStats()
+            brother.setInternalList(slab_orders.expand(_ox(dad_orders, mom_orders, c1, c2)))
+        return sister, brother
+
+    return order_crossover

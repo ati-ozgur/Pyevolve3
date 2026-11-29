@@ -19,6 +19,8 @@ Operators that keep orders mostly together, so the GA does not have to rediscove
 
 - `make_sorted_initializator(unit="slab")`: whole orders as blocks; a `SORTED_SHARE` of the individuals sorted by
   carbon group (groups in a random order) and descending width, the rest in a random order
+- `make_order_crossover`: OX on the parents' order sequences; children keep every order as one block, so splits
+  come only from mutation; with `CROSSOVER_RATE` 0.5 half of the children keep their parent's useful splits
 - `make_block_move_mutator`: moves a run of slabs of one order to another position
 - the insertion mutator moves a single slab, which is how orders get split
 
@@ -30,13 +32,13 @@ import random
 import time
 
 from pyevolve import Consts, GSimpleGA
-from pyevolve.perturbations.CrossoverG1DListTspPermutations import G1DListCrossoverOX
 from pyevolve.perturbations.MutatorG1DListPermutations import G1DListMutatorInsertion
 from pyevolve.planning.steel import (
     CampaignRules,
     SlabCampaignModel,
     load_steel_orders,
     make_block_move_mutator,
+    make_order_crossover,
     make_sorted_initializator,
 )
 from pyevolve.representations import G1DList
@@ -49,6 +51,7 @@ RULES = CampaignRules(max_weight=2000, roll_change_cost=200, coffin_violation_pe
                       split_penalty=50)  # 800 slabs: splits 8 / 5 / 1 / 0 for split_penalty 0 / 50 / 200 / 1000
 GENERATIONS = 2000
 POPULATION_SIZE = 80
+CROSSOVER_RATE = 0.5  # 800 / 2000 slabs: 6017 / 12140 at 0.5, 6150 / 13686 at 1.0 (plain OX at 1.0: 6164 / 12354)
 MUTATION_RATE = 0.5  # higher rates work better here (0.1 -> 0.6: 17 -> 10 violations on 800 slabs)
 SORTED_SHARE = 0.2  # share of sorted individuals in the initial population (0 = all random order blocks)
 RANDOM_SEED = 1024
@@ -60,7 +63,7 @@ def evolve(model):
     genome = G1DList.G1DList(len(slab_orders.slabs))
     genome.evaluator.set(model.evaluator)
     genome.initializator.set(make_sorted_initializator(slab_orders, sorted_share=SORTED_SHARE, unit="slab"))
-    genome.crossover.set(G1DListCrossoverOX)
+    genome.crossover.set(make_order_crossover(slab_orders))
     genome.mutator.set(make_block_move_mutator(slab_orders))
     genome.mutator.add(G1DListMutatorInsertion)  # both mutators run, each with probability MUTATION_RATE
 
@@ -68,7 +71,7 @@ def evolve(model):
     ga.setMinimax(Consts.minimaxType["minimize"])
     ga.setGenerations(GENERATIONS)
     ga.setPopulationSize(POPULATION_SIZE)
-    ga.setCrossoverRate(1.0)
+    ga.setCrossoverRate(CROSSOVER_RATE)
     ga.setMutationRate(MUTATION_RATE)
 
     start = time.time()

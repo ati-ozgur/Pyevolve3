@@ -27,6 +27,7 @@ from pyevolve.planning.steel import (
     make_combined_penalty_cost,
     make_hardness_penalty_cost,
     make_order_block_initializator,
+    make_order_crossover,
     make_order_sequence_cost,
     make_simple_transition_cost,
     make_slab_sequence_cost,
@@ -34,6 +35,7 @@ from pyevolve.planning.steel import (
     make_thickness_penalty_cost,
     make_widening_transition_cost,
     make_width_penalty_cost,
+    order_sequence_of,
     read_slabs,
     sequence_cost,
     simple_transition_cost,
@@ -44,6 +46,7 @@ from pyevolve.planning.steel import (
     width_penalty_transition_cost,
 )
 from pyevolve.planning.tsplib import parse_tsplib
+from pyevolve.representations import G1DList
 
 CSV = """width,thickness_end,carbon_content,weight,piece_id,carbon_group,mold_group,job_id
 1500.0,4.0,0.05,27.5,1_1,10,100,1
@@ -428,3 +431,37 @@ class SteelOperatorsTestCase(TestCase):
                 self.assertEqual(sorted(genome.genomeList), list(range(size)))
                 if unit == "slab":
                     self.assertEqual(orders.count_splits(genome.genomeList), 0)
+
+    def test_order_sequence_of(self):
+        orders = slab_orders()
+        self.assertEqual(order_sequence_of(orders, [2, 0, 3, 4, 1]), [1, 0, 2])
+
+    def test_order_crossover_keeps_orders_whole(self):
+        orders = slab_orders()
+        mom, dad = G1DList.G1DList(5), G1DList.G1DList(5)
+        mom.setInternalList([0, 1, 2, 3, 4])  # orders 0, 1, 2
+        dad.setInternalList([4, 2, 0, 3, 1])  # orders 2, 1 (split), 0 (split) -> order sequence 2, 1, 0
+        crossover = make_order_crossover(orders)
+        with patch("pyevolve.planning.steel.sequencing.rand_randint", side_effect=[1, 2]):
+            sister, brother = crossover(None, mom=mom, dad=dad, count=2)
+        # sister: dad's middle order (1) at position 1, the rest in mom's order from c2: 2, 0 -> [0, 1, 2]
+        self.assertEqual(sister.getInternalList(), [0, 1, 2, 3, 4])
+        # brother: mom's middle order (1) at position 1, the rest in dad's order from c2: 0, 2 -> [2, 1, 0]
+        self.assertEqual(brother.getInternalList(), [4, 2, 3, 0, 1])
+        self.assertEqual(orders.count_splits(brother.getInternalList()), 0)
+        with patch("pyevolve.planning.steel.sequencing.rand_randint", side_effect=[2, 1]):
+            sister, brother = crossover(None, mom=mom, dad=dad, count=1)
+        self.assertIsNone(brother)
+
+    def test_order_crossover_random_parents(self):
+        orders = load_steel_orders(list_steel_datasets()[1])
+        crossover = make_order_crossover(orders)
+        size = len(orders.slabs)
+        random.seed(11)
+        for _ in range(20):
+            mom, dad = G1DList.G1DList(size), G1DList.G1DList(size)
+            mom.setInternalList(random.sample(range(size), size))  # heavily split parents
+            dad.setInternalList(random.sample(range(size), size))
+            for child in crossover(None, mom=mom, dad=dad, count=2):
+                self.assertEqual(sorted(child.getInternalList()), list(range(size)))
+                self.assertEqual(orders.count_splits(child.getInternalList()), 0)
