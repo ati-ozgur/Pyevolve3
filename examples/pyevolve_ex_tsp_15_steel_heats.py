@@ -31,6 +31,7 @@ import time
 from pyevolve import Consts, GSimpleGA
 from pyevolve.perturbations.MutatorG1DListPermutations import G1DListMutatorInsertion
 from pyevolve.planning.steel import (
+    COFFIN_VIOLATION_PENALTY,
     CampaignRules,
     SlabCampaignModel,
     carbon_content_of,
@@ -49,8 +50,8 @@ DATASETS = [
 ]
 HEAT_SIZE = 200  # tonnes per heat
 HEAT_WASTE_PENALTY = 1  # per unused tonne
-BASE_RULES = {"max_weight": 2000, "roll_change_cost": 200, "coffin_violation_penalty": 1000, "warmup_length": 5,
-              "split_penalty": 50, "heat_size": HEAT_SIZE}
+BASE_RULES = {"max_weight": 2000, "roll_change_cost": 200, "coffin_violation_penalty": COFFIN_VIOLATION_PENALTY,
+              "warmup_length": 5, "split_penalty": 50, "heat_size": HEAT_SIZE}
 CONFIGURATIONS = {  # name -> (crossover, heat waste penalty, heat mutator)
     "order crossover, no heat penalty": ("order", 0, False),
     "order crossover + heat penalty": ("order", HEAT_WASTE_PENALTY, False),

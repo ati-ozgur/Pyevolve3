@@ -47,6 +47,7 @@ from statistics import mean
 from pyevolve import Consts, GSimpleGA
 from pyevolve.perturbations.MutatorG1DListPermutations import G1DListMutatorInsertion
 from pyevolve.planning.steel import (
+    COFFIN_VIOLATION_PENALTY,
     CampaignRules,
     SlabCampaignModel,
     list_steel_datasets,
@@ -60,8 +61,9 @@ from pyevolve.planning.tsp_helper import dict_crossoever_operators
 from pyevolve.representations import G1DList
 from pyevolve.selections.Selectors import GRankSelector, GTournamentSelectorAlternative
 
-RULE_SETTINGS = {"max_weight": 2000, "roll_change_cost": 200, "coffin_violation_penalty": 1000, "warmup_length": 5,
-                 "split_penalty": 50, "heat_size": 200}  # plus heat_waste_penalty from --heat-waste-penalty
+# plus heat_waste_penalty from --heat-waste-penalty
+RULE_SETTINGS = {"max_weight": 2000, "roll_change_cost": 200, "coffin_violation_penalty": COFFIN_VIOLATION_PENALTY,
+                 "warmup_length": 5, "split_penalty": 50, "heat_size": 200}
 POPULATION_SIZE = 80
 MUTATION_RATE = 0.5  # both mutators run, each with this probability
 SETUPS = {
