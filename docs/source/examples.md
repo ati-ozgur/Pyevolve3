@@ -665,3 +665,35 @@ Filename: `examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py`
 {{< include ../../examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py >}}
 
 ```
+
+## Example Traveling Sales Person 15 Steel Heats
+
+
+Steel slab sequencing with heats: one carbon content per heat, heat size 200 t
+
+Builds on `pyevolve_ex_tsp_13_steel_slab_campaigns.py` (slab permutation, rolling campaigns, coffin shape, 5-slab
+warm-up, split penalty) and adds the steel plant's heats: the liquid steel of one melt (`heat_size`, typically
+200 t) is cast into consecutive slabs of **one** carbon content.
+The evaluator (`SlabCampaignModel`) reads the heats off the slab sequence (`split_into_heats`): a heat takes slabs
+of the same carbon content until the next slab would exceed `heat_size`; a carbon change or a roll change starts a
+new heat.
+A heat never mixes carbon contents, but every early cut leaves it underfilled: `heat_waste_penalty` is paid per
+unused tonne.
+
+Three GA configurations are compared on both datasets (same seed and settings otherwise):
+
+- **order crossover, no heat penalty**: heats are only reported, to show the waste when they are ignored
+- **order crossover + heat penalty**: `make_order_crossover` (OX on order sequences) with the heat waste scored
+- **heat crossover + heat penalty**: `make_heat_crossover` copies a run of complete heats from one parent and
+  fills in the other parent's slabs, inserting the heats where the carbon content matches
+
+The initial population is grouped by exact carbon content (`group=carbon_content_of`), so sorted individuals
+already form full heats.
+
+Filename: `examples/pyevolve_ex_tsp_15_steel_heats.py`
+
+```python
+
+{{< include ../../examples/pyevolve_ex_tsp_15_steel_heats.py >}}
+
+```

@@ -8,13 +8,17 @@
   :func:`make_block_move_mutator`
 - :func:`make_order_crossover`: any permutation crossover (OX by default) applied to the parents' order sequences;
   the children keep every order as one block
+- heats: :func:`split_into_heats` cuts a slab sequence into heats (one carbon content, at most ``heat_size`` tonnes);
+  :func:`make_heat_crossover` recombines whole heats
 - :func:`make_sorted_initializator` seeds part of the population with coffin-friendly sorted sequences (carbon
   groups in a random order, descending width inside a group), for order or slab permutations
 """
 
+from dataclasses import dataclass
 from random import randint as rand_randint
 from random import randrange as rand_randrange
 from random import sample as rand_sample
+from typing import Optional
 
 from pyevolve.perturbations.CrossoverG1DListTspPermutations import G1DListCrossoverOX
 from pyevolve.planning.steel.costs import (
@@ -27,6 +31,9 @@ from pyevolve.representations import G1DList
 from pyevolve.Util import randomFlipCoin
 
 __all__ = [
+    "carbon_content_of",
+    "make_heat_crossover",
+    "split_into_heats",
     "make_order_crossover",
     "order_sequence_of",
     "carbon_group_of",
@@ -95,6 +102,7 @@ def make_order_sequence_cost(slab_orders, cost=combined_penalty_transition_cost)
 coffin_transition_cost = make_combined_penalty_cost(width=make_width_penalty_cost(outward_factor=1))
 
 
+@dataclass
 class CampaignRules:
     """Rolling campaign rules used by :class:`OrderCampaignModel` and :class:`SlabCampaignModel`.
 
@@ -107,37 +115,44 @@ class CampaignRules:
     - ``split_penalty``: paid by :class:`SlabCampaignModel` every time an order that already appeared earlier in
       the sequence starts a new run of slabs (the splits counted by :meth:`SlabOrders.count_splits`; an order that
       continues right after a campaign break is still one run); 0 = splitting is free
+    - ``heat_size``: tonnes of liquid steel per heat (default 200); the slab sequence is cut into heats by
+      :func:`split_into_heats`: one carbon content per heat, at most ``heat_size`` tonnes, and a roll change (new
+      campaign) always starts a new heat
+    - ``heat_waste_penalty``: paid per unused tonne of heat capacity (``heat_size`` minus the heat's tonnage,
+      summed over all heats); 0 = heats are only reported, not scored
     """
 
-    def __init__(self, max_weight=2000, roll_change_cost=200, coffin_violation_penalty=1000, warmup_length=5,
-                 split_penalty=0):
-        if warmup_length is not None and warmup_length < 1:
-            raise ValueError(f"warmup_length must be at least 1 or None, got {warmup_length}")
-        self.max_weight = max_weight
-        self.roll_change_cost = roll_change_cost
-        self.coffin_violation_penalty = coffin_violation_penalty
-        self.warmup_length = warmup_length
-        self.split_penalty = split_penalty
+    max_weight: float = 2000
+    roll_change_cost: float = 200
+    coffin_violation_penalty: float = 1000
+    warmup_length: Optional[int] = 5
+    split_penalty: float = 0
+    heat_size: float = 200
+    heat_waste_penalty: float = 0
 
-    def __repr__(self):
-        return (f"CampaignRules(max_weight={self.max_weight}, roll_change_cost={self.roll_change_cost}, "
-                f"coffin_violation_penalty={self.coffin_violation_penalty}, warmup_length={self.warmup_length}, "
-                f"split_penalty={self.split_penalty})")
+    def __post_init__(self):
+        if self.warmup_length is not None and self.warmup_length < 1:
+            raise ValueError(f"warmup_length must be at least 1 or None, got {self.warmup_length}")
+        if self.heat_size <= 0:
+            raise ValueError(f"heat_size must be positive, got {self.heat_size}")
 
 
+@dataclass(repr=False)
 class CampaignResult:
     """Details of a campaign walk: ``total`` cost, ``campaigns`` (lists of order or slab indexes), coffin
-    ``violations`` and extra order ``splits`` (always 0 for :class:`OrderCampaignModel`)."""
+    ``violations``, extra order ``splits`` (always 0 for :class:`OrderCampaignModel`), number of ``heats`` and
+    ``heat_waste`` (unused heat capacity in tonnes)."""
 
-    def __init__(self, total, campaigns, violations, splits=0):
-        self.total = total
-        self.campaigns = campaigns
-        self.violations = violations
-        self.splits = splits
+    total: float
+    campaigns: list
+    violations: int
+    splits: int = 0
+    heats: int = 0
+    heat_waste: float = 0
 
     def __repr__(self):
         return (f"CampaignResult(total={self.total}, campaigns={len(self.campaigns)}, violations={self.violations}, "
-                f"splits={self.splits})")
+                f"splits={self.splits}, heats={self.heats}, heat_waste={self.heat_waste:.0f})")
 
 
 class _CampaignModel:
@@ -155,6 +170,7 @@ class _CampaignModel:
         self.width_delta = [[b["width"] - a["width"] for b in heads] for a in heads]
         self.transition = [[transition_cost(a, b) for b in heads] for a in heads]
         self.slab_weight = [slab["weight"] for slab in slab_orders.slabs]
+        self.slab_grade = [carbon_content_of(slab) for slab in slab_orders.slabs]
         # an unlimited warm-up never ends by length
         self._warmup = self.rules.warmup_length if self.rules.warmup_length is not None else float("inf")
 
@@ -173,6 +189,26 @@ class _CampaignModel:
     def _walk(self, sequence, details):
         raise NotImplementedError
 
+    def _heats(self, slab_sequence, campaign_starts):
+        """Return ``(number of heats, unused tonnes)`` of a slab sequence; heats restart at ``campaign_starts``."""
+        heat_size = self.rules.heat_size
+        heats = _split_heats(slab_sequence, self.slab_weight, self.slab_grade, heat_size, campaign_starts)
+        return len(heats), sum(max(0.0, heat_size - load) for _, load in heats)
+
+    def _add_heats(self, result, slab_sequence, campaign_starts):
+        """Add the heat waste penalty to ``result`` (a total, or a :class:`CampaignResult` that also gets the heats).
+
+        ``slab_sequence`` is called only when the heats are needed (a penalty is set or details are asked for).
+        """
+        penalty = self.rules.heat_waste_penalty
+        if not isinstance(result, CampaignResult):
+            if not penalty:
+                return result
+            return result + penalty * self._heats(slab_sequence(), campaign_starts)[1]
+        result.heats, result.heat_waste = self._heats(slab_sequence(), campaign_starts)
+        result.total += penalty * result.heat_waste
+        return result
+
 
 class OrderCampaignModel(_CampaignModel):
     """Campaign/coffin walk over a permutation of **order** indexes; campaigns break between orders.
@@ -186,15 +222,20 @@ class OrderCampaignModel(_CampaignModel):
         campaigns = [[sequence[0]]] if details else None
         load = weights[sequence[0]]
         slabs = pieces[sequence[0]]  # slabs rolled so far in the current campaign
+        position = slabs  # slabs rolled so far in the whole sequence
+        campaign_starts = set()  # slab positions where a campaign starts
         in_body = False
         violations = 0
         for previous, current in zip(sequence, sequence[1:]):
             if load + weights[current] > rules.max_weight:
                 total += rules.roll_change_cost
                 load, slabs, in_body = weights[current], pieces[current], False
+                campaign_starts.add(position)
+                position += pieces[current]
                 if details:
                     campaigns.append([current])
                 continue
+            position += pieces[current]
             load += weights[current]
             if details:
                 campaigns[-1].append(current)
@@ -208,7 +249,8 @@ class OrderCampaignModel(_CampaignModel):
             elif delta > 0 and in_body:
                 total += rules.coffin_violation_penalty
                 violations += 1
-        return CampaignResult(total, campaigns, violations) if details else total
+        result = CampaignResult(total, campaigns, violations) if details else total
+        return self._add_heats(result, lambda: self.slab_orders.expand(sequence), campaign_starts)
 
 
 class SlabCampaignModel(_CampaignModel):
@@ -231,7 +273,8 @@ class SlabCampaignModel(_CampaignModel):
         previous = order_of[sequence[0]]
         seen = [False] * len(self.slab_orders)
         seen[previous] = True
-        for slab in sequence[1:]:
+        campaign_starts = set()  # positions in the sequence where a campaign starts
+        for index, slab in enumerate(sequence[1:], start=1):
             current = order_of[slab]
             if current != previous:  # a new run of slabs starts
                 if seen[current]:
@@ -242,6 +285,7 @@ class SlabCampaignModel(_CampaignModel):
             if load + weight[slab] > rules.max_weight:
                 total += rules.roll_change_cost
                 load, position, in_body = weight[slab], 1, False
+                campaign_starts.add(index)
                 if details:
                     campaigns.append([slab])
                 previous = current
@@ -261,12 +305,109 @@ class SlabCampaignModel(_CampaignModel):
                     violations += 1
             position += 1
             previous = current
-        return CampaignResult(total, campaigns, violations, splits) if details else total
+        result = CampaignResult(total, campaigns, violations, splits) if details else total
+        return self._add_heats(result, lambda: sequence, campaign_starts)
 
 
 # ---------------------------------------------------------------------------------------------------------------
 # GA operators for slab permutations that keep orders together
 # ---------------------------------------------------------------------------------------------------------------
+
+
+def carbon_content_of(slab):
+    """Steel grade of a slab for heats: its exact ``carbon_content`` (one carbon content per heat)."""
+    return slab["carbon_content"]
+
+
+def _split_heats(slab_sequence, weight, grade, heat_size, campaign_starts=()):
+    """Return the heats of a slab sequence as ``(list of positions, tonnage)``; see :func:`split_into_heats`."""
+    heats = []
+    positions, load, heat_grade = None, 0.0, None
+    for index, slab in enumerate(slab_sequence):
+        slab_weight, slab_grade = weight[slab], grade[slab]
+        if (positions is None or slab_grade != heat_grade or load + slab_weight > heat_size
+                or index in campaign_starts):
+            positions, load, heat_grade = [], 0.0, slab_grade
+            heats.append([positions, 0.0])
+        positions.append(index)
+        load += slab_weight
+        heats[-1][1] = load
+    return [(positions, load) for positions, load in heats]
+
+
+def split_into_heats(slabs, slab_sequence, heat_size=200, grade=carbon_content_of, campaign_starts=()):
+    """Cut a slab sequence into heats and return them as lists of slab indexes.
+
+    Slabs are added to the current heat while they have the same ``grade(slab)`` (exact carbon content by default)
+    and the heat stays at or below ``heat_size`` tonnes (the CSV ``weight`` column); otherwise a new heat starts.
+    ``campaign_starts`` holds positions in the sequence where a roll change forces a new heat.
+    A heat therefore never mixes carbon contents; a grade change only leaves the current heat underfilled.
+    """
+    weight = {slab: slabs[slab]["weight"] for slab in slab_sequence}
+    grades = {slab: grade(slabs[slab]) for slab in slab_sequence}
+    return [[slab_sequence[position] for position in positions]
+            for positions, _ in _split_heats(slab_sequence, weight, grades, heat_size, set(campaign_starts))]
+
+
+def make_heat_crossover(slab_orders, heat_size=200, grade=carbon_content_of):
+    """Return a heat-size aware crossover for slab permutations.
+
+    For each child, the donor parent (mom for the sister, dad for the brother) is cut into heats
+    (:func:`split_into_heats`) and a random run of consecutive heats is copied unchanged: the child inherits complete,
+    single-grade, well-filled heats.
+    The other slabs follow in the other parent's order, and the copied heats are inserted at a heat boundary of
+    those slabs where the grade matches on both sides if possible, else on one side, else near the run's position in
+    the donor.
+    Heats are read off the child's sequence again by the evaluator, so a child never mixes carbon contents in a heat.
+    """
+    slabs = slab_orders.slabs
+    grade_of = {slab: grade(slabs[slab]) for slab in range(len(slabs))}
+
+    def child_of(donor, other):
+        heats = split_into_heats(slabs, donor, heat_size, grade)
+        if len(heats) < 2:
+            return list(other)
+        c1, c2 = rand_randint(0, len(heats)), rand_randint(0, len(heats))
+        while c1 == c2:
+            c2 = rand_randint(0, len(heats))
+        c1, c2 = min(c1, c2), max(c1, c2)
+        segment = [slab for heat in heats[c1:c2] for slab in heat]
+        taken = set(segment)
+        rest = [slab for slab in other if slab not in taken]
+        if not rest:
+            return segment
+        target = min(sum(len(heat) for heat in heats[:c1]), len(rest))
+        boundaries = {0, len(rest)}
+        position = 0
+        for heat in split_into_heats(slabs, rest, heat_size, grade):
+            position += len(heat)
+            boundaries.add(position)
+        first, last = grade_of[segment[0]], grade_of[segment[-1]]
+
+        def preference(boundary):
+            matches = ((boundary > 0 and grade_of[rest[boundary - 1]] == first)
+                       + (boundary < len(rest) and grade_of[rest[boundary]] == last))
+            return (-matches, abs(boundary - target), boundary)
+
+        boundary = min(boundaries, key=preference)
+        return rest[:boundary] + segment + rest[boundary:]
+
+    def heat_crossover(genome, **args):
+        mom, dad = args["mom"], args["dad"]
+        mom_sequence, dad_sequence = mom.getInternalList(), dad.getInternalList()
+        children = []
+        for count, (parent, donor, other) in enumerate(((mom, mom_sequence, dad_sequence),
+                                                        (dad, dad_sequence, mom_sequence)), start=1):
+            if args["count"] < count:
+                children.append(None)
+                continue
+            child = parent.clone()
+            child.resetStats()
+            child.setInternalList(child_of(donor, other))
+            children.append(child)
+        return tuple(children)
+
+    return heat_crossover
 
 
 def carbon_group_of(slab):

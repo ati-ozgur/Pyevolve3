@@ -26,6 +26,7 @@ from pyevolve.planning.steel import (
     make_block_move_mutator,
     make_combined_penalty_cost,
     make_hardness_penalty_cost,
+    make_heat_crossover,
     make_order_block_initializator,
     make_order_crossover,
     make_order_sequence_cost,
@@ -40,6 +41,7 @@ from pyevolve.planning.steel import (
     sequence_cost,
     simple_transition_cost,
     slabs_to_tsp,
+    split_into_heats,
     thickness_penalty_transition_cost,
     widening_transition_cost,
     width_jump_penalty,
@@ -490,3 +492,115 @@ class SteelOperatorsTestCase(TestCase):
                 for child in crossover(None, mom=mom, dad=dad, count=2):
                     self.assertEqual(sorted(child.getInternalList()), list(range(size)), name)
                     self.assertEqual(orders.count_splits(child.getInternalList()), 0, name)
+
+
+def heat_slabs():
+    """Orders 1-3: carbon 0.05, 0.05, 0.10; slabs of 60 t, 60 t and 50 t; widths descending."""
+    rows = []
+    for order, (carbon, weight, width, count) in enumerate(((0.05, 60.0, 1900.0, 3), (0.05, 60.0, 1800.0, 2),
+                                                           (0.10, 50.0, 1700.0, 3)), start=1):
+        for piece in range(count):
+            rows.append({"width": width, "thickness_end": 4.0, "carbon_content": carbon, "weight": weight,
+                         "piece_id": f"{order}_{len(rows)}", "carbon_group": 10, "mold_group": 100,
+                         "job_id": len(rows)})
+    return SlabOrders(rows)  # slabs 0-2 order 1, 3-4 order 2, 5-7 order 3
+
+
+class SteelHeatTestCase(TestCase):
+    def test_split_into_heats(self):
+        orders = heat_slabs()
+        slabs = orders.slabs
+        # 60+60+60 = 180 <= 200, the 4th 60 t slab opens a new heat; the carbon change opens another
+        self.assertEqual(split_into_heats(slabs, list(range(8))), [[0, 1, 2], [3, 4], [5, 6, 7]])
+        self.assertEqual(split_into_heats(slabs, list(range(8)), heat_size=120), [[0, 1], [2, 3], [4], [5, 6], [7]])
+        # alternating grades: every slab its own heat
+        self.assertEqual(split_into_heats(slabs, [0, 5, 1, 6]), [[0], [5], [1], [6]])
+        # a roll change (campaign start at position 1) forces a new heat
+        self.assertEqual(split_into_heats(slabs, [0, 1, 2], campaign_starts={1}), [[0], [1, 2]])
+        self.assertEqual(split_into_heats(slabs, [0, 5], grade=lambda slab: "same"), [[0, 5]])
+
+    def test_campaign_rules_heat_settings(self):
+        rules = CampaignRules()
+        self.assertEqual((rules.heat_size, rules.heat_waste_penalty), (200, 0))
+        self.assertIn("heat_size=200", repr(rules))
+        with self.assertRaises(ValueError):
+            CampaignRules(heat_size=0)
+
+    def test_slab_model_heat_waste(self):
+        orders = heat_slabs()
+        sequence = list(range(8))
+        free = SlabCampaignModel(orders, CampaignRules(max_weight=1000, warmup_length=None))
+        result = free.details(sequence)
+        # heats 180 t, 120 t, 150 t -> waste 20 + 80 + 50
+        self.assertEqual((result.heats, result.heat_waste), (3, 150))
+        penalized = SlabCampaignModel(orders, CampaignRules(max_weight=1000, warmup_length=None, heat_waste_penalty=2))
+        self.assertEqual(penalized.walk(sequence), free.walk(sequence) + 2 * 150)
+        self.assertEqual(penalized.details(sequence).total, penalized.walk(sequence))
+        # a roll change after 120 t forces a new heat: 120 | 60 | 120 | 150
+        breaks = SlabCampaignModel(orders, CampaignRules(max_weight=120, warmup_length=None)).details(sequence)
+        self.assertEqual([len(campaign) for campaign in breaks.campaigns], [2, 2, 2, 2])
+        # campaigns [0 1] [2 3] [4 5] [6 7]; heats [0 1] [2 3] [4] [5] [6 7] (roll changes and the grade change)
+        self.assertEqual(breaks.heats, 5)
+        self.assertEqual(breaks.heat_waste, 80 + 80 + 140 + 150 + 100)
+
+    def test_order_model_heats(self):
+        orders = heat_slabs()
+        for rules in (CampaignRules(max_weight=1000, heat_waste_penalty=3), CampaignRules(max_weight=200),
+                      CampaignRules(max_weight=300, heat_waste_penalty=1)):
+            order_model = OrderCampaignModel(orders, rules)
+            for order_sequence in ([0, 1, 2], [2, 0, 1], [0, 2, 1]):
+                result = order_model.details(order_sequence)
+                # the heats of the expanded slab sequence, restarted where the model's campaigns start
+                starts, position = set(), 0
+                for campaign in result.campaigns:
+                    starts.add(position)
+                    position += sum(orders.pieces[order] for order in campaign)
+                heats = split_into_heats(orders.slabs, orders.expand(order_sequence), campaign_starts=starts - {0})
+                waste = sum(200 - sum(orders.slabs[slab]["weight"] for slab in heat) for heat in heats)
+                self.assertEqual((result.heats, result.heat_waste), (len(heats), waste))
+                no_heat_total = OrderCampaignModel(orders, CampaignRules(max_weight=rules.max_weight)).walk(
+                    order_sequence)
+                self.assertEqual(result.total, no_heat_total + rules.heat_waste_penalty * waste)
+                self.assertEqual(order_model.walk(order_sequence), result.total)
+        # [0, 1, 2] with max_weight 200: campaigns [0] [1] [2] -> heats 180, 120, 150 t
+        result = OrderCampaignModel(orders, CampaignRules(max_weight=200)).details([0, 1, 2])
+        self.assertEqual((len(result.campaigns), result.heats, result.heat_waste), (3, 3, 150))
+
+    def test_heat_crossover(self):
+        orders = heat_slabs()  # grades: slabs 0-4 carbon 0.05, slabs 5-7 carbon 0.10
+        mom, dad = G1DList.G1DList(8), G1DList.G1DList(8)
+        mom.setInternalList([0, 1, 2, 3, 4, 5, 6, 7])  # heats [0 1 2] [3 4] [5 6 7]
+        dad.setInternalList([5, 0, 6, 3, 7, 1, 4, 2])  # grades alternate: every slab its own heat
+        crossover = make_heat_crossover(orders)
+        target = "pyevolve.planning.steel.sequencing.rand_randint"
+        # sister: mom's heats 1..2 = [3 4] [5 6 7]; the rest of dad is [0 1 2]; the run starts with 0.05, so it goes
+        # after [0 1 2] (grade matches on the left)
+        with patch(target, side_effect=[1, 3]):
+            sister, brother = crossover(None, mom=mom, dad=dad, count=1)
+        self.assertEqual(sister.getInternalList(), [0, 1, 2, 3, 4, 5, 6, 7])
+        self.assertIsNone(brother)
+        # sister: mom's heat 0 = [0 1 2] (0.05); rest of dad [5 6 | 3 | 7 | 4]: one-side matches at 2, 3, 4, 5;
+        # the nearest to the run's donor position 0 is 2 -> [5 6 0 1 2 3 7 4]
+        # brother: dad's heats 2..3 = [6] [3] (0.10 ... 0.05); rest of mom [0 1 2 | 4 | 5 7]: one-side matches at 0,
+        # 3 and 6; the nearest to the run's donor position 2 is 3 -> [0 1 2 6 3 4 5 7]
+        with patch(target, side_effect=[0, 1, 2, 4]):
+            sister, brother = crossover(None, mom=mom, dad=dad, count=2)
+        self.assertEqual(sister.getInternalList(), [5, 6, 0, 1, 2, 3, 7, 4])
+        self.assertEqual(brother.getInternalList(), [0, 1, 2, 6, 3, 4, 5, 7])
+
+    def test_heat_crossover_random_parents(self):
+        orders = load_steel_orders(list_steel_datasets()[1])
+        crossover = make_heat_crossover(orders)
+        size = len(orders.slabs)
+        random.seed(5)
+        for _ in range(10):
+            mom, dad = G1DList.G1DList(size), G1DList.G1DList(size)
+            mom.setInternalList(orders.expand(random.sample(range(len(orders)), len(orders))))
+            dad.setInternalList(random.sample(range(size), size))
+            sister, brother = crossover(None, mom=mom, dad=dad, count=2)
+            for child in (sister, brother):
+                sequence = child.getInternalList()
+                self.assertEqual(sorted(sequence), list(range(size)))
+                for heat in split_into_heats(orders.slabs, sequence):
+                    self.assertEqual(len({orders.slabs[slab]["carbon_content"] for slab in heat}), 1)
+                    self.assertLessEqual(sum(orders.slabs[slab]["weight"] for slab in heat), 200)
