@@ -7,9 +7,11 @@ from pyevolve.planning.steel import (
     TRANSITION_COSTS,
     convert_slab_csv_to_tsp,
     make_simple_transition_cost,
+    make_widening_transition_cost,
     read_slabs,
     simple_transition_cost,
     slabs_to_tsp,
+    widening_transition_cost,
 )
 from pyevolve.planning.tsplib import parse_tsplib
 
@@ -70,6 +72,23 @@ class SteelConversionTestCase(TestCase):
         self.assertEqual(problem.get_weight(0, 2), 300)
         self.assertEqual(problem.get_weight(2, 0), 100)
         self.assertEqual(problem.get_weight(1, 1), 0)
+
+    def test_widening_cost(self):
+        a, _, b, c = slabs()
+        self.assertEqual(widening_transition_cost(a, a), 0)
+        # 1500 -> 1600 widens by 100: simple 750 plus 2 * 100 extra; narrowing back is the simple 750
+        self.assertEqual(widening_transition_cost(a, b), 950)
+        self.assertEqual(widening_transition_cost(b, a), 750)
+        self.assertEqual(widening_transition_cost(a, c), 650 + 2 * 50)
+        self.assertEqual(make_widening_transition_cost(widening_factor=1)(a, b), simple_transition_cost(a, b))
+        self.assertEqual(make_widening_transition_cost(widening_factor=2, width=2)(a, b), 750 + 100 + 2 * 100)
+
+    def test_widening_cost_round_trips_as_atsp(self):
+        problem = parse_tsplib(slabs_to_tsp(slabs(), cost="widening"))
+        self.assertEqual(problem.type, "ATSP")
+        self.assertEqual(problem.edge_weight_format, "FULL_MATRIX")
+        self.assertEqual(problem.get_weight(0, 2), 950)
+        self.assertEqual(problem.get_weight(2, 0), 750)
 
     def test_cost_by_name_and_unknown_name(self):
         self.assertIn("simple", TRANSITION_COSTS)

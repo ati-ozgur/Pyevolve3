@@ -32,9 +32,11 @@ from pyevolve.planning.steel import (
     TRANSITION_COSTS,
     convert_slab_csv_to_tsp,
     make_simple_transition_cost,
+    make_widening_transition_cost,
     read_slabs,
     simple_transition_cost,
     slabs_to_tsp,
+    widening_transition_cost,
 )
 from pyevolve.planning.cvrp import CVRPInstance, load_cvrp_instance, make_cvrp_fitness
 
@@ -56,6 +58,7 @@ __all__ = [
     "load_vrp_problem",
     "make_cvrp_fitness",
     "make_simple_transition_cost",
+    "make_widening_transition_cost",
     "read_slabs",
     "run_tsp",
     "simple_transition_cost",
@@ -63,5 +66,6 @@ __all__ = [
     "tour_length",
     "tsp_file_list_all",
     "tsp_file_list_euclid_2d",
+    "widening_transition_cost",
     "write_tour_to_img",
 ]

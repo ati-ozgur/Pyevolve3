@@ -11,6 +11,8 @@ where a slab is a dict of one CSV row (numeric columns converted to numbers):
 
 - :func:`simple_transition_cost` is the default (weighted absolute differences plus group-change penalties)
 - :func:`make_simple_transition_cost` builds the same cost with other weights
+- :func:`widening_transition_cost` (asymmetric) is the simple cost, but widening the next slab costs more than
+  narrowing it; :func:`make_widening_transition_cost` sets the factor and weights
 - any other function with that signature can be passed as ``cost``, or registered by name in
   :data:`TRANSITION_COSTS`; a cost that needs the whole slab set (e.g. for normalization) can be built by a
   factory that takes the slabs and returns the cost function
@@ -22,7 +24,7 @@ order).
 
 Command line::
 
-    python -m pyevolve.planning.steel slabs.csv [-o slabs.tsp] [--cost simple]
+    python -m pyevolve.planning.steel slabs.csv [-o slabs.tsp] [--cost simple|widening]
 """
 
 import argparse
@@ -37,10 +39,12 @@ __all__ = [
     "TRANSITION_COSTS",
     "convert_slab_csv_to_tsp",
     "make_simple_transition_cost",
+    "make_widening_transition_cost",
     "read_slabs",
     "simple_transition_cost",
     "slabs_to_tsp",
     "transition_matrix",
+    "widening_transition_cost",
 ]
 
 
@@ -112,9 +116,35 @@ def make_simple_transition_cost(round=nint, **weights):
 #: Default transition cost (see :func:`make_simple_transition_cost` for the weights).
 simple_transition_cost = make_simple_transition_cost()
 
+
+def make_widening_transition_cost(widening_factor=3.0, round=nint, **weights):
+    """Return an asymmetric cost: the simple cost, with the width term multiplied by ``widening_factor``
+    when the next slab is wider than the current one.
+
+    Going from wide to narrow slabs is the easy direction on a caster/rolling mill, so a factor above 1 makes
+    the optimizer prefer descending widths (``widening_factor=1`` gives back the simple, symmetric cost).
+    ``round`` and ``weights`` are as in :func:`make_simple_transition_cost`.
+    """
+    base = make_simple_transition_cost(round=None, **weights)
+    width_weight = {**SIMPLE_COST_WEIGHTS, **weights}["width"]
+    extra_per_mm = (widening_factor - 1) * width_weight
+
+    def cost(from_slab, to_slab):
+        widening = max(0, to_slab["width"] - from_slab["width"])
+        value = base(from_slab, to_slab) + extra_per_mm * widening
+        return value if round is None else round(value)
+
+    cost.__name__ = cost.__qualname__ = "widening_transition_cost"
+    return cost
+
+
+#: Default asymmetric transition cost (widening costs 3x narrowing, see :func:`make_widening_transition_cost`).
+widening_transition_cost = make_widening_transition_cost()
+
 #: Named transition costs usable from the command line or by string in :func:`slabs_to_tsp`.
 TRANSITION_COSTS = {
     "simple": simple_transition_cost,
+    "widening": widening_transition_cost,
 }
 
 
