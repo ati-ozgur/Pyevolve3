@@ -196,8 +196,7 @@ class _CampaignModel:
     def _heats(self, slab_sequence, campaign_starts):
         """Return ``(number of heats, unused tonnes)`` of a slab sequence; heats restart at ``campaign_starts``."""
         heat_size = self.rules.heat_size
-        heats = _split_heats(slab_sequence, self.slab_weight, self.slab_grade, heat_size, campaign_starts)
-        return len(heats), sum(max(0.0, heat_size - load) for _, load in heats)
+        return _heat_stats(slab_sequence, self.slab_weight, self.slab_grade, heat_size, campaign_starts)
 
     def _add_heats(self, result, slab_sequence, campaign_starts):
         """Add the heat waste penalty to ``result`` (a total, or a :class:`CampaignResult` that also gets the heats).
@@ -323,20 +322,57 @@ def carbon_content_of(slab):
     return slab["carbon_content"]
 
 
-def _split_heats(slab_sequence, weight, grade, heat_size, campaign_starts=()):
-    """Return the heats of a slab sequence as ``(list of positions, tonnage)``; see :func:`split_into_heats`."""
-    heats = []
-    positions, load, heat_grade = None, 0.0, None
-    for index, slab in enumerate(slab_sequence):
-        slab_weight, slab_grade = weight[slab], grade[slab]
-        if (positions is None or slab_grade != heat_grade or load + slab_weight > heat_size
-                or index in campaign_starts):
-            positions, load, heat_grade = [], 0.0, slab_grade
-            heats.append([positions, 0.0])
-        positions.append(index)
-        load += slab_weight
-        heats[-1][1] = load
-    return [(positions, load) for positions, load in heats]
+def _campaign_segments(length, campaign_starts):
+    """Return ``(start, end)`` of the sequence parts between roll changes (every roll change starts a new heat)."""
+    cuts = [0] + sorted(position for position in campaign_starts if 0 < position < length) + [length]
+    return [(cuts[i], cuts[i + 1]) for i in range(len(cuts) - 1) if cuts[i] < cuts[i + 1]]
+
+
+def _heat_bounds(slab_sequence, weight, grade, heat_size, campaign_starts=()):
+    """Return the heats of a slab sequence as ``(start, end, tonnage)`` (positions, ``end`` exclusive).
+
+    ``weight`` and ``grade`` are indexed by slab; see :func:`split_into_heats` for the rule. Only one tuple per heat
+    is built, so this is the fast core used by the heat operators.
+    """
+    bounds = []
+    append = bounds.append
+    for segment_start, segment_end in _campaign_segments(len(slab_sequence), campaign_starts):
+        heat_start = segment_start
+        first = slab_sequence[segment_start]
+        load, heat_grade = weight[first], grade[first]
+        position = segment_start
+        for slab in slab_sequence[segment_start + 1:segment_end]:
+            position += 1
+            slab_weight, slab_grade = weight[slab], grade[slab]
+            if slab_grade != heat_grade or load + slab_weight > heat_size:
+                append((heat_start, position, load))
+                heat_start, load, heat_grade = position, slab_weight, slab_grade
+            else:
+                load += slab_weight
+        append((heat_start, segment_end, load))
+    return bounds
+
+
+def _heat_stats(slab_sequence, weight, grade, heat_size, campaign_starts=()):
+    """Return ``(number of heats, unused tonnes)`` of a slab sequence; the evaluator's lean version.
+
+    The unused tonnes of every heat are collected and added with ``sum()`` (compensated float summation since
+    Python 3.12), so the total does not depend on how the loop is written.
+    """
+    wastes = []
+    append = wastes.append
+    for segment_start, segment_end in _campaign_segments(len(slab_sequence), campaign_starts):
+        first = slab_sequence[segment_start]
+        load, heat_grade = weight[first], grade[first]
+        for slab in slab_sequence[segment_start + 1:segment_end]:
+            slab_weight, slab_grade = weight[slab], grade[slab]
+            if slab_grade != heat_grade or load + slab_weight > heat_size:
+                append(heat_size - load if load < heat_size else 0.0)
+                load, heat_grade = slab_weight, slab_grade
+            else:
+                load += slab_weight
+        append(heat_size - load if load < heat_size else 0.0)
+    return len(wastes), sum(wastes)
 
 
 def split_into_heats(slabs, slab_sequence, heat_size=200, grade=carbon_content_of, campaign_starts=()):
@@ -349,8 +385,8 @@ def split_into_heats(slabs, slab_sequence, heat_size=200, grade=carbon_content_o
     """
     weight = {slab: slabs[slab]["weight"] for slab in slab_sequence}
     grades = {slab: grade(slabs[slab]) for slab in slab_sequence}
-    return [[slab_sequence[position] for position in positions]
-            for positions, _ in _split_heats(slab_sequence, weight, grades, heat_size, set(campaign_starts))]
+    return [slab_sequence[start:end]
+            for start, end, _ in _heat_bounds(slab_sequence, weight, grades, heat_size, campaign_starts)]
 
 
 def make_heat_crossover(slab_orders, heat_size=200, grade=carbon_content_of):
@@ -365,27 +401,25 @@ def make_heat_crossover(slab_orders, heat_size=200, grade=carbon_content_of):
     Heats are read off the child's sequence again by the evaluator, so a child never mixes carbon contents in a heat.
     """
     slabs = slab_orders.slabs
-    grade_of = {slab: grade(slabs[slab]) for slab in range(len(slabs))}
+    weight = [slab["weight"] for slab in slabs]
+    grade_of = [grade(slab) for slab in slabs]
 
     def child_of(donor, other):
-        heats = split_into_heats(slabs, donor, heat_size, grade)
+        heats = _heat_bounds(donor, weight, grade_of, heat_size)
         if len(heats) < 2:
             return list(other)
         c1, c2 = rand_randint(0, len(heats)), rand_randint(0, len(heats))
         while c1 == c2:
             c2 = rand_randint(0, len(heats))
         c1, c2 = min(c1, c2), max(c1, c2)
-        segment = [slab for heat in heats[c1:c2] for slab in heat]
+        segment = donor[heats[c1][0]:heats[c2 - 1][1]]
         taken = set(segment)
         rest = [slab for slab in other if slab not in taken]
         if not rest:
             return segment
-        target = min(sum(len(heat) for heat in heats[:c1]), len(rest))
+        target = min(heats[c1][0], len(rest))
         boundaries = {0, len(rest)}
-        position = 0
-        for heat in split_into_heats(slabs, rest, heat_size, grade):
-            position += len(heat)
-            boundaries.add(position)
+        boundaries.update(end for _, end, _ in _heat_bounds(rest, weight, grade_of, heat_size))
         first, last = grade_of[segment[0]], grade_of[segment[-1]]
 
         def preference(boundary):
@@ -428,10 +462,15 @@ def campaign_starts(slabs, slab_sequence, max_weight):
     Same rule as :class:`SlabCampaignModel`: a new campaign starts when the next slab would push the campaign's
     tonnage above ``max_weight``.
     """
+    return _campaign_starts(slab_sequence, {slab: slabs[slab]["weight"] for slab in slab_sequence}, max_weight)
+
+
+def _campaign_starts(slab_sequence, weight, max_weight):
+    """:func:`campaign_starts` with ``weight`` indexed by slab."""
     starts = set()
     load = None
     for position, slab in enumerate(slab_sequence):
-        slab_weight = slabs[slab]["weight"]
+        slab_weight = weight[slab]
         if load is not None and load + slab_weight > max_weight:
             starts.add(position)
             load = 0
@@ -439,24 +478,23 @@ def campaign_starts(slabs, slab_sequence, max_weight):
     return starts
 
 
-def _heat_context(slabs, sequence, settings):
+def _heat_context(sequence, settings):
     """Cut ``sequence`` into heats and describe them for the heat mutator moves."""
-    starts = (campaign_starts(slabs, sequence, settings["max_weight"]) if settings["max_weight"] is not None
-              else set())
-    heats = split_into_heats(slabs, sequence, settings["heat_size"], settings["grade"], starts)
-    weight = settings["weight"]
-    campaign, campaign_load, position, current = [], {}, 0, 0
-    for heat in heats:
-        if position in starts:
+    weight, max_weight = settings["weight"], settings["max_weight"]
+    starts = _campaign_starts(sequence, weight, max_weight) if max_weight is not None else set()
+    bounds = _heat_bounds(sequence, weight, settings["grade_of"], settings["heat_size"], starts)
+    heats = [sequence[start:end] for start, end, _ in bounds]
+    loads = [load for _, _, load in bounds]
+    campaign, campaign_load, current = [], {}, 0
+    for start, _, load in bounds:
+        if start in starts:
             current += 1
         campaign.append(current)
-        load = sum(weight[slab] for slab in heat)
         campaign_load[current] = campaign_load.get(current, 0) + load
-        position += len(heat)
     slack = None
-    if settings["max_weight"] is not None:
-        slack = {index: settings["max_weight"] - load for index, load in campaign_load.items()}
-    return {"heats": heats, "campaign": campaign, "slack": slack}
+    if max_weight is not None:
+        slack = {index: max_weight - load for index, load in campaign_load.items()}
+    return {"heats": heats, "loads": loads, "campaign": campaign, "slack": slack}
 
 
 def _top_up_heat(sequence, context, settings):
@@ -465,9 +503,8 @@ def _top_up_heat(sequence, context, settings):
     Donor slabs come from the same campaign first, then from the lightest other heats; with campaign rules a slab
     from another campaign is only taken while the target campaign stays within ``max_weight``.
     """
-    heats, campaign, slack = context["heats"], context["campaign"], context["slack"]
+    heats, loads, campaign, slack = context["heats"], context["loads"], context["campaign"], context["slack"]
     weight, grade_of, heat_size = settings["weight"], settings["grade_of"], settings["heat_size"]
-    loads = [sum(weight[slab] for slab in heat) for heat in heats]
     lightest = {}
     for heat in heats:
         heat_grade = grade_of[heat[0]]
@@ -531,7 +568,6 @@ def make_heat_mutator(slab_orders, heat_size=200, grade=carbon_content_of, move_
     slabs = slab_orders.slabs
     settings = {
         "weight": [slab["weight"] for slab in slabs],
-        "grade": grade,
         "grade_of": [grade(slab) for slab in slabs],
         "heat_size": campaign_rules.heat_size if campaign_rules is not None else heat_size,
         "max_weight": campaign_rules.max_weight if campaign_rules is not None else None,
@@ -541,7 +577,7 @@ def make_heat_mutator(slab_orders, heat_size=200, grade=carbon_content_of, move_
         if not randomFlipCoin(args["pmut"]):
             return 0
         sequence = genome.genomeList
-        context = _heat_context(slabs, sequence, settings)
+        context = _heat_context(sequence, settings)
         if rand_random() < move_share:
             return int(_move_heat_to_partner(sequence, context, settings["grade_of"]))
         return int(_top_up_heat(sequence, context, settings))
