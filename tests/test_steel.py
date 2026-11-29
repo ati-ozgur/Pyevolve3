@@ -45,6 +45,7 @@ from pyevolve.planning.steel import (
     width_jump_penalty,
     width_penalty_transition_cost,
 )
+from pyevolve.planning.tsp_helper import dict_crossoever_operators
 from pyevolve.planning.tsplib import parse_tsplib
 from pyevolve.representations import G1DList
 
@@ -442,26 +443,50 @@ class SteelOperatorsTestCase(TestCase):
         mom.setInternalList([0, 1, 2, 3, 4])  # orders 0, 1, 2
         dad.setInternalList([4, 2, 0, 3, 1])  # orders 2, 1 (split), 0 (split) -> order sequence 2, 1, 0
         crossover = make_order_crossover(orders)
-        with patch("pyevolve.planning.steel.sequencing.rand_randint", side_effect=[1, 2]):
+        with patch("pyevolve.perturbations.CrossoverG1DListTspPermutations.rand_randint", side_effect=[1, 2]):
             sister, brother = crossover(None, mom=mom, dad=dad, count=2)
         # sister: dad's middle order (1) at position 1, the rest in mom's order from c2: 2, 0 -> [0, 1, 2]
         self.assertEqual(sister.getInternalList(), [0, 1, 2, 3, 4])
         # brother: mom's middle order (1) at position 1, the rest in dad's order from c2: 0, 2 -> [2, 1, 0]
         self.assertEqual(brother.getInternalList(), [4, 2, 3, 0, 1])
         self.assertEqual(orders.count_splits(brother.getInternalList()), 0)
-        with patch("pyevolve.planning.steel.sequencing.rand_randint", side_effect=[2, 1]):
+        with patch("pyevolve.perturbations.CrossoverG1DListTspPermutations.rand_randint", side_effect=[2, 1]):
             sister, brother = crossover(None, mom=mom, dad=dad, count=1)
+        self.assertIsNone(brother)
+
+    def test_order_crossover_passes_order_genomes_and_params(self):
+        orders = slab_orders()
+        seen = {}
+
+        def reverse_crossover(genome, **args):
+            seen["mom"], seen["dad"] = args["mom"].getInternalList(), args["dad"].getInternalList()
+            seen["params"] = args["mom"].getParam("distance_matrix_list")
+            seen["extra"] = args["extra"]
+            child = args["mom"].clone()
+            child.setInternalList(list(reversed(args["mom"].getInternalList())))
+            return child, None
+
+        mom, dad = G1DList.G1DList(5), G1DList.G1DList(5)
+        mom.setInternalList([0, 1, 2, 3, 4])
+        dad.setInternalList([4, 2, 0, 3, 1])
+        matrix = [[0, 1, 2], [1, 0, 3], [2, 3, 0]]
+        crossover = make_order_crossover(orders, crossover=reverse_crossover, distance_matrix=matrix)
+        sister, brother = crossover(None, mom=mom, dad=dad, count=1, extra="kept")
+        self.assertEqual(seen, {"mom": [0, 1, 2], "dad": [2, 1, 0], "params": matrix, "extra": "kept"})
+        self.assertEqual(sister.getInternalList(), [4, 2, 3, 0, 1])
         self.assertIsNone(brother)
 
     def test_order_crossover_random_parents(self):
         orders = load_steel_orders(list_steel_datasets()[1])
-        crossover = make_order_crossover(orders)
+        model = SlabCampaignModel(orders)
         size = len(orders.slabs)
         random.seed(11)
-        for _ in range(20):
-            mom, dad = G1DList.G1DList(size), G1DList.G1DList(size)
-            mom.setInternalList(random.sample(range(size), size))  # heavily split parents
-            dad.setInternalList(random.sample(range(size), size))
-            for child in crossover(None, mom=mom, dad=dad, count=2):
-                self.assertEqual(sorted(child.getInternalList()), list(range(size)))
-                self.assertEqual(orders.count_splits(child.getInternalList()), 0)
+        for name, library_crossover in dict_crossoever_operators.items():
+            crossover = make_order_crossover(orders, library_crossover, distance_matrix=model.transition)
+            for _ in range(3):
+                mom, dad = G1DList.G1DList(size), G1DList.G1DList(size)
+                mom.setInternalList(random.sample(range(size), size))  # heavily split parents
+                dad.setInternalList(random.sample(range(size), size))
+                for child in crossover(None, mom=mom, dad=dad, count=2):
+                    self.assertEqual(sorted(child.getInternalList()), list(range(size)), name)
+                    self.assertEqual(orders.count_splits(child.getInternalList()), 0, name)

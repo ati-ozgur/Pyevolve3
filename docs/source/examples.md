@@ -587,12 +587,31 @@ The evaluator is `pyevolve.planning.steel.SlabCampaignModel`:
 
 Operators that keep orders mostly together, so the GA does not have to rediscover them:
 
-- `make_sorted_initializator(unit="slab")`: whole orders as blocks; a `SORTED_SHARE` of the individuals sorted by
-  carbon group (groups in a random order) and descending width, the rest in a random order
-- `make_order_crossover`: OX on the parents' order sequences; children keep every order as one block, so splits
-  come only from mutation; with `CROSSOVER_RATE` 0.5 half of the children keep their parent's useful splits
+- `make_sorted_initializator(unit="slab")`: whole orders as blocks; a share of the individuals sorted by carbon
+  group (groups in a random order) and descending width, the rest in a random order
+- `make_order_crossover`: a permutation crossover applied to the parents' order sequences; children keep every
+  order as one block, so splits come only from mutation
 - `make_block_move_mutator`: moves a run of slabs of one order to another position
 - the insertion mutator moves a single slab, which is how orders get split
+
+The example compares the library's permutation crossovers (`CROSSOVERS`: PMX, OX, OX2, CX, POS, MPX, ERX, EPMX, GX,
+IGX, SCX from `dict_crossoever_operators`) wrapped by `make_order_crossover`; the distance-aware ones (GX, IGX, SCX)
+get the model's order-to-order transition matrix.
+The row `none` is a baseline without recombination (the children are copies of the parents): a crossover only helps
+if it beats `none`.
+Every crossover runs once per seed in `SEEDS` and the table shows the mean and best campaign cost.
+
+Two GA setups (`SETUPS`) are compared:
+
+- **sorted start**: 20% sorted individuals, rank selection, crossover rate 0.5; the best schedules, but the
+  recombination hardly matters because the sorted individuals dominate and the best sequence is built by mutation
+  (crossovers that draw the same random numbers, PMX and OX, OX2 and POS, then give identical results)
+- **random start**: no sorted individuals, tournament selection (pool of 3), crossover rate 0.9; worse schedules,
+  but a setup where the crossover shapes the result, so it measures the crossovers
+
+All crossovers x seeds x setups take a while (about half an hour on the 800-slab dataset; SCX and IGX are the slow
+ones); shorten `CROSSOVERS`, `SEEDS`, `SETUPS` or `GENERATIONS` for a quick run, or add the 2000-slab dataset to
+`DATASETS` for a longer one.
 
 The pieces of an order are identical in the bundled data, so the penalties are order-to-order matrices indexed
 through each slab's order; the model checks this.

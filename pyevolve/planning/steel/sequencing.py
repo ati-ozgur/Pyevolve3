@@ -6,20 +6,25 @@
   and :class:`SlabCampaignModel` (slab permutation, orders may be split)
 - operators for slab permutations that keep orders together: :func:`make_order_block_initializator`,
   :func:`make_block_move_mutator`
-- :func:`make_order_crossover`: OX on the parents' order sequences, children keep every order as one block
+- :func:`make_order_crossover`: any permutation crossover (OX by default) applied to the parents' order sequences;
+  the children keep every order as one block
 - :func:`make_sorted_initializator` seeds part of the population with coffin-friendly sorted sequences (carbon
   groups in a random order, descending width inside a group), for order or slab permutations
 """
 
-from random import randint as rand_randint, randrange as rand_randrange, sample as rand_sample
+from random import randint as rand_randint
+from random import randrange as rand_randrange
+from random import sample as rand_sample
 
-from pyevolve.Util import randomFlipCoin
+from pyevolve.perturbations.CrossoverG1DListTspPermutations import G1DListCrossoverOX
 from pyevolve.planning.steel.costs import (
     combined_penalty_transition_cost,
     make_combined_penalty_cost,
     make_width_penalty_cost,
     resolve_cost,
 )
+from pyevolve.representations import G1DList
+from pyevolve.Util import randomFlipCoin
 
 __all__ = [
     "make_order_crossover",
@@ -364,48 +369,42 @@ def order_sequence_of(slab_orders, slab_sequence):
     return sequence
 
 
-def _ox(main, donor, c1, c2):
-    """OX child: ``donor[c1:c2]`` in place, the other items in ``main``'s order starting after ``c2``."""
-    size = len(main)
-    middle = donor[c1:c2]
-    taken = set(middle)
-    rest = [item for item in main[c2:] + main[:c2] if item not in taken]
-    return rest[size - c2:] + middle + rest[:size - c2]
-
-
-def make_order_crossover(slab_orders):
+def make_order_crossover(slab_orders, crossover=G1DListCrossoverOX, distance_matrix=None):
     """Return a crossover for slab permutations that never splits an order.
 
     Each parent is reduced to its order sequence (an order sits where its first slab is, see
-    :func:`order_sequence_of`), the order sequences are recombined with OX (order crossover, as
-    ``G1DListCrossoverOX``), and the children are expanded back to slabs with every order as one block (its slabs in
-    file order).
+    :func:`order_sequence_of`), the order sequences are recombined by ``crossover`` (any permutation crossover for
+    ``G1DList``, e.g. ``G1DListCrossoverOX``, ``G1DListCrossoverPMX``, ``G1DListCrossoverEdge``), and the children
+    are expanded back to slabs with every order as one block (its slabs in file order).
     Children therefore have no splits, even if a parent had some; splits only come from mutators such as
     ``G1DListMutatorInsertion`` and survive only when they pay off (see ``CampaignRules.split_penalty``).
+
+    Distance-aware crossovers (``G1DListCrossoverGreedy``, ``G1DListCrossoverIGX``,
+    ``G1DListCrossoverSequentialConstructive``) need an order-to-order ``distance_matrix`` (list of rows), e.g. the
+    ``transition`` matrix of a campaign model; it is set as ``distance_matrix_list`` on the order genomes.
     """
+    order_count = len(slab_orders)
+
+    def as_order_genome(slab_genome):
+        order_genome = G1DList.G1DList(order_count)
+        order_genome.setInternalList(order_sequence_of(slab_orders, slab_genome.getInternalList()))
+        if distance_matrix is not None:
+            order_genome.setParams(distance_matrix_list=distance_matrix)
+        return order_genome
 
     def order_crossover(genome, **args):
         mom, dad = args["mom"], args["dad"]
-        mom_orders = order_sequence_of(slab_orders, mom.getInternalList())
-        dad_orders = order_sequence_of(slab_orders, dad.getInternalList())
-        size = len(mom_orders)
-        if size < 3:  # nothing to cut: the children are copies of the parents with whole orders
-            c1, c2 = 0, 0
-        else:
-            c1, c2 = rand_randint(1, size - 1), rand_randint(1, size - 1)
-            while c1 == c2:
-                c2 = rand_randint(1, size - 1)
-            c1, c2 = min(c1, c2), max(c1, c2)
-
-        sister = brother = None
-        if args["count"] >= 1:
-            sister = mom.clone()
-            sister.resetStats()
-            sister.setInternalList(slab_orders.expand(_ox(mom_orders, dad_orders, c1, c2)))
-        if args["count"] == 2:
-            brother = dad.clone()
-            brother.resetStats()
-            brother.setInternalList(slab_orders.expand(_ox(dad_orders, mom_orders, c1, c2)))
-        return sister, brother
+        order_mom, order_dad = as_order_genome(mom), as_order_genome(dad)
+        order_children = crossover(order_mom, **{**args, "mom": order_mom, "dad": order_dad})
+        children = []
+        for order_child, parent in zip(order_children, (mom, dad)):
+            if order_child is None:
+                children.append(None)
+                continue
+            child = parent.clone()
+            child.resetStats()
+            child.setInternalList(slab_orders.expand(order_child.getInternalList()))
+            children.append(child)
+        return tuple(children)
 
     return order_crossover
