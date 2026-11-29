@@ -12,6 +12,8 @@ The evaluator is `pyevolve.planning.steel.SlabCampaignModel`:
   narrowing step); after that every widening costs `coffin_violation_penalty` on top of its width penalty
 - **transition penalties** come from the Kosiba, Wright & Cobbs (1992) tables in `pyevolve.planning.steel`
   (width, thickness, hardness)
+- **split penalty**: every extra run of an order that already appeared costs `split_penalty`, so the GA keeps
+  only the splits that pay off
 
 Operators that keep orders mostly together, so the GA does not have to rediscover them:
 
@@ -43,7 +45,8 @@ DATASETS = [
     "slab_data_csp_final_number_of_orders_80_piece_count_per_order_10",
     "slab_data_csp_final_number_of_orders_200_piece_count_per_order_10",
 ]
-RULES = CampaignRules(max_weight=2000, roll_change_cost=200, coffin_violation_penalty=1000, warmup_length=5)
+RULES = CampaignRules(max_weight=2000, roll_change_cost=200, coffin_violation_penalty=1000, warmup_length=5,
+                      split_penalty=50)  # 800 slabs: splits 8 / 5 / 1 / 0 for split_penalty 0 / 50 / 200 / 1000
 GENERATIONS = 2000
 POPULATION_SIZE = 80
 MUTATION_RATE = 0.5  # higher rates work better here (0.1 -> 0.6: 17 -> 10 violations on 800 slabs)
@@ -77,7 +80,7 @@ def report(model, sequence, duration):
     slab_orders = model.slab_orders
     result = model.details(sequence)
     print(f"  campaign cost {result.total}, {len(result.campaigns)} campaigns, {result.violations} coffin "
-          f"violations, {slab_orders.count_splits(sequence)} extra order splits ({duration:.1f}s)")
+          f"violations, {result.splits} extra order splits ({duration:.1f}s)")
     for number, campaign in enumerate(result.campaigns[:3], start=1):
         profile = [f"{round(slab_orders.slabs[run[0]]['width'])}x{len(run)}" for run in slab_orders.runs(campaign)]
         print(f"    campaign {number} widths (width x slabs):", profile)

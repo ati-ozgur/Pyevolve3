@@ -96,31 +96,40 @@ class CampaignRules:
     - ``coffin_violation_penalty``: paid for every widening in the campaign body, on top of its transition penalty
     - ``warmup_length``: the first ``warmup_length`` **slabs** of a campaign may widen (the warm-up ends early at
       the first narrowing step); ``None`` = unlimited
+    - ``split_penalty``: paid by :class:`SlabCampaignModel` every time an order that already appeared earlier in
+      the sequence starts a new run of slabs (the splits counted by :meth:`SlabOrders.count_splits`; an order that
+      continues right after a campaign break is still one run); 0 = splitting is free
     """
 
-    def __init__(self, max_weight=2000, roll_change_cost=200, coffin_violation_penalty=1000, warmup_length=5):
+    def __init__(self, max_weight=2000, roll_change_cost=200, coffin_violation_penalty=1000, warmup_length=5,
+                 split_penalty=0):
         if warmup_length is not None and warmup_length < 1:
             raise ValueError(f"warmup_length must be at least 1 or None, got {warmup_length}")
         self.max_weight = max_weight
         self.roll_change_cost = roll_change_cost
         self.coffin_violation_penalty = coffin_violation_penalty
         self.warmup_length = warmup_length
+        self.split_penalty = split_penalty
 
     def __repr__(self):
         return (f"CampaignRules(max_weight={self.max_weight}, roll_change_cost={self.roll_change_cost}, "
-                f"coffin_violation_penalty={self.coffin_violation_penalty}, warmup_length={self.warmup_length})")
+                f"coffin_violation_penalty={self.coffin_violation_penalty}, warmup_length={self.warmup_length}, "
+                f"split_penalty={self.split_penalty})")
 
 
 class CampaignResult:
-    """Details of a campaign walk: ``total`` cost, ``campaigns`` (lists of order or slab indexes), ``violations``."""
+    """Details of a campaign walk: ``total`` cost, ``campaigns`` (lists of order or slab indexes), coffin
+    ``violations`` and extra order ``splits`` (always 0 for :class:`OrderCampaignModel`)."""
 
-    def __init__(self, total, campaigns, violations):
+    def __init__(self, total, campaigns, violations, splits=0):
         self.total = total
         self.campaigns = campaigns
         self.violations = violations
+        self.splits = splits
 
     def __repr__(self):
-        return f"CampaignResult(total={self.total}, campaigns={len(self.campaigns)}, violations={self.violations})"
+        return (f"CampaignResult(total={self.total}, campaigns={len(self.campaigns)}, violations={self.violations}, "
+                f"splits={self.splits})")
 
 
 class _CampaignModel:
@@ -198,9 +207,10 @@ class SlabCampaignModel(_CampaignModel):
     """Campaign/coffin walk over a permutation of **slab** indexes; orders may be split, campaigns break anywhere.
 
     Two consecutive slabs of the same order cost nothing (same width, thickness and carbon).
+    Every extra run of an already seen order costs ``rules.split_penalty``.
     """
 
-    def _walk(self, sequence, details):
+    def _walk(self, sequence, details):  # noqa: C901 - one pass, kept flat for speed
         rules = self.rules
         order_of, weight = self.slab_orders.order_of_slab, self.slab_weight
         total = rules.roll_change_cost
@@ -209,9 +219,18 @@ class SlabCampaignModel(_CampaignModel):
         position = 1  # 0-based position in the campaign of the slab being added
         in_body = False
         violations = 0
+        splits = 0
         previous = order_of[sequence[0]]
+        seen = [False] * len(self.slab_orders)
+        seen[previous] = True
         for slab in sequence[1:]:
             current = order_of[slab]
+            if current != previous:  # a new run of slabs starts
+                if seen[current]:
+                    splits += 1
+                    total += rules.split_penalty
+                else:
+                    seen[current] = True
             if load + weight[slab] > rules.max_weight:
                 total += rules.roll_change_cost
                 load, position, in_body = weight[slab], 1, False
@@ -234,7 +253,7 @@ class SlabCampaignModel(_CampaignModel):
                     violations += 1
             position += 1
             previous = current
-        return CampaignResult(total, campaigns, violations) if details else total
+        return CampaignResult(total, campaigns, violations, splits) if details else total
 
 
 # ---------------------------------------------------------------------------------------------------------------

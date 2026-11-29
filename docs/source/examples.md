@@ -582,6 +582,8 @@ The evaluator is `pyevolve.planning.steel.SlabCampaignModel`:
   narrowing step); after that every widening costs `coffin_violation_penalty` on top of its width penalty
 - **transition penalties** come from the Kosiba, Wright & Cobbs (1992) tables in `pyevolve.planning.steel`
   (width, thickness, hardness)
+- **split penalty**: every extra run of an order that already appeared costs `split_penalty`, so the GA keeps
+  only the splits that pay off
 
 Operators that keep orders mostly together, so the GA does not have to rediscover them:
 

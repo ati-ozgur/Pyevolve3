@@ -338,6 +338,24 @@ class SteelCampaignTestCase(TestCase):
             result = slab_model.details(orders.expand(order_sequence))
             self.assertEqual((result.total, result.violations), (expected.total, expected.violations))
 
+    def test_slab_campaign_split_penalty(self):
+        orders = slab_orders()
+        rules = CampaignRules(max_weight=1000, warmup_length=None)
+        free = SlabCampaignModel(orders, rules)
+        penalized = SlabCampaignModel(orders, CampaignRules(max_weight=1000, warmup_length=None, split_penalty=70))
+        for sequence in ([0, 1, 2, 3, 4], [0, 2, 1, 3, 4], [0, 2, 4, 3, 1], [4, 0, 1, 2, 3]):
+            splits = orders.count_splits(sequence)
+            result = penalized.details(sequence)
+            self.assertEqual(result.splits, splits)
+            self.assertEqual(free.details(sequence).splits, splits)
+            self.assertEqual(result.total, free.walk(sequence) + 70 * splits)
+        # an order continuing right after a campaign break is not a split
+        breaks = SlabCampaignModel(orders, CampaignRules(max_weight=15, split_penalty=70)).details([0, 1, 2, 3, 4])
+        self.assertEqual(len(breaks.campaigns), 5)
+        self.assertEqual(breaks.splits, 0)
+        self.assertEqual(OrderCampaignModel(orders, CampaignRules(split_penalty=70)).details([0, 1, 2]).splits, 0)
+        self.assertIn("split_penalty=70", repr(CampaignRules(split_penalty=70)))
+
     def test_slab_campaign_split_order_uses_warmup(self):
         orders = slab_orders()
         model = SlabCampaignModel(orders, CampaignRules(max_weight=1000, warmup_length=2))
