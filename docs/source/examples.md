@@ -551,6 +551,8 @@ cost cannot express:
   thickness and hardness
 
 The rules are a `CampaignRules` object.
+The campaign GA starts from `make_sorted_initializator`: a `SORTED_SHARE` of the individuals are sorted by carbon
+group (groups in a random order) and descending width inside a group, a coffin-friendly start; the rest are random.
 For comparison, the same GA is also run on the plain order-level objective (combined penalty, no campaigns, no
 coffin rule) and its best sequence is scored by the campaign rules: it ignores the coffin and pays for it.
 The pieces of an order are identical in the bundled data, so an order is represented by its first piece and its
@@ -583,7 +585,8 @@ The evaluator is `pyevolve.planning.steel.SlabCampaignModel`:
 
 Operators that keep orders mostly together, so the GA does not have to rediscover them:
 
-- `make_order_block_initializator`: whole orders in a random order
+- `make_sorted_initializator(unit="slab")`: whole orders as blocks; a `SORTED_SHARE` of the individuals sorted by
+  carbon group (groups in a random order) and descending width, the rest in a random order
 - `make_block_move_mutator`: moves a run of slabs of one order to another position
 - the insertion mutator moves a single slab, which is how orders get split
 

@@ -6,6 +6,8 @@
   and :class:`SlabCampaignModel` (slab permutation, orders may be split)
 - operators for slab permutations that keep orders together: :func:`make_order_block_initializator`,
   :func:`make_block_move_mutator`
+- :func:`make_sorted_initializator` seeds part of the population with coffin-friendly sorted sequences (carbon
+  groups in a random order, descending width inside a group), for order or slab permutations
 """
 
 from random import randint as rand_randint, randrange as rand_randrange, sample as rand_sample
@@ -19,6 +21,9 @@ from pyevolve.planning.steel.costs import (
 )
 
 __all__ = [
+    "carbon_group_of",
+    "descending_width",
+    "make_sorted_initializator",
     "CampaignResult",
     "CampaignRules",
     "OrderCampaignModel",
@@ -235,6 +240,55 @@ class SlabCampaignModel(_CampaignModel):
 # ---------------------------------------------------------------------------------------------------------------
 # GA operators for slab permutations that keep orders together
 # ---------------------------------------------------------------------------------------------------------------
+
+
+def carbon_group_of(slab):
+    """Default sort group of :func:`make_sorted_initializator`: the slab's ``carbon_group``."""
+    return slab["carbon_group"]
+
+
+def descending_width(slab):
+    """Default sort key inside a group of :func:`make_sorted_initializator`: wide slabs first."""
+    return -slab["width"]
+
+
+def make_sorted_initializator(slab_orders, sorted_share=0.2, unit="order", group=carbon_group_of,
+                              key=descending_width):
+    """Return an initializator that seeds a share of the population with sorted sequences.
+
+    With probability ``sorted_share`` an individual is sorted: the orders are grouped by ``group(head slab)``, the
+    groups are put in a random order (so sorted individuals differ), and inside a group the orders are sorted by
+    ``key(head slab)`` (descending width by default, the coffin's body; ties keep a random order).
+    Otherwise the orders are put in a random order.
+
+    ``unit`` is the genome's alphabet: ``"order"`` for a permutation of order indexes (:class:`OrderCampaignModel`,
+    :func:`make_order_sequence_cost`), ``"slab"`` for a permutation of slab indexes with every order as one block
+    (:class:`SlabCampaignModel`).
+    Use a ``sorted_share`` below 1, or every individual of the same group order is identical.
+    """
+    if unit not in ("order", "slab"):
+        raise ValueError(f"unit must be 'order' or 'slab', got {unit!r}")
+    heads = slab_orders.heads
+    groups = {}
+    for order, head in enumerate(heads):
+        groups.setdefault(group(head), []).append(order)
+    group_names = list(groups)
+
+    def sorted_order_sequence():
+        sequence = []
+        for name in rand_sample(group_names, len(group_names)):
+            members = rand_sample(groups[name], len(groups[name]))  # random tie order; sorted() is stable
+            sequence.extend(sorted(members, key=lambda order: key(heads[order])))
+        return sequence
+
+    def sorted_initializator(genome, **args):
+        if randomFlipCoin(sorted_share):
+            orders = sorted_order_sequence()
+        else:
+            orders = rand_sample(range(len(heads)), len(heads))
+        genome.setInternalList(orders if unit == "order" else slab_orders.expand(orders))
+
+    return sorted_initializator
 
 
 def make_order_block_initializator(slab_orders):

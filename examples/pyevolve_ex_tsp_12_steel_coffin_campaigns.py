@@ -17,6 +17,8 @@ cost cannot express:
   thickness and hardness
 
 The rules are a `CampaignRules` object.
+The campaign GA starts from `make_sorted_initializator`: a `SORTED_SHARE` of the individuals are sorted by carbon
+group (groups in a random order) and descending width inside a group, a coffin-friendly start; the rest are random.
 For comparison, the same GA is also run on the plain order-level objective (combined penalty, no campaigns, no
 coffin rule) and its best sequence is scored by the campaign rules: it ignores the coffin and pays for it.
 The pieces of an order are identical in the bundled data, so an order is represented by its first piece and its
@@ -36,6 +38,7 @@ from pyevolve.planning.steel import (
     combined_penalty_transition_cost,
     load_steel_orders,
     make_order_sequence_cost,
+    make_sorted_initializator,
 )
 from pyevolve.representations import G1DList
 
@@ -44,16 +47,17 @@ DATASETS = [
     "slab_data_csp_final_number_of_orders_200_piece_count_per_order_10",
 ]
 RULES = CampaignRules(max_weight=2000, roll_change_cost=200, coffin_violation_penalty=1000, warmup_length=5)
-GENERATIONS = 1000  # violations keep dropping with longer runs
+GENERATIONS = 1000
+SORTED_SHARE = 0.2  # share of sorted individuals in the initial population (0 = all random)
 POPULATION_SIZE = 80
 RANDOM_SEED = 1024
 
 
-def evolve(order_count, evaluator):
+def evolve(order_count, evaluator, initializator=G1DListTSPInitializatorRandom):
     random.seed(RANDOM_SEED)
     genome = G1DList.G1DList(order_count)
     genome.evaluator.set(evaluator)
-    genome.initializator.set(G1DListTSPInitializatorRandom)
+    genome.initializator.set(initializator)
     genome.crossover.set(G1DListCrossoverOX)
     genome.mutator.set(G1DListMutatorInsertion)
 
@@ -82,8 +86,11 @@ if __name__ == "__main__":
         slab_orders = load_steel_orders(dataset)
         model = OrderCampaignModel(slab_orders, RULES)
         print(f"{dataset}: {len(slab_orders)} orders, total weight {sum(slab_orders.weights):.0f}")
+        sorted_start = make_sorted_initializator(slab_orders, sorted_share=SORTED_SHARE)
+        sequence, duration = evolve(len(slab_orders), model.evaluator, sorted_start)
+        report("campaign + coffin objective, sorted start", model, sequence, duration)
         sequence, duration = evolve(len(slab_orders), model.evaluator)
-        report("campaign + coffin objective", model, sequence, duration)
+        report("campaign + coffin objective, random start", model, sequence, duration)
         plain = make_order_sequence_cost(slab_orders, combined_penalty_transition_cost)
         sequence, duration = evolve(len(slab_orders), plain)
-        report("plain order objective      ", model, sequence, duration)
+        report("plain order objective,       random start", model, sequence, duration)

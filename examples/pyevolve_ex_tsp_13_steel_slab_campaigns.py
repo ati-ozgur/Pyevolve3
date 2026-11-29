@@ -15,7 +15,8 @@ The evaluator is `pyevolve.planning.steel.SlabCampaignModel`:
 
 Operators that keep orders mostly together, so the GA does not have to rediscover them:
 
-- `make_order_block_initializator`: whole orders in a random order
+- `make_sorted_initializator(unit="slab")`: whole orders as blocks; a `SORTED_SHARE` of the individuals sorted by
+  carbon group (groups in a random order) and descending width, the rest in a random order
 - `make_block_move_mutator`: moves a run of slabs of one order to another position
 - the insertion mutator moves a single slab, which is how orders get split
 
@@ -34,7 +35,7 @@ from pyevolve.planning.steel import (
     SlabCampaignModel,
     load_steel_orders,
     make_block_move_mutator,
-    make_order_block_initializator,
+    make_sorted_initializator,
 )
 from pyevolve.representations import G1DList
 
@@ -46,6 +47,7 @@ RULES = CampaignRules(max_weight=2000, roll_change_cost=200, coffin_violation_pe
 GENERATIONS = 2000
 POPULATION_SIZE = 80
 MUTATION_RATE = 0.5  # higher rates work better here (0.1 -> 0.6: 17 -> 10 violations on 800 slabs)
+SORTED_SHARE = 0.2  # share of sorted individuals in the initial population (0 = all random order blocks)
 RANDOM_SEED = 1024
 
 
@@ -54,7 +56,7 @@ def evolve(model):
     random.seed(RANDOM_SEED)
     genome = G1DList.G1DList(len(slab_orders.slabs))
     genome.evaluator.set(model.evaluator)
-    genome.initializator.set(make_order_block_initializator(slab_orders))
+    genome.initializator.set(make_sorted_initializator(slab_orders, sorted_share=SORTED_SHARE, unit="slab"))
     genome.crossover.set(G1DListCrossoverOX)
     genome.mutator.set(make_block_move_mutator(slab_orders))
     genome.mutator.add(G1DListMutatorInsertion)  # both mutators run, each with probability MUTATION_RATE

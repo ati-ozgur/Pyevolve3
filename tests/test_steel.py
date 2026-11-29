@@ -1,4 +1,5 @@
 import io
+import random
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
@@ -29,6 +30,7 @@ from pyevolve.planning.steel import (
     make_order_sequence_cost,
     make_simple_transition_cost,
     make_slab_sequence_cost,
+    make_sorted_initializator,
     make_thickness_penalty_cost,
     make_widening_transition_cost,
     make_width_penalty_cost,
@@ -368,3 +370,43 @@ class SteelOperatorsTestCase(TestCase):
         with patch("pyevolve.planning.steel.sequencing.randomFlipCoin", return_value=False):
             self.assertEqual(mutator(genome, pmut=0.0), 0)
         self.assertEqual(genome.genomeList, [2, 3, 4, 0, 1])
+
+    def test_sorted_initializator(self):
+        slabs = read_slabs(io.StringIO(ORDERS_CSV))
+        slabs[4]["carbon_group"] = 100  # order 2 (1700) in its own carbon group
+        orders = SlabOrders(slabs)
+        genome = FakeChromosome([])
+        target = "pyevolve.planning.steel.sequencing"
+        # sorted: group order [100, 10]; inside group 10 descending width: order 0 (1600), order 1 (1500)
+        with patch(f"{target}.randomFlipCoin", return_value=True), \
+                patch(f"{target}.rand_sample", side_effect=[[100, 10], [2], [1, 0]]):
+            make_sorted_initializator(orders, sorted_share=1.0)(genome)
+        self.assertEqual(genome.genomeList, [2, 0, 1])
+        with patch(f"{target}.randomFlipCoin", return_value=True), \
+                patch(f"{target}.rand_sample", side_effect=[[10, 100], [1, 0], [2]]):
+            make_sorted_initializator(orders, unit="slab")(genome)
+        self.assertEqual(genome.genomeList, [0, 1, 2, 3, 4])
+        # not sorted: a random permutation of the orders
+        with patch(f"{target}.randomFlipCoin", return_value=False), \
+                patch(f"{target}.rand_sample", return_value=[1, 2, 0]):
+            make_sorted_initializator(orders, unit="slab")(genome)
+        self.assertEqual(genome.genomeList, [2, 3, 4, 0, 1])
+        # a custom group and key: one group, ascending width
+        with patch(f"{target}.randomFlipCoin", return_value=True), \
+                patch(f"{target}.rand_sample", side_effect=[["all"], [0, 1, 2]]):
+            make_sorted_initializator(orders, group=lambda slab: "all", key=lambda slab: slab["width"])(genome)
+        self.assertEqual(genome.genomeList, [1, 0, 2])
+        with self.assertRaises(ValueError):
+            make_sorted_initializator(orders, unit="campaign")
+
+    def test_sorted_initializator_permutations(self):
+        orders = load_steel_orders(list_steel_datasets()[1])
+        random.seed(3)
+        for unit, size in (("order", len(orders)), ("slab", len(orders.slabs))):
+            initializator = make_sorted_initializator(orders, sorted_share=0.5, unit=unit)
+            for _ in range(10):
+                genome = FakeChromosome([])
+                initializator(genome)
+                self.assertEqual(sorted(genome.genomeList), list(range(size)))
+                if unit == "slab":
+                    self.assertEqual(orders.count_splits(genome.genomeList), 0)
