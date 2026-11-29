@@ -1,7 +1,7 @@
 """Adaptive selector experiment harness (``run_selector_ga``, ``run_experiment_series``) for TSP/CVRP.
 
-The ``fuzzy`` strategy needs scikit-fuzzy and the ``entropy`` strategy needs scipy.
-Both are optional and only imported when used.
+The ``fuzzy`` strategy needs scikit-fuzzy (which in turn needs scipy, networkx and packaging).
+It is optional and only imported when used.
 """
 import argparse
 import math
@@ -38,6 +38,13 @@ dict_selector_operators = {
     "NTS": SelectorNewTournament,
     "TS": GTournamentSelector,
 }
+
+
+def _shannon_entropy_base2(counts):
+    """Shannon entropy in bits of a vector of counts (same result as ``scipy.stats.entropy(counts, base=2)``)."""
+    probabilities = np.asarray(counts, dtype=float)
+    probabilities = probabilities[probabilities > 0] / probabilities.sum()
+    return float(-(probabilities * np.log2(probabilities)).sum())
 
 
 def _build_control_system():
@@ -123,11 +130,9 @@ class SelectorController:
             return self.selection_sim.output["alpha"]
 
         if self.strategy == "entropy":
-            from scipy.stats import entropy
-
             matrix = np.array([individual.genomeList for individual in population])
             entropies = [
-                entropy(np.unique(matrix[:, index], return_counts=True)[1], base=2)
+                _shannon_entropy_base2(np.unique(matrix[:, index], return_counts=True)[1])
                 for index in range(matrix.shape[1])
             ]
             return max(0.1, min(1.0, np.mean(entropies)))

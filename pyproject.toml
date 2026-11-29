@@ -29,9 +29,7 @@ classifiers = [
     "Operating System :: OS Independent",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
-dependencies = [
-    "numpy>=2.0",
-]
+dependencies = []
 
 [project.optional-dependencies]
 # Plotting: pyevolve_graph tool and Interaction module
@@ -40,11 +38,13 @@ graph = [
 ]
 # pyevolve.planning: TSP/CVRP datasets and experiment harnesses
 planning = [
+    "numpy>=1.22",
     "Pillow>=8.0",
-    "scikit-fuzzy==0.5.0",
-    "scipy==1.13.1; python_version < '3.10'",
-    "scipy==1.15.0; python_version >= '3.10'",
-    "packaging==26.3",  # scikit-fuzzy imports it without declaring it
+    "scikit-fuzzy>=0.5.0",
+    # scikit-fuzzy declares no dependencies but imports these
+    "scipy>=1.13",
+    "networkx>=2.6",
+    "packaging",
 ]
 # Dependencies of the scripts in examples/ (TSP/CVRP experiments)
 examples = [

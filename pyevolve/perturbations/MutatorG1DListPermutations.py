@@ -1,7 +1,7 @@
 from .. import Util
 from random import randint as rand_randint
+from random import shuffle as rand_shuffle
 from ..representations.G1DList import G1DList
-import numpy as np
 
 
 # TODO why two functions with the same name in two files
@@ -59,11 +59,13 @@ def G1DListMutatorSimpleInversion(genome, **args):
     if (cuts[1] - cuts[0]) <= 0:
         cuts[1] = rand_randint(cuts[0], len(genome))
 
-        part = genome[cuts[0]:cuts[1]]
+    part = genome[cuts[0]:cuts[1]]
+    if len(part) == 0:
+        return mutations
 
-        part.reverse()
-        genome[cuts[0]:cuts[1]] = part
-        mutations += 1
+    part.reverse()
+    genome[cuts[0]:cuts[1]] = part
+    mutations += 1
 
     return mutations
 
@@ -92,11 +94,13 @@ def G1DListMutatorScramble(genome, **args):
     if (cuts[1] - cuts[0]) <= 0:
         cuts[1] = rand_randint(cuts[0], len(genome))
 
-        part = genome[cuts[0]:cuts[1]]
+    part = genome[cuts[0]:cuts[1]]
+    if len(part) == 0:
+        return mutations
 
-        np.random.shuffle(part)
-        genome[cuts[0]:cuts[1]] = part
-        mutations += 1
+    rand_shuffle(part)
+    genome[cuts[0]:cuts[1]] = part
+    mutations += 1
 
     return mutations
 

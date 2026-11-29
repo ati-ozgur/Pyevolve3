@@ -29,7 +29,7 @@ python docs/source/generate_examples.py        # regenerates docs/source/example
 docs/build_docs.sh                             # quartodoc build && quarto render
 ```
 
-Dependencies: the core library only requires numpy. Extras in `pyproject.toml`: `graph` (matplotlib), `planning` (Pillow, scipy, scikit-fuzzy — needed by `pyevolve.planning`), `examples` (`graph` + `planning`), `test`. The package version comes from `pyevolve.__version__`.
+Dependencies: the core library has no third-party dependencies (keep it that way; e.g. use `random`, not numpy, in operators). Extras in `pyproject.toml`: `graph` (matplotlib), `planning` (numpy, Pillow, scikit-fuzzy plus scipy, networkx, packaging, which scikit-fuzzy imports without declaring — needed by `pyevolve.planning`), `examples` (`graph` + `planning`), `test`. The package version comes from `pyevolve.__version__`.
 
 ## Architecture
 
@@ -60,7 +60,7 @@ Operators receive data through parameter dicts, not globals:
 
 ### Planning package (TSP/CVRP harness and datasets)
 
-- `pyevolve/planning/` holds the TSP/CVRP experiment code and data that ships with the package (extra `planning`: Pillow, scikit-fuzzy, scipy; all imported lazily so core `pyevolve` stays numpy-only).
+- `pyevolve/planning/` holds the TSP/CVRP experiment code and data that ships with the package (extra `planning`: numpy, Pillow, scikit-fuzzy and its undeclared deps; core `pyevolve` never imports `pyevolve.planning`, so it stays dependency-free).
 - `planning/datasets.py` loads the bundled instances via `importlib.resources`: `data/tsp/*.tsp` (`load_tsp_problem`), `data/vrp/{small,big}/*.vrp` (`load_vrp_problem`). Non-standard CVRP files (Golden_*, Li_*: depot given as coordinates, `EDGE_WEIGHT_TYPE: FUNCTION`) are normalized while parsing (depot → node 0, exact Euclidean distances).
 - `planning/tsplib.py` is the in-house TSPLIB/CVRPLIB parser (`parse_tsplib` → `TsplibProblem` with `get_nodes()`, `get_weight(i, j)`, `node_coords`, `demands`, `depots`, `capacity`, `vehicles`, …); it replaced the `tsplib95` dependency and must keep giving the same weights (EUC_2D/ATT/GEO/XRAY rounding per the TSPLIB spec).
 - `planning/tsp_helper.py` → `run_tsp(problem_name, crossover_method, mutation_method, selection_method, ...)` is the shared driver for the `pyevolve_ex_tsp_*` experiments: it loads a bundled TSPLIB instance (or generates random cities when `problem_name` contains "random"), sets distance matrices on the genome, minimizes tour length, logs results to `./experiments` and (with Pillow) writes tour images to `./tsp_img` — both relative to the current working directory. `crossover_method` may be a string key into `dict_crossoever_operators` or a function.
