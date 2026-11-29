@@ -34,6 +34,7 @@ from pyevolve.perturbations.CrossoverG1DListTspPermutations import G1DListCrosso
 from pyevolve.perturbations.MutatorG1DListPermutations import G1DListMutatorInsertion
 from pyevolve.planning.steel import (
     COFFIN_VIOLATION_PENALTY,
+    ROLL_CHANGE_COST,
     CampaignRules,
     OrderCampaignModel,
     combined_penalty_transition_cost,
@@ -47,8 +48,8 @@ DATASETS = [
     "slab_data_csp_final_number_of_orders_80_piece_count_per_order_10",
     "slab_data_csp_final_number_of_orders_200_piece_count_per_order_10",
 ]
-RULES = CampaignRules(max_weight=2000, roll_change_cost=200, coffin_violation_penalty=COFFIN_VIOLATION_PENALTY,
-                      warmup_length=5)
+RULES = CampaignRules(max_weight=2000, roll_change_cost=ROLL_CHANGE_COST,
+                      coffin_violation_penalty=COFFIN_VIOLATION_PENALTY, warmup_length=5)
 GENERATIONS = 1000
 SORTED_SHARE = 0.2  # share of sorted individuals in the initial population (0 = all random)
 POPULATION_SIZE = 80

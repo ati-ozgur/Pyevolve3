@@ -24,6 +24,10 @@ import bisect
 from pyevolve.planning.tsplib import nint
 
 __all__ = [
+    "HEAT_WASTE_PENALTY",
+    "ROLL_CHANGE_COST",
+    "SPLIT_PENALTY",
+    "coffin_transition_cost",
     "COFFIN_VIOLATION_PENALTY",
     "HARDNESS_PENALTY_TABLE",
     "PENALTY_COST_WEIGHTS",
@@ -319,6 +323,17 @@ def weighted_sum_cost(weighted_costs, name="weighted_sum_cost"):
 #: 6-7 inch width jump costs 20-30 points), so the coffin shape is a strong preference, not a hard rule.
 COFFIN_VIOLATION_PENALTY = 50
 
+#: Cost of one rolling campaign (a roll change); the default of ``CampaignRules.roll_change_cost``.
+ROLL_CHANGE_COST = 200
+
+#: Cost of every extra run of slabs of an order that already appeared in the sequence (an order split); the default
+#: of ``CampaignRules.split_penalty``.
+SPLIT_PENALTY = 50
+
+#: Cost per unused tonne of heat capacity (heat size minus the heat's tonnage); the default of
+#: ``CampaignRules.heat_waste_penalty``.
+HEAT_WASTE_PENALTY = 1
+
 #: Default weights of :func:`make_combined_penalty_cost`: the article simply adds the three penalties.
 PENALTY_COST_WEIGHTS = {"width": 1, "thickness": 1, "hardness": 1}
 
@@ -343,6 +358,10 @@ def make_combined_penalty_cost(width=width_penalty_transition_cost, thickness=th
 
 #: Width + thickness + hardness penalty with the default settings of :func:`make_combined_penalty_cost`.
 combined_penalty_transition_cost = make_combined_penalty_cost()
+
+#: Transition penalty inside a rolling campaign: the article's tables, with widening looked up like narrowing because
+#: the coffin rule (``CampaignRules.coffin_violation_penalty``) decides when widening is acceptable.
+coffin_transition_cost = make_combined_penalty_cost(width=make_width_penalty_cost(outward_factor=1))
 
 #: Named transition costs usable from the command line or by string in :func:`slabs_to_tsp`.
 TRANSITION_COSTS = {

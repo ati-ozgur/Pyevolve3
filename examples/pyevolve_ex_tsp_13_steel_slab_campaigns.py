@@ -55,6 +55,8 @@ from pyevolve import Consts, GSimpleGA
 from pyevolve.perturbations.MutatorG1DListPermutations import G1DListMutatorInsertion
 from pyevolve.planning.steel import (
     COFFIN_VIOLATION_PENALTY,
+    ROLL_CHANGE_COST,
+    SPLIT_PENALTY,
     CampaignRules,
     SlabCampaignModel,
     load_steel_orders,
@@ -70,8 +72,8 @@ DATASETS = [
     "slab_data_csp_final_number_of_orders_80_piece_count_per_order_10",
     # "slab_data_csp_final_number_of_orders_200_piece_count_per_order_10",  # about 2.5x slower per run
 ]
-RULES = CampaignRules(max_weight=2000, roll_change_cost=200, coffin_violation_penalty=COFFIN_VIOLATION_PENALTY,
-                      warmup_length=5, split_penalty=50)
+RULES = CampaignRules(max_weight=2000, roll_change_cost=ROLL_CHANGE_COST,
+                      coffin_violation_penalty=COFFIN_VIOLATION_PENALTY, warmup_length=5, split_penalty=SPLIT_PENALTY)
 GENERATIONS = 1000
 POPULATION_SIZE = 80
 MUTATION_RATE = 0.5  # both mutators run, each with this probability

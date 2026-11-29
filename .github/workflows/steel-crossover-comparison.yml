@@ -19,7 +19,7 @@ on:
         default: "1 2 3"
       heat_waste_penalty:
         description: "Cost per unused tonne of a 200 t heat (0 = heats only reported)"
-        default: "1"
+        default: "1"  # HEAT_WASTE_PENALTY in pyevolve/planning/steel/costs.py
 
 jobs:
   run:

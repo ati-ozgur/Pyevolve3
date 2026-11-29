@@ -4,7 +4,8 @@ Steel slab sequencing: compare all permutation crossovers, applied directly and 
 Same problem as `pyevolve_ex_tsp_13_steel_slab_campaigns.py` (a permutation of slabs scored by
 `SlabCampaignModel`: rolling campaigns, coffin shape, 5-slab warm-up, split penalty), plus the heats of
 `pyevolve_ex_tsp_15_steel_heats.py` (200 t heats of one carbon content; `--heat-waste-penalty` per unused tonne,
-default 1, so every crossover is scored on the same objective including heats), on **both** steel datasets.
+default `HEAT_WASTE_PENALTY`, so every crossover is scored on the same objective including heats), on **both** steel
+datasets.
 Every crossover of `dict_crossoever_operators` (PMX, OX, OX2, CX, POS, MPX, ERX, EPMX, GX, IGX, SCX) and the `none`
 baseline (children are copies of the parents) is run in two modes:
 
@@ -48,6 +49,9 @@ from pyevolve import Consts, GSimpleGA
 from pyevolve.perturbations.MutatorG1DListPermutations import G1DListMutatorInsertion
 from pyevolve.planning.steel import (
     COFFIN_VIOLATION_PENALTY,
+    HEAT_WASTE_PENALTY,
+    ROLL_CHANGE_COST,
+    SPLIT_PENALTY,
     CampaignRules,
     SlabCampaignModel,
     list_steel_datasets,
@@ -62,8 +66,9 @@ from pyevolve.representations import G1DList
 from pyevolve.selections.Selectors import GRankSelector, GTournamentSelectorAlternative
 
 # plus heat_waste_penalty from --heat-waste-penalty
-RULE_SETTINGS = {"max_weight": 2000, "roll_change_cost": 200, "coffin_violation_penalty": COFFIN_VIOLATION_PENALTY,
-                 "warmup_length": 5, "split_penalty": 50, "heat_size": 200}
+RULE_SETTINGS = {"max_weight": 2000, "roll_change_cost": ROLL_CHANGE_COST,
+                 "coffin_violation_penalty": COFFIN_VIOLATION_PENALTY, "warmup_length": 5,
+                 "split_penalty": SPLIT_PENALTY, "heat_size": 200}
 POPULATION_SIZE = 80
 MUTATION_RATE = 0.5  # both mutators run, each with this probability
 SETUPS = {
@@ -247,7 +252,8 @@ def main(argv=None):
     parser.add_argument("--seeds", type=int, nargs="+", default=[1, 2, 3])
     parser.add_argument("--generations", type=int, default=1000)
     parser.add_argument("--max-minutes", type=float, default=50, help="time cap per run")
-    parser.add_argument("--heat-waste-penalty", type=float, default=1, help="cost per unused tonne of a 200 t heat")
+    parser.add_argument("--heat-waste-penalty", type=float, default=HEAT_WASTE_PENALTY,
+                        help="cost per unused tonne of a 200 t heat")
     parser.add_argument("--csv", help="write one row per run to this CSV file")
     parser.add_argument("--report", nargs="+", metavar="CSV", help="only print the table of these result files")
     args = parser.parse_args(argv)

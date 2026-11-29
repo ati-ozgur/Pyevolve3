@@ -632,7 +632,8 @@ Steel slab sequencing: compare all permutation crossovers, applied directly and 
 Same problem as `pyevolve_ex_tsp_13_steel_slab_campaigns.py` (a permutation of slabs scored by
 `SlabCampaignModel`: rolling campaigns, coffin shape, 5-slab warm-up, split penalty), plus the heats of
 `pyevolve_ex_tsp_15_steel_heats.py` (200 t heats of one carbon content; `--heat-waste-penalty` per unused tonne,
-default 1, so every crossover is scored on the same objective including heats), on **both** steel datasets.
+default `HEAT_WASTE_PENALTY`, so every crossover is scored on the same objective including heats), on **both** steel
+datasets.
 Every crossover of `dict_crossoever_operators` (PMX, OX, OX2, CX, POS, MPX, ERX, EPMX, GX, IGX, SCX) and the `none`
 baseline (children are copies of the parents) is run in two modes:
 

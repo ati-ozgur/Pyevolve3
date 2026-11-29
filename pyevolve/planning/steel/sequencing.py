@@ -24,9 +24,11 @@ from typing import Optional
 from pyevolve.perturbations.CrossoverG1DListTspPermutations import G1DListCrossoverOX
 from pyevolve.planning.steel.costs import (
     COFFIN_VIOLATION_PENALTY,
+    HEAT_WASTE_PENALTY,
+    ROLL_CHANGE_COST,
+    SPLIT_PENALTY,
+    coffin_transition_cost,
     combined_penalty_transition_cost,
-    make_combined_penalty_cost,
-    make_width_penalty_cost,
     resolve_cost,
 )
 from pyevolve.representations import G1DList
@@ -47,7 +49,6 @@ __all__ = [
     "CampaignRules",
     "OrderCampaignModel",
     "SlabCampaignModel",
-    "coffin_transition_cost",
     "make_block_move_mutator",
     "make_order_block_initializator",
     "make_order_sequence_cost",
@@ -101,39 +102,37 @@ def make_order_sequence_cost(slab_orders, cost=combined_penalty_transition_cost)
 # Rolling campaigns with the coffin shape
 # ---------------------------------------------------------------------------------------------------------------
 
-#: Transition penalty inside a campaign: the article's tables, with widening looked up like narrowing because the
-#: coffin rule of :class:`CampaignRules` decides when widening is acceptable.
-coffin_transition_cost = make_combined_penalty_cost(width=make_width_penalty_cost(outward_factor=1))
-
-
 @dataclass
 class CampaignRules:
     """Rolling campaign rules used by :class:`OrderCampaignModel` and :class:`SlabCampaignModel`.
 
     - ``max_weight``: a new campaign starts when the next order/slab would push the campaign above it (same unit as
       the CSV ``weight`` column)
-    - ``roll_change_cost``: paid once per campaign; there is no transition penalty across a roll change
+    - ``roll_change_cost``: paid once per campaign; there is no transition penalty across a roll change (default
+      :data:`~pyevolve.planning.steel.costs.ROLL_CHANGE_COST`)
     - ``coffin_violation_penalty``: paid for every widening in the campaign body, on top of its transition penalty
       (default :data:`~pyevolve.planning.steel.costs.COFFIN_VIOLATION_PENALTY`)
     - ``warmup_length``: the first ``warmup_length`` **slabs** of a campaign may widen (the warm-up ends early at
       the first narrowing step); ``None`` = unlimited
     - ``split_penalty``: paid by :class:`SlabCampaignModel` every time an order that already appeared earlier in
       the sequence starts a new run of slabs (the splits counted by :meth:`SlabOrders.count_splits`; an order that
-      continues right after a campaign break is still one run); 0 = splitting is free
+      continues right after a campaign break is still one run); 0 = splitting is free (default
+      :data:`~pyevolve.planning.steel.costs.SPLIT_PENALTY`)
     - ``heat_size``: tonnes of liquid steel per heat (default 200); the slab sequence is cut into heats by
       :func:`split_into_heats`: one carbon content per heat, at most ``heat_size`` tonnes, and a roll change (new
       campaign) always starts a new heat
     - ``heat_waste_penalty``: paid per unused tonne of heat capacity (``heat_size`` minus the heat's tonnage,
-      summed over all heats); 0 = heats are only reported, not scored
+      summed over all heats); 0 = heats are only reported, not scored (default
+      :data:`~pyevolve.planning.steel.costs.HEAT_WASTE_PENALTY`)
     """
 
     max_weight: float = 2000
-    roll_change_cost: float = 200
+    roll_change_cost: float = ROLL_CHANGE_COST
     coffin_violation_penalty: float = COFFIN_VIOLATION_PENALTY
     warmup_length: Optional[int] = 5
-    split_penalty: float = 0
+    split_penalty: float = SPLIT_PENALTY
     heat_size: float = 200
-    heat_waste_penalty: float = 0
+    heat_waste_penalty: float = HEAT_WASTE_PENALTY
 
     def __post_init__(self):
         if self.warmup_length is not None and self.warmup_length < 1:

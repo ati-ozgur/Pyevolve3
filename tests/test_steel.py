@@ -6,8 +6,12 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from pyevolve.planning.steel import (
+    COFFIN_VIOLATION_PENALTY,
     HARDNESS_PENALTY_TABLE,
+    HEAT_WASTE_PENALTY,
     PENALTY_COST_WEIGHTS,
+    ROLL_CHANGE_COST,
+    SPLIT_PENALTY,
     THICKNESS_DOWN_PENALTY_TABLE,
     THICKNESS_UP_PENALTY_TABLE,
     TRANSITION_COSTS,
@@ -238,6 +242,13 @@ ORDERS_CSV = """width,thickness_end,carbon_content,weight,piece_id,carbon_group,
 """
 
 
+def free_rules(**settings):
+    """Campaign rules with free splits and unscored heats unless given (the library defaults score both)."""
+    settings.setdefault("split_penalty", 0)
+    settings.setdefault("heat_waste_penalty", 0)
+    return CampaignRules(**settings)
+
+
 def slab_orders():
     return SlabOrders(read_slabs(io.StringIO(ORDERS_CSV)))
 
@@ -309,7 +320,7 @@ class SteelCampaignTestCase(TestCase):
     def test_order_campaign_coffin_and_warmup(self):
         # widths: order 0 = 1600 (2 slabs), order 1 = 1500 (2 slabs), order 2 = 1700 (1 slab)
         orders = slab_orders()
-        unlimited = OrderCampaignModel(orders, CampaignRules(max_weight=100, warmup_length=None))
+        unlimited = OrderCampaignModel(orders, free_rules(max_weight=100, warmup_length=None))
         # 1500 -> 1600 -> 1700 only widens: all warm-up, no violation
         result = unlimited.details([1, 0, 2])
         self.assertEqual(result.violations, 0)
@@ -320,17 +331,17 @@ class SteelCampaignTestCase(TestCase):
         # 1600 -> 1500 narrows (body), then 1700 widens: violation
         self.assertEqual(unlimited.details([0, 1, 2]).violations, 1)
         # order 1 fills slabs 0-1, order 0 starts at slab 2, order 2 at slab 4
-        short = OrderCampaignModel(orders, CampaignRules(max_weight=100, warmup_length=2))
+        short = OrderCampaignModel(orders, free_rules(max_weight=100, warmup_length=2))
         self.assertEqual(short.details([1, 0, 2]).violations, 2)
         for warmup_length, violations in ((3, 1), (4, 1), (5, 0)):
-            model = OrderCampaignModel(orders, CampaignRules(max_weight=100, warmup_length=warmup_length))
+            model = OrderCampaignModel(orders, free_rules(max_weight=100, warmup_length=warmup_length))
             self.assertEqual(model.details([1, 0, 2]).violations, violations)
         self.assertEqual(short.walk([1, 0, 2]), short.details([1, 0, 2]).total)
         self.assertEqual(short.evaluator(FakeChromosome([1, 0, 2])), short.walk([1, 0, 2]))
 
     def test_order_campaign_breaks(self):
         orders = slab_orders()
-        model = OrderCampaignModel(orders, CampaignRules(max_weight=30, warmup_length=None))
+        model = OrderCampaignModel(orders, free_rules(max_weight=30, warmup_length=None))
         result = model.details([0, 1, 2])
         self.assertEqual(result.campaigns, [[0], [1, 2]])
         # two roll changes, no transition across the break, 1500 -> 1700 is warm-up widening
@@ -339,7 +350,7 @@ class SteelCampaignTestCase(TestCase):
 
     def test_slab_campaign_matches_order_campaign_on_whole_orders(self):
         orders = slab_orders()
-        rules = CampaignRules(max_weight=1000, warmup_length=2)
+        rules = free_rules(max_weight=1000, warmup_length=2)
         order_model, slab_model = OrderCampaignModel(orders, rules), SlabCampaignModel(orders, rules)
         for order_sequence in ([0, 1, 2], [1, 0, 2], [2, 1, 0]):
             expected = order_model.details(order_sequence)
@@ -348,9 +359,9 @@ class SteelCampaignTestCase(TestCase):
 
     def test_slab_campaign_split_penalty(self):
         orders = slab_orders()
-        rules = CampaignRules(max_weight=1000, warmup_length=None)
+        rules = free_rules(max_weight=1000, warmup_length=None)
         free = SlabCampaignModel(orders, rules)
-        penalized = SlabCampaignModel(orders, CampaignRules(max_weight=1000, warmup_length=None, split_penalty=70))
+        penalized = SlabCampaignModel(orders, free_rules(max_weight=1000, warmup_length=None, split_penalty=70))
         for sequence in ([0, 1, 2, 3, 4], [0, 2, 1, 3, 4], [0, 2, 4, 3, 1], [4, 0, 1, 2, 3]):
             splits = orders.count_splits(sequence)
             result = penalized.details(sequence)
@@ -358,20 +369,20 @@ class SteelCampaignTestCase(TestCase):
             self.assertEqual(free.details(sequence).splits, splits)
             self.assertEqual(result.total, free.walk(sequence) + 70 * splits)
         # an order continuing right after a campaign break is not a split
-        breaks = SlabCampaignModel(orders, CampaignRules(max_weight=15, split_penalty=70)).details([0, 1, 2, 3, 4])
+        breaks = SlabCampaignModel(orders, free_rules(max_weight=15, split_penalty=70)).details([0, 1, 2, 3, 4])
         self.assertEqual(len(breaks.campaigns), 5)
         self.assertEqual(breaks.splits, 0)
-        self.assertEqual(OrderCampaignModel(orders, CampaignRules(split_penalty=70)).details([0, 1, 2]).splits, 0)
+        self.assertEqual(OrderCampaignModel(orders, free_rules(split_penalty=70)).details([0, 1, 2]).splits, 0)
         self.assertIn("split_penalty=70", repr(CampaignRules(split_penalty=70)))
 
     def test_slab_campaign_split_order_uses_warmup(self):
         orders = slab_orders()
-        model = SlabCampaignModel(orders, CampaignRules(max_weight=1000, warmup_length=2))
+        model = SlabCampaignModel(orders, free_rules(max_weight=1000, warmup_length=2))
         # 1500 (slab 2), 1600 x2, 1500 (slab 3), 1700: the widening into 1600 is in the warm-up, 1700 is not
         result = model.details([2, 0, 1, 3, 4])
         self.assertEqual(result.violations, 1)
         self.assertEqual(result.campaigns, [[2, 0, 1, 3, 4]])
-        breaks = SlabCampaignModel(orders, CampaignRules(max_weight=25, warmup_length=2)).details([0, 1, 2, 3, 4])
+        breaks = SlabCampaignModel(orders, free_rules(max_weight=25, warmup_length=2)).details([0, 1, 2, 3, 4])
         self.assertEqual(breaks.campaigns, [[0, 1], [2, 3], [4]])
 
 
@@ -523,7 +534,12 @@ class SteelHeatTestCase(TestCase):
 
     def test_campaign_rules_heat_settings(self):
         rules = CampaignRules()
-        self.assertEqual((rules.heat_size, rules.heat_waste_penalty), (200, 0))
+        self.assertEqual(rules.heat_size, 200)
+        self.assertEqual((rules.coffin_violation_penalty, rules.roll_change_cost, rules.split_penalty,
+                          rules.heat_waste_penalty),
+                         (COFFIN_VIOLATION_PENALTY, ROLL_CHANGE_COST, SPLIT_PENALTY, HEAT_WASTE_PENALTY))
+        constants = (COFFIN_VIOLATION_PENALTY, ROLL_CHANGE_COST, SPLIT_PENALTY, HEAT_WASTE_PENALTY)
+        self.assertEqual(constants, (50, 200, 50, 1))
         self.assertIn("heat_size=200", repr(rules))
         with self.assertRaises(ValueError):
             CampaignRules(heat_size=0)
@@ -531,15 +547,15 @@ class SteelHeatTestCase(TestCase):
     def test_slab_model_heat_waste(self):
         orders = heat_slabs()
         sequence = list(range(8))
-        free = SlabCampaignModel(orders, CampaignRules(max_weight=1000, warmup_length=None))
+        free = SlabCampaignModel(orders, free_rules(max_weight=1000, warmup_length=None))
         result = free.details(sequence)
         # heats 180 t, 120 t, 150 t -> waste 20 + 80 + 50
         self.assertEqual((result.heats, result.heat_waste), (3, 150))
-        penalized = SlabCampaignModel(orders, CampaignRules(max_weight=1000, warmup_length=None, heat_waste_penalty=2))
+        penalized = SlabCampaignModel(orders, free_rules(max_weight=1000, warmup_length=None, heat_waste_penalty=2))
         self.assertEqual(penalized.walk(sequence), free.walk(sequence) + 2 * 150)
         self.assertEqual(penalized.details(sequence).total, penalized.walk(sequence))
         # a roll change after 120 t forces a new heat: 120 | 60 | 120 | 150
-        breaks = SlabCampaignModel(orders, CampaignRules(max_weight=120, warmup_length=None)).details(sequence)
+        breaks = SlabCampaignModel(orders, free_rules(max_weight=120, warmup_length=None)).details(sequence)
         self.assertEqual([len(campaign) for campaign in breaks.campaigns], [2, 2, 2, 2])
         # campaigns [0 1] [2 3] [4 5] [6 7]; heats [0 1] [2 3] [4] [5] [6 7] (roll changes and the grade change)
         self.assertEqual(breaks.heats, 5)
@@ -547,8 +563,8 @@ class SteelHeatTestCase(TestCase):
 
     def test_order_model_heats(self):
         orders = heat_slabs()
-        for rules in (CampaignRules(max_weight=1000, heat_waste_penalty=3), CampaignRules(max_weight=200),
-                      CampaignRules(max_weight=300, heat_waste_penalty=1)):
+        for rules in (free_rules(max_weight=1000, heat_waste_penalty=3), free_rules(max_weight=200),
+                      free_rules(max_weight=300, heat_waste_penalty=1)):
             order_model = OrderCampaignModel(orders, rules)
             for order_sequence in ([0, 1, 2], [2, 0, 1], [0, 2, 1]):
                 result = order_model.details(order_sequence)
@@ -560,12 +576,12 @@ class SteelHeatTestCase(TestCase):
                 heats = split_into_heats(orders.slabs, orders.expand(order_sequence), campaign_starts=starts - {0})
                 waste = sum(200 - sum(orders.slabs[slab]["weight"] for slab in heat) for heat in heats)
                 self.assertEqual((result.heats, result.heat_waste), (len(heats), waste))
-                no_heat_total = OrderCampaignModel(orders, CampaignRules(max_weight=rules.max_weight)).walk(
+                no_heat_total = OrderCampaignModel(orders, free_rules(max_weight=rules.max_weight)).walk(
                     order_sequence)
                 self.assertEqual(result.total, no_heat_total + rules.heat_waste_penalty * waste)
                 self.assertEqual(order_model.walk(order_sequence), result.total)
         # [0, 1, 2] with max_weight 200: campaigns [0] [1] [2] -> heats 180, 120, 150 t
-        result = OrderCampaignModel(orders, CampaignRules(max_weight=200)).details([0, 1, 2])
+        result = OrderCampaignModel(orders, free_rules(max_weight=200)).details([0, 1, 2])
         self.assertEqual((len(result.campaigns), result.heats, result.heat_waste), (3, 3, 150))
 
     def test_heat_crossover(self):
@@ -658,7 +674,7 @@ class SteelHeatTestCase(TestCase):
         size = len(orders.slabs)
         random.seed(4)
         for max_weight in (300, 2000):
-            model = SlabCampaignModel(orders, CampaignRules(max_weight=max_weight))
+            model = SlabCampaignModel(orders, free_rules(max_weight=max_weight))
             for _ in range(5):
                 sequence = random.sample(range(size), size)
                 expected, position = set(), 0
@@ -669,7 +685,7 @@ class SteelHeatTestCase(TestCase):
 
     def test_campaign_aware_heat_mutator(self):
         orders = heat_slabs()  # slabs 0-4: 60 t of carbon 0.05, slabs 5-7: 50 t of carbon 0.10
-        rules = CampaignRules(max_weight=170)
+        rules = free_rules(max_weight=170)
         sequence = [0, 1, 5, 2, 6, 3, 7, 4]  # campaigns [0 1 5] [2 6 3] [7 4], each 170 t or less
         self.assertEqual(campaign_starts(orders.slabs, sequence, 170), {3, 6})
         target = "pyevolve.planning.steel.sequencing"

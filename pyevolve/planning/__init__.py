@@ -17,6 +17,9 @@ from pyevolve.planning.datasets import (
 )
 from pyevolve.planning.steel import (
     COFFIN_VIOLATION_PENALTY,
+    HEAT_WASTE_PENALTY,
+    ROLL_CHANGE_COST,
+    SPLIT_PENALTY,
     CampaignResult,
     CampaignRules,
     OrderCampaignModel,
@@ -69,6 +72,9 @@ from pyevolve.planning.tsp_helper import (
 
 __all__ = [
     "COFFIN_VIOLATION_PENALTY",
+    "HEAT_WASTE_PENALTY",
+    "ROLL_CHANGE_COST",
+    "SPLIT_PENALTY",
     "CampaignResult",
     "CampaignRules",
     "OrderCampaignModel",
