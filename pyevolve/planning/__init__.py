@@ -16,6 +16,18 @@ from pyevolve.planning.datasets import (
     load_vrp_problem,
 )
 from pyevolve.planning.steel import (
+    CampaignResult,
+    CampaignRules,
+    OrderCampaignModel,
+    SlabCampaignModel,
+    SlabOrders,
+    list_steel_datasets,
+    load_steel_orders,
+    load_steel_slabs,
+    make_block_move_mutator,
+    make_order_block_initializator,
+    make_order_sequence_cost,
+    make_slab_sequence_cost,
     PENALTY_COST_WEIGHTS,
     TRANSITION_COSTS,
     convert_slab_csv_to_tsp,
@@ -51,6 +63,18 @@ from pyevolve.planning.tsp_helper import (
 )
 
 __all__ = [
+    "CampaignResult",
+    "CampaignRules",
+    "OrderCampaignModel",
+    "SlabCampaignModel",
+    "SlabOrders",
+    "list_steel_datasets",
+    "load_steel_orders",
+    "load_steel_slabs",
+    "make_block_move_mutator",
+    "make_order_block_initializator",
+    "make_order_sequence_cost",
+    "make_slab_sequence_cost",
     "CVRPInstance",
     "PENALTY_COST_WEIGHTS",
     "TRANSITION_COSTS",

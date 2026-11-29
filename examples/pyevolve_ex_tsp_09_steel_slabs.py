@@ -23,8 +23,7 @@ from pyevolve import Consts, GSimpleGA
 from pyevolve.initializations.InitializationPermutations import G1DListTSPInitializatorRandom
 from pyevolve.perturbations.CrossoverG1DListTspPermutations import G1DListCrossoverOX
 from pyevolve.perturbations.MutatorG1DListPermutations import G1DListMutatorSwap
-from pyevolve.planning.datasets import DATA_ROOT
-from pyevolve.planning.steel import read_slabs, slabs_to_tsp
+from pyevolve.planning.steel import load_steel_slabs, slabs_to_tsp
 from pyevolve.planning.tsplib import parse_tsplib
 from pyevolve.representations import G1DList
 
@@ -40,8 +39,7 @@ def convert(dataset, cost):
     """Write ``steel_tsp/<dataset>-<cost>.tsp`` from the bundled CSV and return its path."""
     OUTPUT_DIRECTORY.mkdir(exist_ok=True)
     tsp_path = OUTPUT_DIRECTORY / f"{dataset}-{cost}.tsp"
-    with DATA_ROOT.joinpath("steel", f"{dataset}.csv").open(newline="") as csv_file:
-        slabs = read_slabs(csv_file)
+    slabs = load_steel_slabs(dataset)
     with open(tsp_path, "w") as tsp_file:
         slabs_to_tsp(slabs, cost=cost, name=f"{dataset}-{cost}", out=tsp_file)
     return tsp_path

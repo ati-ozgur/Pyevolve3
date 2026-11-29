@@ -32,6 +32,16 @@ with a ``FULL_MATRIX``.
 Either way the result is read back by :func:`pyevolve.planning.tsplib.parse_tsplib` (nodes ``0..n-1`` in CSV row
 order).
 
+Beyond the TSP conversion the module has what a GA needs to sequence the slabs directly:
+
+- datasets: :func:`list_steel_datasets`, :func:`load_steel_slabs`, :func:`load_steel_orders`
+- orders: :class:`SlabOrders` groups slabs by the ``piece_id`` prefix (expand, runs, splits)
+- evaluators: :func:`make_slab_sequence_cost` (slab permutation), :func:`make_order_sequence_cost` (order
+  permutation), both summing a transition cost along an open path
+- rolling campaigns with the coffin shape: :class:`CampaignRules`, :class:`OrderCampaignModel` (order permutation)
+  and :class:`SlabCampaignModel` (slab permutation, orders may be split)
+- operators for slab permutations: :func:`make_order_block_initializator`, :func:`make_block_move_mutator`
+
 Command line::
 
     python -m pyevolve.planning.steel slabs.csv [-o slabs.tsp] [--cost simple|widening]
@@ -42,10 +52,29 @@ import bisect
 import csv
 import io
 from pathlib import Path
+from random import randint as rand_randint, randrange as rand_randrange, sample as rand_sample
 
+from pyevolve.Util import randomFlipCoin
+from pyevolve.planning.datasets import DATA_ROOT
 from pyevolve.planning.tsplib import nint
 
 __all__ = [
+    "CampaignResult",
+    "CampaignRules",
+    "ORDER_ATTRIBUTES",
+    "OrderCampaignModel",
+    "SlabCampaignModel",
+    "SlabOrders",
+    "coffin_transition_cost",
+    "list_steel_datasets",
+    "load_steel_orders",
+    "load_steel_slabs",
+    "make_block_move_mutator",
+    "make_order_block_initializator",
+    "make_order_sequence_cost",
+    "make_slab_sequence_cost",
+    "order_id_of",
+    "sequence_cost",
     "THICKNESS_DOWN_PENALTY_TABLE",
     "THICKNESS_UP_PENALTY_TABLE",
     "HARDNESS_PENALTY_TABLE",
@@ -471,6 +500,353 @@ def convert_slab_csv_to_tsp(csv_path, tsp_path=None, cost=simple_transition_cost
     with open(tsp_path, "w") as out:
         slabs_to_tsp(slabs, cost, name or csv_path.stem, comment, out)
     return tsp_path
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Bundled datasets
+# ---------------------------------------------------------------------------------------------------------------
+
+
+def list_steel_datasets():
+    """Return the sorted names of the bundled steel slab datasets (without ``.csv``)."""
+    return sorted(
+        entry.name[: -len(".csv")]
+        for entry in DATA_ROOT.joinpath("steel").iterdir()
+        if entry.name.endswith(".csv")
+    )
+
+
+def load_steel_slabs(dataset):
+    """Read a bundled steel dataset (a name from :func:`list_steel_datasets`) with :func:`read_slabs`."""
+    resource = DATA_ROOT.joinpath("steel", f"{dataset}.csv")
+    if not resource.is_file():
+        raise FileNotFoundError(f"Bundled steel dataset not found: {dataset}")
+    with resource.open(newline="") as csv_file:
+        return read_slabs(csv_file)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Orders: the pieces (slabs) of one order, identified by the piece_id prefix ("12_118" is a piece of order "12")
+# ---------------------------------------------------------------------------------------------------------------
+
+#: Slab columns that must match for the pieces of an order to count as identical.
+ORDER_ATTRIBUTES = ("width", "thickness_end", "carbon_content", "carbon_group", "mold_group")
+
+
+def order_id_of(slab):
+    """Return the order id of a slab: the ``piece_id`` prefix before ``_``."""
+    return str(slab["piece_id"]).split("_")[0]
+
+
+class SlabOrders:
+    """The slabs of a dataset grouped into orders (orders and their pieces in file order).
+
+    - ``slabs``: the slab dicts
+    - ``orders``: one list of slab indexes per order
+    - ``order_ids``: the order id of each order
+    - ``order_of_slab``: the order index of each slab
+    - ``heads``: the first slab (dict) of each order, which represents the order when its pieces are identical
+    - ``weights`` / ``pieces``: total weight and number of slabs per order
+    """
+
+    def __init__(self, slabs, order_id=order_id_of):
+        self.slabs = slabs
+        by_order = {}
+        for index, slab in enumerate(slabs):
+            by_order.setdefault(order_id(slab), []).append(index)
+        self.order_ids = list(by_order)
+        self.orders = list(by_order.values())
+        self.order_of_slab = [0] * len(slabs)
+        for order_index, members in enumerate(self.orders):
+            for slab in members:
+                self.order_of_slab[slab] = order_index
+        self.heads = [slabs[members[0]] for members in self.orders]
+        self.weights = [sum(slabs[slab]["weight"] for slab in members) for members in self.orders]
+        self.pieces = [len(members) for members in self.orders]
+
+    def __len__(self):
+        return len(self.orders)
+
+    def pieces_identical(self, attributes=ORDER_ATTRIBUTES):
+        """Return whether every order's pieces agree on ``attributes``."""
+        return all(
+            all(self.slabs[slab][key] == self.slabs[members[0]][key] for slab in members for key in attributes)
+            for members in self.orders
+        )
+
+    def require_identical_pieces(self, attributes=ORDER_ATTRIBUTES):
+        """Raise ``ValueError`` unless every order's pieces agree on ``attributes``."""
+        if not self.pieces_identical(attributes):
+            raise ValueError("the pieces of an order differ; an order cannot be represented by its first piece")
+
+    def expand(self, order_sequence):
+        """Turn a sequence of order indexes into the sequence of slab indexes."""
+        return [slab for order in order_sequence for slab in self.orders[order]]
+
+    def runs(self, slab_sequence):
+        """Split a slab sequence into runs of consecutive slabs of one order (lists of slab indexes)."""
+        runs = []
+        previous = None
+        for slab in slab_sequence:
+            order = self.order_of_slab[slab]
+            if runs and order == previous:
+                runs[-1].append(slab)
+            else:
+                runs.append([slab])
+            previous = order
+        return runs
+
+    def count_splits(self, slab_sequence):
+        """Return how many runs beyond one per order the slab sequence has (0 = every order kept together)."""
+        return len(self.runs(slab_sequence)) - len({self.order_of_slab[slab] for slab in slab_sequence})
+
+
+def load_steel_orders(dataset):
+    """Load a bundled steel dataset grouped into orders (:class:`SlabOrders`)."""
+    return SlabOrders(load_steel_slabs(dataset))
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Evaluators for permutation genomes (G1DList)
+# ---------------------------------------------------------------------------------------------------------------
+
+
+def sequence_cost(slabs, cost, slab_sequence):
+    """Summed transition cost along a slab sequence (an open path: no cost back to the first slab)."""
+    return sum(cost(slabs[a], slabs[b]) for a, b in zip(slab_sequence, slab_sequence[1:]))
+
+
+def make_slab_sequence_cost(slabs, cost=combined_penalty_transition_cost):
+    """Return an evaluator for a permutation of slab indexes: :func:`sequence_cost` computed on the fly.
+
+    No matrix is built, so memory stays O(n) and ``cost`` may be any ``cost(from_slab, to_slab)`` function.
+    """
+    cost = _resolve_cost(cost)
+
+    def slab_sequence_cost(chromosome):
+        return sequence_cost(slabs, cost, chromosome.getInternalList())
+
+    return slab_sequence_cost
+
+
+def make_order_sequence_cost(slab_orders, cost=combined_penalty_transition_cost):
+    """Return an evaluator for a permutation of order indexes (each order keeps its pieces in file order).
+
+    The cost inside the orders is a constant, the order-to-order costs (last piece -> first piece) are precomputed,
+    so the score equals :func:`sequence_cost` of the expanded slab sequence even when the pieces of an order differ.
+    """
+    cost = _resolve_cost(cost)
+    slabs, orders = slab_orders.slabs, slab_orders.orders
+    internal = sum(sequence_cost(slabs, cost, members) for members in orders)
+    between = [[cost(slabs[a[-1]], slabs[b[0]]) for b in orders] for a in orders]
+
+    def order_sequence_cost(chromosome):
+        sequence = chromosome.getInternalList()
+        return internal + sum(between[a][b] for a, b in zip(sequence, sequence[1:]))
+
+    return order_sequence_cost
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Rolling campaigns with the coffin shape
+# ---------------------------------------------------------------------------------------------------------------
+
+#: Transition penalty inside a campaign: the article's tables, with widening looked up like narrowing because the
+#: coffin rule of :class:`CampaignRules` decides when widening is acceptable.
+coffin_transition_cost = make_combined_penalty_cost(width=make_width_penalty_cost(outward_factor=1))
+
+
+class CampaignRules:
+    """Rolling campaign rules used by :class:`OrderCampaignModel` and :class:`SlabCampaignModel`.
+
+    - ``max_weight``: a new campaign starts when the next order/slab would push the campaign above it (same unit as
+      the CSV ``weight`` column)
+    - ``roll_change_cost``: paid once per campaign; there is no transition penalty across a roll change
+    - ``coffin_violation_penalty``: paid for every widening in the campaign body, on top of its transition penalty
+    - ``warmup_length``: the first ``warmup_length`` **slabs** of a campaign may widen (the warm-up ends early at
+      the first narrowing step); ``None`` = unlimited
+    """
+
+    def __init__(self, max_weight=2000, roll_change_cost=200, coffin_violation_penalty=1000, warmup_length=5):
+        if warmup_length is not None and warmup_length < 1:
+            raise ValueError(f"warmup_length must be at least 1 or None, got {warmup_length}")
+        self.max_weight = max_weight
+        self.roll_change_cost = roll_change_cost
+        self.coffin_violation_penalty = coffin_violation_penalty
+        self.warmup_length = warmup_length
+
+    def __repr__(self):
+        return (f"CampaignRules(max_weight={self.max_weight}, roll_change_cost={self.roll_change_cost}, "
+                f"coffin_violation_penalty={self.coffin_violation_penalty}, warmup_length={self.warmup_length})")
+
+
+class CampaignResult:
+    """Details of a campaign walk: ``total`` cost, ``campaigns`` (lists of order or slab indexes), ``violations``."""
+
+    def __init__(self, total, campaigns, violations):
+        self.total = total
+        self.campaigns = campaigns
+        self.violations = violations
+
+    def __repr__(self):
+        return f"CampaignResult(total={self.total}, campaigns={len(self.campaigns)}, violations={self.violations})"
+
+
+class _CampaignModel:
+    """Order-to-order transition penalties and width changes shared by the campaign models.
+
+    The pieces of an order must be identical: an order is represented by its first piece.
+    """
+
+    def __init__(self, slab_orders, rules=None, transition_cost=coffin_transition_cost):
+        slab_orders.require_identical_pieces()
+        self.slab_orders = slab_orders
+        self.rules = rules if rules is not None else CampaignRules()
+        transition_cost = _resolve_cost(transition_cost)
+        heads = slab_orders.heads
+        self.width_delta = [[b["width"] - a["width"] for b in heads] for a in heads]
+        self.transition = [[transition_cost(a, b) for b in heads] for a in heads]
+        self.slab_weight = [slab["weight"] for slab in slab_orders.slabs]
+        # an unlimited warm-up never ends by length
+        self._warmup = self.rules.warmup_length if self.rules.warmup_length is not None else float("inf")
+
+    def walk(self, sequence):
+        """Return the total cost of ``sequence``."""
+        return self._walk(sequence, details=False)
+
+    def details(self, sequence):
+        """Return the :class:`CampaignResult` of ``sequence``."""
+        return self._walk(sequence, details=True)
+
+    def evaluator(self, chromosome):
+        """Genome evaluator (bind the model's method: ``genome.evaluator.set(model.evaluator)``)."""
+        return self._walk(chromosome.getInternalList(), details=False)
+
+    def _walk(self, sequence, details):
+        raise NotImplementedError
+
+
+class OrderCampaignModel(_CampaignModel):
+    """Campaign/coffin walk over a permutation of **order** indexes; campaigns break between orders.
+
+    The pieces of an order share one width, so the warm-up (counted in slabs) is checked where an order starts.
+    """
+
+    def _walk(self, sequence, details):
+        rules, weights, pieces = self.rules, self.slab_orders.weights, self.slab_orders.pieces
+        total = rules.roll_change_cost
+        campaigns = [[sequence[0]]] if details else None
+        load = weights[sequence[0]]
+        slabs = pieces[sequence[0]]  # slabs rolled so far in the current campaign
+        in_body = False
+        violations = 0
+        for previous, current in zip(sequence, sequence[1:]):
+            if load + weights[current] > rules.max_weight:
+                total += rules.roll_change_cost
+                load, slabs, in_body = weights[current], pieces[current], False
+                if details:
+                    campaigns.append([current])
+                continue
+            load += weights[current]
+            if details:
+                campaigns[-1].append(current)
+            if slabs >= self._warmup:
+                in_body = True  # the current order starts after the warm-up slabs
+            slabs += pieces[current]
+            total += self.transition[previous][current]
+            delta = self.width_delta[previous][current]
+            if delta < 0:
+                in_body = True
+            elif delta > 0 and in_body:
+                total += rules.coffin_violation_penalty
+                violations += 1
+        return CampaignResult(total, campaigns, violations) if details else total
+
+
+class SlabCampaignModel(_CampaignModel):
+    """Campaign/coffin walk over a permutation of **slab** indexes; orders may be split, campaigns break anywhere.
+
+    Two consecutive slabs of the same order cost nothing (same width, thickness and carbon).
+    """
+
+    def _walk(self, sequence, details):
+        rules = self.rules
+        order_of, weight = self.slab_orders.order_of_slab, self.slab_weight
+        total = rules.roll_change_cost
+        campaigns = [[sequence[0]]] if details else None
+        load = weight[sequence[0]]
+        position = 1  # 0-based position in the campaign of the slab being added
+        in_body = False
+        violations = 0
+        previous = order_of[sequence[0]]
+        for slab in sequence[1:]:
+            current = order_of[slab]
+            if load + weight[slab] > rules.max_weight:
+                total += rules.roll_change_cost
+                load, position, in_body = weight[slab], 1, False
+                if details:
+                    campaigns.append([slab])
+                previous = current
+                continue
+            load += weight[slab]
+            if details:
+                campaigns[-1].append(slab)
+            if current != previous:
+                if position >= self._warmup:
+                    in_body = True
+                total += self.transition[previous][current]
+                delta = self.width_delta[previous][current]
+                if delta < 0:
+                    in_body = True
+                elif delta > 0 and in_body:
+                    total += rules.coffin_violation_penalty
+                    violations += 1
+            position += 1
+            previous = current
+        return CampaignResult(total, campaigns, violations) if details else total
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# GA operators for slab permutations that keep orders together
+# ---------------------------------------------------------------------------------------------------------------
+
+
+def make_order_block_initializator(slab_orders):
+    """Return an initializator for a slab permutation: the orders in a random order, each as one block."""
+    orders = slab_orders.orders
+
+    def order_block_initializator(genome, **args):
+        shuffled = rand_sample(orders, len(orders))
+        genome.setInternalList([slab for members in shuffled for slab in members])
+
+    return order_block_initializator
+
+
+def make_block_move_mutator(slab_orders):
+    """Return a mutator for a slab permutation that moves a run of same-order slabs to another position.
+
+    With probability ``pmut`` it takes the run around a random position and reinserts it at a random position;
+    returns the number of mutations (0 or 1).
+    """
+    order_of_slab = slab_orders.order_of_slab
+
+    def block_move_mutator(genome, **args):
+        if not randomFlipCoin(args["pmut"]):
+            return 0
+        sequence = genome.genomeList
+        start = end = rand_randrange(len(sequence))
+        order = order_of_slab[sequence[start]]
+        while start > 0 and order_of_slab[sequence[start - 1]] == order:
+            start -= 1
+        while end + 1 < len(sequence) and order_of_slab[sequence[end + 1]] == order:
+            end += 1
+        block = sequence[start:end + 1]
+        del sequence[start:end + 1]
+        target = rand_randint(0, len(sequence))
+        sequence[target:target] = block
+        return 1
+
+    return block_move_mutator
 
 
 def main(argv=None):
