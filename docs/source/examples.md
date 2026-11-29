@@ -623,3 +623,45 @@ Filename: `examples/pyevolve_ex_tsp_13_steel_slab_campaigns.py`
 {{< include ../../examples/pyevolve_ex_tsp_13_steel_slab_campaigns.py >}}
 
 ```
+
+## Example Traveling Sales Person 14 Steel Crossover Comparison
+
+
+Steel slab sequencing: compare all permutation crossovers, applied directly and wrapped by make_order_crossover
+
+Same problem as `pyevolve_ex_tsp_13_steel_slab_campaigns.py` (a permutation of slabs scored by
+`SlabCampaignModel`: rolling campaigns, coffin shape, 5-slab warm-up, split penalty), on **both** steel datasets.
+Every crossover of `dict_crossoever_operators` (PMX, OX, OX2, CX, POS, MPX, ERX, EPMX, GX, IGX, SCX) and the `none`
+baseline (children are copies of the parents) is run in two modes:
+
+- **direct**: the standard TSP crossover on the slab permutation; it may split orders anywhere
+- **order**: the same crossover wrapped by `make_order_crossover`, recombining the parents' order sequences;
+  the children keep every order as one block
+
+The distance-aware crossovers (GX, IGX, SCX) get the campaign model's transition penalties: order-to-order in order
+mode, slab-to-slab (looked up through each slab's order) in direct mode.
+Each combination runs for every seed and both GA setups of example 13 (`sorted start`: 20% sorted individuals, rank
+selection, crossover rate 0.5; `random start`: tournament selection, crossover rate 0.9).
+
+Some library crossovers are very slow on 800-2000 slabs (one direct IGX or SCX call on 800 slabs takes over a
+second), so every run stops at `--generations` or after `--max-minutes`, whichever comes first; the table reports
+the generations each run reached, so compare costs together with that column.
+
+The full comparison takes many hours.
+It is meant to run in the cloud: the GitHub Actions workflow `.github/workflows/steel-crossover-comparison.yml`
+runs one job per dataset, mode and crossover (`--dataset`, `--mode`, `--crossover`, writing `--csv`), and a final job
+prints the table of all results (`--report`).
+Run it locally with a selection, e.g.::
+
+    python examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py --dataset 80 --mode order --crossover OX \
+        --generations 100 --seeds 1
+
+Without arguments it runs everything in one process and prints the table at the end.
+
+Filename: `examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py`
+
+```python
+
+{{< include ../../examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py >}}
+
+```

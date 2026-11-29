@@ -1,0 +1,92 @@
+# Runs examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py in the cloud: every permutation crossover, applied
+# directly and wrapped by make_order_crossover, on both steel datasets.
+# One job per dataset x mode x crossover (48 jobs); each job runs every seed and both GA setups, every run capped at
+# max_minutes. The report job collects all CSV files and writes the comparison tables to the run summary.
+
+name: Steel crossover comparison
+
+on:
+  workflow_dispatch:
+    inputs:
+      generations:
+        description: "Generations per run (a run also stops at max_minutes)"
+        default: "1000"
+      max_minutes:
+        description: "Time cap per run in minutes (a job runs seeds x 2 setups runs; keep the total under 5.5 h)"
+        default: "50"
+      seeds:
+        description: "Random seeds, space separated"
+        default: "1 2 3"
+
+jobs:
+  run:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 345  # GitHub-hosted jobs stop at 6 h
+    strategy:
+      fail-fast: false
+      matrix:
+        dataset: ["80", "200"]  # unique part of the dataset name: 800 and 2000 slabs
+        mode: ["direct", "order"]
+        crossover: ["none", "PMX", "OX", "OX2", "CX", "POS", "MPX", "ERX", "EPMX", "GX", "IGX", "SCX"]
+
+    steps:
+    - uses: actions/checkout@v4
+    - name: Set up Python
+      uses: actions/setup-python@v6
+      with:
+        python-version: "3.13"
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        python -m pip install -e ".[examples]"
+    - name: Run ${{ matrix.dataset }} ${{ matrix.mode }} ${{ matrix.crossover }}
+      run: |
+        mkdir -p results
+        python examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py \
+          --dataset "${{ matrix.dataset }}" --mode "${{ matrix.mode }}" --crossover "${{ matrix.crossover }}" \
+          --generations "${{ inputs.generations }}" --max-minutes "${{ inputs.max_minutes }}" \
+          --seeds ${{ inputs.seeds }} \
+          --csv "results/steel-${{ matrix.dataset }}-${{ matrix.mode }}-${{ matrix.crossover }}.csv"
+    - name: Upload results
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: steel-${{ matrix.dataset }}-${{ matrix.mode }}-${{ matrix.crossover }}
+        path: results/*.csv
+        if-no-files-found: warn
+
+  report:
+    needs: run
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+    - uses: actions/checkout@v4
+    - name: Set up Python
+      uses: actions/setup-python@v6
+      with:
+        python-version: "3.13"
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        python -m pip install -e ".[examples]"
+    - name: Download results
+      uses: actions/download-artifact@v4
+      with:
+        pattern: steel-*
+        path: results
+        merge-multiple: true
+    - name: Comparison tables
+      run: |
+        echo "## Steel crossover comparison" > report.md
+        echo "" >> report.md
+        echo "generations=${{ inputs.generations }}, max_minutes=${{ inputs.max_minutes }}, seeds=${{ inputs.seeds }}" >> report.md
+        python examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py --report results/*.csv >> report.md
+        cat report.md
+        cat report.md >> "$GITHUB_STEP_SUMMARY"
+    - name: Upload report
+      uses: actions/upload-artifact@v4
+      with:
+        name: steel-crossover-comparison-report
+        path: |
+          report.md
+          results/*.csv

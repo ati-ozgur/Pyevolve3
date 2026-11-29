@@ -1,0 +1,237 @@
+"""
+Steel slab sequencing: compare all permutation crossovers, applied directly and wrapped by make_order_crossover
+
+Same problem as `pyevolve_ex_tsp_13_steel_slab_campaigns.py` (a permutation of slabs scored by
+`SlabCampaignModel`: rolling campaigns, coffin shape, 5-slab warm-up, split penalty), on **both** steel datasets.
+Every crossover of `dict_crossoever_operators` (PMX, OX, OX2, CX, POS, MPX, ERX, EPMX, GX, IGX, SCX) and the `none`
+baseline (children are copies of the parents) is run in two modes:
+
+- **direct**: the standard TSP crossover on the slab permutation; it may split orders anywhere
+- **order**: the same crossover wrapped by `make_order_crossover`, recombining the parents' order sequences;
+  the children keep every order as one block
+
+The distance-aware crossovers (GX, IGX, SCX) get the campaign model's transition penalties: order-to-order in order
+mode, slab-to-slab (looked up through each slab's order) in direct mode.
+Each combination runs for every seed and both GA setups of example 13 (`sorted start`: 20% sorted individuals, rank
+selection, crossover rate 0.5; `random start`: tournament selection, crossover rate 0.9).
+
+Some library crossovers are very slow on 800-2000 slabs (one direct IGX or SCX call on 800 slabs takes over a
+second), so every run stops at `--generations` or after `--max-minutes`, whichever comes first; the table reports
+the generations each run reached, so compare costs together with that column.
+
+The full comparison takes many hours.
+It is meant to run in the cloud: the GitHub Actions workflow `.github/workflows/steel-crossover-comparison.yml`
+runs one job per dataset, mode and crossover (`--dataset`, `--mode`, `--crossover`, writing `--csv`), and a final job
+prints the table of all results (`--report`).
+Run it locally with a selection, e.g.::
+
+    python examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py --dataset 80 --mode order --crossover OX \\
+        --generations 100 --seeds 1
+
+Without arguments it runs everything in one process and prints the table at the end.
+"""
+
+import argparse
+import csv
+import random
+import sys
+import time
+from collections import defaultdict
+from statistics import mean
+
+from pyevolve import Consts, GSimpleGA
+from pyevolve.perturbations.MutatorG1DListPermutations import G1DListMutatorInsertion
+from pyevolve.planning.steel import (
+    CampaignRules,
+    SlabCampaignModel,
+    list_steel_datasets,
+    load_steel_orders,
+    make_block_move_mutator,
+    make_order_crossover,
+    make_sorted_initializator,
+)
+from pyevolve.planning.tsp_helper import dict_crossoever_operators
+from pyevolve.representations import G1DList
+from pyevolve.selections.Selectors import GRankSelector, GTournamentSelectorAlternative
+
+RULES = CampaignRules(max_weight=2000, roll_change_cost=200, coffin_violation_penalty=1000, warmup_length=5,
+                      split_penalty=50)
+POPULATION_SIZE = 80
+MUTATION_RATE = 0.5  # both mutators run, each with this probability
+SETUPS = {
+    "sorted start": {"sorted_share": 0.2, "selector": GRankSelector, "tournament_pool": None,
+                     "crossover_rate": 0.5},
+    "random start": {"sorted_share": 0.0, "selector": GTournamentSelectorAlternative, "tournament_pool": 3,
+                     "crossover_rate": 0.9},
+}
+MODES = ["direct", "order"]
+CSV_FIELDS = ["dataset", "slabs", "setup", "mode", "crossover", "seed", "cost", "violations", "splits", "campaigns",
+              "generations", "target_generations", "seconds"]
+
+
+def no_recombination(genome, **args):
+    """Baseline "crossover": the children are copies of the parents."""
+    sister = args["mom"].clone()
+    brother = args["dad"].clone() if args["count"] == 2 else None
+    return sister, brother
+
+
+CROSSOVERS = {"none": no_recombination, **dict_crossoever_operators}
+
+
+def slab_distance_matrix(model):
+    """Slab-to-slab transition penalties for the direct distance-aware crossovers (rows shared per order)."""
+    order_of = model.slab_orders.order_of_slab
+    order_rows = [[row[order_of[slab]] for slab in range(len(order_of))] for row in model.transition]
+    return [order_rows[order] for order in order_of]
+
+
+def evolve(model, crossover, mode, setup, budget):
+    """Run one GA; return ``(CampaignResult, generations reached, seconds)``.
+
+    ``budget`` holds ``seed``, ``generations``, ``max_seconds`` and ``slab_matrix`` (direct GX/IGX/SCX, else None).
+    """
+    slab_orders = model.slab_orders
+    slab_matrix = budget["slab_matrix"]
+    random.seed(budget["seed"])
+    genome = G1DList.G1DList(len(slab_orders.slabs))
+    genome.evaluator.set(model.evaluator)
+    genome.initializator.set(make_sorted_initializator(slab_orders, sorted_share=setup["sorted_share"], unit="slab"))
+    if mode == "order":
+        genome.crossover.set(make_order_crossover(slab_orders, crossover, distance_matrix=model.transition))
+    else:
+        genome.crossover.set(crossover)
+        if slab_matrix is not None:
+            genome.setParams(distance_matrix_list=slab_matrix)
+    genome.mutator.set(make_block_move_mutator(slab_orders))
+    genome.mutator.add(G1DListMutatorInsertion)
+
+    ga = GSimpleGA.GSimpleGA(genome)
+    ga.setMinimax(Consts.minimaxType["minimize"])
+    ga.setGenerations(budget["generations"])
+    ga.setMaxTime(budget["max_seconds"])
+    ga.setPopulationSize(POPULATION_SIZE)
+    ga.setCrossoverRate(setup["crossover_rate"])
+    ga.setMutationRate(MUTATION_RATE)
+    ga.selector.set(setup["selector"])
+    if setup["tournament_pool"] is not None:
+        ga.setSortType(Consts.sortType["raw"])  # the tournament then picks the lowest raw cost
+        ga.getPopulation().setParams(tournamentPool=setup["tournament_pool"])
+
+    start = time.time()
+    ga.evolve(freq_stats=0)
+    result = model.details(ga.bestIndividual().getInternalList())
+    return result, ga.getCurrentGeneration(), time.time() - start
+
+
+def select(names, choice, what):
+    """Return the names matching ``choice`` (``"all"``, an exact name or a unique substring)."""
+    if choice == "all":
+        return list(names)
+    if choice in names:
+        return [choice]
+    matches = [name for name in names if choice in name]
+    if len(matches) != 1:
+        raise SystemExit(f"--{what} {choice!r} matches {matches or 'nothing'}; choose from {list(names)} or 'all'")
+    return matches
+
+
+def run(args):
+    datasets = select(sorted(list_steel_datasets(), key=len), args.dataset, "dataset")
+    modes = select(MODES, args.mode, "mode")
+    crossovers = select(list(CROSSOVERS), args.crossover, "crossover")
+    setups = select(list(SETUPS), args.setup, "setup")
+    rows = []
+    writer = None
+    csv_file = open(args.csv, "w", newline="") if args.csv else None
+    if csv_file:
+        writer = csv.DictWriter(csv_file, fieldnames=CSV_FIELDS)
+        writer.writeheader()
+    try:
+        for dataset in datasets:
+            slab_orders = load_steel_orders(dataset)
+            model = SlabCampaignModel(slab_orders, RULES)
+            slab_matrix = None
+            for setup_name in setups:
+                for mode in modes:
+                    for name in crossovers:
+                        if mode == "direct" and name in ("GX", "IGX", "SCX") and slab_matrix is None:
+                            slab_matrix = slab_distance_matrix(model)
+                        for seed in args.seeds:
+                            budget = {"seed": seed, "generations": args.generations,
+                                      "max_seconds": args.max_minutes * 60, "slab_matrix": slab_matrix}
+                            result, reached, seconds = evolve(model, CROSSOVERS[name], mode, SETUPS[setup_name],
+                                                              budget)
+                            row = {
+                                "dataset": dataset, "slabs": len(slab_orders.slabs), "setup": setup_name,
+                                "mode": mode, "crossover": name, "seed": seed, "cost": result.total,
+                                "violations": result.violations, "splits": result.splits,
+                                "campaigns": len(result.campaigns), "generations": reached,
+                                "target_generations": args.generations, "seconds": round(seconds, 1),
+                            }
+                            rows.append(row)
+                            if writer:
+                                writer.writerow(row)
+                                csv_file.flush()
+                            print(f"{len(slab_orders.slabs)} slabs, {setup_name}, {mode} {name}, seed {seed}: "
+                                  f"cost {result.total}, {reached} generations, {seconds:.0f}s", flush=True)
+    finally:
+        if csv_file:
+            csv_file.close()
+    return rows
+
+
+def read_csv_rows(paths):
+    rows = []
+    for path in paths:
+        with open(path, newline="") as csv_file:
+            rows.extend(csv.DictReader(csv_file))
+    return rows
+
+
+def print_report(rows, out=sys.stdout):
+    """Print one markdown table per dataset and setup, sorted by mean campaign cost."""
+    groups = defaultdict(lambda: defaultdict(list))
+    for row in rows:
+        groups[(int(row["slabs"]), row["setup"])][(row["mode"], row["crossover"])].append(row)
+    for (slabs, setup), combos in sorted(groups.items()):
+        print(f"\n### {slabs} slabs, {setup}\n", file=out)
+        print("| mode | crossover | mean cost | best cost | violations | splits | generations | seconds | seeds |",
+              file=out)
+        print("|---|---|---:|---:|---:|---:|---:|---:|---:|", file=out)
+        summary = []
+        for (mode, crossover), runs in combos.items():
+            costs = [float(run["cost"]) for run in runs]
+            summary.append((
+                mean(costs), min(costs), mean(float(run["violations"]) for run in runs),
+                mean(float(run["splits"]) for run in runs),
+                f"{mean(int(run['generations']) for run in runs):.0f} / {runs[0]['target_generations']}",
+                mean(float(run["seconds"]) for run in runs), len(runs), mode, crossover,
+            ))
+        for mean_cost, best, violations, splits, generations, seconds, seeds, mode, crossover in sorted(summary):
+            print(f"| {mode} | {crossover} | {mean_cost:.0f} | {best:.0f} | {violations:.1f} | {splits:.1f} | "
+                  f"{generations} | {seconds:.0f} | {seeds} |", file=out)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__.strip().splitlines()[0])
+    parser.add_argument("--dataset", default="all", help="dataset name or unique part of it (e.g. 80, 200), or all")
+    parser.add_argument("--mode", default="all", help="direct, order or all")
+    parser.add_argument("--crossover", default="all", help=f"one of {list(CROSSOVERS)} or all")
+    parser.add_argument("--setup", default="all", help=f"one of {list(SETUPS)} or all")
+    parser.add_argument("--seeds", type=int, nargs="+", default=[1, 2, 3])
+    parser.add_argument("--generations", type=int, default=1000)
+    parser.add_argument("--max-minutes", type=float, default=50, help="time cap per run")
+    parser.add_argument("--csv", help="write one row per run to this CSV file")
+    parser.add_argument("--report", nargs="+", metavar="CSV", help="only print the table of these result files")
+    args = parser.parse_args(argv)
+
+    if args.report:
+        print_report(read_csv_rows(args.report))
+        return
+    rows = run(args)
+    print_report(rows)
+
+
+if __name__ == "__main__":
+    main()
