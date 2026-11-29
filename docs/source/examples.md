@@ -484,8 +484,8 @@ Filename: `examples/pyevolve_ex_tsp_09_steel_slabs.py`
 Steel slab sequencing without a TSP file
 
 Same datasets as the previous example (`pyevolve/planning/data/steel/*.csv`), but no `.tsp` file and no
-distance matrix: the GA evolves a permutation of the slabs and the evaluator computes the transition cost
-directly from the slab rows (`pyevolve.planning.steel.read_slabs`).
+distance matrix: the GA evolves a permutation of the slabs and the evaluator
+(`pyevolve.planning.steel.make_slab_sequence_cost`) computes the transition cost directly from the slab rows.
 
 - the sequence is an **open path** (no cost from the last slab back to the first), as on a caster
 - memory is O(n) instead of O(n²), and any `cost(from_slab, to_slab)` function can be plugged in
@@ -511,7 +511,8 @@ In the bundled steel datasets (`pyevolve/planning/data/steel/*.csv`) every order
 `piece_id` prefix (`"12_118"` is a piece of order `12`).
 Its pieces are identical, so they cost nothing to cast one after another and stay together in a good sequence anyway.
 
-Instead of a permutation of 800/2000 slabs, the GA evolves a permutation of the 80/200 **orders**:
+Instead of a permutation of 800/2000 slabs, the GA evolves a permutation of the 80/200 **orders**
+(`pyevolve.planning.steel.SlabOrders` groups the slabs, `make_order_sequence_cost` scores an order permutation):
 
 - each order keeps its pieces in file order; the cost inside an order is a constant computed once
 - the evaluator adds the transition cost from the last piece of an order to the first piece of the next one,
@@ -535,23 +536,25 @@ Filename: `examples/pyevolve_ex_tsp_11_steel_orders.py`
 Steel order sequencing with rolling campaigns and the coffin shape
 
 Builds on the order-level example (`pyevolve_ex_tsp_11_steel_orders.py`): the GA evolves a permutation of orders,
-but the evaluator now walks the sequence with **state**, which a TSP edge cost cannot express:
+but the evaluator (`pyevolve.planning.steel.OrderCampaignModel`) walks the sequence with **state**, which a TSP edge
+cost cannot express:
 
 - **campaigns**: the sequence is cut greedily into rolling campaigns (rounds between roll changes); a new campaign
-  starts when the next order would push the campaign above `CAMPAIGN_MAX_WEIGHT`, and every campaign costs
-  `ROLL_CHANGE_COST`; there is no transition penalty across a roll change
+  starts when the next order would push the campaign above `max_weight`, and every campaign costs
+  `roll_change_cost`; there is no transition penalty across a roll change
 - **coffin shape**: within a campaign the widths may rise during the warm-up, which is at most the first
-  `warmup_length` **slabs** (default `WARMUP_LENGTH = 5`; `None` = unlimited) and ends early at the first
-  narrowing step; after it the campaign is in its body and must only get narrower; each widening in the body costs
-  `COFFIN_VIOLATION_PENALTY` on top of its width penalty
+  `warmup_length` **slabs** (default 5; `None` = unlimited) and ends early at the first narrowing step; after it
+  the campaign is in its body and must only get narrower; each widening in the body costs
+  `coffin_violation_penalty` on top of its width penalty
 - **transition penalties** inside a campaign come from the Kosiba, Wright & Cobbs (1992) tables in
   `pyevolve.planning.steel`: width (looked up in both directions, the coffin rule takes care of widening),
   thickness and hardness
 
+The rules are a `CampaignRules` object.
 For comparison, the same GA is also run on the plain order-level objective (combined penalty, no campaigns, no
 coffin rule) and its best sequence is scored by the campaign rules: it ignores the coffin and pays for it.
 The pieces of an order are identical in the bundled data, so an order is represented by its first piece and its
-total weight; the example checks this.
+total weight; the model checks this.
 
 Filename: `examples/pyevolve_ex_tsp_12_steel_coffin_campaigns.py`
 
@@ -569,22 +572,23 @@ Steel slab sequencing with rolling campaigns, the coffin shape and a warm-up cou
 Same rules as `pyevolve_ex_tsp_12_steel_coffin_campaigns.py`, but the genome is a permutation of **slabs**, so an
 order may be split: a few of its slabs can roll in a campaign's warm-up and the rest later, or an order can be
 spread over two campaigns.
+The evaluator is `pyevolve.planning.steel.SlabCampaignModel`:
 
-- **campaigns**: a new campaign starts when the next slab would push the campaign above `CAMPAIGN_MAX_WEIGHT`;
-  every campaign costs `ROLL_CHANGE_COST` and there is no transition penalty across a roll change
-- **coffin shape**: the first `WARMUP_LENGTH` slabs of a campaign may widen (the warm-up ends early at the first
-  narrowing step); after that every widening costs `COFFIN_VIOLATION_PENALTY` on top of its width penalty
+- **campaigns**: a new campaign starts when the next slab would push the campaign above `max_weight`;
+  every campaign costs `roll_change_cost` and there is no transition penalty across a roll change
+- **coffin shape**: the first `warmup_length` slabs of a campaign may widen (the warm-up ends early at the first
+  narrowing step); after that every widening costs `coffin_violation_penalty` on top of its width penalty
 - **transition penalties** come from the Kosiba, Wright & Cobbs (1992) tables in `pyevolve.planning.steel`
   (width, thickness, hardness)
 
 Operators that keep orders mostly together, so the GA does not have to rediscover them:
 
-- the initializer lays out whole orders in a random order
-- a block-move mutator moves a run of slabs of one order to another position
+- `make_order_block_initializator`: whole orders in a random order
+- `make_block_move_mutator`: moves a run of slabs of one order to another position
 - the insertion mutator moves a single slab, which is how orders get split
 
 The pieces of an order are identical in the bundled data, so the penalties are order-to-order matrices indexed
-through each slab's order; the example checks this.
+through each slab's order; the model checks this.
 
 Filename: `examples/pyevolve_ex_tsp_13_steel_slab_campaigns.py`
 

@@ -2,24 +2,38 @@ import io
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
+from unittest.mock import patch
 
 from pyevolve.planning.steel import (
     HARDNESS_PENALTY_TABLE,
+    PENALTY_COST_WEIGHTS,
     THICKNESS_DOWN_PENALTY_TABLE,
     THICKNESS_UP_PENALTY_TABLE,
-    PENALTY_COST_WEIGHTS,
     TRANSITION_COSTS,
     WIDTH_PENALTY_TABLE,
+    CampaignRules,
+    OrderCampaignModel,
+    SlabCampaignModel,
+    SlabOrders,
+    coffin_transition_cost,
     combined_penalty_transition_cost,
     convert_slab_csv_to_tsp,
     hardness_penalty_transition_cost,
+    list_steel_datasets,
+    load_steel_orders,
+    load_steel_slabs,
+    make_block_move_mutator,
     make_combined_penalty_cost,
     make_hardness_penalty_cost,
+    make_order_block_initializator,
+    make_order_sequence_cost,
     make_simple_transition_cost,
+    make_slab_sequence_cost,
     make_thickness_penalty_cost,
     make_widening_transition_cost,
     make_width_penalty_cost,
     read_slabs,
+    sequence_cost,
     simple_transition_cost,
     slabs_to_tsp,
     thickness_penalty_transition_cost,
@@ -203,3 +217,154 @@ class SteelConversionTestCase(TestCase):
             self.assertEqual(problem.name, "orders")
             self.assertEqual(problem.dimension, 4)
             self.assertIn("simple_transition_cost", problem.comment)
+
+
+ORDERS_CSV = """width,thickness_end,carbon_content,weight,piece_id,carbon_group,mold_group,job_id
+1600.0,4.0,0.05,10.0,1_1,10,100,1
+1600.0,4.0,0.05,10.0,1_2,10,100,2
+1500.0,4.0,0.05,10.0,2_3,10,100,3
+1500.0,4.0,0.05,10.0,2_4,10,100,4
+1700.0,4.0,0.05,10.0,3_5,10,100,5
+"""
+
+
+def slab_orders():
+    return SlabOrders(read_slabs(io.StringIO(ORDERS_CSV)))
+
+
+class FakeChromosome:
+    def __init__(self, sequence):
+        self.genomeList = list(sequence)
+
+    def getInternalList(self):
+        return self.genomeList
+
+    def setInternalList(self, sequence):
+        self.genomeList = list(sequence)
+
+
+class SteelOrdersTestCase(TestCase):
+    def test_grouping(self):
+        orders = slab_orders()
+        self.assertEqual(len(orders), 3)
+        self.assertEqual(orders.order_ids, ["1", "2", "3"])
+        self.assertEqual(orders.orders, [[0, 1], [2, 3], [4]])
+        self.assertEqual(orders.order_of_slab, [0, 0, 1, 1, 2])
+        self.assertEqual(orders.weights, [20.0, 20.0, 10.0])
+        self.assertEqual(orders.pieces, [2, 2, 1])
+        self.assertEqual(orders.expand([2, 0, 1]), [4, 0, 1, 2, 3])
+        self.assertTrue(orders.pieces_identical())
+
+    def test_runs_and_splits(self):
+        orders = slab_orders()
+        self.assertEqual(orders.runs([0, 1, 2, 4, 3]), [[0, 1], [2], [4], [3]])
+        self.assertEqual(orders.count_splits([0, 1, 2, 3, 4]), 0)
+        self.assertEqual(orders.count_splits([0, 2, 1, 3, 4]), 2)
+
+    def test_differing_pieces_are_detected(self):
+        slabs = read_slabs(io.StringIO(ORDERS_CSV))
+        slabs[1]["width"] = 1650.0
+        orders = SlabOrders(slabs)
+        self.assertFalse(orders.pieces_identical())
+        with self.assertRaises(ValueError):
+            OrderCampaignModel(orders)
+
+    def test_bundled_datasets(self):
+        names = list_steel_datasets()
+        self.assertEqual(len(names), 2)
+        orders = load_steel_orders(names[1])
+        self.assertEqual((len(orders), len(orders.slabs)), (80, 800))
+        self.assertTrue(orders.pieces_identical())
+        with self.assertRaises(FileNotFoundError):
+            load_steel_slabs("nope")
+
+
+class SteelSequenceCostTestCase(TestCase):
+    def test_slab_and_order_sequence_costs_agree(self):
+        orders = slab_orders()
+        cost = widening_transition_cost
+        order_sequence = [2, 0, 1]
+        slab_sequence = orders.expand(order_sequence)
+        expected = sequence_cost(orders.slabs, cost, slab_sequence)
+        self.assertEqual(expected, cost(orders.slabs[4], orders.slabs[0]) + cost(orders.slabs[1], orders.slabs[2]))
+        self.assertEqual(make_slab_sequence_cost(orders.slabs, cost)(FakeChromosome(slab_sequence)), expected)
+        self.assertEqual(make_order_sequence_cost(orders, "widening")(FakeChromosome(order_sequence)), expected)
+
+
+class SteelCampaignTestCase(TestCase):
+    def test_rules_validation(self):
+        with self.assertRaises(ValueError):
+            CampaignRules(warmup_length=0)
+
+    def test_order_campaign_coffin_and_warmup(self):
+        # widths: order 0 = 1600 (2 slabs), order 1 = 1500 (2 slabs), order 2 = 1700 (1 slab)
+        orders = slab_orders()
+        unlimited = OrderCampaignModel(orders, CampaignRules(max_weight=100, warmup_length=None))
+        # 1500 -> 1600 -> 1700 only widens: all warm-up, no violation
+        result = unlimited.details([1, 0, 2])
+        self.assertEqual(result.violations, 0)
+        self.assertEqual(result.campaigns, [[1, 0, 2]])
+        transition = coffin_transition_cost
+        heads = orders.heads
+        self.assertEqual(result.total, 200 + transition(heads[1], heads[0]) + transition(heads[0], heads[2]))
+        # 1600 -> 1500 narrows (body), then 1700 widens: violation
+        self.assertEqual(unlimited.details([0, 1, 2]).violations, 1)
+        # order 1 fills slabs 0-1, order 0 starts at slab 2, order 2 at slab 4
+        short = OrderCampaignModel(orders, CampaignRules(max_weight=100, warmup_length=2))
+        self.assertEqual(short.details([1, 0, 2]).violations, 2)
+        for warmup_length, violations in ((3, 1), (4, 1), (5, 0)):
+            model = OrderCampaignModel(orders, CampaignRules(max_weight=100, warmup_length=warmup_length))
+            self.assertEqual(model.details([1, 0, 2]).violations, violations)
+        self.assertEqual(short.walk([1, 0, 2]), short.details([1, 0, 2]).total)
+        self.assertEqual(short.evaluator(FakeChromosome([1, 0, 2])), short.walk([1, 0, 2]))
+
+    def test_order_campaign_breaks(self):
+        orders = slab_orders()
+        model = OrderCampaignModel(orders, CampaignRules(max_weight=30, warmup_length=None))
+        result = model.details([0, 1, 2])
+        self.assertEqual(result.campaigns, [[0], [1, 2]])
+        # two roll changes, no transition across the break, 1500 -> 1700 is warm-up widening
+        self.assertEqual(result.total, 2 * 200 + coffin_transition_cost(orders.heads[1], orders.heads[2]))
+        self.assertEqual(result.violations, 0)
+
+    def test_slab_campaign_matches_order_campaign_on_whole_orders(self):
+        orders = slab_orders()
+        rules = CampaignRules(max_weight=1000, warmup_length=2)
+        order_model, slab_model = OrderCampaignModel(orders, rules), SlabCampaignModel(orders, rules)
+        for order_sequence in ([0, 1, 2], [1, 0, 2], [2, 1, 0]):
+            expected = order_model.details(order_sequence)
+            result = slab_model.details(orders.expand(order_sequence))
+            self.assertEqual((result.total, result.violations), (expected.total, expected.violations))
+
+    def test_slab_campaign_split_order_uses_warmup(self):
+        orders = slab_orders()
+        model = SlabCampaignModel(orders, CampaignRules(max_weight=1000, warmup_length=2))
+        # 1500 (slab 2), 1600 x2, 1500 (slab 3), 1700: the widening into 1600 is in the warm-up, 1700 is not
+        result = model.details([2, 0, 1, 3, 4])
+        self.assertEqual(result.violations, 1)
+        self.assertEqual(result.campaigns, [[2, 0, 1, 3, 4]])
+        breaks = SlabCampaignModel(orders, CampaignRules(max_weight=25, warmup_length=2)).details([0, 1, 2, 3, 4])
+        self.assertEqual(breaks.campaigns, [[0, 1], [2, 3], [4]])
+
+
+class SteelOperatorsTestCase(TestCase):
+    def test_order_block_initializator(self):
+        orders = slab_orders()
+        genome = FakeChromosome([])
+        with patch("pyevolve.planning.steel.rand_sample", return_value=[[4], [0, 1], [2, 3]]):
+            make_order_block_initializator(orders)(genome)
+        self.assertEqual(genome.genomeList, [4, 0, 1, 2, 3])
+
+    def test_block_move_mutator(self):
+        orders = slab_orders()
+        mutator = make_block_move_mutator(orders)
+        genome = FakeChromosome([0, 1, 2, 3, 4])
+        with patch("pyevolve.planning.steel.randomFlipCoin", return_value=True), \
+                patch("pyevolve.planning.steel.rand_randrange", return_value=1), \
+                patch("pyevolve.planning.steel.rand_randint", return_value=3):
+            self.assertEqual(mutator(genome, pmut=1.0), 1)
+        # the run of order 0 (slabs 0, 1) moves after slabs 2, 3, 4
+        self.assertEqual(genome.genomeList, [2, 3, 4, 0, 1])
+        with patch("pyevolve.planning.steel.randomFlipCoin", return_value=False):
+            self.assertEqual(mutator(genome, pmut=0.0), 0)
+        self.assertEqual(genome.genomeList, [2, 3, 4, 0, 1])
