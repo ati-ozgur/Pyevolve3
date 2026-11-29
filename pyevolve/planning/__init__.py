@@ -16,6 +16,7 @@ from pyevolve.planning.datasets import (
     load_vrp_problem,
 )
 from pyevolve.planning.steel import (
+    COFFIN_VIOLATION_PENALTY,
     CampaignResult,
     CampaignRules,
     OrderCampaignModel,
@@ -67,6 +68,7 @@ from pyevolve.planning.tsp_helper import (
 )
 
 __all__ = [
+    "COFFIN_VIOLATION_PENALTY",
     "CampaignResult",
     "CampaignRules",
     "OrderCampaignModel",

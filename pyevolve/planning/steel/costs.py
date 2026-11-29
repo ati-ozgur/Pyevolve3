@@ -24,6 +24,7 @@ import bisect
 from pyevolve.planning.tsplib import nint
 
 __all__ = [
+    "COFFIN_VIOLATION_PENALTY",
     "HARDNESS_PENALTY_TABLE",
     "PENALTY_COST_WEIGHTS",
     "SIMPLE_COST_WEIGHTS",
@@ -312,6 +313,11 @@ def weighted_sum_cost(weighted_costs, name="weighted_sum_cost"):
     cost.__name__ = cost.__qualname__ = name
     return cost
 
+
+#: Penalty for every widening in a rolling campaign's body (a break of the coffin shape), on top of the transition
+#: penalty; the default of ``CampaignRules.coffin_violation_penalty``. It is in the range of the table penalties (a
+#: 6-7 inch width jump costs 20-30 points), so the coffin shape is a strong preference, not a hard rule.
+COFFIN_VIOLATION_PENALTY = 50
 
 #: Default weights of :func:`make_combined_penalty_cost`: the article simply adds the three penalties.
 PENALTY_COST_WEIGHTS = {"width": 1, "thickness": 1, "hardness": 1}

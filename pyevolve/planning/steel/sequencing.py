@@ -23,6 +23,7 @@ from typing import Optional
 
 from pyevolve.perturbations.CrossoverG1DListTspPermutations import G1DListCrossoverOX
 from pyevolve.planning.steel.costs import (
+    COFFIN_VIOLATION_PENALTY,
     combined_penalty_transition_cost,
     make_combined_penalty_cost,
     make_width_penalty_cost,
@@ -113,6 +114,7 @@ class CampaignRules:
       the CSV ``weight`` column)
     - ``roll_change_cost``: paid once per campaign; there is no transition penalty across a roll change
     - ``coffin_violation_penalty``: paid for every widening in the campaign body, on top of its transition penalty
+      (default :data:`~pyevolve.planning.steel.costs.COFFIN_VIOLATION_PENALTY`)
     - ``warmup_length``: the first ``warmup_length`` **slabs** of a campaign may widen (the warm-up ends early at
       the first narrowing step); ``None`` = unlimited
     - ``split_penalty``: paid by :class:`SlabCampaignModel` every time an order that already appeared earlier in
@@ -127,7 +129,7 @@ class CampaignRules:
 
     max_weight: float = 2000
     roll_change_cost: float = 200
-    coffin_violation_penalty: float = 1000
+    coffin_violation_penalty: float = COFFIN_VIOLATION_PENALTY
     warmup_length: Optional[int] = 5
     split_penalty: float = 0
     heat_size: float = 200
