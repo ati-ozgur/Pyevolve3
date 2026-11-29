@@ -55,13 +55,15 @@ def G1DListCrossoverOX(genome, **args):
     if args["count"] >= 1:
         sister = gMom.clone()
         sister.resetStats()
-        P1 = [c for c in gMom[c2:] + gMom[:c2] if c not in gDad[c1:c2]]
+        dad_middle = set(gDad[c1:c2])  # a set: a list slice here makes the crossover O(n^2)
+        P1 = [c for c in gMom[c2:] + gMom[:c2] if c not in dad_middle]
         sister.genomeList = P1[listSize - c2:] + gDad[c1:c2] + P1[:listSize - c2]
 
     if args["count"] == 2:
         brother = gDad.clone()
         brother.resetStats()
-        P2 = [c for c in gDad[c2:] + gDad[:c2] if c not in gMom[c1:c2]]
+        mom_middle = set(gMom[c1:c2])
+        P2 = [c for c in gDad[c2:] + gDad[:c2] if c not in mom_middle]
         brother.genomeList = P2[listSize - c2:] + gMom[c1:c2] + P2[:listSize - c2]
 
     checkTspListIntegrity(gMom, gDad, sister, brother)
