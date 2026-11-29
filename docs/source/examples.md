@@ -630,13 +630,18 @@ Filename: `examples/pyevolve_ex_tsp_13_steel_slab_campaigns.py`
 Steel slab sequencing: compare all permutation crossovers, applied directly and wrapped by make_order_crossover
 
 Same problem as `pyevolve_ex_tsp_13_steel_slab_campaigns.py` (a permutation of slabs scored by
-`SlabCampaignModel`: rolling campaigns, coffin shape, 5-slab warm-up, split penalty), on **both** steel datasets.
+`SlabCampaignModel`: rolling campaigns, coffin shape, 5-slab warm-up, split penalty), plus the heats of
+`pyevolve_ex_tsp_15_steel_heats.py` (200 t heats of one carbon content; `--heat-waste-penalty` per unused tonne,
+default 1, so every crossover is scored on the same objective including heats), on **both** steel datasets.
 Every crossover of `dict_crossoever_operators` (PMX, OX, OX2, CX, POS, MPX, ERX, EPMX, GX, IGX, SCX) and the `none`
 baseline (children are copies of the parents) is run in two modes:
 
 - **direct**: the standard TSP crossover on the slab permutation; it may split orders anywhere
 - **order**: the same crossover wrapped by `make_order_crossover`, recombining the parents' order sequences;
   the children keep every order as one block
+
+The heat-size aware crossover `heat` (`make_heat_crossover`: copies a run of complete heats from one parent and
+inserts them where the carbon content matches) works on the slab sequence itself, so it runs in direct mode only.
 
 The distance-aware crossovers (GX, IGX, SCX) get the campaign model's transition penalties: order-to-order in order
 mode, slab-to-slab (looked up through each slab's order) in direct mode.

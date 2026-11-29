@@ -1,7 +1,7 @@
 # Runs examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py in the cloud: every permutation crossover, applied
-# directly and wrapped by make_order_crossover, on both steel datasets.
-# One job per dataset x mode x crossover (48 jobs); each job runs every seed and both GA setups, every run capped at
-# max_minutes. The report job collects all CSV files and writes the comparison tables to the run summary.
+# directly and wrapped by make_order_crossover, plus the heat-size aware crossover (direct only), on both steel
+# datasets. One job per dataset x mode x crossover (50 jobs); each job runs every seed and both GA setups, every run
+# capped at max_minutes. The report job collects all CSV files and writes the comparison tables to the run summary.
 
 name: Steel crossover comparison
 
@@ -17,6 +17,9 @@ on:
       seeds:
         description: "Random seeds, space separated"
         default: "1 2 3"
+      heat_waste_penalty:
+        description: "Cost per unused tonne of a 200 t heat (0 = heats only reported)"
+        default: "1"
 
 jobs:
   run:
@@ -27,7 +30,10 @@ jobs:
       matrix:
         dataset: ["80", "200"]  # unique part of the dataset name: 800 and 2000 slabs
         mode: ["direct", "order"]
-        crossover: ["none", "PMX", "OX", "OX2", "CX", "POS", "MPX", "ERX", "EPMX", "GX", "IGX", "SCX"]
+        crossover: ["none", "PMX", "OX", "OX2", "CX", "POS", "MPX", "ERX", "EPMX", "GX", "IGX", "SCX", "heat"]
+        exclude:
+          - mode: "order"  # the heat crossover recombines slab sequences; it has no order variant
+            crossover: "heat"
 
     steps:
     - uses: actions/checkout@v4
@@ -45,7 +51,7 @@ jobs:
         python examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py \
           --dataset "${{ matrix.dataset }}" --mode "${{ matrix.mode }}" --crossover "${{ matrix.crossover }}" \
           --generations "${{ inputs.generations }}" --max-minutes "${{ inputs.max_minutes }}" \
-          --seeds ${{ inputs.seeds }} \
+          --seeds ${{ inputs.seeds }} --heat-waste-penalty "${{ inputs.heat_waste_penalty }}" \
           --csv "results/steel-${{ matrix.dataset }}-${{ matrix.mode }}-${{ matrix.crossover }}.csv"
     - name: Upload results
       if: always()
@@ -79,7 +85,7 @@ jobs:
       run: |
         echo "## Steel crossover comparison" > report.md
         echo "" >> report.md
-        echo "generations=${{ inputs.generations }}, max_minutes=${{ inputs.max_minutes }}, seeds=${{ inputs.seeds }}" >> report.md
+        echo "generations=${{ inputs.generations }}, max_minutes=${{ inputs.max_minutes }}, seeds=${{ inputs.seeds }}, heat_waste_penalty=${{ inputs.heat_waste_penalty }}" >> report.md
         python examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py --report results/*.csv >> report.md
         cat report.md
         cat report.md >> "$GITHUB_STEP_SUMMARY"
