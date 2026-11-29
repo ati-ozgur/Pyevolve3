@@ -692,8 +692,9 @@ Five GA configurations are compared on both datasets (same seed and settings oth
 - **heat crossover + heat penalty**: `make_heat_crossover` copies a run of complete heats from one parent and
   fills in the other parent's slabs, inserting the heats where the carbon content matches
 - **... + heat mutator**: `make_heat_mutator` is added to the block-move and insertion mutators; it tops up an
-  underfilled heat with same-carbon slabs from the lightest other heats, or moves a heat behind another heat of the
-  same carbon content so the two can merge
+  underfilled heat with same-carbon slabs, or moves a heat behind another heat of the same carbon content so the two
+  can merge; it gets the evaluator's `CampaignRules`, so it is campaign-aware: it cuts heats at roll changes like the
+  evaluator and prefers moves inside a campaign, which keep the roll changes where they are
 
 The initial population is grouped by exact carbon content (`group=carbon_content_of`), so sorted individuals
 already form full heats.

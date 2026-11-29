@@ -16,6 +16,7 @@ from pyevolve.planning.steel import (
     OrderCampaignModel,
     SlabCampaignModel,
     SlabOrders,
+    campaign_starts,
     coffin_transition_cost,
     combined_penalty_transition_cost,
     convert_slab_csv_to_tsp,
@@ -651,3 +652,44 @@ class SteelHeatTestCase(TestCase):
             mutator(genome, pmut=1.0)
             self.assertEqual(sorted(genome.getInternalList()), list(range(size)))
         self.assertLess(model.details(genome.getInternalList()).heats, heats_before)
+
+    def test_campaign_starts_match_model(self):
+        orders = load_steel_orders(list_steel_datasets()[1])
+        size = len(orders.slabs)
+        random.seed(4)
+        for max_weight in (300, 2000):
+            model = SlabCampaignModel(orders, CampaignRules(max_weight=max_weight))
+            for _ in range(5):
+                sequence = random.sample(range(size), size)
+                expected, position = set(), 0
+                for campaign in model.details(sequence).campaigns:
+                    expected.add(position)
+                    position += len(campaign)
+                self.assertEqual(campaign_starts(orders.slabs, sequence, max_weight), expected - {0})
+
+    def test_campaign_aware_heat_mutator(self):
+        orders = heat_slabs()  # slabs 0-4: 60 t of carbon 0.05, slabs 5-7: 50 t of carbon 0.10
+        rules = CampaignRules(max_weight=170)
+        sequence = [0, 1, 5, 2, 6, 3, 7, 4]  # campaigns [0 1 5] [2 6 3] [7 4], each 170 t or less
+        self.assertEqual(campaign_starts(orders.slabs, sequence, 170), {3, 6})
+        target = "pyevolve.planning.steel.sequencing"
+
+        def mutate(mutator, random_value, choices):
+            genome = G1DList.G1DList(8)
+            genome.setInternalList(list(sequence))  # the mutator rearranges the genome's list in place
+            with patch(f"{target}.randomFlipCoin", return_value=True), \
+                    patch(f"{target}.rand_random", return_value=random_value), \
+                    patch(f"{target}.rand_randrange", side_effect=choices):
+                mutator(genome, pmut=1.0)
+            return genome.getInternalList()
+
+        aware = make_heat_mutator(orders, campaign_rules=rules)
+        unaware = make_heat_mutator(orders)
+        # heats [0 1] [5] | [2] [6] [3] | [7] [4]; top up [2] (index 2): its campaign is full (170 t), so only [3]
+        # from the same campaign moves; unaware, [4] from the last campaign moves too
+        self.assertEqual(mutate(aware, 0.9, [2]), [0, 1, 5, 2, 3, 6, 7, 4])
+        self.assertEqual(mutate(unaware, 0.9, [2]), [0, 1, 5, 2, 3, 4, 6, 7])
+        # move heat [3] (index 4): its partners [0 1], [2], [4]; aware picks the one in its campaign, [2]
+        self.assertEqual(mutate(aware, 0.1, [4, 0]), [0, 1, 5, 2, 3, 6, 7, 4])
+        # unaware, the partners of [3] are not filtered by campaign: partner 0 = [0 1] from the first campaign
+        self.assertEqual(mutate(unaware, 0.1, [4, 0]), [0, 1, 3, 5, 2, 6, 7, 4])

@@ -32,6 +32,7 @@ from pyevolve.representations import G1DList
 from pyevolve.Util import randomFlipCoin
 
 __all__ = [
+    "campaign_starts",
     "carbon_content_of",
     "make_heat_crossover",
     "make_heat_mutator",
@@ -420,8 +421,51 @@ def _move_behind(sequence, moving, anchor):
     sequence[:] = rest[:position] + moving + rest[position:]
 
 
-def _top_up_heat(sequence, heats, weight, grade_of, heat_size):
-    """Top up a random underfilled heat with same-grade slabs from the lightest other heats; return success."""
+def campaign_starts(slabs, slab_sequence, max_weight):
+    """Return the positions in a slab sequence where a new campaign starts (position 0 excluded).
+
+    Same rule as :class:`SlabCampaignModel`: a new campaign starts when the next slab would push the campaign's
+    tonnage above ``max_weight``.
+    """
+    starts = set()
+    load = None
+    for position, slab in enumerate(slab_sequence):
+        slab_weight = slabs[slab]["weight"]
+        if load is not None and load + slab_weight > max_weight:
+            starts.add(position)
+            load = 0
+        load = (load or 0) + slab_weight
+    return starts
+
+
+def _heat_context(slabs, sequence, settings):
+    """Cut ``sequence`` into heats and describe them for the heat mutator moves."""
+    starts = (campaign_starts(slabs, sequence, settings["max_weight"]) if settings["max_weight"] is not None
+              else set())
+    heats = split_into_heats(slabs, sequence, settings["heat_size"], settings["grade"], starts)
+    weight = settings["weight"]
+    campaign, campaign_load, position, current = [], {}, 0, 0
+    for heat in heats:
+        if position in starts:
+            current += 1
+        campaign.append(current)
+        load = sum(weight[slab] for slab in heat)
+        campaign_load[current] = campaign_load.get(current, 0) + load
+        position += len(heat)
+    slack = None
+    if settings["max_weight"] is not None:
+        slack = {index: settings["max_weight"] - load for index, load in campaign_load.items()}
+    return {"heats": heats, "campaign": campaign, "slack": slack}
+
+
+def _top_up_heat(sequence, context, settings):
+    """Top up a random underfilled heat with same-grade slabs; return success.
+
+    Donor slabs come from the same campaign first, then from the lightest other heats; with campaign rules a slab
+    from another campaign is only taken while the target campaign stays within ``max_weight``.
+    """
+    heats, campaign, slack = context["heats"], context["campaign"], context["slack"]
+    weight, grade_of, heat_size = settings["weight"], settings["grade_of"], settings["heat_size"]
     loads = [sum(weight[slab] for slab in heat) for heat in heats]
     lightest = {}
     for heat in heats:
@@ -432,55 +476,74 @@ def _top_up_heat(sequence, heats, weight, grade_of, heat_size):
         return False
     target = underfilled[rand_randrange(len(underfilled))]
     target_grade, capacity = grade_of[heats[target][0]], heat_size - loads[target]
+    room = slack[campaign[target]] if slack is not None else float("inf")  # for slabs from other campaigns
     donors = [index for index, heat in enumerate(heats) if index != target and grade_of[heat[0]] == target_grade]
-    donors.sort(key=lambda index: loads[index])
+    donors.sort(key=lambda index: (campaign[index] != campaign[target], loads[index]))
     moved = []
     for index in donors:
+        same_campaign = campaign[index] == campaign[target]
         for slab in heats[index]:
-            if weight[slab] <= capacity:
+            if weight[slab] <= capacity and (same_campaign or weight[slab] <= room):
                 moved.append(slab)
                 capacity -= weight[slab]
+                if not same_campaign:
+                    room -= weight[slab]
     if moved:
         _move_behind(sequence, moved, heats[target][-1])
     return bool(moved)
 
 
-def _move_heat_to_partner(sequence, heats, grade_of):
-    """Move a random heat right behind a random other heat of the same grade; return success."""
-    moving = heats[rand_randrange(len(heats))]
-    partners = [heat for heat in heats if heat is not moving and grade_of[heat[0]] == grade_of[moving[0]]]
+def _move_heat_to_partner(sequence, context, grade_of):
+    """Move a random heat right behind a random other heat of the same grade, in the same campaign if possible."""
+    heats, campaign = context["heats"], context["campaign"]
+    moving = rand_randrange(len(heats))
+    partners = [index for index, heat in enumerate(heats)
+                if index != moving and grade_of[heat[0]] == grade_of[heats[moving][0]]]
+    same_campaign = [index for index in partners if campaign[index] == campaign[moving]]
+    partners = same_campaign or partners
     if not partners:
         return False
-    _move_behind(sequence, moving, partners[rand_randrange(len(partners))][-1])
+    _move_behind(sequence, heats[moving], heats[partners[rand_randrange(len(partners))]][-1])
     return True
 
 
-def make_heat_mutator(slab_orders, heat_size=200, grade=carbon_content_of, move_share=0.5):
+def make_heat_mutator(slab_orders, heat_size=200, grade=carbon_content_of, move_share=0.5, campaign_rules=None):
     """Return a heat-aware mutator for slab permutations that tries to fill underfilled heats.
 
     With probability ``pmut`` it cuts the sequence into heats (:func:`split_into_heats`) and applies one move:
 
     - **top up** (probability ``1 - move_share``): pick a random underfilled heat (one more slab of its grade would
       still fit) and move same-grade slabs from other heats right behind it while it stays at or below
-      ``heat_size``; the slabs come from the lightest other heats first, so small leftover heats disappear
+      ``heat_size``; the slabs come from the same campaign first, then from the lightest other heats, so small
+      leftover heats disappear
     - **move heat** (probability ``move_share``): move a random heat right behind a random other heat of the same
-      grade, so the two can merge
+      grade (in the same campaign if there is one), so the two can merge
 
-    Returns the number of mutations (0 or 1). The mutator does not know the campaigns; the evaluator decides whether
-    a move pays off (it may split orders or break the coffin shape).
+    With ``campaign_rules`` (the evaluator's :class:`CampaignRules`) the mutator is campaign-aware: it cuts heats at
+    roll changes like the evaluator (:func:`campaign_starts`), takes ``heat_size`` from the rules, prefers moves
+    inside a campaign (they keep every campaign's tonnage, so roll changes stay where they are) and takes slabs from
+    another campaign only while the target campaign stays within ``max_weight``.
+
+    Returns the number of mutations (0 or 1); the evaluator decides whether a move pays off (it may split orders or
+    break the coffin shape).
     """
     slabs = slab_orders.slabs
-    weight = [slab["weight"] for slab in slabs]
-    grade_of = [grade(slab) for slab in slabs]
+    settings = {
+        "weight": [slab["weight"] for slab in slabs],
+        "grade": grade,
+        "grade_of": [grade(slab) for slab in slabs],
+        "heat_size": campaign_rules.heat_size if campaign_rules is not None else heat_size,
+        "max_weight": campaign_rules.max_weight if campaign_rules is not None else None,
+    }
 
     def heat_mutator(genome, **args):
         if not randomFlipCoin(args["pmut"]):
             return 0
         sequence = genome.genomeList
-        heats = split_into_heats(slabs, sequence, heat_size, grade)
+        context = _heat_context(slabs, sequence, settings)
         if rand_random() < move_share:
-            return int(_move_heat_to_partner(sequence, heats, grade_of))
-        return int(_top_up_heat(sequence, heats, weight, grade_of, heat_size))
+            return int(_move_heat_to_partner(sequence, context, settings["grade_of"]))
+        return int(_top_up_heat(sequence, context, settings))
 
     return heat_mutator
 
