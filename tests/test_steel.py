@@ -27,6 +27,7 @@ from pyevolve.planning.steel import (
     make_combined_penalty_cost,
     make_hardness_penalty_cost,
     make_heat_crossover,
+    make_heat_mutator,
     make_order_block_initializator,
     make_order_crossover,
     make_order_sequence_cost,
@@ -604,3 +605,49 @@ class SteelHeatTestCase(TestCase):
                 for heat in split_into_heats(orders.slabs, sequence):
                     self.assertEqual(len({orders.slabs[slab]["carbon_content"] for slab in heat}), 1)
                     self.assertLessEqual(sum(orders.slabs[slab]["weight"] for slab in heat), 200)
+
+    def test_heat_mutator_top_up(self):
+        orders = heat_slabs()  # slabs 0-4: 60 t of carbon 0.05, slabs 5-7: 50 t of carbon 0.10
+        genome = G1DList.G1DList(8)
+        genome.setInternalList([0, 5, 6, 1, 2, 3, 7, 4])  # heats [0] [5 6] [1 2 3] [7] [4]
+        mutator = make_heat_mutator(orders)
+        target = "pyevolve.planning.steel.sequencing"
+        # top up heat [5 6] (100 t, 0.10): the lightest other 0.10 heat [7] moves behind it -> [5 6 7] (150 t)
+        with patch(f"{target}.randomFlipCoin", return_value=True), patch(f"{target}.rand_random", return_value=0.9), \
+                patch(f"{target}.rand_randrange", return_value=1):  # underfilled heats: [0] [5 6] [7] [4]
+            self.assertEqual(mutator(genome, pmut=1.0), 1)
+        self.assertEqual(genome.getInternalList(), [0, 5, 6, 7, 1, 2, 3, 4])
+        # top up heat [0] (60 t): 140 t free -> [4] (lightest 0.05 heat, 60 t) and then 60 t from [1 2 3] fit
+        with patch(f"{target}.randomFlipCoin", return_value=True), patch(f"{target}.rand_random", return_value=0.9), \
+                patch(f"{target}.rand_randrange", return_value=0):
+            self.assertEqual(mutator(genome, pmut=1.0), 1)
+        self.assertEqual(genome.getInternalList(), [0, 4, 1, 5, 6, 7, 2, 3])
+        self.assertEqual(split_into_heats(orders.slabs, genome.getInternalList())[0], [0, 4, 1])
+
+    def test_heat_mutator_move_heat(self):
+        orders = heat_slabs()
+        genome = G1DList.G1DList(8)
+        genome.setInternalList([5, 0, 6, 1, 7, 2, 3, 4])  # heats [5] [0] [6] [1] [7] [2 3 4]
+        mutator = make_heat_mutator(orders)
+        target = "pyevolve.planning.steel.sequencing"
+        # move heat [7] (index 4) behind its partner [5] (partners [5] [6], choice 0)
+        with patch(f"{target}.randomFlipCoin", return_value=True), patch(f"{target}.rand_random", return_value=0.1), \
+                patch(f"{target}.rand_randrange", side_effect=[4, 0]):
+            self.assertEqual(mutator(genome, pmut=1.0), 1)
+        self.assertEqual(genome.getInternalList(), [5, 7, 0, 6, 1, 2, 3, 4])
+        with patch(f"{target}.randomFlipCoin", return_value=False):
+            self.assertEqual(mutator(genome, pmut=0.0), 0)
+
+    def test_heat_mutator_random_sequences(self):
+        orders = load_steel_orders(list_steel_datasets()[1])
+        mutator = make_heat_mutator(orders)
+        size = len(orders.slabs)
+        random.seed(9)
+        model = SlabCampaignModel(orders)
+        genome = G1DList.G1DList(size)
+        genome.setInternalList(random.sample(range(size), size))
+        heats_before = model.details(genome.getInternalList()).heats
+        for _ in range(200):
+            mutator(genome, pmut=1.0)
+            self.assertEqual(sorted(genome.getInternalList()), list(range(size)))
+        self.assertLess(model.details(genome.getInternalList()).heats, heats_before)

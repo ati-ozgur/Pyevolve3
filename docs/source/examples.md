@@ -685,12 +685,15 @@ new heat.
 A heat never mixes carbon contents, but every early cut leaves it underfilled: `heat_waste_penalty` is paid per
 unused tonne.
 
-Three GA configurations are compared on both datasets (same seed and settings otherwise):
+Five GA configurations are compared on both datasets (same seed and settings otherwise):
 
 - **order crossover, no heat penalty**: heats are only reported, to show the waste when they are ignored
 - **order crossover + heat penalty**: `make_order_crossover` (OX on order sequences) with the heat waste scored
 - **heat crossover + heat penalty**: `make_heat_crossover` copies a run of complete heats from one parent and
   fills in the other parent's slabs, inserting the heats where the carbon content matches
+- **... + heat mutator**: `make_heat_mutator` is added to the block-move and insertion mutators; it tops up an
+  underfilled heat with same-carbon slabs from the lightest other heats, or moves a heat behind another heat of the
+  same carbon content so the two can merge
 
 The initial population is grouped by exact carbon content (`group=carbon_content_of`), so sorted individuals
 already form full heats.

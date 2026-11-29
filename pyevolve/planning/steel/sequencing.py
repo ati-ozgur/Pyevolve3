@@ -9,13 +9,14 @@
 - :func:`make_order_crossover`: any permutation crossover (OX by default) applied to the parents' order sequences;
   the children keep every order as one block
 - heats: :func:`split_into_heats` cuts a slab sequence into heats (one carbon content, at most ``heat_size`` tonnes);
-  :func:`make_heat_crossover` recombines whole heats
+  :func:`make_heat_crossover` recombines whole heats, :func:`make_heat_mutator` fills underfilled heats
 - :func:`make_sorted_initializator` seeds part of the population with coffin-friendly sorted sequences (carbon
   groups in a random order, descending width inside a group), for order or slab permutations
 """
 
 from dataclasses import dataclass
 from random import randint as rand_randint
+from random import random as rand_random
 from random import randrange as rand_randrange
 from random import sample as rand_sample
 from typing import Optional
@@ -33,6 +34,7 @@ from pyevolve.Util import randomFlipCoin
 __all__ = [
     "carbon_content_of",
     "make_heat_crossover",
+    "make_heat_mutator",
     "split_into_heats",
     "make_order_crossover",
     "order_sequence_of",
@@ -408,6 +410,79 @@ def make_heat_crossover(slab_orders, heat_size=200, grade=carbon_content_of):
         return tuple(children)
 
     return heat_crossover
+
+
+def _move_behind(sequence, moving, anchor):
+    """Move the slabs ``moving`` (in that order) right behind slab ``anchor``, in place."""
+    taken = set(moving)
+    rest = [slab for slab in sequence if slab not in taken]
+    position = rest.index(anchor) + 1
+    sequence[:] = rest[:position] + moving + rest[position:]
+
+
+def _top_up_heat(sequence, heats, weight, grade_of, heat_size):
+    """Top up a random underfilled heat with same-grade slabs from the lightest other heats; return success."""
+    loads = [sum(weight[slab] for slab in heat) for heat in heats]
+    lightest = {}
+    for heat in heats:
+        heat_grade = grade_of[heat[0]]
+        lightest[heat_grade] = min(lightest.get(heat_grade, heat_size), min(weight[slab] for slab in heat))
+    underfilled = [index for index, heat in enumerate(heats) if heat_size - loads[index] >= lightest[grade_of[heat[0]]]]
+    if not underfilled:
+        return False
+    target = underfilled[rand_randrange(len(underfilled))]
+    target_grade, capacity = grade_of[heats[target][0]], heat_size - loads[target]
+    donors = [index for index, heat in enumerate(heats) if index != target and grade_of[heat[0]] == target_grade]
+    donors.sort(key=lambda index: loads[index])
+    moved = []
+    for index in donors:
+        for slab in heats[index]:
+            if weight[slab] <= capacity:
+                moved.append(slab)
+                capacity -= weight[slab]
+    if moved:
+        _move_behind(sequence, moved, heats[target][-1])
+    return bool(moved)
+
+
+def _move_heat_to_partner(sequence, heats, grade_of):
+    """Move a random heat right behind a random other heat of the same grade; return success."""
+    moving = heats[rand_randrange(len(heats))]
+    partners = [heat for heat in heats if heat is not moving and grade_of[heat[0]] == grade_of[moving[0]]]
+    if not partners:
+        return False
+    _move_behind(sequence, moving, partners[rand_randrange(len(partners))][-1])
+    return True
+
+
+def make_heat_mutator(slab_orders, heat_size=200, grade=carbon_content_of, move_share=0.5):
+    """Return a heat-aware mutator for slab permutations that tries to fill underfilled heats.
+
+    With probability ``pmut`` it cuts the sequence into heats (:func:`split_into_heats`) and applies one move:
+
+    - **top up** (probability ``1 - move_share``): pick a random underfilled heat (one more slab of its grade would
+      still fit) and move same-grade slabs from other heats right behind it while it stays at or below
+      ``heat_size``; the slabs come from the lightest other heats first, so small leftover heats disappear
+    - **move heat** (probability ``move_share``): move a random heat right behind a random other heat of the same
+      grade, so the two can merge
+
+    Returns the number of mutations (0 or 1). The mutator does not know the campaigns; the evaluator decides whether
+    a move pays off (it may split orders or break the coffin shape).
+    """
+    slabs = slab_orders.slabs
+    weight = [slab["weight"] for slab in slabs]
+    grade_of = [grade(slab) for slab in slabs]
+
+    def heat_mutator(genome, **args):
+        if not randomFlipCoin(args["pmut"]):
+            return 0
+        sequence = genome.genomeList
+        heats = split_into_heats(slabs, sequence, heat_size, grade)
+        if rand_random() < move_share:
+            return int(_move_heat_to_partner(sequence, heats, grade_of))
+        return int(_top_up_heat(sequence, heats, weight, grade_of, heat_size))
+
+    return heat_mutator
 
 
 def carbon_group_of(slab):

@@ -10,12 +10,15 @@ new heat.
 A heat never mixes carbon contents, but every early cut leaves it underfilled: `heat_waste_penalty` is paid per
 unused tonne.
 
-Three GA configurations are compared on both datasets (same seed and settings otherwise):
+Five GA configurations are compared on both datasets (same seed and settings otherwise):
 
 - **order crossover, no heat penalty**: heats are only reported, to show the waste when they are ignored
 - **order crossover + heat penalty**: `make_order_crossover` (OX on order sequences) with the heat waste scored
 - **heat crossover + heat penalty**: `make_heat_crossover` copies a run of complete heats from one parent and
   fills in the other parent's slabs, inserting the heats where the carbon content matches
+- **... + heat mutator**: `make_heat_mutator` is added to the block-move and insertion mutators; it tops up an
+  underfilled heat with same-carbon slabs from the lightest other heats, or moves a heat behind another heat of the
+  same carbon content so the two can merge
 
 The initial population is grouped by exact carbon content (`group=carbon_content_of`), so sorted individuals
 already form full heats.
@@ -33,6 +36,7 @@ from pyevolve.planning.steel import (
     load_steel_orders,
     make_block_move_mutator,
     make_heat_crossover,
+    make_heat_mutator,
     make_order_crossover,
     make_sorted_initializator,
 )
@@ -46,10 +50,12 @@ HEAT_SIZE = 200  # tonnes per heat
 HEAT_WASTE_PENALTY = 1  # per unused tonne
 BASE_RULES = {"max_weight": 2000, "roll_change_cost": 200, "coffin_violation_penalty": 1000, "warmup_length": 5,
               "split_penalty": 50, "heat_size": HEAT_SIZE}
-CONFIGURATIONS = {
-    "order crossover, no heat penalty": ("order", 0),
-    "order crossover + heat penalty": ("order", HEAT_WASTE_PENALTY),
-    "heat crossover + heat penalty": ("heat", HEAT_WASTE_PENALTY),
+CONFIGURATIONS = {  # name -> (crossover, heat waste penalty, heat mutator)
+    "order crossover, no heat penalty": ("order", 0, False),
+    "order crossover + heat penalty": ("order", HEAT_WASTE_PENALTY, False),
+    "heat crossover + heat penalty": ("heat", HEAT_WASTE_PENALTY, False),
+    "order crossover + heat mutator": ("order", HEAT_WASTE_PENALTY, True),
+    "heat crossover + heat mutator": ("heat", HEAT_WASTE_PENALTY, True),
 }
 GENERATIONS = 1000
 POPULATION_SIZE = 80
@@ -59,7 +65,7 @@ SORTED_SHARE = 0.2
 RANDOM_SEED = 1024
 
 
-def evolve(model, crossover_kind):
+def evolve(model, crossover_kind, heat_mutator):
     slab_orders = model.slab_orders
     random.seed(RANDOM_SEED)
     genome = G1DList.G1DList(len(slab_orders.slabs))
@@ -72,6 +78,8 @@ def evolve(model, crossover_kind):
         genome.crossover.set(make_order_crossover(slab_orders))
     genome.mutator.set(make_block_move_mutator(slab_orders))
     genome.mutator.add(G1DListMutatorInsertion)
+    if heat_mutator:
+        genome.mutator.add(make_heat_mutator(slab_orders, heat_size=HEAT_SIZE))
 
     ga = GSimpleGA.GSimpleGA(genome)
     ga.setMinimax(Consts.minimaxType["minimize"])
@@ -95,9 +103,9 @@ if __name__ == "__main__":
         scoring = SlabCampaignModel(slab_orders, CampaignRules(**BASE_RULES, heat_waste_penalty=HEAT_WASTE_PENALTY))
         print(f"  {'configuration':<34} {'cost':>8} {'heats':>6} {'waste t':>8} {'violations':>10} {'splits':>6} "
               f"{'seconds':>7}")
-        for name, (crossover_kind, penalty) in CONFIGURATIONS.items():
+        for name, (crossover_kind, penalty, heat_mutator) in CONFIGURATIONS.items():
             model = SlabCampaignModel(slab_orders, CampaignRules(**BASE_RULES, heat_waste_penalty=penalty))
-            sequence, duration = evolve(model, crossover_kind)
+            sequence, duration = evolve(model, crossover_kind, heat_mutator)
             result = scoring.details(sequence)
             print(f"  {name:<34} {result.total:>8.0f} {result.heats:>6} {result.heat_waste:>8.0f} "
                   f"{result.violations:>10} {result.splits:>6} {duration:>7.1f}", flush=True)
