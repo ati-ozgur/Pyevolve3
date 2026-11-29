@@ -22,6 +22,7 @@ from pyevolve.planning.steel import (
     WIDTH_PENALTY_TABLE,
     CampaignRules,
     OrderCampaignModel,
+    ScoreCache,
     SlabCampaignModel,
     SlabOrders,
     campaign_starts,
@@ -33,6 +34,7 @@ from pyevolve.planning.steel import (
     load_steel_orders,
     load_steel_slabs,
     make_block_move_mutator,
+    make_cached_evaluator,
     make_combined_penalty_cost,
     make_hardness_penalty_cost,
     make_heat_crossover,
@@ -736,3 +738,68 @@ class SteelHeatTestCase(TestCase):
         self.assertEqual(mutate(aware, 0.1, [4, 0]), [0, 1, 5, 2, 3, 6, 7, 4])
         # unaware, the partners of [3] are not filtered by campaign: partner 0 = [0 1] from the first campaign
         self.assertEqual(mutate(unaware, 0.1, [4, 0]), [0, 1, 3, 5, 2, 6, 7, 4])
+
+
+class SteelScoreCacheTestCase(TestCase):
+    def test_score_cache_lru(self):
+        calls = []
+
+        def compute(sequence):
+            calls.append(list(sequence))
+            return sum(sequence)
+
+        cache = ScoreCache(maxsize=2)
+        self.assertEqual(cache.score([1, 2], compute), 3)
+        self.assertEqual(cache.score([1, 2], compute), 3)
+        self.assertEqual((cache.hits, cache.misses), (1, 1))
+        cache.score([3], compute)
+        cache.score([1, 2], compute)  # refreshes [1, 2]
+        cache.score([4], compute)  # drops [3], the least recently used
+        cache.score([3], compute)
+        self.assertEqual(calls, [[1, 2], [3], [4], [3]])
+        cache.clear()
+        cache.score([1, 2], compute)
+        self.assertEqual(len(calls), 5)
+        disabled = ScoreCache(maxsize=0)
+        disabled.score([1], compute)
+        disabled.score([1], compute)
+        self.assertEqual((disabled.hits, disabled.misses, len(calls)), (0, 0, 7))
+
+    def test_cache_key_is_a_copy(self):
+        cache = ScoreCache()
+        sequence = [1, 2]
+        cache.score(sequence, sum)
+        sequence[:] = [5, 6]  # an in-place mutation of the genome's list
+        self.assertEqual(cache.score(sequence, sum), 11)
+        self.assertEqual(cache.misses, 2)
+
+    def test_model_evaluator_uses_cache(self):
+        orders = slab_orders()
+        model = SlabCampaignModel(orders, free_rules(max_weight=1000))
+        genome = G1DList.G1DList(5)
+        genome.setInternalList([0, 2, 1, 3, 4])
+        first = model.evaluator(genome)
+        self.assertEqual(model.evaluator(genome), first)
+        self.assertEqual(first, model.walk([0, 2, 1, 3, 4]))
+        self.assertEqual((model.score_cache.hits, model.score_cache.misses), (1, 1))
+        uncached = SlabCampaignModel(orders, free_rules(max_weight=1000), cache_size=0)
+        self.assertEqual(uncached.evaluator(genome), first)
+        self.assertEqual(uncached.score_cache.misses, 0)
+        order_model = OrderCampaignModel(orders, free_rules(max_weight=1000))
+        genome = G1DList.G1DList(3)
+        genome.setInternalList([2, 0, 1])
+        self.assertEqual(order_model.evaluator(genome), order_model.evaluator(genome))
+        self.assertEqual(order_model.score_cache.hits, 1)
+
+    def test_make_cached_evaluator(self):
+        calls = []
+
+        def evaluator(chromosome):
+            calls.append(1)
+            return len(chromosome.getInternalList())
+
+        cached = make_cached_evaluator(evaluator, maxsize=4)
+        genome = G1DList.G1DList(3)
+        genome.setInternalList([0, 1, 2])
+        self.assertEqual((cached(genome), cached(genome)), (3, 3))
+        self.assertEqual((len(calls), cached.cache.hits), (1, 1))

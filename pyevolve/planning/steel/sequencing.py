@@ -14,6 +14,7 @@
   groups in a random order, descending width inside a group), for order or slab permutations
 """
 
+from collections import OrderedDict
 from dataclasses import dataclass
 from random import randint as rand_randint
 from random import random as rand_random
@@ -35,6 +36,8 @@ from pyevolve.representations import G1DList
 from pyevolve.Util import randomFlipCoin
 
 __all__ = [
+    "ScoreCache",
+    "make_cached_evaluator",
     "campaign_starts",
     "carbon_content_of",
     "make_heat_crossover",
@@ -159,13 +162,67 @@ class CampaignResult:
                 f"splits={self.splits}, heats={self.heats}, heat_waste={self.heat_waste:.0f})")
 
 
+class ScoreCache:
+    """Remember the scores of the ``maxsize`` most recently seen sequences (least recently used are dropped).
+
+    A GA scores many sequences it has seen in the last generations (elites, children without crossover and
+    mutation, converged populations); a hit returns the stored score instead of evaluating again, so results are
+    identical. ``maxsize=0`` disables the cache. ``hits`` and ``misses`` count the lookups.
+    The key is a copy of the sequence, so later in-place changes of the genome's list do not affect it.
+    """
+
+    def __init__(self, maxsize=1024):
+        self.maxsize = maxsize
+        self.scores = OrderedDict()
+        self.hits = 0
+        self.misses = 0
+
+    def score(self, sequence, compute):
+        """Return the stored score of ``sequence`` or ``compute(sequence)`` (then stored)."""
+        if not self.maxsize:
+            return compute(sequence)
+        key = tuple(sequence)
+        scores = self.scores
+        if key in scores:
+            scores.move_to_end(key)
+            self.hits += 1
+            return scores[key]
+        self.misses += 1
+        value = compute(sequence)
+        scores[key] = value
+        if len(scores) > self.maxsize:
+            scores.popitem(last=False)
+        return value
+
+    def clear(self):
+        """Forget every stored score (e.g. after changing the rules of a model)."""
+        self.scores.clear()
+
+
+def make_cached_evaluator(evaluator, maxsize=1024):
+    """Wrap a genome evaluator ``evaluator(chromosome)`` with a :class:`ScoreCache` (available as ``.cache``).
+
+    The evaluator must depend only on the chromosome's list (true for the evaluators of this module).
+    """
+    cache = ScoreCache(maxsize)
+
+    def cached_evaluator(chromosome):
+        return cache.score(chromosome.getInternalList(), lambda _: evaluator(chromosome))
+
+    cached_evaluator.cache = cache
+    return cached_evaluator
+
+
 class _CampaignModel:
     """Order-to-order transition penalties and width changes shared by the campaign models.
 
     The pieces of an order must be identical: an order is represented by its first piece.
+    :meth:`evaluator` remembers the scores of the ``cache_size`` most recently seen sequences
+    (:class:`ScoreCache`, available as ``score_cache``; 0 disables it); :meth:`walk` and :meth:`details` always
+    evaluate. Call ``score_cache.clear()`` after changing ``rules``.
     """
 
-    def __init__(self, slab_orders, rules=None, transition_cost=coffin_transition_cost):
+    def __init__(self, slab_orders, rules=None, transition_cost=coffin_transition_cost, cache_size=1024):
         slab_orders.require_identical_pieces()
         self.slab_orders = slab_orders
         self.rules = rules if rules is not None else CampaignRules()
@@ -177,6 +234,7 @@ class _CampaignModel:
         self.slab_grade = [carbon_content_of(slab) for slab in slab_orders.slabs]
         # an unlimited warm-up never ends by length
         self._warmup = self.rules.warmup_length if self.rules.warmup_length is not None else float("inf")
+        self.score_cache = ScoreCache(cache_size)
 
     def walk(self, sequence):
         """Return the total cost of ``sequence``."""
@@ -187,8 +245,8 @@ class _CampaignModel:
         return self._walk(sequence, details=True)
 
     def evaluator(self, chromosome):
-        """Genome evaluator (bind the model's method: ``genome.evaluator.set(model.evaluator)``)."""
-        return self._walk(chromosome.getInternalList(), details=False)
+        """Genome evaluator (bind the model's method: ``genome.evaluator.set(model.evaluator)``); cached."""
+        return self.score_cache.score(chromosome.getInternalList(), self.walk)
 
     def _walk(self, sequence, details):
         raise NotImplementedError
