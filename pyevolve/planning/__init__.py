@@ -28,10 +28,20 @@ from pyevolve.planning.tsp_helper import (
     tsp_file_list_euclid_2d,
     write_tour_to_img,
 )
+from pyevolve.planning.steel import (
+    TRANSITION_COSTS,
+    convert_slab_csv_to_tsp,
+    make_simple_transition_cost,
+    read_slabs,
+    simple_transition_cost,
+    slabs_to_tsp,
+)
 from pyevolve.planning.cvrp import CVRPInstance, load_cvrp_instance, make_cvrp_fitness
 
 __all__ = [
     "CVRPInstance",
+    "TRANSITION_COSTS",
+    "convert_slab_csv_to_tsp",
     "crossover_methods",
     "dict_crossoever_operators",
     "get_coordinates_for_random_cities",
@@ -45,7 +55,11 @@ __all__ = [
     "load_tsp_problem",
     "load_vrp_problem",
     "make_cvrp_fitness",
+    "make_simple_transition_cost",
+    "read_slabs",
     "run_tsp",
+    "simple_transition_cost",
+    "slabs_to_tsp",
     "tour_length",
     "tsp_file_list_all",
     "tsp_file_list_euclid_2d",

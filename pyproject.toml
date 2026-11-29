@@ -71,7 +71,7 @@ include = ["pyevolve", "pyevolve.*"]
 
 # Bundled TSPLIB and CVRP instances (loaded via importlib.resources)
 [tool.setuptools.package-data]
-"pyevolve.planning" = ["data/tsp/*.tsp", "data/tsp/*.tour", "data/vrp/*/*.vrp"]
+"pyevolve.planning" = ["data/tsp/*.tsp", "data/tsp/*.tour", "data/vrp/*/*.vrp", "data/steel/*.csv"]
 
 [tool.ruff]
 line-length = 120
