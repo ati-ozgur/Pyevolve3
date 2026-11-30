@@ -1,7 +1,11 @@
 """Synthetic backlog generator: random customer orders split into slabs, in the format of the bundled CSV files.
 
-It follows the synthetic backlog data generator of the steel sequencing paper (its Table 1), restricted to the
-columns the transition and campaign costs of :mod:`pyevolve.planning.steel` read, except for the order weights:
+It follows the synthetic backlog data generator of the steel sequencing paper  Table 1:
+InBook Merten, Daniel / Hütt, Marc-Thorsten / Uygun, Yilmaz / Özgür, Atilla / Klein, Carsten-Andreas
+Novel Genetic Algorithm for Simultaneous Scheduling of Two Distinct Steel Production Lines 
+2024, Steel 4.0, Springer International Publishing, p. 167-187
+
+restricted to the columns the transition and campaign costs of :mod:`pyevolve.planning.steel` read, except for the order weights:
 instead of the paper's 250-350 t orders split into ten 25-35 t pieces, an order weighs 50-400 t and is split into
 pieces of exactly 10 t.
 
