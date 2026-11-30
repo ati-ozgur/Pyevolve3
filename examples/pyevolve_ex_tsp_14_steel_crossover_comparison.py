@@ -60,15 +60,16 @@ Without arguments it runs everything and prints the table at the end.
 
 **GA graphs with pyevolve_graph.** ``--db FILE`` records every run with ``DBAdapters.DBSQLite`` (statistics and
 population every ``--db-frequency`` generations, default 10) into one SQLite file, which the ``pyevolve_graph`` tool
-plots. A run's identify is ``<mode>_<crossover>@<slabs>_<setup>_seed<seed>``, e.g.
-``direct_heat@800_sorted_start_seed1`` (also stored in the CSV column ``identify``). For example::
+plots. A run's identify is ``<mode>_<crossover>@<dataset>_<setup>_seed<seed>``, with the dataset's short name
+(``csp_80orders``, ``synthetic_1day_seed1``, ...), e.g. ``direct_heat@csp_80orders_sorted_start_seed1`` (also stored
+in the CSV column ``identify``). For example::
 
     python examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py --dataset 80 --mode direct --crossover heat \
         --ga "generations=200" --seeds 1 --db steel.db
-    pyevolve_graph -f steel.db -m -i direct_heat@800_sorted_start_seed1 -3     # best/average/worst cost
-    pyevolve_graph -f steel.db -m -i direct_heat@800_sorted_start_seed1 -8     # population heat map
+    pyevolve_graph -f steel.db -m -i direct_heat@csp_80orders_sorted_start_seed1 -3     # best/average/worst cost
+    pyevolve_graph -f steel.db -m -i direct_heat@csp_80orders_sorted_start_seed1 -8     # population heat map
     pyevolve_graph -f steel.db -m -6 \
-        -i direct_heat@800_sorted_start_seed1,order_ERX@800_sorted_start_seed1  # compare runs (up to 6)
+        -i direct_heat@csp_80orders_sorted_start_seed1,order_ERX@csp_80orders_sorted_start_seed1  # compare (up to 6)
     pyevolve_graph -f steel.db -m --cd                                          # CD diagram
 
 The runs write separate database files that are merged into ``FILE`` as they finish, so parallel workers never
@@ -83,6 +84,7 @@ import contextlib
 import csv
 import os
 import random
+import re
 import sqlite3
 import sys
 import tempfile
@@ -297,8 +299,7 @@ def run_task(task):
     if task["mode"] == "direct" and task["crossover"] in ("GX", "IGX", "SCX") and slab_matrix is None:
         slab_matrix = _MODELS[key][1] = slab_distance_matrix(model)
     ga = task["ga"]
-    identify = run_identify(task["mode"], task["crossover"], len(model.slab_orders.slabs), task["setup"],
-                            task["seed"])
+    identify = run_identify(task["mode"], task["crossover"], task["dataset"], task["setup"], task["seed"])
     db_adapter = None
     if task["db_part"]:
         db_adapter = DBAdapters.DBSQLite(dbname=task["db_part"], identify=identify, resetDB=True,
@@ -318,10 +319,23 @@ def run_task(task):
     }
 
 
-def run_identify(mode, crossover, slabs, setup, seed):
-    """The DB identify of a run, ``"<mode>_<crossover>@<slabs>_<setup>_seed<seed>"``: the ``algorithm@problem``
-    form that ``pyevolve_graph --cd`` reads, one problem per dataset, setup and seed as in the report."""
-    return f"{mode}_{crossover}@{slabs}_{setup.replace(' ', '_')}_seed{seed}"
+def dataset_label(dataset):
+    """Short name of a dataset for the report and the DB identify: without the ``slab_data_`` prefix, and
+    ``csp_final_number_of_orders_80_piece_count_per_order_10`` shortened to ``csp_80orders``.
+
+    Datasets are told apart by name, not by slab count: several datasets have the same number of slabs (e.g. the
+    two seeds of each synthetic horizon).
+    """
+    label = dataset[len("slab_data_"):] if dataset.startswith("slab_data_") else dataset
+    match = re.fullmatch(r"csp_final_number_of_orders_(\d+)_piece_count_per_order_\d+", label)
+    return f"csp_{match.group(1)}orders" if match else label
+
+
+def run_identify(mode, crossover, dataset, setup, seed):
+    """The DB identify of a run, ``"<mode>_<crossover>@<dataset>_<setup>_seed<seed>"`` (:func:`dataset_label`): the
+    ``algorithm@problem`` form that ``pyevolve_graph --cd`` reads, one problem per dataset, setup and seed as in the
+    report."""
+    return f"{mode}_{crossover}@{dataset_label(dataset)}_{setup.replace(' ', '_')}_seed{seed}"
 
 
 def merge_databases(target, sources, delete_sources=False):
@@ -394,7 +408,8 @@ def _run_tasks(args, parts_directory):
             if writer:
                 writer.writerow(row)
                 csv_file.flush()
-            print(f"{row['slabs']} slabs, {row['setup']}, {row['mode']} {row['crossover']}, seed {row['seed']}: "
+            print(f"{dataset_label(row['dataset'])} ({row['slabs']} slabs), {row['setup']}, "
+                  f"{row['mode']} {row['crossover']}, seed {row['seed']}: "
                   f"cost {row['cost']:.0f}, {row['heats']} heats, {row['generations']} generations, "
                   f"{row['seconds']:.0f}s", flush=True)
     finally:
@@ -412,13 +427,16 @@ def read_csv_rows(paths):
 
 
 def summarize(rows):
-    """Group the CSV rows by scenario (slabs, setup) and mode/crossover; return ``{scenario: [stats, ...]}``.
+    """Group the CSV rows by scenario (slabs, dataset, setup) and mode/crossover; return ``{scenario: [stats, ...]}``.
+
+    Scenarios are sorted by slab count, then dataset name; :func:`scenario_name` labels them.
 
     Every stats dict holds the means over the seeds; the lists are sorted by mean cost (rank 1 first).
     """
     groups = defaultdict(lambda: defaultdict(list))
     for row in rows:
-        groups[(int(row["slabs"]), row["setup"])][(row["mode"], row["crossover"])].append(row)
+        scenario = (int(row["slabs"]), dataset_label(row["dataset"]), row["setup"])
+        groups[scenario][(row["mode"], row["crossover"])].append(row)
     scenarios = {}
     for scenario, combos in sorted(groups.items()):
         stats = []
@@ -438,6 +456,12 @@ def summarize(rows):
     return scenarios
 
 
+def scenario_name(scenario):
+    """``(slabs, dataset label, setup)`` -> ``"synthetic_1day_seed1 (500 slabs), sorted start"``."""
+    slabs, label, setup = scenario
+    return f"{label} ({slabs} slabs), {setup}"
+
+
 def _label(entry):
     return f"{entry['mode']} {entry['crossover']} {entry['mean']:,.0f}"
 
@@ -447,11 +471,11 @@ def print_podium(scenarios, out=sys.stdout):
     print("\n### Best crossovers per scenario (mean cost over the seeds, lower is better)\n", file=out)
     print("| scenario | 1st | 2nd | 3rd | no crossover (direct / order) |", file=out)
     print("|---|---|---|---|---|", file=out)
-    for (slabs, setup), stats in scenarios.items():
+    for scenario, stats in scenarios.items():
         podium = [_label(entry) for entry in stats[:3]] + [""] * (3 - min(3, len(stats)))
         baselines = {entry["mode"]: f"{entry['mean']:,.0f}" for entry in stats if entry["crossover"] == "none"}
         baseline = f"{baselines.get('direct', '-')} / {baselines.get('order', '-')}"
-        print(f"| {slabs} slabs, {setup} | {' | '.join(podium)} | {baseline} |", file=out)
+        print(f"| {scenario_name(scenario)} | {' | '.join(podium)} | {baseline} |", file=out)
 
 
 def print_results_table(scenarios, out=sys.stdout):
@@ -460,9 +484,10 @@ def print_results_table(scenarios, out=sys.stdout):
     print("| scenario | rank | mode | crossover | mean cost | best cost | violations | splits | heats | waste t "
           "| generations | seconds | seeds |", file=out)
     print("|---|---:|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|", file=out)
-    for (slabs, setup), stats in scenarios.items():
+    for scenario, stats in scenarios.items():
         for rank, entry in enumerate(stats, start=1):
-            print(f"| {slabs} slabs, {setup} | {rank} | {entry['mode']} | {entry['crossover']} | {entry['mean']:.0f} "
+            print(f"| {scenario_name(scenario)} | {rank} | {entry['mode']} | {entry['crossover']} "
+                  f"| {entry['mean']:.0f} "
                   f"| {entry['best']:.0f} | {entry['violations']:.1f} | {entry['splits']:.1f} | {entry['heats']:.0f} "
                   f"| {entry['waste']:.0f} | {entry['generations']} | {entry['seconds']:.0f} | {entry['seeds']} |",
                   file=out)
@@ -480,7 +505,7 @@ def print_settings(rows, out=sys.stdout):
 def cd_comparison(rows, alpha=0.05):
     """Critical difference comparison of the mode + crossover combinations over all scenarios and seeds.
 
-    Every ``(slabs, setup, seed)`` is one problem and every ``"<mode> <crossover>"`` one algorithm, scored by its
+    Every ``(dataset, setup, seed)`` is one problem and every ``"<mode> <crossover>"`` one algorithm, scored by its
     cost (lower is better). Algorithms without a cost on every problem are left out.
 
     Returns ``(cd_diagram.CDResult, left-out algorithms)``; the result is ``None`` when fewer than two algorithms or
@@ -488,7 +513,7 @@ def cd_comparison(rows, alpha=0.05):
     """
     table = defaultdict(dict)
     for row in rows:
-        problem = f"{row['slabs']} slabs, {row['setup']}, seed {row['seed']}"
+        problem = f"{dataset_label(row['dataset'])}, {row['setup']}, seed {row['seed']}"
         table[problem][f"{row['mode']} {row['crossover']}"] = float(row["cost"])
     algorithms = {algorithm for scores in table.values() for algorithm in scores}
     complete = sorted(algorithm for algorithm in algorithms if all(algorithm in scores for scores in table.values()))
