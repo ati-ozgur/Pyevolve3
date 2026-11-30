@@ -24,12 +24,14 @@ class SteelGeneratorTestCase(TestCase):
         self.orders = SlabOrders(self.slabs)
 
     def test_shape_and_orders(self):
-        self.assertEqual(len(self.slabs), 3000)
         self.assertEqual(len(self.orders), 300)
-        self.assertEqual(set(self.orders.pieces), {10})
+        self.assertEqual(len(self.slabs), sum(self.orders.pieces))
+        self.assertTrue(all(5 <= pieces <= 40 for pieces in self.orders.pieces))
+        self.assertGreater(len(set(self.orders.pieces)), 25)  # the number of pieces varies
         self.orders.require_identical_pieces()  # all pieces of an order are identical
         self.assertEqual(self.slabs[0]["piece_id"], "1_1")
-        self.assertEqual(self.slabs[10]["piece_id"], "2_11")  # pieces numbered across the file
+        first = self.orders.pieces[0]
+        self.assertEqual(self.slabs[first]["piece_id"], f"2_{first + 1}")  # pieces numbered across the file
         self.assertEqual(set(self.slabs[0]), set(SLAB_COLUMNS))
 
     def test_ranges_of_table_1(self):
@@ -39,8 +41,10 @@ class SteelGeneratorTestCase(TestCase):
         self.assertGreater(sum(width < 1500 for width in widths), 100)
         self.assertGreater(sum(width > 1500 for width in widths), 100)
         self.assertLess(sum(1450 < width < 1550 for width in widths), 30)
-        self.assertTrue(all(250 <= weight <= 350 for weight in self.orders.weights))
-        self.assertTrue(all(25 <= slab["weight"] <= 35 for slab in self.slabs))
+        self.assertTrue(all(50 <= weight <= 400 and weight % 10 == 0 for weight in self.orders.weights))
+        self.assertEqual({slab["weight"] for slab in self.slabs}, {10})  # every piece weighs 10 t
+        self.assertEqual(min(self.orders.weights), 50)
+        self.assertEqual(max(self.orders.weights), 400)
         carbons = [order["carbon_content"] for order in self.orders.heads]
         self.assertTrue(all(0.03 <= carbon <= 0.27 and round(carbon, 2) == carbon for carbon in carbons))
         for slab in self.slabs:
@@ -51,7 +55,7 @@ class SteelGeneratorTestCase(TestCase):
             # weight [t] = 7.9 t/m^3 * volume; implied CSP length must lie in 3.5e6-7.5e6 mm
             length = weight / (7.9e-9 * order["width"] * order["thickness_end"])
             self.assertTrue(3.5e6 - 1e-3 <= length <= 7.5e6 + 1e-3)
-        self.assertTrue(all(1.6 < order["thickness_end"] < 45 for order in self.orders.heads))
+        self.assertTrue(all(0.4 < order["thickness_end"] < 15 for order in self.orders.heads))
 
     def test_seed_rng_and_global_state(self):
         state = random.getstate()
@@ -62,10 +66,19 @@ class SteelGeneratorTestCase(TestCase):
             generate_slabs(5, seed=1, rng=random.Random(1))
         with self.assertRaises(ValueError):
             generate_slabs(0)
+        with self.assertRaises(ValueError):
+            generate_slabs(1, piece_weight=0)
+        with self.assertRaises(ValueError):
+            generate_slabs(1, piece_weight=10, order_weight_range=(51, 59))
+
+    def test_other_piece_weight(self):
+        orders = SlabOrders(generate_slabs(50, seed=4, piece_weight=25))
+        self.assertTrue(all(2 <= pieces <= 16 for pieces in orders.pieces))  # 50-400 t in 25 t pieces
+        self.assertEqual({slab["weight"] for slab in orders.slabs}, {25})
 
     def test_bundled_data_settings(self):
         levels = (0.03, 0.07, 0.11, 0.15, 0.19, 0.23)
-        slabs = generate_slabs(100, 4, seed=2, width_modes=(1750,), width_range=(1500, 2000), carbon_levels=levels)
+        slabs = generate_slabs(100, seed=2, width_modes=(1750,), width_range=(1500, 2000), carbon_levels=levels)
         self.assertTrue(all(1500 <= slab["width"] <= 2000 for slab in slabs))
         self.assertLessEqual({slab["carbon_content"] for slab in slabs}, set(levels))
         self.assertEqual({slab["carbon_group"] for slab in slabs if slab["carbon_content"] <= 0.11}, {10})
@@ -94,5 +107,5 @@ class SteelGeneratorTestCase(TestCase):
     def test_command_line(self):
         out = io.StringIO()
         with patch("sys.stdout", out):
-            main(["3", "--pieces", "2", "--seed", "5"])
-        self.assertEqual(read_slabs(io.StringIO(out.getvalue())), generate_slabs(3, 2, seed=5))
+            main(["3", "--piece-weight", "20", "--seed", "5"])
+        self.assertEqual(read_slabs(io.StringIO(out.getvalue())), generate_slabs(3, seed=5, piece_weight=20))
