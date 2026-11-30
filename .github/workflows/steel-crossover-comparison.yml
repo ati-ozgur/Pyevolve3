@@ -66,7 +66,7 @@ jobs:
             crossover: "heat"
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
     - name: Set up Python
       uses: actions/setup-python@v6
       with:
@@ -95,7 +95,7 @@ jobs:
           --csv "results/$name.csv" "${db_options[@]}"
     - name: Upload results
       if: always()
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: steel-${{ matrix.dataset }}-${{ matrix.mode }}-${{ matrix.crossover }}
         path: |
@@ -108,7 +108,7 @@ jobs:
     if: always()
     runs-on: ubuntu-24.04
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
     - name: Set up Python
       uses: actions/setup-python@v6
       with:
@@ -118,7 +118,7 @@ jobs:
         python -m pip install --upgrade pip
         python -m pip install -e ".[examples]"
     - name: Download results
-      uses: actions/download-artifact@v4
+      uses: actions/download-artifact@v8
       with:
         pattern: steel-*
         path: results
@@ -146,13 +146,13 @@ jobs:
           echo "No run databases (db_frequency = 0)."
         fi
     - name: Upload the merged database
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: steel-crossover-comparison-db
         path: steel.db
         if-no-files-found: ignore
     - name: Upload report
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: steel-crossover-comparison-report
         path: |
