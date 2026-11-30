@@ -6,7 +6,10 @@
 # three best crossovers and the no-crossover baselines per dataset and GA setup), one table of all results ranked
 # within each scenario and a critical difference (CD) comparison: every mode + crossover ranked on every dataset x GA
 # setup x seed, with the Friedman test, the Nemenyi critical difference and the groups that are not significantly
-# different. The report, the CD diagram (cd_diagram.png, cd_diagram.svg) and all CSV files are uploaded as an artifact.
+# different. Every CSV row also keeps the run's best slab order, from which the report job draws coffin-shape figures
+# (coffins/: per dataset x GA setup the best run's first campaign, all its campaigns and the best run of every mode +
+# crossover; lines colored by the coffin_color input). The report, the CD diagram (cd_diagram.png, cd_diagram.svg), the
+# coffin figures and all CSV files are uploaded as an artifact.
 # With db_frequency > 0 every run is also recorded with DBAdapters.DBSQLite (one database per job, merged by the report
 # job into steel.db, artifact steel-crossover-comparison-db) for the pyevolve_graph tool, e.g.
 #   pyevolve_graph -f steel.db -m -i direct_heat@800_sorted_start_seed1 -3
@@ -37,6 +40,11 @@ on:
       costs:
         description: "Costs, key=value pairs: coffin_violation_penalty, roll_change_cost, heat_waste_penalty (per t), carbon_change_penalty (none = heat_size x heat_waste_penalty), thickness_down_factor"
         default: "coffin_violation_penalty=50 roll_change_cost=200 heat_waste_penalty=5 carbon_change_penalty=none thickness_down_factor=2"  # costs.py
+      coffin_color:
+        description: "Line color of the coffin figures"
+        type: choice
+        default: "carbon"
+        options: ["carbon", "hardness", "thickness", "weight", "carbon_group", "heat", "order", "phase", "none"]
 
 jobs:
   datasets:  # turns the datasets input into the JSON list of the run matrix
@@ -123,7 +131,9 @@ jobs:
         pattern: steel-*
         path: results
         merge-multiple: true
-    - name: Comparison report (podium + all results)
+    - name: Comparison report (podium + all results + coffin figures)
+      env:  # the free-text input reaches the shell as a variable, never pasted into the script
+        COFFIN_COLOR: ${{ inputs.coffin_color }}
       run: |
         echo "## Steel crossover comparison" > report.md
         echo "" >> report.md
@@ -131,9 +141,11 @@ jobs:
         python examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py --report results/*.csv \
           --cd-diagram cd_diagram.svg >> report.md
         python examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py --report results/*.csv \
-          --cd-diagram cd_diagram.png > /dev/null
+          --cd-diagram cd_diagram.png --coffin-dir coffins --coffin-color "$COFFIN_COLOR" > coffins.md
+        sed -n '/^### Coffin shapes/,$p' coffins.md >> report.md  # only the coffin section, the rest is above
+        rm coffins.md
         echo "" >> report.md
-        echo "The CD diagram (cd_diagram.png, cd_diagram.svg) is in the steel-crossover-comparison-report artifact." >> report.md
+        echo "The CD diagram (cd_diagram.png, cd_diagram.svg) and the coffin figures (coffins/*.png) are in the steel-crossover-comparison-report artifact." >> report.md
         cat report.md
         cat report.md >> "$GITHUB_STEP_SUMMARY"
     - name: Merge the run databases for pyevolve_graph
@@ -159,4 +171,5 @@ jobs:
           report.md
           cd_diagram.png
           cd_diagram.svg
+          coffins/*.png
           results/*.csv

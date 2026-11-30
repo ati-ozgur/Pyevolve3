@@ -3,7 +3,9 @@
 - evaluators for permutation genomes (``G1DList``): :func:`make_slab_sequence_cost` (slab permutation),
   :func:`make_order_sequence_cost` (order permutation), both summing a transition cost along an open path
 - rolling campaigns with the coffin shape: :class:`CampaignRules`, :class:`OrderCampaignModel` (order permutation)
-  and :class:`SlabCampaignModel` (slab permutation, orders may be split)
+  and :class:`SlabCampaignModel` (slab permutation, orders may be split); :func:`campaign_profiles` lists every
+  campaign slab by slab (warm-up / body phase, violations, heats) for the coffin plots of
+  :mod:`~pyevolve.planning.steel.plot`
 - operators for slab permutations that keep orders together: :func:`make_order_block_initializator`,
   :func:`make_block_move_mutator`
 - :func:`make_order_crossover`: any permutation crossover (OX by default) applied to the parents' order sequences;
@@ -28,6 +30,7 @@ from pyevolve.planning.steel.costs import (
     HEAT_WASTE_PENALTY,
     ROLL_CHANGE_COST,
     CostBreakdown,
+    brinell_hardness,
     campaign_cost,
     carbon_change_penalty,
     coffin_transition_cost,
@@ -52,6 +55,11 @@ __all__ = [
     "carbon_group_of",
     "descending_width",
     "make_sorted_initializator",
+    "BODY",
+    "WARMUP",
+    "CampaignProfile",
+    "ProfileSlab",
+    "campaign_profiles",
     "CampaignResult",
     "CampaignRules",
     "OrderCampaignModel",
@@ -394,6 +402,112 @@ class SlabCampaignModel(_CampaignModel):
             position += 1
             previous = current
         return CostBreakdown(transitions, campaign_count, violations), campaigns, campaign_starts
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Campaign profiles: the coffin shape of a sequence, slab by slab (for plots and reports)
+# ---------------------------------------------------------------------------------------------------------------
+
+WARMUP = "warm-up"
+BODY = "body"
+
+
+@dataclass
+class ProfileSlab:
+    """One slab of a :class:`CampaignProfile`.
+
+    ``position`` is its 0-based place in the campaign, ``order`` its order index, ``heat`` the number of its heat in
+    the whole sequence (0-based), ``phase`` :data:`WARMUP` or :data:`BODY` as the campaign model sees it,
+    ``violation`` whether the model counts a coffin violation here (a widening in the body), ``heat_start`` whether
+    a new heat starts with this slab and ``carbon_change`` whether that heat was started by a carbon change.
+    """
+
+    slab: int
+    position: int
+    order: int
+    width: float
+    thickness: float
+    carbon_content: float
+    carbon_group: object
+    weight: float
+    hardness: float
+    heat: int
+    phase: str
+    violation: bool = False
+    heat_start: bool = False
+    carbon_change: bool = False
+
+
+@dataclass
+class CampaignProfile:
+    """One rolling campaign (between two roll changes): its ``slabs`` (:class:`ProfileSlab`, in rolling order),
+    ``warmup_slabs`` (how many slabs are in the warm-up; the rest is the body, where widths must come down),
+    ``violations``, ``weight`` (tonnes) and ``heats`` (heats in this campaign)."""
+
+    index: int
+    slabs: list
+    warmup_slabs: int
+    violations: int
+    weight: float
+    heats: int
+
+
+def campaign_profiles(model, sequence):
+    """Return the :class:`CampaignProfile` of every campaign of ``sequence`` under ``model``.
+
+    ``model`` is a :class:`SlabCampaignModel` (``sequence`` = slab permutation) or an :class:`OrderCampaignModel`
+    (``sequence`` = order permutation, expanded to slabs). The campaigns come from ``model.details(sequence)``; the
+    warm-up / body phases and violations follow the model's own walk: a campaign starts in the warm-up, and enters the
+    body at the first narrowing or when an order starts at or after ``rules.warmup_length`` slabs; from then on every
+    widening is a violation. Heats are cut as in the evaluator (one carbon content, at most ``heat_size`` tonnes, a
+    roll change starts a new heat).
+    """
+    result = model.details(sequence)
+    slab_orders = model.slab_orders
+    if isinstance(model, OrderCampaignModel):
+        campaigns = [slab_orders.expand(campaign) for campaign in result.campaigns]
+    else:
+        campaigns = [list(campaign) for campaign in result.campaigns]
+    slab_sequence = [slab for campaign in campaigns for slab in campaign]
+    starts, position = [], 0
+    for campaign in campaigns:
+        starts.append(position)
+        position += len(campaign)
+    heat_of = [0] * len(slab_sequence)
+    bounds = _heat_bounds(slab_sequence, model.slab_weight, model.slab_grade, model.rules.heat_size, set(starts[1:]))
+    for number, (start, end, _) in enumerate(bounds):
+        heat_of[start:end] = [number] * (end - start)
+
+    slabs, order_of = slab_orders.slabs, slab_orders.order_of_slab
+    profiles = []
+    for index, (offset, campaign) in enumerate(zip(starts, campaigns)):
+        records, in_body, previous = [], False, None
+        for position, slab in enumerate(campaign):
+            current, violation = order_of[slab], False
+            if position and current != previous:  # the model only looks at order changes
+                if position >= model._warmup:
+                    in_body = True
+                delta = model.width_delta[previous][current]
+                if delta < 0:
+                    in_body = True
+                elif delta > 0 and in_body:
+                    violation = True
+            at = offset + position
+            heat_start = position == 0 or heat_of[at] != heat_of[at - 1]
+            carbon_change = position > 0 and heat_start and model.slab_grade[slab] != model.slab_grade[campaign[
+                position - 1]]
+            data = slabs[slab]
+            records.append(ProfileSlab(
+                slab=slab, position=position, order=current, width=data["width"], thickness=data["thickness_end"],
+                carbon_content=data["carbon_content"], carbon_group=data.get("carbon_group"), weight=data["weight"],
+                hardness=brinell_hardness(data), heat=heat_of[at], phase=BODY if in_body else WARMUP,
+                violation=violation, heat_start=heat_start, carbon_change=carbon_change))
+            previous = current
+        profiles.append(CampaignProfile(
+            index=index, slabs=records, warmup_slabs=sum(record.phase == WARMUP for record in records),
+            violations=sum(record.violation for record in records), weight=sum(record.weight for record in records),
+            heats=sum(record.heat_start for record in records)))
+    return profiles
 
 
 # ---------------------------------------------------------------------------------------------------------------

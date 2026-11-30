@@ -59,6 +59,17 @@ Run it locally with a selection, e.g.::
 
 Without arguments it runs everything and prints the table at the end.
 
+**Coffin-shape figures.** Every CSV row also stores the best slab order of its run (column ``sequence``).
+``--coffin-dir DIR`` draws, for every dataset and GA setup, the first campaign of the best run like the classic coffin
+figure (slab widths in rolling order between two roll changes, the warm-up and the body bracketed as the campaign model
+sees them), all campaigns of that run, and one campaign (the one with the most coffin violations) of the best run of
+every mode + crossover (`pyevolve.planning.steel.plot`). ``--coffin-color`` sets the line color (``carbon``, the
+default, ``hardness``, ``thickness``, ``weight``, ``carbon_group``, ``heat``, ``order``, ``phase`` or ``none``) and
+``--coffin-y tonnes`` makes the row height the slab weight; heat changes, carbon changes and violations are always
+marked. It works with ``--report`` too::
+
+    python examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py --report results/*.csv --coffin-dir coffins
+
 **GA graphs with pyevolve_graph.** ``--db FILE`` records every run with ``DBAdapters.DBSQLite`` (statistics and
 population every ``--db-frequency`` generations, default 10) into one SQLite file, which the ``pyevolve_graph`` tool
 plots. A run's identify is ``<mode>_<crossover>@<dataset>_<setup>_seed<seed>``, with the dataset's short name
@@ -102,6 +113,7 @@ from pyevolve.planning.steel import (
     ROLL_CHANGE_COST,
     THICKNESS_DOWN_FACTOR,
     THICKNESS_UP_PENALTY_TABLE,
+    COLOR_OPTIONS,
     CampaignRules,
     SlabCampaignModel,
     list_steel_datasets,
@@ -147,7 +159,7 @@ def make_setup(name, ga):
 MODES = ["direct", "order"]
 CSV_FIELDS = ["dataset", "slabs", "setup", "mode", "crossover", "seed", "cost", "violations", "splits", "campaigns",
               "heats", "heat_waste", "carbon_changes", "generations", "target_generations", "seconds", "plant_rules",
-              "costs", "ga", "identify"]
+              "costs", "ga", "identify", "sequence"]
 HEAT = "heat"  # the heat crossover is built per dataset by make_heat_crossover; direct mode only
 
 
@@ -210,7 +222,7 @@ def slab_distance_matrix(model):
 
 
 def evolve(model, crossover, mode, setup, budget):
-    """Run one GA; return ``(CampaignResult, generations reached, seconds)``.
+    """Run one GA; return ``(CampaignResult, best slab sequence, generations reached, seconds)``.
 
     ``budget`` holds ``seed``, ``generations``, ``population_size``, ``mutation_rate``, ``max_seconds``,
     ``slab_matrix`` (direct GX/IGX/SCX, else None) and ``db_adapter`` (a ``DBAdapters`` instance or None).
@@ -248,8 +260,8 @@ def evolve(model, crossover, mode, setup, budget):
 
     start = time.time()
     ga.evolve(freq_stats=0)
-    result = model.details(ga.bestIndividual().getInternalList())
-    return result, ga.getCurrentGeneration(), time.time() - start
+    sequence = list(ga.bestIndividual().getInternalList())
+    return model.details(sequence), sequence, ga.getCurrentGeneration(), time.time() - start
 
 
 def select(names, choice, what):
@@ -312,8 +324,8 @@ def run_task(task):
     budget = {"seed": task["seed"], "generations": ga["generations"], "population_size": ga["population_size"],
               "mutation_rate": ga["mutation_rate"], "max_seconds": task["max_seconds"], "slab_matrix": slab_matrix,
               "db_adapter": db_adapter}
-    result, reached, seconds = evolve(model, CROSSOVERS[task["crossover"]], task["mode"],
-                                      make_setup(task["setup"], ga), budget)
+    result, sequence, reached, seconds = evolve(model, CROSSOVERS[task["crossover"]], task["mode"],
+                                                make_setup(task["setup"], ga), budget)
     return {
         "dataset": task["dataset"], "slabs": len(model.slab_orders.slabs), "setup": task["setup"],
         "mode": task["mode"], "crossover": task["crossover"], "seed": task["seed"], "cost": result.total,
@@ -322,6 +334,7 @@ def run_task(task):
         "generations": reached,
         "target_generations": ga["generations"], "seconds": round(seconds, 1), "plant_rules": plant_rules,
         "costs": costs, "ga": format_settings(ga), "identify": identify,
+        "sequence": " ".join(map(str, sequence)),  # the best slab order, for the coffin figures (--coffin-dir)
     }
 
 
@@ -592,6 +605,74 @@ def draw_cd_diagram(result, filename):
         graph_cd_diagram(result.average_ranks, result.cd, result.cliques, note, filename)
 
 
+def _file_part(text):
+    """``"sorted start"`` -> ``"sorted_start"`` (safe in file names)."""
+    return re.sub(r"[^A-Za-z0-9_.-]+", "_", text)
+
+
+def draw_coffins(rows, directory, color_by="carbon", y="slab", out=sys.stdout):
+    """Draw the coffin figures of the best runs into ``directory`` and print a markdown list of them.
+
+    For every scenario (dataset and GA setup), from the rows that recorded their ``sequence``:
+
+    - ``<dataset>_<setup>_best_campaign.png``: the first campaign of the best run, like the classic coffin figure
+    - ``<dataset>_<setup>_best_schedule.png``: every campaign of the best run
+    - ``<dataset>_<setup>_crossovers.png``: the best run of every mode + crossover, ranked by cost, each with its
+      campaign with the most coffin violations
+
+    The campaign model is rebuilt from the dataset and the ``plant_rules`` / ``costs`` recorded in the row.
+    Returns the written files.
+    """
+    import matplotlib
+    matplotlib.use("Agg")
+    from pyevolve.planning.steel import campaign_profiles, draw_campaign, draw_comparison, draw_schedule
+
+    print("\n### Coffin shapes of the best runs\n", file=out)
+    scenarios = defaultdict(list)
+    for row in rows:
+        if row.get("sequence"):
+            scenarios[(int(row["slabs"]), row["dataset"], row["setup"])].append(row)
+    if not scenarios:
+        print("No run recorded its slab sequence (CSV files written before the `sequence` column), so there are "
+              "no coffin figures.", file=out)
+        return []
+    os.makedirs(directory, exist_ok=True)
+    written = []
+    for (_, dataset, setup), runs in sorted(scenarios.items()):
+        runs.sort(key=lambda row: (float(row["cost"]), row["mode"], row["crossover"], int(row["seed"])))
+        best = runs[0]
+        model = make_model(dataset, parse_settings(best["plant_rules"], PLANT_RULE_DEFAULTS, "plant-rules"),
+                           parse_settings(best["costs"], COST_DEFAULTS, "costs"))
+        name = f"{dataset_label(dataset)}_{_file_part(setup)}"
+        label = f"{best['mode']} {best['crossover']}, seed {best['seed']}"
+        sequence = [int(slab) for slab in best["sequence"].split()]
+        files = {"best_campaign": os.path.join(directory, f"{name}_best_campaign.png"),
+                 "best_schedule": os.path.join(directory, f"{name}_best_schedule.png"),
+                 "crossovers": os.path.join(directory, f"{name}_crossovers.png")}
+        first = campaign_profiles(model, sequence)[0]
+        draw_campaign(first, color_by=color_by, y=y, filename=files["best_campaign"],
+                      title=f"{dataset_label(dataset)}, {setup}: best run ({label})\ncampaign 1: {len(first.slabs)} "
+                            f"slabs, {first.weight:,.0f} t, {first.heats} heats, {first.violations} violations")
+        draw_schedule(model, sequence, filename=files["best_schedule"], color_by=color_by, y=y,
+                      title=f"{dataset_label(dataset)}, {setup}: best run ({label}), cost {float(best['cost']):,.0f}")
+        best_per_combination = {}
+        for row in runs:  # sorted by cost: the first row of a combination is its best run
+            best_per_combination.setdefault((row["mode"], row["crossover"]), row)
+        comparison = [(f"{row['mode']} {row['crossover']} (seed {row['seed']})",
+                       [int(slab) for slab in row["sequence"].split()]) for row in best_per_combination.values()]
+        draw_comparison(model, comparison, filename=files["crossovers"], campaign="worst", color_by=color_by, y=y,
+                        title=f"{dataset_label(dataset)}, {setup}: the best run of every mode + crossover, "
+                              "its campaign with the most coffin violations")
+        print(f"- {dataset_label(dataset)}, {setup}: `{os.path.basename(files['best_campaign'])}` (first campaign "
+              f"of the best run, {label}), `{os.path.basename(files['best_schedule'])}` (all its campaigns), "
+              f"`{os.path.basename(files['crossovers'])}` (best run of each of the {len(comparison)} "
+              "mode + crossover combinations)", file=out)
+        written.extend(files.values())
+    print(f"\nLine color: {color_by}; widths are zoomed so the coffin shape shows (the figures give the true "
+          "width range).", file=out)
+    return written
+
+
 def print_report(rows, out=sys.stdout, cd_image=None, alpha=0.05):
     """Print the settings, the podium table (best crossovers per scenario), the table of all results and the
     critical difference comparison (markdown); with ``cd_image`` also draw the CD diagram to that file."""
@@ -627,6 +708,13 @@ def main(argv=None):
     parser.add_argument("--cd-diagram", metavar="FILE",
                         help="also draw the critical difference diagram to this image file, e.g. cd.png or cd.svg "
                              "(needs matplotlib)")
+    parser.add_argument("--coffin-dir", metavar="DIR",
+                        help="also draw the coffin-shape figures of the best runs into this directory (needs "
+                             "matplotlib and CSV rows with the sequence column)")
+    parser.add_argument("--coffin-color", default="carbon", choices=COLOR_OPTIONS,
+                        help="with --coffin-dir: what the line color shows (default carbon content)")
+    parser.add_argument("--coffin-y", default="slab", choices=["slab", "tonnes"],
+                        help="with --coffin-dir: one row per slab or row height = slab weight (default slab)")
     parser.add_argument("--db", metavar="FILE",
                         help="record every run with DBAdapters.DBSQLite into this SQLite file (replaced) for the "
                              "pyevolve_graph tool")
@@ -653,11 +741,10 @@ def main(argv=None):
         print(f"merged {len(args.merge_db) - 1} database(s) into {args.merge_db[0]}")
         return
 
-    if args.report:
-        print_report(read_csv_rows(args.report), cd_image=args.cd_diagram, alpha=args.alpha)
-        return
-    rows = run(args)
+    rows = read_csv_rows(args.report) if args.report else run(args)
     print_report(rows, cd_image=args.cd_diagram, alpha=args.alpha)
+    if args.coffin_dir:
+        draw_coffins(rows, args.coffin_dir, color_by=args.coffin_color, y=args.coffin_y)
 
 
 if __name__ == "__main__":
