@@ -2,7 +2,7 @@
 
 - :mod:`~pyevolve.planning.steel.slabs`: reading slab CSV files, the bundled datasets, grouping slabs into orders
 - :mod:`~pyevolve.planning.steel.generator`: synthetic backlog generator (random orders split into slabs, also
-  ``python -m pyevolve.planning.steel.generate``)
+  the ``pyevolve_steel_generate`` command)
 - :mod:`~pyevolve.planning.steel.costs`: transition costs ``cost(from_slab, to_slab)``, including the penalty
   tables of Kosiba, Wright & Cobbs (1992)
 - :mod:`~pyevolve.planning.steel.tsp`: conversion into TSPLIB ``.tsp`` files (also ``python -m

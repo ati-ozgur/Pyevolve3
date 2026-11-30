@@ -62,6 +62,7 @@ Source = "https://github.com/ati-ozgur/Pyevolve3"
 
 [project.scripts]
 pyevolve_graph = "pyevolve.graph:main"
+pyevolve_steel_generate = "pyevolve.planning.steel.generator:main"
 
 [tool.setuptools.dynamic]
 version = { attr = "pyevolve.__version__" }

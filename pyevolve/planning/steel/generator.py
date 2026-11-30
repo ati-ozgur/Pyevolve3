@@ -48,12 +48,12 @@ The widths and carbon contents can be reproduced with the arguments of :func:`ge
 ``generate_slabs(200, width_modes=(1750,), width_range=(1500, 2000), carbon_levels=(0.03, 0.07, 0.11, 0.15, 0.19,
 0.23))``; the pieces always weigh ``piece_weight``.
 
-Command line (``python -m pyevolve.planning.steel.generate``)::
+Command line (``pyevolve_steel_generate``, installed with the package)::
 
-    generate --orders 200 -o slabs.csv [--seed 1]                     # a number of orders
-    generate --days 2 [--heats-per-day 25] [--heat-size 200] -o slabs.csv   # days of production
-    generate --days 7 --carbon-levels 10 --seed 1 -o slabs.csv
-    generate --synthetic-datasets DIR                                 # rewrite the bundled synthetic datasets
+    pyevolve_steel_generate --orders 200 -o slabs.csv [--seed 1]            # a number of orders
+    pyevolve_steel_generate --days 2 [--heats-per-day 25] [--heat-size 200] -o slabs.csv   # days of production
+    pyevolve_steel_generate --days 7 --carbon-levels 10 --seed 1 -o slabs.csv
+    pyevolve_steel_generate --synthetic-datasets DIR                        # rewrite the bundled synthetic datasets
 """
 
 import argparse
@@ -262,8 +262,9 @@ def write_synthetic_datasets(directory, datasets=None):
 
 
 def main(argv=None):
-    """Command line, run as ``python -m pyevolve.planning.steel.generate`` (see the module docstring)."""
-    parser = argparse.ArgumentParser(description="Generate a synthetic steel slab backlog CSV.")
+    """Command line, installed as ``pyevolve_steel_generate`` (see the module docstring)."""
+    parser = argparse.ArgumentParser(prog="pyevolve_steel_generate",
+                                     description="Generate a synthetic steel slab backlog CSV.")
     size = parser.add_mutually_exclusive_group(required=True)
     size.add_argument("--orders", type=int, help="number of customer orders")
     size.add_argument("--days", type=float, help="days of production (heats per day x heat size tonnes per day)")
