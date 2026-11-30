@@ -27,8 +27,12 @@ from pyevolve.planning.steel.costs import (
     COFFIN_VIOLATION_PENALTY,
     HEAT_WASTE_PENALTY,
     ROLL_CHANGE_COST,
+    CostBreakdown,
+    campaign_cost,
     coffin_transition_cost,
     combined_penalty_transition_cost,
+    cost_components,
+    describe_cost,
     resolve_cost,
 )
 from pyevolve.representations import G1DList
@@ -142,8 +146,12 @@ class CampaignRules:
 class CampaignResult:
     """Details of a campaign walk: ``total`` cost, ``campaigns`` (lists of order or slab indexes), coffin
     ``violations``, extra order ``splits`` (reported, not scored: :meth:`SlabOrders.count_splits`; always 0 for
-    :class:`OrderCampaignModel`), number of ``heats`` and
-    ``heat_waste`` (unused heat capacity in tonnes)."""
+    :class:`OrderCampaignModel`), number of ``heats`` and ``heat_waste`` (unused heat capacity in tonnes).
+
+    ``breakdown`` is the measured :class:`~pyevolve.planning.steel.costs.CostBreakdown`, ``components`` the cost
+    terms ``{name: (amount, weight, cost)}`` (:func:`~pyevolve.planning.steel.costs.cost_components`) and
+    :meth:`describe` shows the formula with the numbers.
+    """
 
     total: float
     campaigns: list
@@ -151,6 +159,13 @@ class CampaignResult:
     splits: int = 0
     heats: int = 0
     heat_waste: float = 0
+    breakdown: CostBreakdown = None
+    components: dict = None
+    description: str = ""
+
+    def describe(self):
+        """Return the cost formula with this sequence's numbers, e.g. ``"transitions 4120 + ... = 9558"``."""
+        return self.description
 
     def __repr__(self):
         return (f"CampaignResult(total={self.total}, campaigns={len(self.campaigns)}, violations={self.violations}, "
@@ -244,26 +259,34 @@ class _CampaignModel:
         return self.score_cache.score(chromosome.getInternalList(), self.walk)
 
     def _walk(self, sequence, details):
+        """Measure ``sequence`` and return its total cost (:func:`campaign_cost`) or its :class:`CampaignResult`."""
+        breakdown, campaigns, campaign_starts = self._measure(sequence, details)
+        rules = self.rules
+        if details or rules.heat_waste_penalty:  # heats cost time: only when they are scored or reported
+            breakdown.heats, breakdown.heat_waste = self._heats(self._slab_sequence(sequence), campaign_starts)
+        total = campaign_cost(breakdown, rules)
+        if not details:
+            return total
+        return CampaignResult(total, campaigns, breakdown.violations, self._splits(sequence), breakdown.heats,
+                              breakdown.heat_waste, breakdown, cost_components(breakdown, rules),
+                              describe_cost(breakdown, rules))
+
+    def _measure(self, sequence, details):
+        """Return ``(CostBreakdown without heats, campaigns or None, campaign start positions in the slabs)``."""
         raise NotImplementedError
+
+    def _slab_sequence(self, sequence):
+        """Return the slab sequence of ``sequence`` (for the heats)."""
+        raise NotImplementedError
+
+    def _splits(self, sequence):
+        """Return the number of extra order splits of ``sequence`` (reported only)."""
+        return 0
 
     def _heats(self, slab_sequence, campaign_starts):
         """Return ``(number of heats, unused tonnes)`` of a slab sequence; heats restart at ``campaign_starts``."""
         heat_size = self.rules.heat_size
         return _heat_stats(slab_sequence, self.slab_weight, self.slab_grade, heat_size, campaign_starts)
-
-    def _add_heats(self, result, slab_sequence, campaign_starts):
-        """Add the heat waste penalty to ``result`` (a total, or a :class:`CampaignResult` that also gets the heats).
-
-        ``slab_sequence`` is called only when the heats are needed (a penalty is set or details are asked for).
-        """
-        penalty = self.rules.heat_waste_penalty
-        if not isinstance(result, CampaignResult):
-            if not penalty:
-                return result
-            return result + penalty * self._heats(slab_sequence(), campaign_starts)[1]
-        result.heats, result.heat_waste = self._heats(slab_sequence(), campaign_starts)
-        result.total += penalty * result.heat_waste
-        return result
 
 
 class OrderCampaignModel(_CampaignModel):
@@ -272,9 +295,12 @@ class OrderCampaignModel(_CampaignModel):
     The pieces of an order share one width, so the warm-up (counted in slabs) is checked where an order starts.
     """
 
-    def _walk(self, sequence, details):
+    def _slab_sequence(self, sequence):
+        return self.slab_orders.expand(sequence)
+
+    def _measure(self, sequence, details):
         rules, weights, pieces = self.rules, self.slab_orders.weights, self.slab_orders.pieces
-        total = rules.roll_change_cost
+        campaign_count, transitions = 1, 0
         campaigns = [[sequence[0]]] if details else None
         load = weights[sequence[0]]
         slabs = pieces[sequence[0]]  # slabs rolled so far in the current campaign
@@ -284,7 +310,7 @@ class OrderCampaignModel(_CampaignModel):
         violations = 0
         for previous, current in zip(sequence, sequence[1:]):
             if load + weights[current] > rules.max_weight:
-                total += rules.roll_change_cost
+                campaign_count += 1
                 load, slabs, in_body = weights[current], pieces[current], False
                 campaign_starts.add(position)
                 position += pieces[current]
@@ -298,15 +324,13 @@ class OrderCampaignModel(_CampaignModel):
             if slabs >= self._warmup:
                 in_body = True  # the current order starts after the warm-up slabs
             slabs += pieces[current]
-            total += self.transition[previous][current]
+            transitions += self.transition[previous][current]
             delta = self.width_delta[previous][current]
             if delta < 0:
                 in_body = True
             elif delta > 0 and in_body:
-                total += rules.coffin_violation_penalty
                 violations += 1
-        result = CampaignResult(total, campaigns, violations) if details else total
-        return self._add_heats(result, lambda: self.slab_orders.expand(sequence), campaign_starts)
+        return CostBreakdown(transitions, campaign_count, violations), campaigns, campaign_starts
 
 
 class SlabCampaignModel(_CampaignModel):
@@ -316,10 +340,16 @@ class SlabCampaignModel(_CampaignModel):
     not penalized, :meth:`details` only reports the number of splits.
     """
 
-    def _walk(self, sequence, details):
+    def _slab_sequence(self, sequence):
+        return sequence
+
+    def _splits(self, sequence):
+        return self.slab_orders.count_splits(sequence)
+
+    def _measure(self, sequence, details):
         rules = self.rules
         order_of, weight = self.slab_orders.order_of_slab, self.slab_weight
-        total = rules.roll_change_cost
+        campaign_count, transitions = 1, 0
         campaigns = [[sequence[0]]] if details else None
         load = weight[sequence[0]]
         position = 1  # 0-based position in the campaign of the slab being added
@@ -330,7 +360,7 @@ class SlabCampaignModel(_CampaignModel):
         for index, slab in enumerate(sequence[1:], start=1):
             current = order_of[slab]
             if load + weight[slab] > rules.max_weight:
-                total += rules.roll_change_cost
+                campaign_count += 1
                 load, position, in_body = weight[slab], 1, False
                 campaign_starts.add(index)
                 if details:
@@ -343,18 +373,15 @@ class SlabCampaignModel(_CampaignModel):
             if current != previous:
                 if position >= self._warmup:
                     in_body = True
-                total += self.transition[previous][current]
+                transitions += self.transition[previous][current]
                 delta = self.width_delta[previous][current]
                 if delta < 0:
                     in_body = True
                 elif delta > 0 and in_body:
-                    total += rules.coffin_violation_penalty
                     violations += 1
             position += 1
             previous = current
-        result = (CampaignResult(total, campaigns, violations, self.slab_orders.count_splits(sequence)) if details
-                  else total)
-        return self._add_heats(result, lambda: sequence, campaign_starts)
+        return CostBreakdown(transitions, campaign_count, violations), campaigns, campaign_starts
 
 
 # ---------------------------------------------------------------------------------------------------------------

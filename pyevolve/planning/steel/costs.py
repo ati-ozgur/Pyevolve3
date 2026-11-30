@@ -17,13 +17,29 @@
 - any other function with that signature can be passed as ``cost``, or registered by name in
   :data:`TRANSITION_COSTS` (:func:`resolve_cost` turns a name into the function); a cost that needs the whole slab
   set (e.g. for normalization) can be built by a factory that takes the slabs and returns the cost function
+
+The **full cost of a sequence** (rolling campaigns, coffin shape, heats) is defined in one place,
+:func:`cost_components` / :func:`campaign_cost`::
+
+    total = transition penalties                      (sum of the table penalties between consecutive orders)
+          + campaigns         x roll_change_cost        (ROLL_CHANGE_COST, every campaign is a roll change)
+          + coffin violations x coffin_violation_penalty (COFFIN_VIOLATION_PENALTY)
+          + unused heat tonnes x heat_waste_penalty      (HEAT_WASTE_PENALTY)
+
+The campaign models of :mod:`pyevolve.planning.steel.sequencing` only measure a sequence (:class:`CostBreakdown`)
+and call :func:`campaign_cost`; the weights come from their ``CampaignRules`` (defaults: the constants above).
 """
 
 import bisect
+from dataclasses import dataclass
 
 from pyevolve.planning.tsplib import nint
 
 __all__ = [
+    "CostBreakdown",
+    "campaign_cost",
+    "cost_components",
+    "describe_cost",
     "THICKNESS_DOWN_FACTOR",
     "WIDTH_OUTWARD_FACTOR",
     "WIDTH_OUTWARD_PENALTY_TABLE",
@@ -346,6 +362,62 @@ ROLL_CHANGE_COST = 200
 #: Cost per unused tonne of heat capacity (heat size minus the heat's tonnage); the default of
 #: ``CampaignRules.heat_waste_penalty``.
 HEAT_WASTE_PENALTY = 1
+
+
+
+@dataclass
+class CostBreakdown:
+    """What a campaign model measured in a sequence; :func:`campaign_cost` turns it into the total cost.
+
+    - ``transitions``: sum of the transition penalties between consecutive orders inside campaigns
+    - ``campaigns``: number of rolling campaigns (each one is a roll change)
+    - ``violations``: coffin shape violations (widenings in a campaign body)
+    - ``heats`` / ``heat_waste``: number of heats and their unused capacity in tonnes (0 when not measured)
+    """
+
+    transitions: float = 0
+    campaigns: int = 0
+    violations: int = 0
+    heats: int = 0
+    heat_waste: float = 0
+
+
+def cost_components(breakdown, rules):
+    """Return the terms of the total cost as ``{name: (amount, weight, cost)}``, in the order they are added.
+
+    ``rules`` is a ``CampaignRules`` (the weights). This is the definition of the full sequence cost.
+    """
+    return {
+        "transitions": (breakdown.transitions, 1, breakdown.transitions),
+        "roll changes": (breakdown.campaigns, rules.roll_change_cost, breakdown.campaigns * rules.roll_change_cost),
+        "coffin violations": (breakdown.violations, rules.coffin_violation_penalty,
+                              breakdown.violations * rules.coffin_violation_penalty),
+        "heat waste (t)": (breakdown.heat_waste, rules.heat_waste_penalty,
+                         breakdown.heat_waste * rules.heat_waste_penalty),
+    }
+
+
+def campaign_cost(breakdown, rules):
+    """Return the total cost of a measured sequence: the sum of :func:`cost_components`."""
+    return sum(cost for _, _, cost in cost_components(breakdown, rules).values())
+
+
+def _plain(number):
+    """Format a number without trailing zeros, at most two decimals."""
+    return f"{round(number, 2):.2f}".rstrip("0").rstrip(".")
+
+
+def describe_cost(breakdown, rules):
+    """Return the cost formula with the numbers of one sequence, e.g. ``"transitions 4686 + 13 roll changes x 200
+    + 5 coffin violations x 50 + 3154.25 heat waste (t) x 1 = 10690.25"``."""
+    terms = []
+    for name, (amount, weight, _) in cost_components(breakdown, rules).items():
+        if name == "transitions":
+            terms.append(f"transitions {_plain(amount)}")
+        else:
+            terms.append(f"{_plain(amount)} {name} x {_plain(weight)}")
+    return " + ".join(terms) + f" = {_plain(campaign_cost(breakdown, rules))}"
+
 
 #: Default weights of :func:`make_combined_penalty_cost`: the article simply adds the three penalties.
 PENALTY_COST_WEIGHTS = {"width": 1, "thickness": 1, "hardness": 1}

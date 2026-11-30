@@ -20,14 +20,18 @@ from pyevolve.planning.steel import (
     WIDTH_OUTWARD_PENALTY_TABLE,
     WIDTH_PENALTY_TABLE,
     CampaignRules,
+    CostBreakdown,
     OrderCampaignModel,
     ScoreCache,
     SlabCampaignModel,
     SlabOrders,
+    campaign_cost,
     campaign_starts,
     coffin_transition_cost,
     combined_penalty_transition_cost,
     convert_slab_csv_to_tsp,
+    cost_components,
+    describe_cost,
     hardness_penalty_transition_cost,
     list_steel_datasets,
     load_steel_orders,
@@ -803,3 +807,32 @@ class SteelScoreCacheTestCase(TestCase):
         genome.setInternalList([0, 1, 2])
         self.assertEqual((cached(genome), cached(genome)), (3, 3))
         self.assertEqual((len(calls), cached.cache.hits), (1, 1))
+
+
+class SteelCostFormulaTestCase(TestCase):
+    def test_campaign_cost_components(self):
+        rules = CampaignRules(roll_change_cost=200, coffin_violation_penalty=50, heat_waste_penalty=2)
+        breakdown = CostBreakdown(transitions=100, campaigns=3, violations=4, heats=5, heat_waste=12.5)
+        self.assertEqual(cost_components(breakdown, rules), {
+            "transitions": (100, 1, 100),
+            "roll changes": (3, 200, 600),
+            "coffin violations": (4, 50, 200),
+            "heat waste (t)": (12.5, 2, 25.0),
+        })
+        self.assertEqual(campaign_cost(breakdown, rules), 925)
+        self.assertEqual(describe_cost(breakdown, rules),
+                         "transitions 100 + 3 roll changes x 200 + 4 coffin violations x 50 + 12.5 heat waste (t) x 2"
+                         " = 925")
+
+    def test_models_total_equals_formula(self):
+        orders = heat_slabs()
+        for model, sequence in ((SlabCampaignModel(orders, CampaignRules(max_weight=170)), [0, 5, 1, 6, 2, 3, 7, 4]),
+                                (OrderCampaignModel(orders, CampaignRules(max_weight=300)), [2, 0, 1])):
+            result = model.details(sequence)
+            self.assertEqual(result.total, campaign_cost(result.breakdown, model.rules))
+            self.assertEqual(result.total, model.walk(sequence))
+            self.assertEqual(result.total, sum(cost for _, _, cost in result.components.values()))
+            self.assertEqual(result.breakdown.campaigns, len(result.campaigns))
+            self.assertEqual((result.breakdown.violations, result.breakdown.heats, result.breakdown.heat_waste),
+                             (result.violations, result.heats, result.heat_waste))
+            self.assertTrue(result.describe().endswith(f"= {result.total:g}"))
