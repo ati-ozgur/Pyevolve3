@@ -8,7 +8,8 @@ The evaluator (`SlabCampaignModel`) reads the heats off the slab sequence (`spli
 of the same carbon content until the next slab would exceed `heat_size`; a carbon change or a roll change starts a
 new heat.
 A heat never mixes carbon contents, but every early cut leaves it underfilled: `heat_waste_penalty` is paid per
-unused tonne.
+unused tonne, and every carbon change inside a campaign costs one full heat of waste
+(`heat_size x heat_waste_penalty`, `CampaignRules.carbon_change_penalty`).
 
 Five GA configurations are compared on both datasets (same seed and settings otherwise):
 
@@ -122,10 +123,10 @@ if __name__ == "__main__":
         total_weight = sum(slab_orders.weights)
         print(f"{dataset}: {len(slab_orders.slabs)} slabs, {total_weight:.0f} t, "
               f"at least {total_weight / HEAT_SIZE:.1f} heats of {HEAT_SIZE} t")
-        print(f"  {'configuration':<34} {'cost':>8} {'heats':>6} {'waste t':>8} {'violations':>10} {'splits':>6} "
-              f"{'seconds':>7}")
+        print(f"  {'configuration':<34} {'cost':>8} {'heats':>6} {'waste t':>8} {'C changes':>9} {'violations':>10} "
+              f"{'splits':>6} {'seconds':>7}")
         for name in CONFIGURATIONS:
             result, duration = next(results)
             print(f"  {name:<34} {result.total:>8.0f} {result.heats:>6} {result.heat_waste:>8.0f} "
-                  f"{result.violations:>10} {result.splits:>6} {duration:>7.1f}", flush=True)
+                  f"{result.carbon_changes:>9} {result.violations:>10} {result.splits:>6} {duration:>7.1f}", flush=True)
         print()

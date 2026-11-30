@@ -11,8 +11,9 @@ Two text options set the problem, as space-separated ``key=value`` pairs (keys l
 - ``--plant-rules``: ``max_weight`` (campaign tonnes, 2000), ``heat_size`` (tonnes per heat, 200),
   ``warmup_length`` (slabs that may widen at a campaign's start, 5; ``none`` = unlimited)
 - ``--costs``: ``coffin_violation_penalty``, ``roll_change_cost``, ``heat_waste_penalty`` (defaults: the constants
-  of `pyevolve/planning/steel/costs.py`) and ``thickness_down_factor`` (thinner-next penalty relative to
-  thicker-next, ``THICKNESS_DOWN_FACTOR``)
+  of `pyevolve/planning/steel/costs.py`), ``carbon_change_penalty`` (per carbon change between heats; ``none``, the
+  default, = one full heat of waste: ``heat_size x heat_waste_penalty``) and ``thickness_down_factor``
+  (thinner-next penalty relative to thicker-next, ``THICKNESS_DOWN_FACTOR``)
 
 Every CSV row records both settings, and the report shows them.
 Every crossover of `dict_crossoever_operators` (PMX, OX, OX2, CX, POS, MPX, ERX, EPMX, GX, IGX, SCX) and the `none`
@@ -122,7 +123,10 @@ from pyevolve.selections.Selectors import GRankSelector, GTournamentSelectorAlte
 PLANT_RULE_DEFAULTS = {"max_weight": 2000, "heat_size": 200, "warmup_length": 5}
 #: ``--costs`` keys and defaults (the weights of the cost, see pyevolve/planning/steel/costs.py)
 COST_DEFAULTS = {"coffin_violation_penalty": COFFIN_VIOLATION_PENALTY, "roll_change_cost": ROLL_CHANGE_COST,
-                 "heat_waste_penalty": HEAT_WASTE_PENALTY, "thickness_down_factor": THICKNESS_DOWN_FACTOR}
+                 "heat_waste_penalty": HEAT_WASTE_PENALTY, "carbon_change_penalty": None,
+                 "thickness_down_factor": THICKNESS_DOWN_FACTOR}
+#: settings that may be ``none``
+OPTIONAL_SETTINGS = {"warmup_length", "carbon_change_penalty"}
 #: ``--ga`` keys and defaults (the search: run length, population, operator rates, the two setups)
 GA_DEFAULTS = {"generations": 1000, "population_size": 80, "mutation_rate": 0.5, "sorted_share": 0.2,
                "sorted_crossover_rate": 0.5, "random_crossover_rate": 0.9, "tournament_pool": 3}
@@ -142,13 +146,13 @@ def make_setup(name, ga):
 
 MODES = ["direct", "order"]
 CSV_FIELDS = ["dataset", "slabs", "setup", "mode", "crossover", "seed", "cost", "violations", "splits", "campaigns",
-              "heats", "heat_waste", "generations", "target_generations", "seconds", "plant_rules", "costs", "ga",
-              "identify"]
+              "heats", "heat_waste", "carbon_changes", "generations", "target_generations", "seconds", "plant_rules",
+              "costs", "ga", "identify"]
 HEAT = "heat"  # the heat crossover is built per dataset by make_heat_crossover; direct mode only
 
 
 def _number(text, key):
-    if text.lower() == "none" and key == "warmup_length":
+    if text.lower() == "none" and key in OPTIONAL_SETTINGS:
         return None
     try:
         value = float(text)
@@ -180,7 +184,8 @@ def make_model(dataset, plant_rules, costs):
     rules = CampaignRules(max_weight=plant_rules["max_weight"], heat_size=plant_rules["heat_size"],
                           warmup_length=plant_rules["warmup_length"],
                           coffin_violation_penalty=costs["coffin_violation_penalty"],
-                          roll_change_cost=costs["roll_change_cost"], heat_waste_penalty=costs["heat_waste_penalty"])
+                          roll_change_cost=costs["roll_change_cost"], heat_waste_penalty=costs["heat_waste_penalty"],
+                          carbon_change_penalty=costs["carbon_change_penalty"])
     thickness_down_table = scale_penalty_table(THICKNESS_UP_PENALTY_TABLE, costs["thickness_down_factor"])
     transition_cost = make_combined_penalty_cost(width=make_width_penalty_cost(outward_factor=1),
                                                  thickness=make_thickness_penalty_cost(down_table=thickness_down_table))
@@ -313,7 +318,8 @@ def run_task(task):
         "dataset": task["dataset"], "slabs": len(model.slab_orders.slabs), "setup": task["setup"],
         "mode": task["mode"], "crossover": task["crossover"], "seed": task["seed"], "cost": result.total,
         "violations": result.violations, "splits": result.splits, "campaigns": len(result.campaigns),
-        "heats": result.heats, "heat_waste": round(result.heat_waste, 1), "generations": reached,
+        "heats": result.heats, "heat_waste": round(result.heat_waste, 1), "carbon_changes": result.carbon_changes,
+        "generations": reached,
         "target_generations": ga["generations"], "seconds": round(seconds, 1), "plant_rules": plant_rules,
         "costs": costs, "ga": format_settings(ga), "identify": identify,
     }
@@ -448,6 +454,7 @@ def summarize(rows):
                 "splits": mean(float(run["splits"]) for run in runs),
                 "heats": mean(float(run.get("heats") or 0) for run in runs),
                 "waste": mean(float(run.get("heat_waste") or 0) for run in runs),
+                "carbon_changes": mean(float(run.get("carbon_changes") or 0) for run in runs),
                 "generations": f"{mean(int(run['generations']) for run in runs):.0f} / {runs[0]['target_generations']}",
                 "seconds": mean(float(run["seconds"]) for run in runs), "seeds": len(runs),
             })
@@ -482,14 +489,15 @@ def print_results_table(scenarios, out=sys.stdout):
     """Print every scenario, mode and crossover in one table, ranked by mean cost within each scenario."""
     print("\n### All results (rank within the scenario, means over the seeds)\n", file=out)
     print("| scenario | rank | mode | crossover | mean cost | best cost | violations | splits | heats | waste t "
-          "| generations | seconds | seeds |", file=out)
-    print("|---|---:|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|", file=out)
+          "| carbon changes | generations | seconds | seeds |", file=out)
+    print("|---|---:|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|", file=out)
     for scenario, stats in scenarios.items():
         for rank, entry in enumerate(stats, start=1):
             print(f"| {scenario_name(scenario)} | {rank} | {entry['mode']} | {entry['crossover']} "
                   f"| {entry['mean']:.0f} "
                   f"| {entry['best']:.0f} | {entry['violations']:.1f} | {entry['splits']:.1f} | {entry['heats']:.0f} "
-                  f"| {entry['waste']:.0f} | {entry['generations']} | {entry['seconds']:.0f} | {entry['seeds']} |",
+                  f"| {entry['waste']:.0f} | {entry['carbon_changes']:.1f} | {entry['generations']} "
+                  f"| {entry['seconds']:.0f} | {entry['seeds']} |",
                   file=out)
 
 

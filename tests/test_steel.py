@@ -30,6 +30,7 @@ from pyevolve.planning.steel import (
     SlabOrders,
     brinell_hardness,
     campaign_cost,
+    carbon_change_penalty,
     carbon_points,
     campaign_starts,
     coffin_transition_cost,
@@ -599,10 +600,42 @@ class SteelHeatTestCase(TestCase):
         self.assertEqual(rules.heat_size, 200)
         self.assertEqual((rules.coffin_violation_penalty, rules.roll_change_cost, rules.heat_waste_penalty),
                          (COFFIN_VIOLATION_PENALTY, ROLL_CHANGE_COST, HEAT_WASTE_PENALTY))
-        self.assertEqual((COFFIN_VIOLATION_PENALTY, ROLL_CHANGE_COST, HEAT_WASTE_PENALTY), (50, 200, 1))
+        self.assertEqual((COFFIN_VIOLATION_PENALTY, ROLL_CHANGE_COST, HEAT_WASTE_PENALTY), (50, 200, 5))
         self.assertIn("heat_size=200", repr(rules))
         with self.assertRaises(ValueError):
             CampaignRules(heat_size=0)
+
+    def test_carbon_change_penalty(self):
+        # default: one full heat of waste, recomputed from the current heat size and waste penalty
+        self.assertIsNone(CampaignRules().carbon_change_penalty)
+        self.assertEqual(carbon_change_penalty(CampaignRules()), 200 * HEAT_WASTE_PENALTY)
+        rules = CampaignRules(heat_size=150, heat_waste_penalty=2)
+        self.assertEqual(carbon_change_penalty(rules), 300)
+        rules.heat_waste_penalty = 4
+        self.assertEqual(carbon_change_penalty(rules), 600)
+        self.assertEqual(carbon_change_penalty(free_rules()), 0)  # heat waste not scored -> no carbon penalty
+        self.assertEqual(carbon_change_penalty(CampaignRules(carbon_change_penalty=75)), 75)
+        self.assertEqual(carbon_change_penalty(CampaignRules(heat_waste_penalty=0, carbon_change_penalty=75)), 75)
+
+    def test_slab_model_carbon_changes(self):
+        orders = heat_slabs()  # slabs 0-4 carbon 0.05 (60 t), 5-7 carbon 0.10 (50 t)
+        free = free_rules(max_weight=1000, warmup_length=None)
+        # alternating grades: 3 carbon changes, one heat per slab
+        result = SlabCampaignModel(orders, free).details([0, 5, 1, 6])
+        self.assertEqual((result.heats, result.carbon_changes), (4, 3))
+        self.assertIn("carbon_changes=3", repr(result))
+        # a full heat followed by a carbon change still counts: 0.05 heat 180 t | 0.10 heat
+        self.assertEqual(SlabCampaignModel(orders, free).details([0, 1, 2, 5]).carbon_changes, 1)
+        # a carbon change exactly at a roll change is not counted: campaigns [0-4] (300 t) and [5-7]
+        at_roll_change = SlabCampaignModel(orders, free_rules(max_weight=300, warmup_length=None))
+        result = at_roll_change.details(list(range(8)))
+        self.assertEqual([len(campaign) for campaign in result.campaigns], [5, 3])
+        self.assertEqual(result.carbon_changes, 0)
+        # only the carbon penalty scored (no waste): the evaluator still measures the heats
+        only_carbon = SlabCampaignModel(orders, free_rules(max_weight=1000, warmup_length=None,
+                                                           carbon_change_penalty=70))
+        no_heats = SlabCampaignModel(orders, free)
+        self.assertEqual(only_carbon.walk([0, 5, 1, 6]), no_heats.walk([0, 5, 1, 6]) + 3 * 70)
 
     def test_slab_model_heat_waste(self):
         orders = heat_slabs()
@@ -610,9 +643,10 @@ class SteelHeatTestCase(TestCase):
         free = SlabCampaignModel(orders, free_rules(max_weight=1000, warmup_length=None))
         result = free.details(sequence)
         # heats 180 t, 120 t, 150 t -> waste 20 + 80 + 50
-        self.assertEqual((result.heats, result.heat_waste), (3, 150))
+        self.assertEqual((result.heats, result.heat_waste, result.carbon_changes), (3, 150, 1))
         penalized = SlabCampaignModel(orders, free_rules(max_weight=1000, warmup_length=None, heat_waste_penalty=2))
-        self.assertEqual(penalized.walk(sequence), free.walk(sequence) + 2 * 150)
+        # waste 150 t x 2 + one carbon change x one full heat of waste (200 t x 2)
+        self.assertEqual(penalized.walk(sequence), free.walk(sequence) + 2 * 150 + 1 * 200 * 2)
         self.assertEqual(penalized.details(sequence).total, penalized.walk(sequence))
         # a roll change after 120 t forces a new heat: 120 | 60 | 120 | 150
         breaks = SlabCampaignModel(orders, free_rules(max_weight=120, warmup_length=None)).details(sequence)
@@ -620,6 +654,7 @@ class SteelHeatTestCase(TestCase):
         # campaigns [0 1] [2 3] [4 5] [6 7]; heats [0 1] [2 3] [4] [5] [6 7] (roll changes and the grade change)
         self.assertEqual(breaks.heats, 5)
         self.assertEqual(breaks.heat_waste, 80 + 80 + 140 + 150 + 100)
+        self.assertEqual(breaks.carbon_changes, 1)  # slabs 4 | 5 inside campaign [4 5]
 
     def test_order_model_heats(self):
         orders = heat_slabs()
@@ -635,10 +670,16 @@ class SteelHeatTestCase(TestCase):
                     position += sum(orders.pieces[order] for order in campaign)
                 heats = split_into_heats(orders.slabs, orders.expand(order_sequence), campaign_starts=starts - {0})
                 waste = sum(200 - sum(orders.slabs[slab]["weight"] for slab in heat) for heat in heats)
-                self.assertEqual((result.heats, result.heat_waste), (len(heats), waste))
+                # carbon changes: consecutive heats of different carbon that are not split by a roll change
+                heat_starts = [sum(len(heat) for heat in heats[:i]) for i in range(len(heats))]
+                changes = sum(1 for i in range(1, len(heats)) if heat_starts[i] not in starts
+                              and orders.slabs[heats[i][0]]["carbon_content"]
+                              != orders.slabs[heats[i - 1][0]]["carbon_content"])
+                self.assertEqual((result.heats, result.heat_waste, result.carbon_changes),
+                                 (len(heats), waste, changes))
                 no_heat_total = OrderCampaignModel(orders, free_rules(max_weight=rules.max_weight)).walk(
                     order_sequence)
-                self.assertEqual(result.total, no_heat_total + rules.heat_waste_penalty * waste)
+                self.assertEqual(result.total, no_heat_total + rules.heat_waste_penalty * (waste + 200 * changes))
                 self.assertEqual(order_model.walk(order_sequence), result.total)
         # [0, 1, 2] with max_weight 200: campaigns [0] [1] [2] -> heats 180, 120, 150 t
         result = OrderCampaignModel(orders, free_rules(max_weight=200)).details([0, 1, 2])
@@ -839,17 +880,19 @@ class SteelScoreCacheTestCase(TestCase):
 class SteelCostFormulaTestCase(TestCase):
     def test_campaign_cost_components(self):
         rules = CampaignRules(roll_change_cost=200, coffin_violation_penalty=50, heat_waste_penalty=2)
-        breakdown = CostBreakdown(transitions=100, campaigns=3, violations=4, heats=5, heat_waste=12.5)
+        breakdown = CostBreakdown(transitions=100, campaigns=3, violations=4, heats=5, heat_waste=12.5,
+                                  carbon_changes=1)
         self.assertEqual(cost_components(breakdown, rules), {
             "transitions": (100, 1, 100),
             "roll changes": (3, 200, 600),
             "coffin violations": (4, 50, 200),
             "heat waste (t)": (12.5, 2, 25.0),
+            "carbon changes": (1, 400, 400),  # one full heat of waste: 200 t x 2
         })
-        self.assertEqual(campaign_cost(breakdown, rules), 925)
+        self.assertEqual(campaign_cost(breakdown, rules), 1325)
         self.assertEqual(describe_cost(breakdown, rules),
                          "transitions 100 + 3 roll changes x 200 + 4 coffin violations x 50 + 12.5 heat waste (t) x 2"
-                         " = 925")
+                         " + 1 carbon changes x 400 = 1325")
 
     def test_models_total_equals_formula(self):
         orders = heat_slabs()
@@ -860,6 +903,7 @@ class SteelCostFormulaTestCase(TestCase):
             self.assertEqual(result.total, model.walk(sequence))
             self.assertEqual(result.total, sum(cost for _, _, cost in result.components.values()))
             self.assertEqual(result.breakdown.campaigns, len(result.campaigns))
-            self.assertEqual((result.breakdown.violations, result.breakdown.heats, result.breakdown.heat_waste),
-                             (result.violations, result.heats, result.heat_waste))
+            self.assertEqual((result.breakdown.violations, result.breakdown.heats, result.breakdown.heat_waste,
+                              result.breakdown.carbon_changes),
+                             (result.violations, result.heats, result.heat_waste, result.carbon_changes))
             self.assertTrue(result.describe().endswith(f"= {result.total:g}"))

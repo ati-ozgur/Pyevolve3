@@ -29,6 +29,7 @@ from pyevolve.planning.steel.costs import (
     ROLL_CHANGE_COST,
     CostBreakdown,
     campaign_cost,
+    carbon_change_penalty,
     coffin_transition_cost,
     combined_penalty_transition_cost,
     cost_components,
@@ -126,6 +127,10 @@ class CampaignRules:
     - ``heat_waste_penalty``: paid per unused tonne of heat capacity (``heat_size`` minus the heat's tonnage,
       summed over all heats); 0 = heats are only reported, not scored (default
       :data:`~pyevolve.planning.steel.costs.HEAT_WASTE_PENALTY`)
+    - ``carbon_change_penalty``: paid for every carbon change between consecutive heats of a campaign (a heat cannot
+      mix carbon contents, so each one starts a new heat); ``None`` (default) = one full heat of waste,
+      ``heat_size * heat_waste_penalty``, recomputed from the current values
+      (:func:`~pyevolve.planning.steel.costs.carbon_change_penalty`)
     """
 
     max_weight: float = 2000
@@ -134,6 +139,7 @@ class CampaignRules:
     warmup_length: Optional[int] = 5
     heat_size: float = 200
     heat_waste_penalty: float = HEAT_WASTE_PENALTY
+    carbon_change_penalty: Optional[float] = None
 
     def __post_init__(self):
         if self.warmup_length is not None and self.warmup_length < 1:
@@ -146,7 +152,8 @@ class CampaignRules:
 class CampaignResult:
     """Details of a campaign walk: ``total`` cost, ``campaigns`` (lists of order or slab indexes), coffin
     ``violations``, extra order ``splits`` (reported, not scored: :meth:`SlabOrders.count_splits`; always 0 for
-    :class:`OrderCampaignModel`), number of ``heats`` and ``heat_waste`` (unused heat capacity in tonnes).
+    :class:`OrderCampaignModel`), number of ``heats``, ``heat_waste`` (unused heat capacity in tonnes) and
+    ``carbon_changes`` (heats started by a carbon change).
 
     ``breakdown`` is the measured :class:`~pyevolve.planning.steel.costs.CostBreakdown`, ``components`` the cost
     terms ``{name: (amount, weight, cost)}`` (:func:`~pyevolve.planning.steel.costs.cost_components`) and
@@ -162,6 +169,7 @@ class CampaignResult:
     breakdown: CostBreakdown = None
     components: dict = None
     description: str = ""
+    carbon_changes: int = 0
 
     def describe(self):
         """Return the cost formula with this sequence's numbers, e.g. ``"transitions 4120 + ... = 9558"``."""
@@ -169,7 +177,8 @@ class CampaignResult:
 
     def __repr__(self):
         return (f"CampaignResult(total={self.total}, campaigns={len(self.campaigns)}, violations={self.violations}, "
-                f"splits={self.splits}, heats={self.heats}, heat_waste={self.heat_waste:.0f})")
+                f"splits={self.splits}, heats={self.heats}, heat_waste={self.heat_waste:.0f}, "
+                f"carbon_changes={self.carbon_changes})")
 
 
 class ScoreCache:
@@ -262,14 +271,16 @@ class _CampaignModel:
         """Measure ``sequence`` and return its total cost (:func:`campaign_cost`) or its :class:`CampaignResult`."""
         breakdown, campaigns, campaign_starts = self._measure(sequence, details)
         rules = self.rules
-        if details or rules.heat_waste_penalty:  # heats cost time: only when they are scored or reported
-            breakdown.heats, breakdown.heat_waste = self._heats(self._slab_sequence(sequence), campaign_starts)
+        # heats cost time: only when they are scored or reported
+        if details or rules.heat_waste_penalty or carbon_change_penalty(rules):
+            breakdown.heats, breakdown.heat_waste, breakdown.carbon_changes = self._heats(
+                self._slab_sequence(sequence), campaign_starts)
         total = campaign_cost(breakdown, rules)
         if not details:
             return total
         return CampaignResult(total, campaigns, breakdown.violations, self._splits(sequence), breakdown.heats,
                               breakdown.heat_waste, breakdown, cost_components(breakdown, rules),
-                              describe_cost(breakdown, rules))
+                              describe_cost(breakdown, rules), carbon_changes=breakdown.carbon_changes)
 
     def _measure(self, sequence, details):
         """Return ``(CostBreakdown without heats, campaigns or None, campaign start positions in the slabs)``."""
@@ -284,7 +295,8 @@ class _CampaignModel:
         return 0
 
     def _heats(self, slab_sequence, campaign_starts):
-        """Return ``(number of heats, unused tonnes)`` of a slab sequence; heats restart at ``campaign_starts``."""
+        """Return ``(number of heats, unused tonnes, carbon changes)`` of a slab sequence; heats restart at
+        ``campaign_starts``."""
         heat_size = self.rules.heat_size
         return _heat_stats(slab_sequence, self.slab_weight, self.slab_grade, heat_size, campaign_starts)
 
@@ -426,25 +438,32 @@ def _heat_bounds(slab_sequence, weight, grade, heat_size, campaign_starts=()):
 
 
 def _heat_stats(slab_sequence, weight, grade, heat_size, campaign_starts=()):
-    """Return ``(number of heats, unused tonnes)`` of a slab sequence; the evaluator's lean version.
+    """Return ``(number of heats, unused tonnes, carbon changes)`` of a slab sequence; the evaluator's lean version.
 
+    A carbon change is a heat started because the grade changed (whether or not the previous heat was full); a heat
+    started by a roll change (``campaign_starts``) is not one.
     The unused tonnes of every heat are collected and added with ``sum()`` (compensated float summation since
     Python 3.12), so the total does not depend on how the loop is written.
     """
     wastes = []
     append = wastes.append
+    changes = 0
     for segment_start, segment_end in _campaign_segments(len(slab_sequence), campaign_starts):
         first = slab_sequence[segment_start]
         load, heat_grade = weight[first], grade[first]
         for slab in slab_sequence[segment_start + 1:segment_end]:
             slab_weight, slab_grade = weight[slab], grade[slab]
-            if slab_grade != heat_grade or load + slab_weight > heat_size:
+            if slab_grade != heat_grade:
+                changes += 1
                 append(heat_size - load if load < heat_size else 0.0)
                 load, heat_grade = slab_weight, slab_grade
+            elif load + slab_weight > heat_size:
+                append(heat_size - load if load < heat_size else 0.0)
+                load = slab_weight
             else:
                 load += slab_weight
         append(heat_size - load if load < heat_size else 0.0)
-    return len(wastes), sum(wastes)
+    return len(wastes), sum(wastes), changes
 
 
 def split_into_heats(slabs, slab_sequence, heat_size=200, grade=carbon_content_of, campaign_starts=()):

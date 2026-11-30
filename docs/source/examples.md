@@ -637,8 +637,9 @@ Two text options set the problem, as space-separated ``key=value`` pairs (keys l
 - ``--plant-rules``: ``max_weight`` (campaign tonnes, 2000), ``heat_size`` (tonnes per heat, 200),
   ``warmup_length`` (slabs that may widen at a campaign's start, 5; ``none`` = unlimited)
 - ``--costs``: ``coffin_violation_penalty``, ``roll_change_cost``, ``heat_waste_penalty`` (defaults: the constants
-  of `pyevolve/planning/steel/costs.py`) and ``thickness_down_factor`` (thinner-next penalty relative to
-  thicker-next, ``THICKNESS_DOWN_FACTOR``)
+  of `pyevolve/planning/steel/costs.py`), ``carbon_change_penalty`` (per carbon change between heats; ``none``, the
+  default, = one full heat of waste: ``heat_size x heat_waste_penalty``) and ``thickness_down_factor``
+  (thinner-next penalty relative to thicker-next, ``THICKNESS_DOWN_FACTOR``)
 
 Every CSV row records both settings, and the report shows them.
 Every crossover of `dict_crossoever_operators` (PMX, OX, OX2, CX, POS, MPX, ERX, EPMX, GX, IGX, SCX) and the `none`
@@ -686,13 +687,14 @@ Without arguments it runs everything and prints the table at the end.
 
 **GA graphs with pyevolve_graph.** ``--db FILE`` records every run with ``DBAdapters.DBSQLite`` (statistics and
 population every ``--db-frequency`` generations, default 10) into one SQLite file, which the ``pyevolve_graph`` tool
-plots. A run's identify is ``<mode>_<crossover>@<slabs>_<setup>_seed<seed>``, e.g.
-``direct_heat@800_sorted_start_seed1`` (also stored in the CSV column ``identify``). For example::
+plots. A run's identify is ``<mode>_<crossover>@<dataset>_<setup>_seed<seed>``, with the dataset's short name
+(``csp_80orders``, ``synthetic_1day_seed1``, ...), e.g. ``direct_heat@csp_80orders_sorted_start_seed1`` (also stored
+in the CSV column ``identify``). For example::
 
     python examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py --dataset 80 --mode direct --crossover heat         --ga "generations=200" --seeds 1 --db steel.db
-    pyevolve_graph -f steel.db -m -i direct_heat@800_sorted_start_seed1 -3     # best/average/worst cost
-    pyevolve_graph -f steel.db -m -i direct_heat@800_sorted_start_seed1 -8     # population heat map
-    pyevolve_graph -f steel.db -m -6         -i direct_heat@800_sorted_start_seed1,order_ERX@800_sorted_start_seed1  # compare runs (up to 6)
+    pyevolve_graph -f steel.db -m -i direct_heat@csp_80orders_sorted_start_seed1 -3     # best/average/worst cost
+    pyevolve_graph -f steel.db -m -i direct_heat@csp_80orders_sorted_start_seed1 -8     # population heat map
+    pyevolve_graph -f steel.db -m -6         -i direct_heat@csp_80orders_sorted_start_seed1,order_ERX@csp_80orders_sorted_start_seed1  # compare (up to 6)
     pyevolve_graph -f steel.db -m --cd                                          # CD diagram
 
 The runs write separate database files that are merged into ``FILE`` as they finish, so parallel workers never
@@ -721,7 +723,8 @@ The evaluator (`SlabCampaignModel`) reads the heats off the slab sequence (`spli
 of the same carbon content until the next slab would exceed `heat_size`; a carbon change or a roll change starts a
 new heat.
 A heat never mixes carbon contents, but every early cut leaves it underfilled: `heat_waste_penalty` is paid per
-unused tonne.
+unused tonne, and every carbon change inside a campaign costs one full heat of waste
+(`heat_size x heat_waste_penalty`, `CampaignRules.carbon_change_penalty`).
 
 Five GA configurations are compared on both datasets (same seed and settings otherwise):
 

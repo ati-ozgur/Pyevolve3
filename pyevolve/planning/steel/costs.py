@@ -39,6 +39,11 @@ The **full cost of a sequence** (rolling campaigns, coffin shape, heats) is defi
           + campaigns         x roll_change_cost        (ROLL_CHANGE_COST, every campaign is a roll change)
           + coffin violations x coffin_violation_penalty (COFFIN_VIOLATION_PENALTY)
           + unused heat tonnes x heat_waste_penalty      (HEAT_WASTE_PENALTY)
+          + carbon changes    x carbon_change_penalty    (carbon_change_penalty(rules): by default one full heat of
+                                                          waste, heat_size x heat_waste_penalty)
+
+A heat is one carbon content (physically it cannot mix two), so a carbon change inside a campaign always starts a new
+heat; the carbon change penalty is paid for each of them, on top of the waste of the heat it cut short.
 
 The campaign models of :mod:`pyevolve.planning.steel.sequencing` only measure a sequence (:class:`CostBreakdown`)
 and call :func:`campaign_cost`; the weights come from their ``CampaignRules`` (defaults: the constants above).
@@ -52,6 +57,7 @@ from pyevolve.planning.tsplib import nint
 __all__ = [
     "CostBreakdown",
     "campaign_cost",
+    "carbon_change_penalty",
     "cost_components",
     "describe_cost",
     "THICKNESS_DOWN_FACTOR",
@@ -490,8 +496,19 @@ ROLL_CHANGE_COST = 200
 
 #: Cost per unused tonne of heat capacity (heat size minus the heat's tonnage); the default of
 #: ``CampaignRules.heat_waste_penalty``.
-HEAT_WASTE_PENALTY = 1
+HEAT_WASTE_PENALTY = 5
 
+
+def carbon_change_penalty(rules):
+    """Return the cost of one carbon change between consecutive heats of a campaign under ``rules``.
+
+    ``rules.carbon_change_penalty`` when it is set; when it is ``None`` (the default) a carbon change costs one full
+    heat of waste, ``rules.heat_size * rules.heat_waste_penalty``, so it follows those two settings (0 when heat
+    waste is not scored).
+    """
+    if rules.carbon_change_penalty is not None:
+        return rules.carbon_change_penalty
+    return rules.heat_size * rules.heat_waste_penalty
 
 
 @dataclass
@@ -502,6 +519,8 @@ class CostBreakdown:
     - ``campaigns``: number of rolling campaigns (each one is a roll change)
     - ``violations``: coffin shape violations (widenings in a campaign body)
     - ``heats`` / ``heat_waste``: number of heats and their unused capacity in tonnes (0 when not measured)
+    - ``carbon_changes``: heats started because the carbon content changed (inside a campaign; a roll change is not
+      a carbon change), 0 when not measured
     """
 
     transitions: float = 0
@@ -509,6 +528,7 @@ class CostBreakdown:
     violations: int = 0
     heats: int = 0
     heat_waste: float = 0
+    carbon_changes: int = 0
 
 
 def cost_components(breakdown, rules):
@@ -516,6 +536,7 @@ def cost_components(breakdown, rules):
 
     ``rules`` is a ``CampaignRules`` (the weights). This is the definition of the full sequence cost.
     """
+    carbon_weight = carbon_change_penalty(rules)
     return {
         "transitions": (breakdown.transitions, 1, breakdown.transitions),
         "roll changes": (breakdown.campaigns, rules.roll_change_cost, breakdown.campaigns * rules.roll_change_cost),
@@ -523,6 +544,7 @@ def cost_components(breakdown, rules):
                               breakdown.violations * rules.coffin_violation_penalty),
         "heat waste (t)": (breakdown.heat_waste, rules.heat_waste_penalty,
                          breakdown.heat_waste * rules.heat_waste_penalty),
+        "carbon changes": (breakdown.carbon_changes, carbon_weight, breakdown.carbon_changes * carbon_weight),
     }
 
 
