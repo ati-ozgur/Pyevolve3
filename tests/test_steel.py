@@ -28,7 +28,9 @@ from pyevolve.planning.steel import (
     ScoreCache,
     SlabCampaignModel,
     SlabOrders,
+    brinell_hardness,
     campaign_cost,
+    carbon_points,
     campaign_starts,
     coffin_transition_cost,
     combined_penalty_transition_cost,
@@ -224,9 +226,15 @@ class SteelConversionTestCase(TestCase):
     def test_hardness_penalty_cost(self):
         a, a2, b, _ = slabs()  # carbon_content 0.05, 0.05, 0.15 %
         self.assertEqual(hardness_penalty_transition_cost(a, a2), 0)
-        # 0.10 % C = 10 points (10.000000000000002 before rounding) -> 10-19 row, both directions
-        self.assertEqual(hardness_penalty_transition_cost(a, b), 5)
-        self.assertEqual(hardness_penalty_transition_cost(b, a), 5)
+        self.assertEqual(brinell_hardness(a), 95)  # 80 + 300 x 0.05
+        # 0.10 % C = 30 HB -> 30-39 row, both directions
+        self.assertEqual(hardness_penalty_transition_cost(a, b), 35)
+        self.assertEqual(hardness_penalty_transition_cost(b, a), 35)
+        # 0.03 % C = 9 HB is still in the free 0-9 row, 0.04 % C = 12 HB is not
+        self.assertEqual(hardness_penalty_transition_cost(a, {"carbon_content": 0.08}), 0)
+        self.assertEqual(hardness_penalty_transition_cost(a, {"carbon_content": 0.09}), 5)
+        old = make_hardness_penalty_cost(hardness=carbon_points)  # 0.10 % C = 10 points -> 10-19 row
+        self.assertEqual(old(a, b), 5)
         doubled = make_hardness_penalty_cost(hardness=lambda slab: slab["carbon_content"] * 200)
         self.assertEqual(doubled(a, b), 15)  # 20 units
         with self.assertRaises(ValueError):
@@ -236,19 +244,19 @@ class SteelConversionTestCase(TestCase):
     def test_combined_penalty_cost(self):
         a, a2, b, c = slabs()
         self.assertEqual(combined_penalty_transition_cost(a, a2), 0)
-        # a -> b: width 1500 -> 1600 outward 15, thickness 4.0 -> 3.5 down 14, carbon 0.05 -> 0.15 hardness 5
-        self.assertEqual(combined_penalty_transition_cost(a, b), 15 + 14 + 5)
-        # b -> a: width inward 5, thickness up 7, hardness 5
-        self.assertEqual(combined_penalty_transition_cost(b, a), 5 + 7 + 5)
+        # a -> b: width 1500 -> 1600 outward 15, thickness 4.0 -> 3.5 down 14, carbon 0.05 -> 0.15 (30 HB) hardness 35
+        self.assertEqual(combined_penalty_transition_cost(a, b), 15 + 14 + 35)
+        # b -> a: width inward 5, thickness up 7, hardness 35
+        self.assertEqual(combined_penalty_transition_cost(b, a), 5 + 7 + 35)
         self.assertEqual(make_combined_penalty_cost(weights={"width": 2, "hardness": 0})(a, b), 2 * 15 + 14)
         widening_forbidden = make_combined_penalty_cost(width=make_width_penalty_cost(outward_factor=100))
-        self.assertEqual(widening_forbidden(a, b), 100 * 5 + 14 + 5)
+        self.assertEqual(widening_forbidden(a, b), 100 * 5 + 14 + 35)
         with self.assertRaises(ValueError):
             make_combined_penalty_cost(weights={"carbon": 1})
         self.assertEqual(set(PENALTY_COST_WEIGHTS), {"width", "thickness", "hardness"})
         problem = parse_tsplib(slabs_to_tsp(slabs(), cost="combined_penalty"))
         self.assertEqual(problem.type, "ATSP")
-        self.assertEqual(problem.get_weight(0, 2), 34)
+        self.assertEqual(problem.get_weight(0, 2), 64)
 
     def test_width_penalty_cost(self):
         a, a2, b, c = slabs()  # widths 1500, 1500, 1600, 1550 mm

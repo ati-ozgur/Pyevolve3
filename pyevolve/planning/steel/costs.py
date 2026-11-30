@@ -11,15 +11,16 @@
 - :func:`thickness_penalty_transition_cost` (asymmetric) scores only the end thickness jump with
   :data:`THICKNESS_UP_PENALTY_TABLE` / :data:`THICKNESS_DOWN_PENALTY_TABLE` (the article's gauge table, in mm);
   :func:`make_thickness_penalty_cost` configures it
-- :func:`hardness_penalty_transition_cost` (symmetric) scores only the hardness change, measured by carbon
-  content, with :data:`HARDNESS_PENALTY_TABLE` (same article); :func:`make_hardness_penalty_cost` configures it
+- :func:`hardness_penalty_transition_cost` (symmetric) scores only the hardness change, measured as the estimated
+  as-cast Brinell hardness from the carbon content (:func:`brinell_hardness`, :func:`estimate_as_cast_hardness`),
+  with :data:`HARDNESS_PENALTY_TABLE` (same article); :func:`make_hardness_penalty_cost` configures it
 - :func:`combined_penalty_transition_cost` (asymmetric) is the article's total penalty: width + thickness + hardness;
   :func:`make_combined_penalty_cost` sets the weights or swaps the parts, :func:`weighted_sum_cost` adds any costs
 - any other function with that signature can be passed as ``cost``, or registered by name in
   :data:`TRANSITION_COSTS` (:func:`resolve_cost` turns a name into the function); a cost that needs the whole slab
   set (e.g. for normalization) can be built by a factory that takes the slabs and returns the cost function
 
-Units follow the bundled data: width and thickness in mm, carbon content in mass %, weight in tonnes.
+Units follow the bundled data: width and thickness in mm, carbon content in mass %, weight in tonnes, hardness in HB.
 The article's tables are in inches; they are kept as :data:`WIDTH_INWARD_PENALTY_TABLE_INCHES` and
 :data:`THICKNESS_UP_PENALTY_TABLE_INCHES`, and the tables used by default are their mm conversions
 (1 in = :data:`MM_PER_INCH` mm), rounded to two significant digits; to keep even steps in the first rows, the width
@@ -73,8 +74,10 @@ __all__ = [
     "TRANSITION_COSTS",
     "WIDTH_INWARD_PENALTY_TABLE",
     "WIDTH_PENALTY_TABLE",
+    "brinell_hardness",
     "carbon_points",
     "combined_penalty_transition_cost",
+    "estimate_as_cast_hardness",
     "hardness_penalty_transition_cost",
     "make_combined_penalty_cost",
     "make_hardness_penalty_cost",
@@ -430,15 +433,24 @@ def estimate_as_cast_hardness(carbon_content: float) -> float:
 
 
 def carbon_points(slab):
-    """Hardness factor of a slab: its carbon content in "points" of carbon (1 point = 0.01 % C)."""
+    """Carbon content of a slab in "points" of carbon (1 point = 0.01 % C); the hardness factor used before
+    :func:`brinell_hardness` became the default (pass ``hardness=carbon_points`` to get the old costs back)."""
     return slab["carbon_content"] * 100
 
 
-def make_hardness_penalty_cost(table=HARDNESS_PENALTY_TABLE, hardness=carbon_points, beyond=None):
+def brinell_hardness(slab):
+    """Hardness factor of a slab: its estimated as-cast Brinell hardness in HB
+    (:func:`estimate_as_cast_hardness` of its ``carbon_content``; 0.07 % C -> 101 HB)."""
+    return estimate_as_cast_hardness(slab["carbon_content"])
+
+
+def make_hardness_penalty_cost(table=HARDNESS_PENALTY_TABLE, hardness=brinell_hardness, beyond=None):
     """Return a hardness-only cost using the stepwise penalty ``table`` (symmetric: up and down cost the same).
 
-    ``hardness(slab)`` gives the hardness factor in table units; by default the carbon content in points
-    (0.07 % C -> 7), as carbon content drives hardness and the bundled data has no hardness column.
+    ``hardness(slab)`` gives the hardness factor in table units; by default the estimated as-cast Brinell
+    hardness (:func:`brinell_hardness`, HB = 80 + 300 x %C), as the bundled data has no hardness column.
+    A carbon change of 0.01 % is then 3 HB, so the 0-9 row (no penalty) covers changes up to 0.03 % C and the
+    table's last bound (99) a change of 0.33 % C.
     The absolute change is rounded to whole units (TSPLIB ``nint``) because the table lists whole units.
     """
 
