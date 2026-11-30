@@ -1,19 +1,28 @@
 import io
 import random
+from pathlib import Path
 from statistics import mean
+from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
 
 from pyevolve.planning.steel import (
     SLAB_COLUMNS,
+    SYNTHETIC_DATASETS,
     SlabOrders,
     combined_penalty_transition_cost,
     default_carbon_group,
+    evenly_spaced_levels,
     generate_slabs,
+    list_steel_datasets,
+    load_steel_orders,
+    load_steel_slabs,
+    production_weight,
     read_slabs,
     simple_transition_cost,
     truncated_bimodal_normal,
     write_slabs_csv,
+    write_synthetic_datasets,
 )
 from pyevolve.planning.steel.generator import main
 
@@ -107,5 +116,50 @@ class SteelGeneratorTestCase(TestCase):
     def test_command_line(self):
         out = io.StringIO()
         with patch("sys.stdout", out):
-            main(["3", "--piece-weight", "20", "--seed", "5"])
+            main(["--orders", "3", "--piece-weight", "20", "--seed", "5"])
         self.assertEqual(read_slabs(io.StringIO(out.getvalue())), generate_slabs(3, seed=5, piece_weight=20))
+
+    def test_total_weight(self):
+        self.assertEqual(production_weight(1), 5000)  # 25 heats x 200 t
+        self.assertEqual(production_weight(7, heats_per_day=20, heat_size=150), 21000)
+        for seed in range(20):
+            orders = SlabOrders(generate_slabs(total_weight=1230, seed=seed))
+            self.assertEqual(sum(orders.weights), 1230)
+            self.assertTrue(all(50 <= weight <= 400 for weight in orders.weights))
+        self.assertEqual(len(generate_slabs(total_weight=50, seed=1)), 5)  # a single smallest order
+        for bad in ({"total_weight": 1235}, {"total_weight": 40}, {"n_orders": 3, "total_weight": 500}, {}):
+            with self.assertRaises(ValueError):
+                generate_slabs(**bad)
+
+    def test_carbon_levels(self):
+        levels = evenly_spaced_levels(10)
+        self.assertEqual(levels, (0.03, 0.057, 0.083, 0.11, 0.137, 0.163, 0.19, 0.217, 0.243, 0.27))
+        self.assertEqual(sum(default_carbon_group(level) == 10 for level in levels), 4)  # 0.03-0.11
+        self.assertEqual(evenly_spaced_levels(1), (0.15,))
+        with self.assertRaises(ValueError):
+            evenly_spaced_levels(0)
+        slabs = generate_slabs(200, seed=1, carbon_levels=10)
+        self.assertEqual({slab["carbon_content"] for slab in slabs}, set(levels))
+
+    def test_synthetic_datasets_are_bundled_and_reproducible(self):
+        self.assertEqual(len(SYNTHETIC_DATASETS), 6)
+        self.assertLessEqual(set(SYNTHETIC_DATASETS), set(list_steel_datasets()))
+        for name, settings in SYNTHETIC_DATASETS.items():
+            self.assertEqual(load_steel_slabs(name), generate_slabs(**settings), name)
+            orders = load_steel_orders(name)
+            self.assertEqual(sum(orders.weights), settings["total_weight"])
+            self.assertLessEqual(len({order["carbon_content"] for order in orders.heads}), 10)
+        self.assertEqual(sum(load_steel_orders("slab_data_synthetic_7day_seed1").weights), 35000)
+        with TemporaryDirectory() as directory:
+            name = "slab_data_synthetic_1day_seed1"
+            paths = write_synthetic_datasets(directory, {name: SYNTHETIC_DATASETS[name]})
+            self.assertEqual(paths, [Path(directory) / f"{name}.csv"])
+            self.assertEqual(read_slabs(paths[0]), load_steel_slabs(name))
+
+    def test_command_line_days(self):
+        out = io.StringIO()
+        with patch("sys.stdout", out):
+            main(["--days", "0.5", "--carbon-levels", "4", "--seed", "3"])
+        slabs = read_slabs(io.StringIO(out.getvalue()))
+        self.assertEqual(slabs, generate_slabs(total_weight=2500, carbon_levels=4, seed=3))
+        self.assertEqual(sum(slab["weight"] for slab in slabs), 2500)

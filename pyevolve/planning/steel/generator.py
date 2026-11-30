@@ -14,7 +14,7 @@ column              how it is generated
 ``thickness_end``   mm, the CSP thickness computed from the order: ``order weight / (density * width * CSP length)``
                     with the CSP length uniform in 3.5e6-7.5e6 mm and the steel density 7.9 t/m^3 (the paper writes
                     "7.9 kg/m^3"; 7.9 t/m^3 = 7.9 g/cm^3 is the density of steel)
-``carbon_content``  mass %, uniform in 0.03-0.27
+``carbon_content``  mass %, uniform in 0.03-0.27, or picked from a few carbon levels (``carbon_levels``)
 ``weight``          tonnes per slab, always 10 t: the order weight is a multiple of 10 t, uniform over 50, 60, ...,
                     400 t (so an order has 5-40 pieces); the paper uses 250-350 t split into ten 25-35 t pieces
 ``carbon_group``    10 for low carbon (``carbon_content <= 0.13``), else 100, as in the bundled data (not in the
@@ -29,6 +29,14 @@ Left out, because no cost uses them: the annealing temperature, the CSP length i
 only says it is a logarithmic transformation of the CSP thickness) and the CSP/CG sales decision: ``thickness_end``
 is always the CSP thickness, as in the bundled ``slab_data_csp_final_*`` files.
 
+**Size of a backlog.** Either a number of orders (``n_orders``) or a total tonnage (``total_weight``): with a total
+tonnage, orders are added until the backlog weighs exactly that much (:func:`production_weight` turns days of
+production into tonnes: ``days * heats_per_day * heat_size``, by default 25 heats of 200 t = 5000 t per day).
+
+**Bundled synthetic datasets** (:data:`SYNTHETIC_DATASETS`, written by :func:`write_synthetic_datasets`): 1, 2 and 7
+days of production (5000, 10000 and 35000 t), 10 carbon levels, 2 seeds each, e.g.
+``slab_data_synthetic_1day_seed1``.
+
 Differences from the bundled ``slab_data_csp_final_*`` files, which were made with other settings: they have ten
 25-35 t pieces per order (250-350 t orders), their widths come from the upper mode only (about 1500-2000 mm) and
 their carbon contents from the levels 0.03, 0.07, ..., 0.23.
@@ -36,9 +44,12 @@ The widths and carbon contents can be reproduced with the arguments of :func:`ge
 ``generate_slabs(200, width_modes=(1750,), width_range=(1500, 2000), carbon_levels=(0.03, 0.07, 0.11, 0.15, 0.19,
 0.23))``; the pieces always weigh ``piece_weight``.
 
-Command line::
+Command line (``python -m pyevolve.planning.steel.generate``)::
 
-    python -m pyevolve.planning.steel.generate 200 -o slabs.csv [--piece-weight 10] [--seed 1]
+    generate --orders 200 -o slabs.csv [--seed 1]                     # a number of orders
+    generate --days 2 [--heats-per-day 25] [--heat-size 200] -o slabs.csv   # days of production
+    generate --days 7 --carbon-levels 10 --seed 1 -o slabs.csv
+    generate --synthetic-datasets DIR                                 # rewrite the bundled synthetic datasets
 """
 
 import argparse
@@ -46,15 +57,22 @@ import csv
 import math
 import random
 import sys
+from pathlib import Path
 
 __all__ = [
     "DEFAULT_CARBON_GROUP_LIMIT",
+    "HEAT_SIZE",
+    "HEATS_PER_DAY",
     "SLAB_COLUMNS",
     "STEEL_DENSITY",
+    "SYNTHETIC_DATASETS",
     "default_carbon_group",
+    "evenly_spaced_levels",
     "generate_slabs",
+    "production_weight",
     "truncated_bimodal_normal",
     "write_slabs_csv",
+    "write_synthetic_datasets",
 ]
 
 #: Columns written by :func:`write_slabs_csv`, in the order of the bundled files.
@@ -68,10 +86,35 @@ _MM3_PER_M3 = 1e9
 #: Largest carbon content (mass %) of carbon group 10; higher contents are group 100.
 DEFAULT_CARBON_GROUP_LIMIT = 0.13
 
+#: Heats a plant casts per day: the middle of a normal 20-30.
+HEATS_PER_DAY = 25
+
+#: Tonnes of liquid steel per heat (as the default ``CampaignRules.heat_size``).
+HEAT_SIZE = 200
+
 
 def default_carbon_group(carbon_content):
     """Carbon group of the bundled data: 10 for ``carbon_content <= 0.13`` %, else 100."""
     return 10 if carbon_content <= DEFAULT_CARBON_GROUP_LIMIT else 100
+
+
+def production_weight(days, heats_per_day=HEATS_PER_DAY, heat_size=HEAT_SIZE):
+    """Tonnes a plant produces in ``days``: ``days * heats_per_day * heat_size`` (1 day = 25 x 200 t = 5000 t)."""
+    return days * heats_per_day * heat_size
+
+
+def evenly_spaced_levels(count, low=0.03, high=0.27, decimals=3):
+    """Return ``count`` evenly spaced values from ``low`` to ``high`` (both included), rounded to ``decimals``.
+
+    ``evenly_spaced_levels(10)`` gives the carbon levels 0.03, 0.057, 0.083, 0.11, 0.137, ..., 0.27 %: four of
+    carbon group 10 (up to 0.11 %) and six of group 100.
+    """
+    if count < 1:
+        raise ValueError(f"need at least one level, got {count}")
+    if count == 1:
+        return (round((low + high) / 2, decimals),)
+    step = (high - low) / (count - 1)
+    return tuple(round(low + i * step, decimals) for i in range(count))
 
 
 def truncated_bimodal_normal(rng, modes=(1250, 1750), sigma=125, low=1000, high=2000):
@@ -84,25 +127,25 @@ def truncated_bimodal_normal(rng, modes=(1250, 1750), sigma=125, low=1000, high=
             return value
 
 
-def generate_slabs(n_orders, seed=None, rng=None, *, piece_weight=10, order_weight_range=(50, 400),
-                   width_modes=(1250, 1750), width_sigma=125, width_range=(1000, 2000),
-                   csp_length_range=(3.5e6, 7.5e6),
-                   carbon_range=(0.03, 0.27), carbon_levels=None, carbon_decimals=2,
-                   density=STEEL_DENSITY, carbon_group=default_carbon_group):
-    """Return the slab dicts (columns :data:`SLAB_COLUMNS`) of ``n_orders`` random orders, order by order.
+def _draw_pieces(rng, min_pieces, max_pieces, remaining):
+    """Number of pieces of the next order; with ``remaining`` (pieces left of a total) the draw never leaves a rest
+    that is too small for an order, and takes the whole rest when it fits one order."""
+    if remaining is None:
+        return rng.randint(min_pieces, max_pieces)
+    choices = list(range(min_pieces, min(max_pieces, remaining - min_pieces) + 1))
+    if remaining <= max_pieces:
+        choices.append(remaining)
+    if not choices:
+        raise ValueError("the total weight cannot be split into orders of the order weight range")
+    return rng.choice(choices)
 
-    - ``seed`` / ``rng``: a seed for a private ``random.Random``, or a ``random.Random`` to draw from (the global
-      random state is never touched)
-    - ``piece_weight`` (t): the weight of every slab; ``order_weight_range`` (t): the order weight is a multiple of
-      ``piece_weight`` in this range, every multiple equally likely (50-400 t: 5-40 pieces of 10 t)
-    - ``width_*``: the STBN width distribution in mm (:func:`truncated_bimodal_normal`)
-    - ``csp_length_range`` (mm): uniform range of the CSP length
-    - ``carbon_range``: uniform carbon content in mass %, rounded to ``carbon_decimals``; with ``carbon_levels``
-      the content is picked uniformly from those levels instead
-    - ``density``: steel density in t/m^3, for the thickness
-    - ``carbon_group(carbon_content)``: the ``carbon_group`` column
-    """
-    if n_orders < 1:
+
+def _piece_counts(piece_weight, order_weight_range, n_orders, total_weight):
+    """Check the size arguments of :func:`generate_slabs`; return ``(min_pieces, max_pieces, total_pieces)`` per
+    order and in total (``None`` without ``total_weight``)."""
+    if (n_orders is None) == (total_weight is None):
+        raise ValueError("pass either n_orders or total_weight")
+    if n_orders is not None and n_orders < 1:
         raise ValueError("need at least one order")
     if piece_weight <= 0:
         raise ValueError(f"piece_weight must be positive, got {piece_weight}")
@@ -110,16 +153,54 @@ def generate_slabs(n_orders, seed=None, rng=None, *, piece_weight=10, order_weig
     max_pieces = math.floor(order_weight_range[1] / piece_weight)
     if min_pieces > max_pieces:
         raise ValueError(f"no multiple of {piece_weight} t lies in the order weight range {order_weight_range}")
+    if total_weight is None:
+        return min_pieces, max_pieces, None
+    total_pieces = round(total_weight / piece_weight)
+    if total_pieces < min_pieces or not math.isclose(total_pieces * piece_weight, total_weight):
+        raise ValueError(f"total_weight {total_weight} must be a multiple of the piece weight {piece_weight} "
+                         f"of at least {min_pieces * piece_weight} t")
+    return min_pieces, max_pieces, total_pieces
+
+
+def generate_slabs(n_orders=None, seed=None, rng=None, *, total_weight=None, piece_weight=10,
+                   order_weight_range=(50, 400), width_modes=(1250, 1750), width_sigma=125,
+                   width_range=(1000, 2000), csp_length_range=(3.5e6, 7.5e6), carbon_range=(0.03, 0.27),
+                   carbon_levels=None, carbon_decimals=2, density=STEEL_DENSITY, carbon_group=default_carbon_group):
+    """Return the slab dicts (columns :data:`SLAB_COLUMNS`) of random orders, order by order.
+
+    - ``n_orders`` or ``total_weight`` (exactly one): the number of orders, or the backlog's total weight in tonnes
+      (a multiple of ``piece_weight``; e.g. :func:`production_weight` of some days): orders are drawn until the
+      total is reached exactly; the last orders are drawn only from the weights that leave a rest that still makes
+      an order, so every order stays in ``order_weight_range``
+    - ``seed`` / ``rng``: a seed for a private ``random.Random``, or a ``random.Random`` to draw from (the global
+      random state is never touched)
+    - ``piece_weight`` (t): the weight of every slab; ``order_weight_range`` (t): the order weight is a multiple of
+      ``piece_weight`` in this range, every multiple equally likely (50-400 t: 5-40 pieces of 10 t)
+    - ``width_*``: the STBN width distribution in mm (:func:`truncated_bimodal_normal`)
+    - ``csp_length_range`` (mm): uniform range of the CSP length
+    - ``carbon_range``: uniform carbon content in mass %, rounded to ``carbon_decimals``; with ``carbon_levels``
+      the content is picked uniformly from those levels instead (a number ``n`` means ``n`` evenly spaced levels
+      over ``carbon_range``, :func:`evenly_spaced_levels`)
+    - ``density``: steel density in t/m^3, for the thickness
+    - ``carbon_group(carbon_content)``: the ``carbon_group`` column
+    """
+    min_pieces, max_pieces, remaining = _piece_counts(piece_weight, order_weight_range, n_orders, total_weight)
+    if isinstance(carbon_levels, int):
+        carbon_levels = evenly_spaced_levels(carbon_levels, *carbon_range)
     if rng is None:
         rng = random.Random(seed)
     elif seed is not None:
         raise ValueError("pass seed or rng, not both")
     slabs = []
     piece = 0
-    for order in range(1, n_orders + 1):
+    order = 0
+    while (order < n_orders) if remaining is None else (remaining > 0):
+        order += 1
         width = truncated_bimodal_normal(rng, width_modes, width_sigma, *width_range)
         csp_length = rng.uniform(*csp_length_range)
-        pieces = rng.randint(min_pieces, max_pieces)
+        pieces = _draw_pieces(rng, min_pieces, max_pieces, remaining)
+        if remaining is not None:
+            remaining -= pieces
         order_weight = pieces * piece_weight
         if carbon_levels:
             carbon = rng.choice(carbon_levels)
@@ -150,16 +231,63 @@ def write_slabs_csv(slabs, out):
     writer.writerows(slabs)
 
 
+#: The bundled synthetic datasets: ``name -> generate_slabs keyword arguments``; 1, 2 and 7 days of production
+#: (:func:`production_weight`: 25 heats of 200 t per day), 10 carbon levels, seeds 1 and 2.
+SYNTHETIC_DATASETS = {
+    f"slab_data_synthetic_{days}day_seed{seed}": {
+        "total_weight": production_weight(days), "carbon_levels": 10, "seed": seed,
+    }
+    for days in (1, 2, 7)
+    for seed in (1, 2)
+}
+
+
+def write_synthetic_datasets(directory, datasets=None):
+    """Write the :data:`SYNTHETIC_DATASETS` (or ``datasets``, same form) as ``<name>.csv`` into ``directory``.
+
+    Returns the written paths. The bundled files are ``pyevolve/planning/data/steel``.
+    """
+    directory = Path(directory)
+    directory.mkdir(parents=True, exist_ok=True)
+    paths = []
+    for name, settings in (SYNTHETIC_DATASETS if datasets is None else datasets).items():
+        path = directory / f"{name}.csv"
+        write_slabs_csv(generate_slabs(**settings), path)
+        paths.append(path)
+    return paths
+
+
 def main(argv=None):
-    """Command line (run as ``python -m pyevolve.planning.steel.generate``): ``N_ORDERS [-o FILE]
-    [--piece-weight T] [--seed S]``."""
+    """Command line, run as ``python -m pyevolve.planning.steel.generate`` (see the module docstring)."""
     parser = argparse.ArgumentParser(description="Generate a synthetic steel slab backlog CSV.")
-    parser.add_argument("orders", type=int, help="number of customer orders")
-    parser.add_argument("-o", "--output", help="CSV file to write (default: standard output)")
-    parser.add_argument("--piece-weight", type=float, default=10,
-                        help="weight of every slab in tonnes; orders weigh 50-400 t (default: 10)")
+    size = parser.add_mutually_exclusive_group(required=True)
+    size.add_argument("--orders", type=int, help="number of customer orders")
+    size.add_argument("--days", type=float, help="days of production (heats per day x heat size tonnes per day)")
+    size.add_argument("--total-weight", type=float, help="total backlog weight in tonnes")
+    size.add_argument("--synthetic-datasets", metavar="DIR",
+                      help="write the bundled synthetic datasets (1, 2, 7 days x 2 seeds) into DIR")
+    parser.add_argument("--heats-per-day", type=float, default=HEATS_PER_DAY,
+                        help=f"heats per day for --days (default: {HEATS_PER_DAY})")
+    parser.add_argument("--heat-size", type=float, default=HEAT_SIZE,
+                        help=f"tonnes per heat for --days (default: {HEAT_SIZE})")
+    parser.add_argument("--carbon-levels", type=int,
+                        help="number of evenly spaced carbon levels (default: continuous carbon content)")
+    parser.add_argument("--piece-weight", type=float, default=10, help="weight of every slab in tonnes (default: 10)")
     parser.add_argument("--seed", type=int, help="random seed")
+    parser.add_argument("-o", "--output", help="CSV file to write (default: standard output)")
     args = parser.parse_args(argv)
-    piece_weight = int(args.piece_weight) if args.piece_weight.is_integer() else args.piece_weight
-    slabs = generate_slabs(args.orders, seed=args.seed, piece_weight=piece_weight)
+    if args.synthetic_datasets:
+        for path in write_synthetic_datasets(args.synthetic_datasets):
+            print(path)
+        return
+
+    def plain(number):  # 10.0 -> 10, so whole tonnages are written as integers
+        return int(number) if float(number).is_integer() else number
+
+    total_weight = args.total_weight
+    if args.days is not None:
+        total_weight = production_weight(args.days, args.heats_per_day, args.heat_size)
+    slabs = generate_slabs(args.orders, seed=args.seed, piece_weight=plain(args.piece_weight),
+                           total_weight=None if total_weight is None else plain(total_weight),
+                           carbon_levels=args.carbon_levels)
     write_slabs_csv(slabs, args.output or sys.stdout)

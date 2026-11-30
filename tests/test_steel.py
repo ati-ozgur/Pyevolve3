@@ -341,7 +341,8 @@ class SteelOrdersTestCase(TestCase):
 
     def test_bundled_datasets(self):
         names = list_steel_datasets()
-        self.assertEqual(len(names), 2)
+        self.assertEqual(len(names), 8)  # 2 csp_final + 6 synthetic (1, 2, 7 days x 2 seeds)
+        self.assertEqual(sum("synthetic" in name for name in names), 6)
         orders = load_steel_orders(names[1])
         self.assertEqual((len(orders), len(orders.slabs)), (80, 800))
         self.assertTrue(orders.pieces_identical())
