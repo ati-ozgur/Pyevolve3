@@ -34,6 +34,7 @@ from pyevolve.planning.steel import (
     convert_slab_csv_to_tsp,
     cost_components,
     describe_cost,
+    generate_slabs,
     hardness_penalty_transition_cost,
     list_steel_datasets,
     load_steel_orders,
@@ -59,6 +60,7 @@ from pyevolve.planning.steel import (
     widening_transition_cost,
     width_jump_penalty,
     width_penalty_transition_cost,
+    write_slabs_csv,
 )
 from pyevolve.planning.tsp_helper import (
     crossover_methods,
@@ -94,6 +96,8 @@ __all__ = [
     "list_steel_datasets",
     "load_steel_orders",
     "load_steel_slabs",
+    "generate_slabs",
+    "write_slabs_csv",
     "make_block_move_mutator",
     "make_heat_crossover",
     "make_heat_mutator",
