@@ -80,6 +80,7 @@ quartodoc:
   sections:
     - title: Core
       contents:
+        - cd_diagram
         - Consts
         - ConstsTree
         - DBAdapters

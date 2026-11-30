@@ -368,3 +368,60 @@ pyevolve_graph.py -i ex1 -9 -c hot
 This graph generation can be very slow if you have too many generations.
 You can use the "-g" option to limit your generations.
 :::
+### Critical difference (CD) diagram / "--cd" option
+
+The critical difference diagram (Demšar 2006) compares several algorithms over several problems.
+The algorithms are ranked on every problem (rank 1 is the best), and the average ranks are placed on the axis at the top.
+The Friedman test checks whether the average ranks differ at all.
+The Nemenyi post-hoc test gives the critical difference (CD), drawn as the scale bar above the axis.
+Two algorithms whose average ranks differ by less than the CD are not significantly different.
+The thick bars join such groups of algorithms.
+
+![](imgs/graph_cd_diagram.png){fig-align="center"}
+
+The tool reads the scores from the file given with `-f`:
+
+- **SQLite database** (`DBAdapters.DBSQLite`) or **CSV file** of `DBAdapters.DBFileCSV`:
+  every identify is one run, named `algorithm@problem` with an optional `#run` suffix, e.g. `PMX@eil51#3`.
+  The score of a run is its best raw score at the last recorded generation (`rawMin` with `-m`, else `rawMax`).
+- **CSV file with a header** containing the columns `problem`, `algorithm` and `score` (other columns are ignored).
+  `run_tsp` from `pyevolve.planning` appends a row to `experiments/results.csv` after every run, in this format.
+
+Repeated runs of an algorithm on the same problem are combined by their mean (or median with `--aggregate median`).
+Problems that have no score for some algorithm are left out, and the tool tells you which ones.
+The ranks, the Friedman test, the CD and the groups are also printed.
+If the Friedman test does not reject the null hypothesis, the diagram says so: the groups are then not meaningful.
+
+```
+# runs logged with DBSQLite(identify="PMX@eil51#1"), ...; minimized tour length
+pyevolve_graph --cd -m
+
+# only the runs of two crossovers, alpha = 0.10, written to cd.pdf
+pyevolve_graph --cd -m -i "PMX@*,OX@*" --alpha 0.1 -o cd -e pdf
+
+# results of run_tsp, comparing the crossovers only
+pyevolve_graph --cd -m -f experiments/results.csv --algorithm-column crossover_method
+```
+
+The options of this graph type are:
+
+- `-i`: optional, a comma-separated list of glob patterns selecting the identify values (database) or the algorithms (CSV with header).
+- `--alpha`: significance level of the tests, default 0.05.
+- `--id-sep`: separator between the algorithm and the problem in the identify, default `@`.
+- `--aggregate`: `mean` (default) or `median` of the repeated runs.
+- `--score-column`: the score column, e.g. `rawAve` in the database, or a column of the CSV file (default `score`).
+- `--algorithm-column`, `--problem-column`: the columns naming the algorithm and the problem in a CSV file with header.
+
+The `run_tsp` results file names the algorithm by its crossover, mutation and selection operators, e.g. `G1DListCrossoverPMX+G1DListMutatorSwap+GRankSelector`.
+It accumulates every run, so use a separate `results_directory` for every study (different generation counts or population sizes are not told apart).
+
+The statistics are in `pyevolve.cd_diagram`, which needs no third-party package, and can be used from Python:
+
+```python
+from pyevolve import cd_diagram
+records = cd_diagram.load_scores("experiments/results.csv")
+result = cd_diagram.compute_cd(cd_diagram.build_score_table(records), minimize=True)
+print(cd_diagram.format_cd_report(result))
+```
+
+Reference: J. Demšar, "Statistical Comparisons of Classifiers over Multiple Data Sets", Journal of Machine Learning Research 7 (2006) 1-30.

@@ -5,6 +5,7 @@ from __future__ import print_function
 from matplotlib.font_manager import FontProperties
 from optparse import OptionParser
 from optparse import OptionGroup
+import math
 import os
 import os.path
 import matplotlib
@@ -346,6 +347,144 @@ def graph_compare_fitness(pop, minimize, id_list, filesave=None):
     _show_or_save(filesave, "compare_fitness")
 
 
+def graph_cd_diagram(average_rank_dict, cd, groups=None, note=None, filesave=None):  # noqa: C901
+    """Draw a critical difference diagram (Demšar 2006).
+
+    The rank axis runs along the top with rank 1 (best) on the left. Every
+    algorithm hangs off the axis at its average rank, the better half labelled
+    on the left, the other half on the right. Thick bars join the groups of
+    algorithms that are not significantly different, the bar above the axis
+    shows the length of the critical difference.
+
+    ### Parameters
+
+    - `average_rank_dict`: ``{algorithm: average rank}``
+    - `cd`: the critical difference, see ``pyevolve.cd_diagram.critical_difference``
+    - `groups`: groups of not significantly different algorithms (``cd_diagram.cliques``);
+      computed from *cd* when ``None``
+    - `note`: optional text written under the diagram, e.g. a warning that the
+      Friedman test did not reject
+    - `filesave`: file to write; the figure is shown when ``None``
+    """
+    from pyevolve import cd_diagram
+
+    if groups is None:
+        groups = cd_diagram.cliques(average_rank_dict, cd)
+    names = sorted(average_rank_dict, key=lambda name: (average_rank_dict[name], name))
+    k = len(names)
+    low, high = 1, max(k, int(math.ceil(max(average_rank_dict.values()))))
+
+    # Layout in inches; y grows downwards
+    labels = ["%s (%.2f)" % (name, average_rank_dict[name]) for name in names]
+    half = (k + 1) // 2
+    left_space = 0.4 + 0.07 * max(len(label) for label in labels[:half])
+    right_space = 0.4 + 0.07 * max(len(label) for label in labels[half:])
+    scale_width = max(3.5, 0.5 * (high - low))
+    width = left_space + scale_width + right_space
+    line_height = 0.22
+    cd_y = 0.35
+    axis_y = 0.85
+    groups_y = axis_y + 0.2
+    group_step = 0.12
+    labels_y = groups_y + max(len(groups), 1) * group_step + 0.1
+    height = labels_y + half * line_height + (0.45 if note else 0.15)
+
+    def x_of(rank):
+        return left_space + scale_width * (rank - low) / float(high - low)
+
+    fig = pylab.figure(figsize=(width, height))
+    ax = fig.add_axes([0, 0, 1, 1])
+    ax.set_xlim(0, width)
+    ax.set_ylim(height, 0)
+    ax.set_axis_off()
+
+    # Rank axis with ticks at whole and half ranks
+    ax.plot([x_of(low), x_of(high)], [axis_y, axis_y], color="black", linewidth=0.9)
+    for tick in range(2 * low, 2 * high + 1):
+        rank = tick / 2.0
+        tick_length = 0.1 if tick % 2 == 0 else 0.05
+        ax.plot([x_of(rank), x_of(rank)], [axis_y, axis_y - tick_length], color="black", linewidth=0.7)
+        if tick % 2 == 0:
+            ax.text(x_of(rank), axis_y - 0.14, str(int(rank)), ha="center", va="bottom", fontsize=9)
+
+    # Critical difference scale bar
+    if cd > 0:
+        cd_end = min(low + cd, high)
+        ax.plot([x_of(low), x_of(cd_end)], [cd_y, cd_y], color="black", linewidth=1.2)
+        for rank in (low, cd_end):
+            ax.plot([x_of(rank), x_of(rank)], [cd_y - 0.05, cd_y + 0.05], color="black", linewidth=1.2)
+        ax.text((x_of(low) + x_of(cd_end)) / 2.0, cd_y - 0.08, "CD = %.2f" % cd,
+                ha="center", va="bottom", fontsize=9)
+
+    # Algorithms: the better half on the left, closest to the axis is the best;
+    # the worse half on the right, closest to the axis is the worst
+    for i, name in enumerate(names):
+        x = x_of(average_rank_dict[name])
+        if i < half:
+            y = labels_y + i * line_height
+            x_label = left_space - 0.1
+            ha = "right"
+        else:
+            y = labels_y + (k - 1 - i) * line_height
+            x_label = left_space + scale_width + 0.1
+            ha = "left"
+        ax.plot([x, x, x_label], [axis_y, y, y], color="black", linewidth=0.7)
+        ax.text(x_label + (-0.05 if ha == "right" else 0.05), y, labels[i], ha=ha, va="center", fontsize=9)
+
+    # Groups of algorithms that are not significantly different
+    for j, group in enumerate(groups):
+        y = groups_y + j * group_step
+        start = x_of(average_rank_dict[group[0]]) - 0.04
+        end = x_of(average_rank_dict[group[-1]]) + 0.04
+        ax.plot([start, end], [y, y], color="black", linewidth=3.5, solid_capstyle="butt")
+
+    if note:
+        ax.text(width / 2.0, height - 0.2, note, ha="center", va="center", fontsize=8, style="italic")
+
+    _show_or_save(filesave, "cd_diagram")
+
+
+def _main_cd_diagram(parser, options):
+    """``pyevolve_graph --cd``: read the scores, print the statistics and draw the CD diagram."""
+    from pyevolve import cd_diagram
+
+    if not os.path.exists(options.dbfile):
+        print("File '%s' not found !" % (options.dbfile,))
+        return
+    try:
+        alpha = float(options.alpha)
+    except ValueError:
+        parser.error("--alpha must be a number, e.g. 0.05")
+    if not 0.0 < alpha < 1.0:
+        parser.error("--alpha must be between 0 and 1")
+
+    patterns = [item.strip() for item in options.identify.split(",") if item.strip()] if options.identify else None
+    print("Loading scores from '%s'..." % (options.dbfile,))
+    try:
+        records = cd_diagram.load_scores(options.dbfile, minimize=bool(options.minimize),
+                                         separator=options.id_separator, patterns=patterns,
+                                         score_column=options.score_column,
+                                         algorithm_column=options.algorithm_column,
+                                         problem_column=options.problem_column)
+        if not records:
+            print("No scores found !")
+            return
+        table = cd_diagram.build_score_table(records, options.aggregate)
+        result = cd_diagram.compute_cd(table, minimize=bool(options.minimize), alpha=alpha)
+    except (ValueError, sqlite3.Error) as error:
+        print("Cannot create the CD diagram: %s" % (error,))
+        return
+
+    print("%d runs read." % (len(records),))
+    print(cd_diagram.format_cd_report(result))
+
+    note = None
+    if result.friedman.f_pvalue > alpha:
+        note = "Friedman test: no significant difference (p = %.3g > %g)" % (result.friedman.f_pvalue, alpha)
+    filesave = options.outfile + "." + options.extension if options.outfile else None
+    graph_cd_diagram(result.average_ranks, result.cd, result.cliques, note, filesave)
+
+
 def main(argv=None):  # noqa: C901
     """Command line entry point.
 
@@ -427,9 +566,38 @@ def main(argv=None):  # noqa: C901
                      help="Show a heat map of population fitness score distribution between generations.",
                      dest="pop_heatmap_fitness")
 
+    group.add_option("--cd", action="store_true", dest="cd_diagram",
+                     help="Critical difference (CD) diagram comparing algorithms over several problems "
+                          "(Friedman test with Nemenyi post-hoc test). Reads the SQLite database or a CSV "
+                          "file given with -f. In a database or DBFileCSV file every identify is one run "
+                          "named 'algorithm@problem' (optional '#run' suffix); a CSV file with a header "
+                          "needs problem, algorithm and score columns. --identify (-i) is optional here: "
+                          "a comma-separated list of glob patterns selecting the runs (or algorithms).")
     parser.add_option_group(group)
 
+    cd_group = OptionGroup(parser, "CD diagram options", "Options of the --cd graph type")
+    cd_group.add_option("--alpha", dest="alpha", default="0.05", metavar="ALPHA",
+                        help="Significance level of the Friedman and Nemenyi tests (default is 0.05).")
+    cd_group.add_option("--id-sep", dest="id_separator", default="@", metavar="SEP",
+                        help="Separator between algorithm and problem in the identify (default is '@').")
+    cd_group.add_option("--aggregate", dest="aggregate", default="mean", choices=["mean", "median"],
+                        help="How repeated runs of an algorithm on a problem are combined: mean or median "
+                             "(default is mean).")
+    cd_group.add_option("--score-column", dest="score_column", metavar="COLUMN",
+                        help="Column holding the score. Database / DBFileCSV: a statistics column such as "
+                             "rawAve (default rawMin with -m, else rawMax). CSV with header: default 'score'.")
+    cd_group.add_option("--algorithm-column", dest="algorithm_column", default="algorithm", metavar="COLUMN",
+                        help="CSV with header: the column naming the algorithm, e.g. crossover_method "
+                             "(default is 'algorithm').")
+    cd_group.add_option("--problem-column", dest="problem_column", default="problem", metavar="COLUMN",
+                        help="CSV with header: the column naming the problem (default is 'problem').")
+    parser.add_option_group(cd_group)
+
     (options, args) = parser.parse_args(argv)
+
+    if options.cd_diagram:
+        _main_cd_diagram(parser, options)
+        return
 
     if options.identify and (not options.errorbars_raw and not options.errorbars_fitness and not
                              options.maxmin_raw and not options.maxmin_fitness and not options.diff_raw and not

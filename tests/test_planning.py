@@ -1,4 +1,5 @@
 import ast
+import csv
 import math
 import os
 import tempfile
@@ -15,6 +16,8 @@ from pyevolve.planning import (
     run_tsp,
     tsp_file_list_all,
 )
+from pyevolve.cd_diagram import load_scores_csv
+from pyevolve.planning.tsp_helper import RESULTS_CSV_COLUMNS
 from pyevolve.representations import G1DList
 from pyevolve.selections.Selectors import GTournamentSelector
 
@@ -97,11 +100,12 @@ class PlanningRunTspTestCase(TestCase):
                     os.chdir(tmp)
                     try:
                         run_tsp(problem_name, max_generation_count=2, population_size=10, freq_stats=0)
-                        logs = os.listdir(os.path.join(tmp, "experiments"))
+                        files = sorted(os.listdir(os.path.join(tmp, "experiments")))
                     finally:
                         os.chdir(old_cwd)
+                logs = [name for name in files if name.endswith(".txt")]
                 self.assertEqual(len(logs), 1)
-                self.assertTrue(logs[0].endswith(".txt"))
+                self.assertEqual(sorted(set(files) - set(logs)), ["results.csv"])
 
     def _run_in_tmp(self, **kwargs):
         """Run ``run_tsp("br17", ...)`` in a temporary cwd; return ``{log file name: parsed entries}``."""
@@ -113,6 +117,8 @@ class PlanningRunTspTestCase(TestCase):
                 log_dir = os.path.join(tmp, "experiments")
                 logs = {}
                 for name in os.listdir(log_dir) if os.path.isdir(log_dir) else []:
+                    if not name.endswith(".txt"):
+                        continue
                     with open(os.path.join(log_dir, name)) as file:
                         logs[name] = dict(line.rstrip("\n").split(": ", 1) for line in file)
                 return logs
@@ -143,3 +149,23 @@ class PlanningRunTspTestCase(TestCase):
 
     def test_run_tsp_log_experiments_false_writes_no_log(self):
         self.assertEqual(self._run_in_tmp(log_experiments=False), {})
+
+    def test_run_tsp_appends_results_csv(self):
+        old_cwd = os.getcwd()
+        with tempfile.TemporaryDirectory() as tmp:
+            os.chdir(tmp)
+            try:
+                for seed in (1, 2):
+                    run_tsp("br17", max_generation_count=2, population_size=10, freq_stats=0, random_seed=seed,
+                            crossover_method="PMX")
+                records = load_scores_csv(os.path.join("experiments", "results.csv"))
+                with open(os.path.join("experiments", "results.csv")) as file:
+                    rows = list(csv.DictReader(file))
+            finally:
+                os.chdir(old_cwd)
+        self.assertEqual(list(rows[0]), list(RESULTS_CSV_COLUMNS))
+        self.assertEqual([row["random_seed"] for row in rows], ["1", "2"])
+        self.assertEqual(rows[0]["crossover_method"], "G1DListCrossoverPMX")
+        self.assertEqual(rows[0]["algorithm"], "G1DListCrossoverPMX+G1DListMutatorSwap+GRankSelector")
+        self.assertEqual([record.problem for record in records], ["br17", "br17"])
+        self.assertTrue(all(record.score > 0 for record in records))

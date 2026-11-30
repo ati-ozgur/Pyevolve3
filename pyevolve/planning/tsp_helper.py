@@ -7,6 +7,8 @@ Tour images need the optional Pillow dependency.
 # todo: add G1DListTSP inheriting from G1DList. add above parameters as getters to this one
 # todo: add time, and other metrics to logging
 # todo: add matrix_file argument to load weights from matrix file
+import csv
+import io
 import math
 from pathlib import Path
 import random
@@ -455,10 +457,49 @@ def _slot_function_names(slot):
     return ", ".join(func.__name__ for func in slot)
 
 
+RESULTS_CSV_NAME = "results.csv"
+
+RESULTS_CSV_COLUMNS = (
+    "problem", "algorithm", "crossover_method", "mutation_method", "selection_method",
+    "random_seed", "max_generation_count", "population_size", "crossover_rate", "mutation_rate",
+    "duration", "score",
+)
+
+
+def append_result_row(results_csv, row):
+    """Append one ``run_tsp`` result to the results CSV, writing the header when the file is new.
+
+    The header is written only by the call that creates the file and the row with a
+    single ``write`` on a file opened in append mode, so parallel runs
+    (``pyevolve.planning.run_parallel``) can share one file.
+
+    ### Parameters
+
+    - `results_csv`: path of the CSV file
+    - `row`: ``{column: value}`` with the ``RESULTS_CSV_COLUMNS`` keys
+    """
+    def as_line(values):
+        buffer = io.StringIO()
+        csv.writer(buffer, lineterminator="\n").writerow(values)
+        return buffer.getvalue()
+
+    try:
+        with open(results_csv, "x", newline="") as file:
+            file.write(as_line(RESULTS_CSV_COLUMNS))
+    except FileExistsError:
+        pass
+    with open(results_csv, "a", newline="") as file:
+        file.write(as_line([row[column] for column in RESULTS_CSV_COLUMNS]))
+
+
 def log_experiment(ga, run_args, experiment_name, duration):
     """Write the settings and best result of a finished ``run_tsp`` run to a text file.
 
-    The file is ``<results_directory>/<experiment_name[:100]>-<hash>.txt``.
+    The file is ``<results_directory>/<experiment_name[:100]>-<hash>.txt``. One row is
+    also appended to ``<results_directory>/results.csv`` (columns ``RESULTS_CSV_COLUMNS``),
+    the input of the critical difference diagram: ``pyevolve_graph --cd -m -f experiments/results.csv``.
+    The ``algorithm`` column joins the crossover, mutation and selection names with ``+``; use
+    ``--algorithm-column crossover_method`` to compare crossovers only.
 
     ### Parameters
 
@@ -495,3 +536,19 @@ def log_experiment(ga, run_args, experiment_name, duration):
         for key, value in entries.items():
             file.write(f"{key}: {value}\n")
         print("log saved to", full_log_file)
+
+    append_result_row(results_directory / RESULTS_CSV_NAME, {
+        "problem": run_args["problem_name"],
+        "algorithm": "+".join((entries["crossover_method"], entries["mutation_method"],
+                               entries["selection_method"])),
+        "crossover_method": entries["crossover_method"],
+        "mutation_method": entries["mutation_method"],
+        "selection_method": entries["selection_method"],
+        "random_seed": run_args["random_seed"],
+        "max_generation_count": run_args["max_generation_count"],
+        "population_size": run_args["population_size"],
+        "crossover_rate": run_args["crossover_rate"],
+        "mutation_rate": run_args["mutation_rate"],
+        "duration": duration,
+        "score": entries["raw_score"],
+    })

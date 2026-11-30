@@ -76,6 +76,7 @@ Operators receive data through parameter dicts, not globals:
 ### Other
 
 - `DBAdapters.py` — stats output adapters (CSV, SQLite → `pyevolve.db`, URL post, VPython, MySQL); `pyevolve/graph.py` (installed as the `pyevolve_graph` command) plots from the SQLite DB.
+- `cd_diagram.py` — critical difference diagram statistics (Friedman, Nemenyi CD, rank groups; pure Python, no scipy) and loaders for the SQLite DB, `DBFileCSV` files (identify = `algorithm@problem[#run]`) and long-format CSV (`problem,algorithm,score`); drawn by `graph_cd_diagram` / `pyevolve_graph --cd`. `run_tsp` appends every run to `<results_directory>/results.csv` in that long format.
 - `Interaction.py` — interactive mode hooks; `Scaling.py` — fitness scaling functions; `Statistics.py`; `Util.py` — random helpers (`randomFlipCoin`, etc.) and `raiseException`.
 
 ## Tests
