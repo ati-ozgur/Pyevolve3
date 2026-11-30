@@ -2,10 +2,19 @@
 Steel slab sequencing: compare all permutation crossovers, applied directly and wrapped by make_order_crossover
 
 Same problem as `pyevolve_ex_tsp_13_steel_slab_campaigns.py` (a permutation of slabs scored by
-`SlabCampaignModel`: rolling campaigns, coffin shape, 5-slab warm-up, split penalty), plus the heats of
-`pyevolve_ex_tsp_15_steel_heats.py` (200 t heats of one carbon content; `--heat-waste-penalty` per unused tonne,
-default `HEAT_WASTE_PENALTY`, so every crossover is scored on the same objective including heats), on **both** steel
-datasets.
+`SlabCampaignModel`: rolling campaigns, coffin shape, 5-slab warm-up), plus the heats of
+`pyevolve_ex_tsp_15_steel_heats.py` (200 t heats of one carbon content, unused tonnes are penalized, so every
+crossover is scored on the same objective including heats), on **both** steel datasets.
+
+Two text options set the problem, as space-separated ``key=value`` pairs (keys left out keep their default):
+
+- ``--plant-rules``: ``max_weight`` (campaign tonnes, 2000), ``heat_size`` (tonnes per heat, 200),
+  ``warmup_length`` (slabs that may widen at a campaign's start, 5; ``none`` = unlimited)
+- ``--costs``: ``coffin_violation_penalty``, ``roll_change_cost``, ``heat_waste_penalty`` (defaults: the constants
+  of `pyevolve/planning/steel/costs.py`) and ``thickness_down_factor`` (thinner-next penalty relative to
+  thicker-next, ``THICKNESS_DOWN_FACTOR``)
+
+Every CSV row records both settings, and the report shows them.
 Every crossover of `dict_crossoever_operators` (PMX, OX, OX2, CX, POS, MPX, ERX, EPMX, GX, IGX, SCX) and the `none`
 baseline (children are copies of the parents) is run in two modes:
 
@@ -18,11 +27,13 @@ inserts them where the carbon content matches) works on the slab sequence itself
 
 The distance-aware crossovers (GX, IGX, SCX) get the campaign model's transition penalties: order-to-order in order
 mode, slab-to-slab (looked up through each slab's order) in direct mode.
-Each combination runs for every seed and both GA setups of example 13 (`sorted start`: 20% sorted individuals, rank
-selection, crossover rate 0.5; `random start`: tournament selection, crossover rate 0.9).
+Each combination runs for every seed and both GA setups of example 13 (`sorted start`: a share of sorted individuals,
+rank selection; `random start`: tournament selection); ``--ga`` sets the GA as ``key=value`` pairs: ``generations``
+(1000), ``population_size`` (80), ``mutation_rate`` (0.5, both mutators), ``sorted_share`` (0.2),
+``sorted_crossover_rate`` (0.5), ``random_crossover_rate`` (0.9) and ``tournament_pool`` (3).
 
 Some library crossovers are very slow on 800-2000 slabs (one direct IGX or SCX call on 800 slabs takes over a
-second), so every run stops at `--generations` or after `--max-minutes`, whichever comes first; the table reports
+second), so every run stops after its generations or after `--max-minutes`, whichever comes first; the table reports
 the generations each run reached, so compare costs together with that column.
 
 The full comparison takes many hours.
@@ -30,10 +41,11 @@ It is meant to run in the cloud: the GitHub Actions workflow `.github/workflows/
 runs one job per dataset, mode and crossover (`--dataset`, `--mode`, `--crossover`, writing `--csv`), and a final job
 prints the report (`--report`): a podium table with the three best crossovers and the no-crossover baselines per
 scenario (dataset and GA setup), and one table of all results ranked within each scenario.
+``--dataset`` takes one or more dataset names or unique parts of them (``"80 200"``), or ``all``.
 Run it locally with a selection, e.g.::
 
     python examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py --dataset 80 --mode order --crossover OX \\
-        --generations 100 --seeds 1
+        --ga "generations=100" --seeds 1
 
 Without arguments it runs everything and prints the table at the end.
 The runs are independent, so they run in parallel processes (`--workers`, default all CPU cores; `1` = one after
@@ -56,35 +68,91 @@ from pyevolve.planning.steel import (
     COFFIN_VIOLATION_PENALTY,
     HEAT_WASTE_PENALTY,
     ROLL_CHANGE_COST,
+    THICKNESS_DOWN_FACTOR,
+    THICKNESS_UP_PENALTY_TABLE,
     CampaignRules,
     SlabCampaignModel,
     list_steel_datasets,
     load_steel_orders,
     make_block_move_mutator,
+    make_combined_penalty_cost,
     make_heat_crossover,
     make_order_crossover,
     make_sorted_initializator,
+    make_thickness_penalty_cost,
+    make_width_penalty_cost,
+    scale_penalty_table,
 )
 from pyevolve.planning.tsp_helper import dict_crossoever_operators
 from pyevolve.representations import G1DList
 from pyevolve.selections.Selectors import GRankSelector, GTournamentSelectorAlternative
 
-# plus heat_waste_penalty from --heat-waste-penalty
-RULE_SETTINGS = {"max_weight": 2000, "roll_change_cost": ROLL_CHANGE_COST,
-                 "coffin_violation_penalty": COFFIN_VIOLATION_PENALTY, "warmup_length": 5,
-                 "heat_size": 200}
-POPULATION_SIZE = 80
-MUTATION_RATE = 0.5  # both mutators run, each with this probability
-SETUPS = {
-    "sorted start": {"sorted_share": 0.2, "selector": GRankSelector, "tournament_pool": None,
-                     "crossover_rate": 0.5},
-    "random start": {"sorted_share": 0.0, "selector": GTournamentSelectorAlternative, "tournament_pool": 3,
-                     "crossover_rate": 0.9},
-}
+#: ``--plant-rules`` keys and defaults (the problem: campaigns, heats, warm-up)
+PLANT_RULE_DEFAULTS = {"max_weight": 2000, "heat_size": 200, "warmup_length": 5}
+#: ``--costs`` keys and defaults (the weights of the cost, see pyevolve/planning/steel/costs.py)
+COST_DEFAULTS = {"coffin_violation_penalty": COFFIN_VIOLATION_PENALTY, "roll_change_cost": ROLL_CHANGE_COST,
+                 "heat_waste_penalty": HEAT_WASTE_PENALTY, "thickness_down_factor": THICKNESS_DOWN_FACTOR}
+#: ``--ga`` keys and defaults (the search: run length, population, operator rates, the two setups)
+GA_DEFAULTS = {"generations": 1000, "population_size": 80, "mutation_rate": 0.5, "sorted_share": 0.2,
+               "sorted_crossover_rate": 0.5, "random_crossover_rate": 0.9, "tournament_pool": 3}
+#: settings that must be whole numbers
+INTEGER_SETTINGS = {"generations", "population_size", "tournament_pool", "warmup_length"}
+SETUPS = ["sorted start", "random start"]
+
+
+def make_setup(name, ga):
+    """Return the GA setup ``name`` (initial population, selection, crossover rate) for the ``--ga`` settings."""
+    if name == "sorted start":
+        return {"sorted_share": ga["sorted_share"], "selector": GRankSelector, "tournament_pool": None,
+                "crossover_rate": ga["sorted_crossover_rate"]}
+    return {"sorted_share": 0.0, "selector": GTournamentSelectorAlternative, "tournament_pool": ga["tournament_pool"],
+            "crossover_rate": ga["random_crossover_rate"]}
+
+
 MODES = ["direct", "order"]
 CSV_FIELDS = ["dataset", "slabs", "setup", "mode", "crossover", "seed", "cost", "violations", "splits", "campaigns",
-              "heats", "heat_waste", "heat_waste_penalty", "generations", "target_generations", "seconds"]
+              "heats", "heat_waste", "generations", "target_generations", "seconds", "plant_rules", "costs", "ga"]
 HEAT = "heat"  # the heat crossover is built per dataset by make_heat_crossover; direct mode only
+
+
+def _number(text, key):
+    if text.lower() == "none" and key == "warmup_length":
+        return None
+    try:
+        value = float(text)
+    except ValueError:
+        raise SystemExit(f"{key}={text!r} is not a number") from None
+    if key in INTEGER_SETTINGS and not value.is_integer():
+        raise SystemExit(f"{key}={text!r} must be a whole number")
+    return int(value) if value.is_integer() else value
+
+
+def parse_settings(text, defaults, what):
+    """Parse ``"key=value key=value"`` (spaces or commas) into ``{**defaults, **given}``; unknown keys are errors."""
+    settings = dict(defaults)
+    for item in (text or "").replace(",", " ").split():
+        key, separator, value = item.partition("=")
+        if not separator or key not in defaults:
+            raise SystemExit(f"--{what}: {item!r} is not key=value with a key of {list(defaults)}")
+        settings[key] = _number(value, key)
+    return settings
+
+
+def format_settings(settings):
+    """``{"a": 1, "b": None}`` -> ``"a=1 b=none"``."""
+    return " ".join(f"{key}={'none' if value is None else value}" for key, value in settings.items())
+
+
+def make_model(dataset, plant_rules, costs):
+    """Build the campaign model of a dataset for the given ``--plant-rules`` and ``--costs`` settings."""
+    rules = CampaignRules(max_weight=plant_rules["max_weight"], heat_size=plant_rules["heat_size"],
+                          warmup_length=plant_rules["warmup_length"],
+                          coffin_violation_penalty=costs["coffin_violation_penalty"],
+                          roll_change_cost=costs["roll_change_cost"], heat_waste_penalty=costs["heat_waste_penalty"])
+    thickness_down_table = scale_penalty_table(THICKNESS_UP_PENALTY_TABLE, costs["thickness_down_factor"])
+    transition_cost = make_combined_penalty_cost(width=make_width_penalty_cost(outward_factor=1),
+                                                 thickness=make_thickness_penalty_cost(down_table=thickness_down_table))
+    return SlabCampaignModel(load_steel_orders(dataset), rules, transition_cost=transition_cost)
 
 
 def no_recombination(genome, **args):
@@ -107,7 +175,8 @@ def slab_distance_matrix(model):
 def evolve(model, crossover, mode, setup, budget):
     """Run one GA; return ``(CampaignResult, generations reached, seconds)``.
 
-    ``budget`` holds ``seed``, ``generations``, ``max_seconds`` and ``slab_matrix`` (direct GX/IGX/SCX, else None).
+    ``budget`` holds ``seed``, ``generations``, ``population_size``, ``mutation_rate``, ``max_seconds`` and
+    ``slab_matrix`` (direct GX/IGX/SCX, else None).
     """
     slab_orders = model.slab_orders
     slab_matrix = budget["slab_matrix"]
@@ -130,9 +199,9 @@ def evolve(model, crossover, mode, setup, budget):
     ga.setMinimax(Consts.minimaxType["minimize"])
     ga.setGenerations(budget["generations"])
     ga.setMaxTime(budget["max_seconds"])
-    ga.setPopulationSize(POPULATION_SIZE)
+    ga.setPopulationSize(budget["population_size"])
     ga.setCrossoverRate(setup["crossover_rate"])
-    ga.setMutationRate(MUTATION_RATE)
+    ga.setMutationRate(budget["mutation_rate"])
     ga.selector.set(setup["selector"])
     if setup["tournament_pool"] is not None:
         ga.setSortType(Consts.sortType["raw"])  # the tournament then picks the lowest raw cost
@@ -156,12 +225,23 @@ def select(names, choice, what):
     return matches
 
 
+def select_datasets(text):
+    """Return the datasets of ``text``: ``"all"`` or names / unique parts of names, separated by spaces or commas."""
+    names = sorted(list_steel_datasets(), key=len)
+    selected = []
+    for choice in text.replace(",", " ").split() or ["all"]:
+        for dataset in select(names, choice, "dataset"):
+            if dataset not in selected:
+                selected.append(dataset)
+    return selected
+
+
 def combinations(args):
     """Yield the selected ``(dataset, setup, mode, crossover)`` combinations (the heat crossover: direct only)."""
-    datasets = select(sorted(list_steel_datasets(), key=len), args.dataset, "dataset")
+    datasets = select_datasets(args.dataset)
     modes = select(MODES, args.mode, "mode")
     crossovers = select(list(CROSSOVERS), args.crossover, "crossover")
-    setups = select(list(SETUPS), args.setup, "setup")
+    setups = select(SETUPS, args.setup, "setup")
     for dataset in datasets:
         for setup_name in setups:
             for mode in modes:
@@ -171,38 +251,39 @@ def combinations(args):
                     yield dataset, setup_name, mode, name
 
 
-_MODELS = {}  # (dataset, heat waste penalty) -> [campaign model, slab matrix or None], per worker process
+_MODELS = {}  # (dataset, plant rules, costs) -> [campaign model, slab matrix or None], per worker process
 
 
 def run_task(task):
     """One run (a parallel task, a dict of plain values); returns its CSV row."""
-    key = (task["dataset"], task["heat_waste_penalty"])
+    plant_rules, costs = format_settings(task["plant_rules"]), format_settings(task["costs"])
+    key = (task["dataset"], plant_rules, costs)
     if key not in _MODELS:
-        rules = CampaignRules(**RULE_SETTINGS, heat_waste_penalty=task["heat_waste_penalty"])
         _MODELS.clear()  # keep one dataset in memory per process
-        _MODELS[key] = [SlabCampaignModel(load_steel_orders(task["dataset"]), rules), None]
+        _MODELS[key] = [make_model(task["dataset"], task["plant_rules"], task["costs"]), None]
     model, slab_matrix = _MODELS[key]
     if task["mode"] == "direct" and task["crossover"] in ("GX", "IGX", "SCX") and slab_matrix is None:
         slab_matrix = _MODELS[key][1] = slab_distance_matrix(model)
-    budget = {"seed": task["seed"], "generations": task["generations"], "max_seconds": task["max_seconds"],
-              "slab_matrix": slab_matrix}
-    result, reached, seconds = evolve(model, CROSSOVERS[task["crossover"]], task["mode"], SETUPS[task["setup"]],
-                                      budget)
+    ga = task["ga"]
+    budget = {"seed": task["seed"], "generations": ga["generations"], "population_size": ga["population_size"],
+              "mutation_rate": ga["mutation_rate"], "max_seconds": task["max_seconds"], "slab_matrix": slab_matrix}
+    result, reached, seconds = evolve(model, CROSSOVERS[task["crossover"]], task["mode"],
+                                      make_setup(task["setup"], ga), budget)
     return {
         "dataset": task["dataset"], "slabs": len(model.slab_orders.slabs), "setup": task["setup"],
         "mode": task["mode"], "crossover": task["crossover"], "seed": task["seed"], "cost": result.total,
         "violations": result.violations, "splits": result.splits, "campaigns": len(result.campaigns),
-        "heats": result.heats, "heat_waste": round(result.heat_waste, 1),
-        "heat_waste_penalty": task["heat_waste_penalty"], "generations": reached,
-        "target_generations": task["generations"], "seconds": round(seconds, 1),
+        "heats": result.heats, "heat_waste": round(result.heat_waste, 1), "generations": reached,
+        "target_generations": ga["generations"], "seconds": round(seconds, 1), "plant_rules": plant_rules,
+        "costs": costs, "ga": format_settings(ga),
     }
 
 
 def run(args):
     """Run every selected combination and seed (in parallel, ``--workers``); return the CSV rows in task order."""
     tasks = [({"dataset": dataset, "setup": setup_name, "mode": mode, "crossover": name, "seed": seed,
-               "generations": args.generations, "max_seconds": args.max_minutes * 60,
-               "heat_waste_penalty": args.heat_waste_penalty},)
+               "max_seconds": args.max_minutes * 60, "plant_rules": args.plant_rules, "costs": args.costs,
+               "ga": args.ga},)
              for dataset, setup_name, mode, name in combinations(args) for seed in args.seeds]
     rows = []
     writer = None
@@ -290,8 +371,18 @@ def print_results_table(scenarios, out=sys.stdout):
                   file=out)
 
 
+def print_settings(rows, out=sys.stdout):
+    """Print the plant rules, costs and GA settings of the rows (a warning if they differ: not comparable)."""
+    settings = sorted({tuple(row.get(key) or "not recorded" for key in ("plant_rules", "costs", "ga")) for row in rows})
+    for plant_rules, costs, ga in settings:
+        print(f"\n**Plant rules:** `{plant_rules}`  \n**Costs:** `{costs}`  \n**GA:** `{ga}`", file=out)
+    if len(settings) > 1:
+        print("\n**Warning:** the results were run with different settings; they are not comparable.", file=out)
+
+
 def print_report(rows, out=sys.stdout):
-    """Print the podium table (best crossovers per scenario) and the table of all results, as markdown."""
+    """Print the settings, the podium table (best crossovers per scenario) and the table of all results (markdown)."""
+    print_settings(rows, out)
     scenarios = summarize(rows)
     print_podium(scenarios, out)
     print_results_table(scenarios, out)
@@ -299,19 +390,25 @@ def print_report(rows, out=sys.stdout):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.strip().splitlines()[0])
-    parser.add_argument("--dataset", default="all", help="dataset name or unique part of it (e.g. 80, 200), or all")
+    parser.add_argument("--dataset", default="all",
+                        help="dataset names or unique parts of them, separated by spaces or commas (e.g. \"80 200\"), "
+                             "or all")
     parser.add_argument("--mode", default="all", help="direct, order or all")
     parser.add_argument("--crossover", default="all", help=f"one of {list(CROSSOVERS)} or all")
-    parser.add_argument("--setup", default="all", help=f"one of {list(SETUPS)} or all")
+    parser.add_argument("--setup", default="all", help=f"one of {SETUPS} or all")
     parser.add_argument("--seeds", type=int, nargs="+", default=[1, 2, 3])
-    parser.add_argument("--generations", type=int, default=1000)
     parser.add_argument("--max-minutes", type=float, default=50, help="time cap per run")
-    parser.add_argument("--heat-waste-penalty", type=float, default=HEAT_WASTE_PENALTY,
-                        help="cost per unused tonne of a 200 t heat")
+    parser.add_argument("--plant-rules", default="",
+                        help=f"key=value pairs, defaults: {format_settings(PLANT_RULE_DEFAULTS)}")
+    parser.add_argument("--costs", default="", help=f"key=value pairs, defaults: {format_settings(COST_DEFAULTS)}")
+    parser.add_argument("--ga", default="", help=f"key=value pairs, defaults: {format_settings(GA_DEFAULTS)}")
     parser.add_argument("--workers", type=int, help="parallel processes (default: all CPU cores; 1 = sequential)")
     parser.add_argument("--csv", help="write one row per run to this CSV file")
     parser.add_argument("--report", nargs="+", metavar="CSV", help="only print the table of these result files")
     args = parser.parse_args(argv)
+    args.plant_rules = parse_settings(args.plant_rules, PLANT_RULE_DEFAULTS, "plant-rules")
+    args.costs = parse_settings(args.costs, COST_DEFAULTS, "costs")
+    args.ga = parse_settings(args.ga, GA_DEFAULTS, "ga")
 
     if args.report:
         print_report(read_csv_rows(args.report))

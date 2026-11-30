@@ -628,10 +628,19 @@ Filename: `examples/pyevolve_ex_tsp_13_steel_slab_campaigns.py`
 Steel slab sequencing: compare all permutation crossovers, applied directly and wrapped by make_order_crossover
 
 Same problem as `pyevolve_ex_tsp_13_steel_slab_campaigns.py` (a permutation of slabs scored by
-`SlabCampaignModel`: rolling campaigns, coffin shape, 5-slab warm-up, split penalty), plus the heats of
-`pyevolve_ex_tsp_15_steel_heats.py` (200 t heats of one carbon content; `--heat-waste-penalty` per unused tonne,
-default `HEAT_WASTE_PENALTY`, so every crossover is scored on the same objective including heats), on **both** steel
-datasets.
+`SlabCampaignModel`: rolling campaigns, coffin shape, 5-slab warm-up), plus the heats of
+`pyevolve_ex_tsp_15_steel_heats.py` (200 t heats of one carbon content, unused tonnes are penalized, so every
+crossover is scored on the same objective including heats), on **both** steel datasets.
+
+Two text options set the problem, as space-separated ``key=value`` pairs (keys left out keep their default):
+
+- ``--plant-rules``: ``max_weight`` (campaign tonnes, 2000), ``heat_size`` (tonnes per heat, 200),
+  ``warmup_length`` (slabs that may widen at a campaign's start, 5; ``none`` = unlimited)
+- ``--costs``: ``coffin_violation_penalty``, ``roll_change_cost``, ``heat_waste_penalty`` (defaults: the constants
+  of `pyevolve/planning/steel/costs.py`) and ``thickness_down_factor`` (thinner-next penalty relative to
+  thicker-next, ``THICKNESS_DOWN_FACTOR``)
+
+Every CSV row records both settings, and the report shows them.
 Every crossover of `dict_crossoever_operators` (PMX, OX, OX2, CX, POS, MPX, ERX, EPMX, GX, IGX, SCX) and the `none`
 baseline (children are copies of the parents) is run in two modes:
 
@@ -644,11 +653,13 @@ inserts them where the carbon content matches) works on the slab sequence itself
 
 The distance-aware crossovers (GX, IGX, SCX) get the campaign model's transition penalties: order-to-order in order
 mode, slab-to-slab (looked up through each slab's order) in direct mode.
-Each combination runs for every seed and both GA setups of example 13 (`sorted start`: 20% sorted individuals, rank
-selection, crossover rate 0.5; `random start`: tournament selection, crossover rate 0.9).
+Each combination runs for every seed and both GA setups of example 13 (`sorted start`: a share of sorted individuals,
+rank selection; `random start`: tournament selection); ``--ga`` sets the GA as ``key=value`` pairs: ``generations``
+(1000), ``population_size`` (80), ``mutation_rate`` (0.5, both mutators), ``sorted_share`` (0.2),
+``sorted_crossover_rate`` (0.5), ``random_crossover_rate`` (0.9) and ``tournament_pool`` (3).
 
 Some library crossovers are very slow on 800-2000 slabs (one direct IGX or SCX call on 800 slabs takes over a
-second), so every run stops at `--generations` or after `--max-minutes`, whichever comes first; the table reports
+second), so every run stops after its generations or after `--max-minutes`, whichever comes first; the table reports
 the generations each run reached, so compare costs together with that column.
 
 The full comparison takes many hours.
@@ -656,10 +667,11 @@ It is meant to run in the cloud: the GitHub Actions workflow `.github/workflows/
 runs one job per dataset, mode and crossover (`--dataset`, `--mode`, `--crossover`, writing `--csv`), and a final job
 prints the report (`--report`): a podium table with the three best crossovers and the no-crossover baselines per
 scenario (dataset and GA setup), and one table of all results ranked within each scenario.
+``--dataset`` takes one or more dataset names or unique parts of them (``"80 200"``), or ``all``.
 Run it locally with a selection, e.g.::
 
     python examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py --dataset 80 --mode order --crossover OX \
-        --generations 100 --seeds 1
+        --ga "generations=100" --seeds 1
 
 Without arguments it runs everything and prints the table at the end.
 The runs are independent, so they run in parallel processes (`--workers`, default all CPU cores; `1` = one after

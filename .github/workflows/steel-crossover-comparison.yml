@@ -1,36 +1,56 @@
 # Runs examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py in the cloud: every permutation crossover, applied
-# directly and wrapped by make_order_crossover, plus the heat-size aware crossover (direct only), on both steel
-# datasets. One job per dataset x mode x crossover (50 jobs); each job runs every seed and both GA setups, every run
-# capped at max_minutes. The report job collects all CSV files and writes the report to the run summary: a podium
-# table (the three best crossovers and the no-crossover baselines per dataset and GA setup) and one table of all
-# results ranked within each scenario. The report and all CSV files are also uploaded as an artifact.
+# directly and wrapped by make_order_crossover, plus the heat-size aware crossover (direct only), on the datasets of
+# the datasets input. The datasets job turns that input into the job matrix: one job per dataset x mode x crossover
+# (25 per dataset); each job runs every seed and both GA setups, every run capped at max_minutes.
+# The report job collects all CSV files and writes the report to the run summary: the settings, a podium table (the
+# three best crossovers and the no-crossover baselines per dataset and GA setup) and one table of all results ranked
+# within each scenario. The report and all CSV files are also uploaded as an artifact.
 
 name: Steel crossover comparison
 
 on:
   workflow_dispatch:
     inputs:
-      generations:
-        description: "Generations per run (a run also stops at max_minutes)"
-        default: "1000"
+      datasets:
+        description: "Datasets: names or unique parts of names, separated by spaces or commas (80 = 800 slabs, 200 = 2000 slabs)"
+        default: "80 200"
       max_minutes:
-        description: "Time cap per run in minutes (a job runs seeds x 2 setups runs; keep the total under 5.5 h)"
+        description: "Time cap per run in minutes (a run also stops after its generations; a job runs seeds x 2 setups runs, keep the total under 5.5 h)"
         default: "50"
       seeds:
         description: "Random seeds, space separated"
         default: "1 2 3"
-      heat_waste_penalty:
-        description: "Cost per unused tonne of a 200 t heat (0 = heats only reported)"
-        default: "1"  # HEAT_WASTE_PENALTY in pyevolve/planning/steel/costs.py
+      plant_rules:
+        description: "Plant rules, key=value pairs: max_weight (t per campaign), heat_size (t), warmup_length (slabs or none)"
+        default: "max_weight=2000 heat_size=200 warmup_length=5"
+      ga:
+        description: "GA, key=value pairs: generations, population_size, mutation_rate, sorted_share, sorted_crossover_rate, random_crossover_rate, tournament_pool"
+        default: "generations=1000 population_size=80 mutation_rate=0.5 sorted_share=0.2 sorted_crossover_rate=0.5 random_crossover_rate=0.9 tournament_pool=3"
+      costs:
+        description: "Costs, key=value pairs: coffin_violation_penalty, roll_change_cost, heat_waste_penalty (per t), thickness_down_factor"
+        default: "coffin_violation_penalty=50 roll_change_cost=200 heat_waste_penalty=1 thickness_down_factor=2"  # costs.py
 
 jobs:
+  datasets:  # turns the datasets input into the JSON list of the run matrix
+    runs-on: ubuntu-24.04
+    outputs:
+      list: ${{ steps.list.outputs.list }}
+    steps:
+    - id: list
+      env:  # the free-text input reaches the shell as a variable, never pasted into the script
+        DATASETS: ${{ inputs.datasets }}
+      run: |
+        python3 -c 'import json, os; print("list=" + json.dumps(os.environ["DATASETS"].replace(",", " ").split()))' >> "$GITHUB_OUTPUT"
+        cat "$GITHUB_OUTPUT"
+
   run:
+    needs: datasets
     runs-on: ubuntu-24.04
     timeout-minutes: 345  # GitHub-hosted jobs stop at 6 h
     strategy:
       fail-fast: false
       matrix:
-        dataset: ["80", "200"]  # unique part of the dataset name: 800 and 2000 slabs
+        dataset: ${{ fromJSON(needs.datasets.outputs.list) }}  # from the datasets input
         mode: ["direct", "order"]
         crossover: ["none", "PMX", "OX", "OX2", "CX", "POS", "MPX", "ERX", "EPMX", "GX", "IGX", "SCX", "heat"]
         exclude:
@@ -48,12 +68,16 @@ jobs:
         python -m pip install --upgrade pip
         python -m pip install -e ".[examples]"
     - name: Run ${{ matrix.dataset }} ${{ matrix.mode }} ${{ matrix.crossover }}
+      env:  # free-text inputs reach the shell as variables, never pasted into the script
+        PLANT_RULES: ${{ inputs.plant_rules }}
+        COSTS: ${{ inputs.costs }}
+        GA: ${{ inputs.ga }}
       run: |
         mkdir -p results
         python examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py \
           --dataset "${{ matrix.dataset }}" --mode "${{ matrix.mode }}" --crossover "${{ matrix.crossover }}" \
-          --generations "${{ inputs.generations }}" --max-minutes "${{ inputs.max_minutes }}" \
-          --seeds ${{ inputs.seeds }} --heat-waste-penalty "${{ inputs.heat_waste_penalty }}" \
+          --ga "$GA" --max-minutes "${{ inputs.max_minutes }}" \
+          --seeds ${{ inputs.seeds }} --plant-rules "$PLANT_RULES" --costs "$COSTS" \
           --csv "results/steel-${{ matrix.dataset }}-${{ matrix.mode }}-${{ matrix.crossover }}.csv"
     - name: Upload results
       if: always()
@@ -87,7 +111,7 @@ jobs:
       run: |
         echo "## Steel crossover comparison" > report.md
         echo "" >> report.md
-        echo "generations=${{ inputs.generations }}, max_minutes=${{ inputs.max_minutes }}, seeds=${{ inputs.seeds }}, heat_waste_penalty=${{ inputs.heat_waste_penalty }}" >> report.md
+        echo "max_minutes=${{ inputs.max_minutes }}, seeds=${{ inputs.seeds }}" >> report.md
         python examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py --report results/*.csv >> report.md
         cat report.md
         cat report.md >> "$GITHUB_STEP_SUMMARY"
