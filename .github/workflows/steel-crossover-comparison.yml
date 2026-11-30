@@ -21,7 +21,7 @@ on:
     inputs:
       datasets:
         description: "Datasets: names or unique parts of names, separated by spaces or commas (80 = 800 slabs, 200 = 2000 slabs)"
-        default: "80 200"
+        default: "all"
       max_minutes:
         description: "Time cap per run in minutes (a run also stops after its generations; a job runs seeds x 2 setups runs, keep the total under 5.5 h)"
         default: "50"
