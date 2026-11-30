@@ -30,7 +30,6 @@ __all__ = [
     "scale_penalty_table",
     "HEAT_WASTE_PENALTY",
     "ROLL_CHANGE_COST",
-    "SPLIT_PENALTY",
     "coffin_transition_cost",
     "COFFIN_VIOLATION_PENALTY",
     "HARDNESS_PENALTY_TABLE",
@@ -343,10 +342,6 @@ COFFIN_VIOLATION_PENALTY = 50
 
 #: Cost of one rolling campaign (a roll change); the default of ``CampaignRules.roll_change_cost``.
 ROLL_CHANGE_COST = 200
-
-#: Cost of every extra run of slabs of an order that already appeared in the sequence (an order split); the default
-#: of ``CampaignRules.split_penalty``.
-SPLIT_PENALTY = 50
 
 #: Cost per unused tonne of heat capacity (heat size minus the heat's tonnage); the default of
 #: ``CampaignRules.heat_waste_penalty``.

@@ -27,7 +27,6 @@ from pyevolve.planning.steel.costs import (
     COFFIN_VIOLATION_PENALTY,
     HEAT_WASTE_PENALTY,
     ROLL_CHANGE_COST,
-    SPLIT_PENALTY,
     coffin_transition_cost,
     combined_penalty_transition_cost,
     resolve_cost,
@@ -117,10 +116,6 @@ class CampaignRules:
       (default :data:`~pyevolve.planning.steel.costs.COFFIN_VIOLATION_PENALTY`)
     - ``warmup_length``: the first ``warmup_length`` **slabs** of a campaign may widen (the warm-up ends early at
       the first narrowing step); ``None`` = unlimited
-    - ``split_penalty``: paid by :class:`SlabCampaignModel` every time an order that already appeared earlier in
-      the sequence starts a new run of slabs (the splits counted by :meth:`SlabOrders.count_splits`; an order that
-      continues right after a campaign break is still one run); 0 = splitting is free (default
-      :data:`~pyevolve.planning.steel.costs.SPLIT_PENALTY`)
     - ``heat_size``: tonnes of liquid steel per heat (default 200); the slab sequence is cut into heats by
       :func:`split_into_heats`: one carbon content per heat, at most ``heat_size`` tonnes, and a roll change (new
       campaign) always starts a new heat
@@ -133,7 +128,6 @@ class CampaignRules:
     roll_change_cost: float = ROLL_CHANGE_COST
     coffin_violation_penalty: float = COFFIN_VIOLATION_PENALTY
     warmup_length: Optional[int] = 5
-    split_penalty: float = SPLIT_PENALTY
     heat_size: float = 200
     heat_waste_penalty: float = HEAT_WASTE_PENALTY
 
@@ -147,7 +141,8 @@ class CampaignRules:
 @dataclass(repr=False)
 class CampaignResult:
     """Details of a campaign walk: ``total`` cost, ``campaigns`` (lists of order or slab indexes), coffin
-    ``violations``, extra order ``splits`` (always 0 for :class:`OrderCampaignModel`), number of ``heats`` and
+    ``violations``, extra order ``splits`` (reported, not scored: :meth:`SlabOrders.count_splits`; always 0 for
+    :class:`OrderCampaignModel`), number of ``heats`` and
     ``heat_waste`` (unused heat capacity in tonnes)."""
 
     total: float
@@ -317,11 +312,11 @@ class OrderCampaignModel(_CampaignModel):
 class SlabCampaignModel(_CampaignModel):
     """Campaign/coffin walk over a permutation of **slab** indexes; orders may be split, campaigns break anywhere.
 
-    Two consecutive slabs of the same order cost nothing (same width, thickness and carbon).
-    Every extra run of an already seen order costs ``rules.split_penalty``.
+    Two consecutive slabs of the same order cost nothing (same width, thickness and carbon); splitting an order is
+    not penalized, :meth:`details` only reports the number of splits.
     """
 
-    def _walk(self, sequence, details):  # noqa: C901 - one pass, kept flat for speed
+    def _walk(self, sequence, details):
         rules = self.rules
         order_of, weight = self.slab_orders.order_of_slab, self.slab_weight
         total = rules.roll_change_cost
@@ -330,19 +325,10 @@ class SlabCampaignModel(_CampaignModel):
         position = 1  # 0-based position in the campaign of the slab being added
         in_body = False
         violations = 0
-        splits = 0
         previous = order_of[sequence[0]]
-        seen = [False] * len(self.slab_orders)
-        seen[previous] = True
         campaign_starts = set()  # positions in the sequence where a campaign starts
         for index, slab in enumerate(sequence[1:], start=1):
             current = order_of[slab]
-            if current != previous:  # a new run of slabs starts
-                if seen[current]:
-                    splits += 1
-                    total += rules.split_penalty
-                else:
-                    seen[current] = True
             if load + weight[slab] > rules.max_weight:
                 total += rules.roll_change_cost
                 load, position, in_body = weight[slab], 1, False
@@ -366,7 +352,8 @@ class SlabCampaignModel(_CampaignModel):
                     violations += 1
             position += 1
             previous = current
-        result = CampaignResult(total, campaigns, violations, splits) if details else total
+        result = (CampaignResult(total, campaigns, violations, self.slab_orders.count_splits(sequence)) if details
+                  else total)
         return self._add_heats(result, lambda: sequence, campaign_starts)
 
 
@@ -751,7 +738,7 @@ def make_order_crossover(slab_orders, crossover=G1DListCrossoverOX, distance_mat
     ``G1DList``, e.g. ``G1DListCrossoverOX``, ``G1DListCrossoverPMX``, ``G1DListCrossoverEdge``), and the children
     are expanded back to slabs with every order as one block (its slabs in file order).
     Children therefore have no splits, even if a parent had some; splits only come from mutators such as
-    ``G1DListMutatorInsertion`` and survive only when they pay off (see ``CampaignRules.split_penalty``).
+    ``G1DListMutatorInsertion``.
 
     Distance-aware crossovers (``G1DListCrossoverGreedy``, ``G1DListCrossoverIGX``,
     ``G1DListCrossoverSequentialConstructive``) need an order-to-order ``distance_matrix`` (list of rows), e.g. the

@@ -37,7 +37,6 @@ from pyevolve.planning.steel import (
     COFFIN_VIOLATION_PENALTY,
     HEAT_WASTE_PENALTY,
     ROLL_CHANGE_COST,
-    SPLIT_PENALTY,
     CampaignRules,
     SlabCampaignModel,
     carbon_content_of,
@@ -56,7 +55,7 @@ DATASETS = [
 ]
 HEAT_SIZE = 200  # tonnes per heat
 BASE_RULES = {"max_weight": 2000, "roll_change_cost": ROLL_CHANGE_COST,
-              "coffin_violation_penalty": COFFIN_VIOLATION_PENALTY, "warmup_length": 5, "split_penalty": SPLIT_PENALTY,
+              "coffin_violation_penalty": COFFIN_VIOLATION_PENALTY, "warmup_length": 5,
               "heat_size": HEAT_SIZE}
 CONFIGURATIONS = {  # name -> (crossover, heat waste penalty, heat mutator)
     "order crossover, no heat penalty": ("order", 0, False),

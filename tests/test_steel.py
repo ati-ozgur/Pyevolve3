@@ -11,7 +11,6 @@ from pyevolve.planning.steel import (
     HEAT_WASTE_PENALTY,
     PENALTY_COST_WEIGHTS,
     ROLL_CHANGE_COST,
-    SPLIT_PENALTY,
     THICKNESS_DOWN_FACTOR,
     THICKNESS_DOWN_PENALTY_TABLE,
     THICKNESS_UP_PENALTY_TABLE,
@@ -272,8 +271,7 @@ ORDERS_CSV = """width,thickness_end,carbon_content,weight,piece_id,carbon_group,
 
 
 def free_rules(**settings):
-    """Campaign rules with free splits and unscored heats unless given (the library defaults score both)."""
-    settings.setdefault("split_penalty", 0)
+    """Campaign rules with unscored heats unless given (the library default scores heat waste)."""
     settings.setdefault("heat_waste_penalty", 0)
     return CampaignRules(**settings)
 
@@ -386,23 +384,27 @@ class SteelCampaignTestCase(TestCase):
             result = slab_model.details(orders.expand(order_sequence))
             self.assertEqual((result.total, result.violations), (expected.total, expected.violations))
 
-    def test_slab_campaign_split_penalty(self):
-        orders = slab_orders()
-        rules = free_rules(max_weight=1000, warmup_length=None)
-        free = SlabCampaignModel(orders, rules)
-        penalized = SlabCampaignModel(orders, free_rules(max_weight=1000, warmup_length=None, split_penalty=70))
+    def test_slab_campaign_reports_splits_without_cost(self):
+        orders = slab_orders()  # order 0: slabs 0-1 (1600), order 1: slabs 2-3 (1500), order 2: slab 4 (1700)
+        model = SlabCampaignModel(orders, free_rules(max_weight=1000, warmup_length=None))
         for sequence in ([0, 1, 2, 3, 4], [0, 2, 1, 3, 4], [0, 2, 4, 3, 1], [4, 0, 1, 2, 3]):
-            splits = orders.count_splits(sequence)
-            result = penalized.details(sequence)
-            self.assertEqual(result.splits, splits)
-            self.assertEqual(free.details(sequence).splits, splits)
-            self.assertEqual(result.total, free.walk(sequence) + 70 * splits)
+            result = model.details(sequence)
+            self.assertEqual(result.splits, orders.count_splits(sequence))
+            self.assertEqual(result.total, model.walk(sequence))
+        # splitting order 1 around order 0 costs only what the sequence itself costs: widths 1500 -> 1600 -> 1500 ->
+        # 1700 = three transitions and one coffin violation (the last widening is in the body), no split penalty
+        whole, split = model.details([0, 1, 2, 3, 4]), model.details([2, 0, 1, 3, 4])
+        self.assertEqual((whole.splits, split.splits, split.violations), (0, 1, 1))
+        heads, rules = orders.heads, model.rules
+        self.assertEqual(split.total, rules.roll_change_cost + coffin_transition_cost(heads[1], heads[0])
+                         + coffin_transition_cost(heads[0], heads[1]) + coffin_transition_cost(heads[1], heads[2])
+                         + rules.coffin_violation_penalty)
         # an order continuing right after a campaign break is not a split
-        breaks = SlabCampaignModel(orders, free_rules(max_weight=15, split_penalty=70)).details([0, 1, 2, 3, 4])
+        breaks = SlabCampaignModel(orders, free_rules(max_weight=15)).details([0, 1, 2, 3, 4])
         self.assertEqual(len(breaks.campaigns), 5)
         self.assertEqual(breaks.splits, 0)
-        self.assertEqual(OrderCampaignModel(orders, free_rules(split_penalty=70)).details([0, 1, 2]).splits, 0)
-        self.assertIn("split_penalty=70", repr(CampaignRules(split_penalty=70)))
+        self.assertEqual(OrderCampaignModel(orders, free_rules()).details([0, 1, 2]).splits, 0)
+        self.assertFalse(hasattr(CampaignRules(), "split_penalty"))
 
     def test_slab_campaign_split_order_uses_warmup(self):
         orders = slab_orders()
@@ -564,11 +566,9 @@ class SteelHeatTestCase(TestCase):
     def test_campaign_rules_heat_settings(self):
         rules = CampaignRules()
         self.assertEqual(rules.heat_size, 200)
-        self.assertEqual((rules.coffin_violation_penalty, rules.roll_change_cost, rules.split_penalty,
-                          rules.heat_waste_penalty),
-                         (COFFIN_VIOLATION_PENALTY, ROLL_CHANGE_COST, SPLIT_PENALTY, HEAT_WASTE_PENALTY))
-        constants = (COFFIN_VIOLATION_PENALTY, ROLL_CHANGE_COST, SPLIT_PENALTY, HEAT_WASTE_PENALTY)
-        self.assertEqual(constants, (50, 200, 50, 1))
+        self.assertEqual((rules.coffin_violation_penalty, rules.roll_change_cost, rules.heat_waste_penalty),
+                         (COFFIN_VIOLATION_PENALTY, ROLL_CHANGE_COST, HEAT_WASTE_PENALTY))
+        self.assertEqual((COFFIN_VIOLATION_PENALTY, ROLL_CHANGE_COST, HEAT_WASTE_PENALTY), (50, 200, 1))
         self.assertIn("heat_size=200", repr(rules))
         with self.assertRaises(ValueError):
             CampaignRules(heat_size=0)

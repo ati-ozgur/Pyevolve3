@@ -12,8 +12,6 @@ The evaluator is `pyevolve.planning.steel.SlabCampaignModel`:
   narrowing step); after that every widening costs `coffin_violation_penalty` on top of its width penalty
 - **transition penalties** come from the Kosiba, Wright & Cobbs (1992) tables in `pyevolve.planning.steel`
   (width, thickness, hardness)
-- **split penalty**: every extra run of an order that already appeared costs `split_penalty`, so the GA keeps
-  only the splits that pay off
 
 Operators that keep orders mostly together, so the GA does not have to rediscover them:
 
@@ -57,7 +55,6 @@ from pyevolve.planning.parallel import run_parallel
 from pyevolve.planning.steel import (
     COFFIN_VIOLATION_PENALTY,
     ROLL_CHANGE_COST,
-    SPLIT_PENALTY,
     CampaignRules,
     SlabCampaignModel,
     load_steel_orders,
@@ -74,7 +71,7 @@ DATASETS = [
     # "slab_data_csp_final_number_of_orders_200_piece_count_per_order_10",  # about 2.5x slower per run
 ]
 RULES = CampaignRules(max_weight=2000, roll_change_cost=ROLL_CHANGE_COST,
-                      coffin_violation_penalty=COFFIN_VIOLATION_PENALTY, warmup_length=5, split_penalty=SPLIT_PENALTY)
+                      coffin_violation_penalty=COFFIN_VIOLATION_PENALTY, warmup_length=5)
 GENERATIONS = 1000
 POPULATION_SIZE = 80
 MUTATION_RATE = 0.5  # both mutators run, each with this probability

@@ -55,7 +55,6 @@ from pyevolve.planning.steel import (
     COFFIN_VIOLATION_PENALTY,
     HEAT_WASTE_PENALTY,
     ROLL_CHANGE_COST,
-    SPLIT_PENALTY,
     CampaignRules,
     SlabCampaignModel,
     list_steel_datasets,
@@ -72,7 +71,7 @@ from pyevolve.selections.Selectors import GRankSelector, GTournamentSelectorAlte
 # plus heat_waste_penalty from --heat-waste-penalty
 RULE_SETTINGS = {"max_weight": 2000, "roll_change_cost": ROLL_CHANGE_COST,
                  "coffin_violation_penalty": COFFIN_VIOLATION_PENALTY, "warmup_length": 5,
-                 "split_penalty": SPLIT_PENALTY, "heat_size": 200}
+                 "heat_size": 200}
 POPULATION_SIZE = 80
 MUTATION_RATE = 0.5  # both mutators run, each with this probability
 SETUPS = {
