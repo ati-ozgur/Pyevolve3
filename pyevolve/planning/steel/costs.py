@@ -392,6 +392,43 @@ HARDNESS_PENALTY_TABLE = (
 )
 
 
+def estimate_as_cast_hardness(carbon_content: float) -> float:
+    """
+    Estimate the as-cast Brinell hardness (HB) of carbon steel
+    based on its carbon content.
+
+    Formula:
+        HB = 80 + 300 * C
+
+    Where:
+        HB: Estimated Brinell hardness (HB)
+        C: Carbon content in weight percent (wt. %)
+
+    Explanation:
+        This empirical approximation assumes a predominantly
+        ferrite-pearlite microstructure under relatively slow
+        cooling conditions.
+
+        Carbon generally increases hardness by increasing the
+        pearlite fraction and strengthening the steel matrix.
+
+        The formula is intended for rough engineering estimates,
+        not precise hardness predictions.
+
+    Args:
+        carbon_content: Carbon content in wt. % (e.g., 0.20
+                        represents 0.20% carbon).
+
+    Returns:
+        Estimated Brinell hardness (HB).
+
+    Example:
+        >>> estimate_as_cast_hardness(0.20)
+        140.0
+    """
+    return 80 + 300 * carbon_content
+
+
 def carbon_points(slab):
     """Hardness factor of a slab: its carbon content in "points" of carbon (1 point = 0.01 % C)."""
     return slab["carbon_content"] * 100
