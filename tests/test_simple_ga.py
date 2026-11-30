@@ -58,3 +58,29 @@ class GSimpleGATestCase(TestCase):
             ga.dbAdapter,
         ]:
             self.assertIn(str(param), ga_repr)
+
+
+class GSimpleGADBAdapterTestCase(TestCase):
+    def _dumped_generations(self, generations, frequency):
+        import os
+        import sqlite3
+        import tempfile
+        from pyevolve import DBAdapters
+
+        genome = G1DList.G1DList(2)
+        genome.evaluator.set(lambda _: 0)
+        ga = GSimpleGA.GSimpleGA(genome)
+        ga.setGenerations(generations)
+        with tempfile.TemporaryDirectory() as tmp:
+            dbname = os.path.join(tmp, "test.db")
+            ga.setDBAdapter(DBAdapters.DBSQLite(dbname=dbname, identify="run", resetDB=True, frequency=frequency))
+            ga.evolve()
+            connection = sqlite3.connect(dbname)
+            rows = connection.execute("select generation from statistics order by generation").fetchall()
+            connection.close()
+        return [generation for (generation,) in rows]
+
+    def test_last_generation_is_dumped_once(self):
+        self.assertEqual(self._dumped_generations(4, 1), [0, 1, 2, 3, 4])
+        self.assertEqual(self._dumped_generations(6, 3), [0, 3, 6])
+        self.assertEqual(self._dumped_generations(7, 3), [0, 3, 6, 7])

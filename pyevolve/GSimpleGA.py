@@ -239,6 +239,7 @@ class GSimpleGA(object):
 
         # Adapters
         self.dbAdapter = None
+        self.lastDumpedGeneration = None  # generation last written to the DB adapter
         self.migrationAdapter = None
 
         self.time_init = None
@@ -749,6 +750,7 @@ class GSimpleGA(object):
         logging.debug("Dumping stats to the DB Adapter")
         self.internalPop.statistics()
         self.dbAdapter.insert(self)
+        self.lastDumpedGeneration = self.currentGeneration
 
     def evolve(self, freq_stats=0):  # noqa: C901
         """
@@ -779,6 +781,7 @@ class GSimpleGA(object):
         stopFlagTerminationCriteria = False
 
         self.time_init = time()
+        self.lastDumpedGeneration = None
 
         logging.debug("Starting the DB Adapter and the Migration Adapter if any")
         if self.dbAdapter:
@@ -836,7 +839,8 @@ class GSimpleGA(object):
 
         if self.dbAdapter:
             logging.debug("Closing the DB Adapter")
-            if not (self.currentGeneration % self.dbAdapter.getStatsGenFreq() == 0):
+            # The loop dumps before each step, so the generation the last step produced is not written yet
+            if self.lastDumpedGeneration != self.currentGeneration:
                 self.dumpStatsDB()
             self.dbAdapter.commitAndClose()
 
