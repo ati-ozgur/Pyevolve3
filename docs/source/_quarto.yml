@@ -134,6 +134,7 @@ quartodoc:
         - planning.tsp_helper
         - planning.selector_helper
         - planning.cvrp
+        - planning.parallel
         - planning.steel.slabs
         - planning.steel.costs
         - planning.steel.tsp

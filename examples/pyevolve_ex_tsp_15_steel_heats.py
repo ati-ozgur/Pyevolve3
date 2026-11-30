@@ -23,6 +23,8 @@ Five GA configurations are compared on both datasets (same seed and settings oth
 
 The initial population is grouped by exact carbon content (`group=carbon_content_of`), so sorted individuals
 already form full heats.
+The runs are independent, so they run in parallel processes (`run_parallel`, `WORKERS`; `1` = one after another);
+every run seeds its own random numbers, so the results do not depend on the number of workers.
 """
 
 import random
@@ -30,6 +32,7 @@ import time
 
 from pyevolve import Consts, GSimpleGA
 from pyevolve.perturbations.MutatorG1DListPermutations import G1DListMutatorInsertion
+from pyevolve.planning.parallel import run_parallel
 from pyevolve.planning.steel import (
     COFFIN_VIOLATION_PENALTY,
     HEAT_WASTE_PENALTY,
@@ -68,9 +71,10 @@ CROSSOVER_RATE = 0.9
 MUTATION_RATE = 0.5  # both mutators run, each with this probability
 SORTED_SHARE = 0.2
 RANDOM_SEED = 1024
+WORKERS = None  # parallel processes: None = all CPU cores, 1 = run one after another
 
 
-def evolve(model, crossover_kind, heat_mutator):
+def evolve(model, crossover_kind, heat_mutator, generations=GENERATIONS):
     slab_orders = model.slab_orders
     random.seed(RANDOM_SEED)
     genome = G1DList.G1DList(len(slab_orders.slabs))
@@ -88,7 +92,7 @@ def evolve(model, crossover_kind, heat_mutator):
 
     ga = GSimpleGA.GSimpleGA(genome)
     ga.setMinimax(Consts.minimaxType["minimize"])
-    ga.setGenerations(GENERATIONS)
+    ga.setGenerations(generations)
     ga.setPopulationSize(POPULATION_SIZE)
     ga.setCrossoverRate(CROSSOVER_RATE)
     ga.setMutationRate(MUTATION_RATE)
@@ -98,20 +102,31 @@ def evolve(model, crossover_kind, heat_mutator):
     return ga.bestIndividual().getInternalList(), time.time() - start
 
 
+def run_configuration(dataset, name, generations):
+    """One run (a parallel task): evolve with configuration ``name``; return ``(CampaignResult, seconds)``.
+
+    Every result is scored with the heat penalty, so the costs of all configurations are comparable.
+    """
+    crossover_kind, penalty, heat_mutator = CONFIGURATIONS[name]
+    slab_orders = load_steel_orders(dataset)
+    model = SlabCampaignModel(slab_orders, CampaignRules(**BASE_RULES, heat_waste_penalty=penalty))
+    sequence, duration = evolve(model, crossover_kind, heat_mutator, generations)
+    scoring = SlabCampaignModel(slab_orders, CampaignRules(**BASE_RULES, heat_waste_penalty=HEAT_WASTE_PENALTY))
+    return scoring.details(sequence), duration
+
+
 if __name__ == "__main__":
+    tasks = [(dataset, name, GENERATIONS) for dataset in DATASETS for name in CONFIGURATIONS]
+    results = run_parallel(run_configuration, tasks, WORKERS)
     for dataset in DATASETS:
         slab_orders = load_steel_orders(dataset)
         total_weight = sum(slab_orders.weights)
         print(f"{dataset}: {len(slab_orders.slabs)} slabs, {total_weight:.0f} t, "
               f"at least {total_weight / HEAT_SIZE:.1f} heats of {HEAT_SIZE} t")
-        # every result is also scored with the heat penalty, so the costs are comparable
-        scoring = SlabCampaignModel(slab_orders, CampaignRules(**BASE_RULES, heat_waste_penalty=HEAT_WASTE_PENALTY))
         print(f"  {'configuration':<34} {'cost':>8} {'heats':>6} {'waste t':>8} {'violations':>10} {'splits':>6} "
               f"{'seconds':>7}")
-        for name, (crossover_kind, penalty, heat_mutator) in CONFIGURATIONS.items():
-            model = SlabCampaignModel(slab_orders, CampaignRules(**BASE_RULES, heat_waste_penalty=penalty))
-            sequence, duration = evolve(model, crossover_kind, heat_mutator)
-            result = scoring.details(sequence)
+        for name in CONFIGURATIONS:
+            result, duration = next(results)
             print(f"  {name:<34} {result.total:>8.0f} {result.heats:>6} {result.heat_waste:>8.0f} "
                   f"{result.violations:>10} {result.splits:>6} {duration:>7.1f}", flush=True)
         print()

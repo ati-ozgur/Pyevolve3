@@ -34,7 +34,10 @@ Run it locally with a selection, e.g.::
     python examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py --dataset 80 --mode order --crossover OX \\
         --generations 100 --seeds 1
 
-Without arguments it runs everything in one process and prints the table at the end.
+Without arguments it runs everything and prints the table at the end.
+The runs are independent, so they run in parallel processes (`--workers`, default all CPU cores; `1` = one after
+another); every run seeds its own random numbers, so the results do not depend on the number of workers. The time
+cap is per run, so on a busy machine (more workers than free cores) runs reach fewer generations before the cap.
 """
 
 import argparse
@@ -47,6 +50,7 @@ from statistics import mean
 
 from pyevolve import Consts, GSimpleGA
 from pyevolve.perturbations.MutatorG1DListPermutations import G1DListMutatorInsertion
+from pyevolve.planning.parallel import run_parallel
 from pyevolve.planning.steel import (
     COFFIN_VIOLATION_PENALTY,
     HEAT_WASTE_PENALTY,
@@ -167,41 +171,54 @@ def combinations(args):
                     yield dataset, setup_name, mode, name
 
 
+_MODELS = {}  # (dataset, heat waste penalty) -> [campaign model, slab matrix or None], per worker process
+
+
+def run_task(task):
+    """One run (a parallel task, a dict of plain values); returns its CSV row."""
+    key = (task["dataset"], task["heat_waste_penalty"])
+    if key not in _MODELS:
+        rules = CampaignRules(**RULE_SETTINGS, heat_waste_penalty=task["heat_waste_penalty"])
+        _MODELS.clear()  # keep one dataset in memory per process
+        _MODELS[key] = [SlabCampaignModel(load_steel_orders(task["dataset"]), rules), None]
+    model, slab_matrix = _MODELS[key]
+    if task["mode"] == "direct" and task["crossover"] in ("GX", "IGX", "SCX") and slab_matrix is None:
+        slab_matrix = _MODELS[key][1] = slab_distance_matrix(model)
+    budget = {"seed": task["seed"], "generations": task["generations"], "max_seconds": task["max_seconds"],
+              "slab_matrix": slab_matrix}
+    result, reached, seconds = evolve(model, CROSSOVERS[task["crossover"]], task["mode"], SETUPS[task["setup"]],
+                                      budget)
+    return {
+        "dataset": task["dataset"], "slabs": len(model.slab_orders.slabs), "setup": task["setup"],
+        "mode": task["mode"], "crossover": task["crossover"], "seed": task["seed"], "cost": result.total,
+        "violations": result.violations, "splits": result.splits, "campaigns": len(result.campaigns),
+        "heats": result.heats, "heat_waste": round(result.heat_waste, 1),
+        "heat_waste_penalty": task["heat_waste_penalty"], "generations": reached,
+        "target_generations": task["generations"], "seconds": round(seconds, 1),
+    }
+
+
 def run(args):
+    """Run every selected combination and seed (in parallel, ``--workers``); return the CSV rows in task order."""
+    tasks = [({"dataset": dataset, "setup": setup_name, "mode": mode, "crossover": name, "seed": seed,
+               "generations": args.generations, "max_seconds": args.max_minutes * 60,
+               "heat_waste_penalty": args.heat_waste_penalty},)
+             for dataset, setup_name, mode, name in combinations(args) for seed in args.seeds]
     rows = []
     writer = None
-    models = {}  # dataset -> (model, slab matrix or None)
     csv_file = open(args.csv, "w", newline="") if args.csv else None
     if csv_file:
         writer = csv.DictWriter(csv_file, fieldnames=CSV_FIELDS)
         writer.writeheader()
     try:
-        for dataset, setup_name, mode, name in combinations(args):
-            if dataset not in models:
-                rules = CampaignRules(**RULE_SETTINGS, heat_waste_penalty=args.heat_waste_penalty)
-                models = {dataset: (SlabCampaignModel(load_steel_orders(dataset), rules), None)}
-            model, slab_matrix = models[dataset]
-            if mode == "direct" and name in ("GX", "IGX", "SCX") and slab_matrix is None:
-                slab_matrix = slab_distance_matrix(model)
-                models[dataset] = (model, slab_matrix)
-            slabs = len(model.slab_orders.slabs)
-            for seed in args.seeds:
-                budget = {"seed": seed, "generations": args.generations, "max_seconds": args.max_minutes * 60,
-                          "slab_matrix": slab_matrix}
-                result, reached, seconds = evolve(model, CROSSOVERS[name], mode, SETUPS[setup_name], budget)
-                row = {
-                    "dataset": dataset, "slabs": slabs, "setup": setup_name, "mode": mode, "crossover": name,
-                    "seed": seed, "cost": result.total, "violations": result.violations, "splits": result.splits,
-                    "campaigns": len(result.campaigns), "heats": result.heats,
-                    "heat_waste": round(result.heat_waste, 1), "heat_waste_penalty": args.heat_waste_penalty,
-                    "generations": reached, "target_generations": args.generations, "seconds": round(seconds, 1),
-                }
-                rows.append(row)
-                if writer:
-                    writer.writerow(row)
-                    csv_file.flush()
-                print(f"{slabs} slabs, {setup_name}, {mode} {name}, seed {seed}: cost {result.total:.0f}, "
-                      f"{result.heats} heats, {reached} generations, {seconds:.0f}s", flush=True)
+        for row in run_parallel(run_task, tasks, args.workers):
+            rows.append(row)
+            if writer:
+                writer.writerow(row)
+                csv_file.flush()
+            print(f"{row['slabs']} slabs, {row['setup']}, {row['mode']} {row['crossover']}, seed {row['seed']}: "
+                  f"cost {row['cost']:.0f}, {row['heats']} heats, {row['generations']} generations, "
+                  f"{row['seconds']:.0f}s", flush=True)
     finally:
         if csv_file:
             csv_file.close()
@@ -254,6 +271,7 @@ def main(argv=None):
     parser.add_argument("--max-minutes", type=float, default=50, help="time cap per run")
     parser.add_argument("--heat-waste-penalty", type=float, default=HEAT_WASTE_PENALTY,
                         help="cost per unused tonne of a 200 t heat")
+    parser.add_argument("--workers", type=int, help="parallel processes (default: all CPU cores; 1 = sequential)")
     parser.add_argument("--csv", help="write one row per run to this CSV file")
     parser.add_argument("--report", nargs="+", metavar="CSV", help="only print the table of these result files")
     args = parser.parse_args(argv)

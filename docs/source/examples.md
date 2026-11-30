@@ -609,9 +609,9 @@ Two GA setups (`SETUPS`) are compared:
 - **random start**: no sorted individuals, tournament selection (pool of 3), crossover rate 0.9; worse schedules,
   but a setup where the crossover shapes the result, so it measures the crossovers
 
-All crossovers x seeds x setups take a while (about half an hour on the 800-slab dataset; SCX and IGX are the slow
-ones); shorten `CROSSOVERS`, `SEEDS`, `SETUPS` or `GENERATIONS` for a quick run, or add the 2000-slab dataset to
-`DATASETS` for a longer one.
+The runs are independent, so they run in parallel processes (`run_parallel`, `WORKERS`; `1` = one after another);
+every run seeds its own random numbers, so the results do not depend on the number of workers.
+Shorten `CROSSOVERS`, `SEEDS`, `SETUPS` or `GENERATIONS` for a quick run, or add the 2000-slab dataset to `DATASETS`.
 
 The pieces of an order are identical in the bundled data, so the penalties are order-to-order matrices indexed
 through each slab's order; the model checks this.
@@ -662,7 +662,10 @@ Run it locally with a selection, e.g.::
     python examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py --dataset 80 --mode order --crossover OX \
         --generations 100 --seeds 1
 
-Without arguments it runs everything in one process and prints the table at the end.
+Without arguments it runs everything and prints the table at the end.
+The runs are independent, so they run in parallel processes (`--workers`, default all CPU cores; `1` = one after
+another); every run seeds its own random numbers, so the results do not depend on the number of workers. The time
+cap is per run, so on a busy machine (more workers than free cores) runs reach fewer generations before the cap.
 
 Filename: `examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py`
 
@@ -699,6 +702,8 @@ Five GA configurations are compared on both datasets (same seed and settings oth
 
 The initial population is grouped by exact carbon content (`group=carbon_content_of`), so sorted individuals
 already form full heats.
+The runs are independent, so they run in parallel processes (`run_parallel`, `WORKERS`; `1` = one after another);
+every run seeds its own random numbers, so the results do not depend on the number of workers.
 
 Filename: `examples/pyevolve_ex_tsp_15_steel_heats.py`
 

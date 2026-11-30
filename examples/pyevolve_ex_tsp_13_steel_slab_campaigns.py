@@ -39,9 +39,9 @@ Two GA setups (`SETUPS`) are compared:
 - **random start**: no sorted individuals, tournament selection (pool of 3), crossover rate 0.9; worse schedules,
   but a setup where the crossover shapes the result, so it measures the crossovers
 
-All crossovers x seeds x setups take a while (about half an hour on the 800-slab dataset; SCX and IGX are the slow
-ones); shorten `CROSSOVERS`, `SEEDS`, `SETUPS` or `GENERATIONS` for a quick run, or add the 2000-slab dataset to
-`DATASETS` for a longer one.
+The runs are independent, so they run in parallel processes (`run_parallel`, `WORKERS`; `1` = one after another);
+every run seeds its own random numbers, so the results do not depend on the number of workers.
+Shorten `CROSSOVERS`, `SEEDS`, `SETUPS` or `GENERATIONS` for a quick run, or add the 2000-slab dataset to `DATASETS`.
 
 The pieces of an order are identical in the bundled data, so the penalties are order-to-order matrices indexed
 through each slab's order; the model checks this.
@@ -53,6 +53,7 @@ from statistics import mean
 
 from pyevolve import Consts, GSimpleGA
 from pyevolve.perturbations.MutatorG1DListPermutations import G1DListMutatorInsertion
+from pyevolve.planning.parallel import run_parallel
 from pyevolve.planning.steel import (
     COFFIN_VIOLATION_PENALTY,
     ROLL_CHANGE_COST,
@@ -78,6 +79,7 @@ GENERATIONS = 1000
 POPULATION_SIZE = 80
 MUTATION_RATE = 0.5  # both mutators run, each with this probability
 SEEDS = [1, 2, 3]
+WORKERS = None  # parallel processes: None = all CPU cores, 1 = run one after another
 SETUPS = {
     "sorted start": {"sorted_share": 0.2, "selector": GRankSelector, "tournament_pool": None,
                      "crossover_rate": 0.5},
@@ -97,7 +99,7 @@ def no_recombination(genome, **args):
 CROSSOVERS = {"none": no_recombination, **dict_crossoever_operators}
 
 
-def evolve(model, crossover, setup, seed):
+def evolve(model, crossover, setup, seed, generations=GENERATIONS):
     slab_orders = model.slab_orders
     random.seed(seed)
     genome = G1DList.G1DList(len(slab_orders.slabs))
@@ -109,7 +111,7 @@ def evolve(model, crossover, setup, seed):
 
     ga = GSimpleGA.GSimpleGA(genome)
     ga.setMinimax(Consts.minimaxType["minimize"])
-    ga.setGenerations(GENERATIONS)
+    ga.setGenerations(generations)
     ga.setPopulationSize(POPULATION_SIZE)
     ga.setCrossoverRate(setup["crossover_rate"])
     ga.setMutationRate(MUTATION_RATE)
@@ -149,16 +151,29 @@ def print_campaigns(model, result, count=3):
         print(f"    campaign {number} widths (width x slabs):", profile)
 
 
+_MODELS = {}  # dataset -> campaign model, built once per worker process
+
+
+def run_one(dataset, setup_name, crossover_name, seed, generations):
+    """One run (a parallel task); returns ``(CampaignResult, seconds)``."""
+    if dataset not in _MODELS:
+        _MODELS[dataset] = SlabCampaignModel(load_steel_orders(dataset), RULES)
+    return evolve(_MODELS[dataset], CROSSOVERS[crossover_name], SETUPS[setup_name], seed, generations)
+
+
 if __name__ == "__main__":
+    tasks = [(dataset, setup_name, name, seed, GENERATIONS)
+             for dataset in DATASETS for setup_name in SETUPS for name in CROSSOVERS for seed in SEEDS]
+    results = run_parallel(run_one, tasks, WORKERS)
     for dataset in DATASETS:
         slab_orders = load_steel_orders(dataset)
         model = SlabCampaignModel(slab_orders, RULES)
         print(f"{dataset}: {len(slab_orders.slabs)} slabs in {len(slab_orders)} orders")
-        for setup_name, setup in SETUPS.items():
+        for setup_name in SETUPS:
             print(f"\n  setup: {setup_name} ({GENERATIONS} generations, seeds {SEEDS})")
             rows = []
-            for name, crossover in CROSSOVERS.items():
-                runs = [evolve(model, crossover, setup, seed) for seed in SEEDS]
+            for name in CROSSOVERS:
+                runs = [next(results) for _ in SEEDS]
                 rows.append((name, runs))
                 print(f"  {name}: costs {[result.total for result, _ in runs]}", flush=True)
             print(f"\n  comparison, {setup_name} (sorted by mean campaign cost over {len(SEEDS)} seeds):")
