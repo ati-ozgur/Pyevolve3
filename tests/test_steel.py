@@ -9,13 +9,16 @@ from pyevolve.planning.steel import (
     COFFIN_VIOLATION_PENALTY,
     HARDNESS_PENALTY_TABLE,
     HEAT_WASTE_PENALTY,
+    MM_PER_INCH,
     PENALTY_COST_WEIGHTS,
     ROLL_CHANGE_COST,
     THICKNESS_DOWN_FACTOR,
     THICKNESS_DOWN_PENALTY_TABLE,
     THICKNESS_UP_PENALTY_TABLE,
+    THICKNESS_UP_PENALTY_TABLE_INCHES,
     TRANSITION_COSTS,
     WIDTH_INWARD_PENALTY_TABLE,
+    WIDTH_INWARD_PENALTY_TABLE_INCHES,
     WIDTH_OUTWARD_FACTOR,
     WIDTH_OUTWARD_PENALTY_TABLE,
     WIDTH_PENALTY_TABLE,
@@ -54,6 +57,7 @@ from pyevolve.planning.steel import (
     order_sequence_of,
     read_slabs,
     scale_penalty_table,
+    scale_table_bounds,
     sequence_cost,
     simple_transition_cost,
     slabs_to_tsp,
@@ -144,16 +148,16 @@ class SteelConversionTestCase(TestCase):
 
     def test_width_jump_penalty_table(self):
         self.assertEqual(width_jump_penalty(0), 0)
-        self.assertEqual(width_jump_penalty(0.4), 1)
-        self.assertEqual(width_jump_penalty(1), 1)  # upper bounds are inclusive
-        self.assertEqual(width_jump_penalty(1.01), 2)
-        self.assertEqual(width_jump_penalty(3.5), 5)
-        self.assertEqual(width_jump_penalty(11.5), 150)
-        self.assertEqual(width_jump_penalty(15), 200)
-        self.assertEqual(width_jump_penalty(50), 1000)
-        with self.assertRaises(ValueError):
-            width_jump_penalty(50.1)
-        self.assertEqual(width_jump_penalty(60, beyond=9999), 9999)
+        self.assertEqual(width_jump_penalty(10), 1)  # jumps in mm
+        self.assertEqual(width_jump_penalty(25), 1)  # upper bounds are inclusive
+        self.assertEqual(width_jump_penalty(25.4), 2)  # 1 in: past the rounded 25 mm bound
+        self.assertEqual(width_jump_penalty(90), 5)
+        self.assertEqual(width_jump_penalty(290), 150)
+        self.assertEqual(width_jump_penalty(380), 200)
+        self.assertEqual(width_jump_penalty(1300), 1000)
+        with self.assertRaisesRegex(ValueError, "mm"):
+            width_jump_penalty(1301)
+        self.assertEqual(width_jump_penalty(1500, beyond=9999), 9999)
         with self.assertRaises(ValueError):
             width_jump_penalty(-1)
 
@@ -177,30 +181,39 @@ class SteelConversionTestCase(TestCase):
         self.assertEqual(WIDTH_OUTWARD_PENALTY_TABLE,
                          scale_penalty_table(WIDTH_INWARD_PENALTY_TABLE, WIDTH_OUTWARD_FACTOR))
         self.assertIs(WIDTH_PENALTY_TABLE, WIDTH_INWARD_PENALTY_TABLE)  # old name kept as an alias
+        # the default tables are the article's inch tables converted to mm, rounded to 2 significant digits
+        self.assertEqual(WIDTH_INWARD_PENALTY_TABLE,
+                         scale_table_bounds(WIDTH_INWARD_PENALTY_TABLE_INCHES, MM_PER_INCH, significant_digits=2))
+        self.assertEqual(THICKNESS_UP_PENALTY_TABLE,
+                         scale_table_bounds(THICKNESS_UP_PENALTY_TABLE_INCHES, MM_PER_INCH, significant_digits=2))
+        self.assertEqual(scale_table_bounds(((0.01, 3),), 25.4), ((0.254, 3),))
+        self.assertEqual(scale_table_bounds(((6, 20), (7, 30)), 25.4, significant_digits=2), ((150, 20), (180, 30)))
         self.assertEqual(WIDTH_OUTWARD_FACTOR, 3)
 
     def test_width_outward_uses_derived_table(self):
-        a, _, b, _ = slabs()  # widths 1500, 1600 mm: 3.94 in -> 5 points inward
+        a, _, b, _ = slabs()  # widths 1500, 1600 mm: 100 mm -> 5 points inward
         self.assertEqual(width_penalty_transition_cost(a, b), WIDTH_OUTWARD_FACTOR * 5)
         self.assertEqual(make_width_penalty_cost(outward_factor=2)(a, b), 10)
-        far = {**b, "width": 1500 + 60 * 25.4}  # a 60 inch jump is beyond the table
+        far = {**b, "width": 1500 + 1400}  # a 1400 mm jump is beyond the table (max 1300 mm)
         self.assertEqual(make_width_penalty_cost(beyond=2000)(far, a), 2000)
         self.assertEqual(make_width_penalty_cost(beyond=2000, outward_factor=3)(a, far), 6000)
 
     def test_thickness_penalty_cost(self):
         a, a2, b, c = slabs()  # thickness_end 4.0, 4.0, 3.5, 5.0 mm
         self.assertEqual(thickness_penalty_transition_cost(a, a2), 0)
-        # 0.5 mm = 0.0197 in: down 14, up 7
+        # 0.5 mm: 0.25-0.51 mm row, down 14, up 7
         self.assertEqual(thickness_penalty_transition_cost(a, b), 14)
         self.assertEqual(thickness_penalty_transition_cost(b, a), 7)
-        # 1.5 mm = 0.0591 in: up 33, down 66
+        # 1.5 mm: 1.3-1.5 mm row, up 33, down 66
         self.assertEqual(thickness_penalty_transition_cost(b, c), 33)
         self.assertEqual(thickness_penalty_transition_cost(c, b), 66)
-        # only the excess over the allowed jump counts: 0.0591 - 0.05 = 0.0091 in
-        self.assertEqual(make_thickness_penalty_cost(allowed_jump=0.05)(b, c), 3)
-        self.assertEqual(make_thickness_penalty_cost(allowed_jump=0.06)(b, c), 0)
-        allow_one_mm = make_thickness_penalty_cost(allowed_jump=lambda s, t: 1.0 / 25.4)
+        # only the excess over the allowed jump (in mm) counts: 1.5 - 1.3 = 0.2 mm
+        self.assertEqual(make_thickness_penalty_cost(allowed_jump=1.3)(b, c), 3)
+        self.assertEqual(make_thickness_penalty_cost(allowed_jump=1.5)(b, c), 0)
+        allow_one_mm = make_thickness_penalty_cost(allowed_jump=lambda s, t: 1.0)
         self.assertEqual(allow_one_mm(b, c), 7)  # 0.5 mm excess
+        in_inches = {"thickness_end": 3.5 / 25.4}, {"thickness_end": 5.0 / 25.4}
+        self.assertEqual(make_thickness_penalty_cost(mm_per_unit=MM_PER_INCH)(*in_inches), 33)
         self.assertEqual(TRANSITION_COSTS["thickness_penalty"], thickness_penalty_transition_cost)
 
     def test_hardness_penalty_cost(self):
@@ -235,13 +248,13 @@ class SteelConversionTestCase(TestCase):
     def test_width_penalty_cost(self):
         a, a2, b, c = slabs()  # widths 1500, 1500, 1600, 1550 mm
         self.assertEqual(width_penalty_transition_cost(a, a2), 0)
-        # 100 mm = 3.94 in: inward 5 points, outward 3 * 5
+        # 100 mm: 76-100 mm row, inward 5 points, outward 3 * 5
         self.assertEqual(width_penalty_transition_cost(b, a), 5)
         self.assertEqual(width_penalty_transition_cost(a, b), 15)
-        # 50 mm = 1.97 in -> 2 points
+        # 50 mm: 25-51 mm row -> 2 points
         self.assertEqual(width_penalty_transition_cost(c, a), 2)
         self.assertEqual(make_width_penalty_cost(outward_factor=1)(a, b), 5)
-        self.assertEqual(make_width_penalty_cost(units_per_inch=10)(b, a), 90)  # 10 "inches" -> 9-10 row
+        self.assertEqual(make_width_penalty_cost(mm_per_unit=2.5)(b, a), 90)  # 250 mm -> 230-250 mm row
         problem = parse_tsplib(slabs_to_tsp(slabs(), cost="width_penalty"))
         self.assertEqual(problem.type, "ATSP")
         self.assertEqual(problem.get_weight(0, 2), 15)
