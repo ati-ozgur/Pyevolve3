@@ -3,8 +3,10 @@
 # the datasets input. The datasets job turns that input into the job matrix: one job per dataset x mode x crossover
 # (25 per dataset); each job runs every seed and both GA setups, every run capped at max_minutes.
 # The report job collects all CSV files and writes the report to the run summary: the settings, a podium table (the
-# three best crossovers and the no-crossover baselines per dataset and GA setup) and one table of all results ranked
-# within each scenario. The report and all CSV files are also uploaded as an artifact.
+# three best crossovers and the no-crossover baselines per dataset and GA setup), one table of all results ranked
+# within each scenario and a critical difference (CD) comparison: every mode + crossover ranked on every dataset x GA
+# setup x seed, with the Friedman test, the Nemenyi critical difference and the groups that are not significantly
+# different. The report, the CD diagram (cd_diagram.png, cd_diagram.svg) and all CSV files are uploaded as an artifact.
 
 name: Steel crossover comparison
 
@@ -112,7 +114,12 @@ jobs:
         echo "## Steel crossover comparison" > report.md
         echo "" >> report.md
         echo "max_minutes=${{ inputs.max_minutes }}, seeds=${{ inputs.seeds }}" >> report.md
-        python examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py --report results/*.csv >> report.md
+        python examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py --report results/*.csv \
+          --cd-diagram cd_diagram.svg >> report.md
+        python examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py --report results/*.csv \
+          --cd-diagram cd_diagram.png > /dev/null
+        echo "" >> report.md
+        echo "The CD diagram (cd_diagram.png, cd_diagram.svg) is in the steel-crossover-comparison-report artifact." >> report.md
         cat report.md
         cat report.md >> "$GITHUB_STEP_SUMMARY"
     - name: Upload report
@@ -121,4 +128,6 @@ jobs:
         name: steel-crossover-comparison-report
         path: |
           report.md
+          cd_diagram.png
+          cd_diagram.svg
           results/*.csv

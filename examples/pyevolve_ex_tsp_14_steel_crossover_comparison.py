@@ -40,7 +40,16 @@ The full comparison takes many hours.
 It is meant to run in the cloud: the GitHub Actions workflow `.github/workflows/steel-crossover-comparison.yml`
 runs one job per dataset, mode and crossover (`--dataset`, `--mode`, `--crossover`, writing `--csv`), and a final job
 prints the report (`--report`): a podium table with the three best crossovers and the no-crossover baselines per
-scenario (dataset and GA setup), and one table of all results ranked within each scenario.
+scenario (dataset and GA setup), one table of all results ranked within each scenario, and a critical difference
+(CD) comparison over all scenarios.
+
+The CD comparison (`pyevolve.cd_diagram`, Demšar 2006) treats every mode + crossover (``direct ERX``, ``order ERX``,
+``direct heat``, ...) as one algorithm and every dataset x GA setup x seed as one problem, ranks the algorithms by
+cost within each problem and tests the average ranks (Friedman test, Nemenyi critical difference). Its table lists
+the average ranks with letters for the groups that are not significantly different; ``--cd-diagram FILE`` also
+draws the diagram (needs matplotlib; the file extension sets the format, e.g. ``cd.png`` or ``cd.svg``) and
+``--alpha`` sets the significance level (0.05). An algorithm missing from some problem (e.g. a failed job) is left
+out of the CD comparison, and the report says so.
 ``--dataset`` takes one or more dataset names or unique parts of them (``"80 200"``), or ``all``.
 Run it locally with a selection, e.g.::
 
@@ -54,6 +63,7 @@ cap is per run, so on a busy machine (more workers than free cores) runs reach f
 """
 
 import argparse
+import contextlib
 import csv
 import random
 import sys
@@ -61,7 +71,7 @@ import time
 from collections import defaultdict
 from statistics import mean
 
-from pyevolve import Consts, GSimpleGA
+from pyevolve import Consts, GSimpleGA, cd_diagram
 from pyevolve.perturbations.MutatorG1DListPermutations import G1DListMutatorInsertion
 from pyevolve.planning.parallel import run_parallel
 from pyevolve.planning.steel import (
@@ -380,12 +390,101 @@ def print_settings(rows, out=sys.stdout):
         print("\n**Warning:** the results were run with different settings; they are not comparable.", file=out)
 
 
-def print_report(rows, out=sys.stdout):
-    """Print the settings, the podium table (best crossovers per scenario) and the table of all results (markdown)."""
+def cd_comparison(rows, alpha=0.05):
+    """Critical difference comparison of the mode + crossover combinations over all scenarios and seeds.
+
+    Every ``(slabs, setup, seed)`` is one problem and every ``"<mode> <crossover>"`` one algorithm, scored by its
+    cost (lower is better). Algorithms without a cost on every problem are left out.
+
+    Returns ``(cd_diagram.CDResult, left-out algorithms)``; the result is ``None`` when fewer than two algorithms or
+    problems remain.
+    """
+    table = defaultdict(dict)
+    for row in rows:
+        problem = f"{row['slabs']} slabs, {row['setup']}, seed {row['seed']}"
+        table[problem][f"{row['mode']} {row['crossover']}"] = float(row["cost"])
+    algorithms = {algorithm for scores in table.values() for algorithm in scores}
+    complete = sorted(algorithm for algorithm in algorithms if all(algorithm in scores for scores in table.values()))
+    left_out = sorted(algorithms - set(complete))
+    table = {problem: {algorithm: scores[algorithm] for algorithm in complete} for problem, scores in table.items()}
+    try:
+        return cd_diagram.compute_cd(table, minimize=True, alpha=alpha), left_out
+    except ValueError:
+        return None, left_out
+
+
+def _group_letters(index):
+    """0 -> a, 25 -> z, 26 -> aa, ..."""
+    letters = ""
+    index += 1
+    while index:
+        index, remainder = divmod(index - 1, 26)
+        letters = chr(ord("a") + remainder) + letters
+    return letters
+
+
+def print_cd_comparison(result, left_out, image=None, out=sys.stdout):
+    """Print the CD comparison: test results, CD and the average ranks with their groups (markdown)."""
+    print("\n### Critical difference comparison over all scenarios\n", file=out)
+    if left_out:
+        print(f"Left out (no cost on every dataset, setup and seed): {', '.join(left_out)}.\n", file=out)
+    if result is None:
+        print("Not enough results: the comparison needs at least two mode + crossover combinations and two "
+              "dataset / setup / seed problems with a cost for each.", file=out)
+        return
+    friedman = result.friedman
+    print(f"{len(result.average_ranks)} mode + crossover combinations ranked by cost on {len(result.problems)} "
+          f"problems (every dataset x GA setup x seed); rank 1 is the lowest cost.  ", file=out)
+    print(f"Friedman test: chi2 = {friedman.chi2:.2f}, p = {friedman.chi2_pvalue:.3g}; Iman-Davenport "
+          f"F = {friedman.f_statistic:.2f}, p = {friedman.f_pvalue:.3g}.  ", file=out)
+    print(f"Nemenyi critical difference (alpha = {result.alpha:g}): **CD = {result.cd:.2f}**: two combinations "
+          f"whose average ranks differ by less than the CD are not significantly different.", file=out)
+    if friedman.f_pvalue > result.alpha:
+        print(f"\n**The Friedman test finds no significant difference (p > {result.alpha:g}),** so the groups below "
+              "are not meaningful.", file=out)
+    print("\nCombinations sharing a letter are not significantly different; `-`: significantly different from "
+          "every other combination.\n", file=out)
+    groups_of = defaultdict(list)
+    for index, group in enumerate(result.cliques):
+        for algorithm in group:
+            groups_of[algorithm].append(_group_letters(index))
+    print("| rank | mode | crossover | average rank | groups |", file=out)
+    print("|---:|---|---|---:|---|", file=out)
+    ranked = sorted(result.average_ranks, key=lambda algorithm: (result.average_ranks[algorithm], algorithm))
+    for position, algorithm in enumerate(ranked, start=1):
+        mode, crossover = algorithm.split(" ", 1)
+        print(f"| {position} | {mode} | {crossover} | {result.average_ranks[algorithm]:.2f} "
+              f"| {' '.join(groups_of[algorithm]) or '-'} |", file=out)
+    if image:
+        print(f"\nThe diagram is in `{image}`.", file=out)
+
+
+def draw_cd_diagram(result, filename):
+    """Draw the CD diagram of a ``cd_comparison`` result to ``filename`` (needs matplotlib)."""
+    import matplotlib
+    matplotlib.use("Agg")
+    from pyevolve.graph import graph_cd_diagram
+
+    note = None
+    if result.friedman.f_pvalue > result.alpha:
+        note = f"Friedman test: no significant difference (p = {result.friedman.f_pvalue:.3g} > {result.alpha:g})"
+    with contextlib.redirect_stdout(sys.stderr):  # the report goes to stdout, the "saved" message does not
+        graph_cd_diagram(result.average_ranks, result.cd, result.cliques, note, filename)
+
+
+def print_report(rows, out=sys.stdout, cd_image=None, alpha=0.05):
+    """Print the settings, the podium table (best crossovers per scenario), the table of all results and the
+    critical difference comparison (markdown); with ``cd_image`` also draw the CD diagram to that file."""
     print_settings(rows, out)
     scenarios = summarize(rows)
     print_podium(scenarios, out)
     print_results_table(scenarios, out)
+    result, left_out = cd_comparison(rows, alpha)
+    if result is not None and cd_image:
+        draw_cd_diagram(result, cd_image)
+    else:
+        cd_image = None
+    print_cd_comparison(result, left_out, cd_image, out)
 
 
 def main(argv=None):
@@ -405,16 +504,24 @@ def main(argv=None):
     parser.add_argument("--workers", type=int, help="parallel processes (default: all CPU cores; 1 = sequential)")
     parser.add_argument("--csv", help="write one row per run to this CSV file")
     parser.add_argument("--report", nargs="+", metavar="CSV", help="only print the table of these result files")
+    parser.add_argument("--cd-diagram", metavar="FILE",
+                        help="also draw the critical difference diagram to this image file, e.g. cd.png or cd.svg "
+                             "(needs matplotlib)")
+    parser.add_argument("--alpha", type=float, default=0.05,
+                        help="significance level of the critical difference comparison (default 0.05)")
     args = parser.parse_args(argv)
     args.plant_rules = parse_settings(args.plant_rules, PLANT_RULE_DEFAULTS, "plant-rules")
     args.costs = parse_settings(args.costs, COST_DEFAULTS, "costs")
     args.ga = parse_settings(args.ga, GA_DEFAULTS, "ga")
 
+    if not 0 < args.alpha < 1:
+        parser.error("--alpha must be between 0 and 1")
+
     if args.report:
-        print_report(read_csv_rows(args.report))
+        print_report(read_csv_rows(args.report), cd_image=args.cd_diagram, alpha=args.alpha)
         return
     rows = run(args)
-    print_report(rows)
+    print_report(rows, cd_image=args.cd_diagram, alpha=args.alpha)
 
 
 if __name__ == "__main__":

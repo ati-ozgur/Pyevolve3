@@ -666,7 +666,16 @@ The full comparison takes many hours.
 It is meant to run in the cloud: the GitHub Actions workflow `.github/workflows/steel-crossover-comparison.yml`
 runs one job per dataset, mode and crossover (`--dataset`, `--mode`, `--crossover`, writing `--csv`), and a final job
 prints the report (`--report`): a podium table with the three best crossovers and the no-crossover baselines per
-scenario (dataset and GA setup), and one table of all results ranked within each scenario.
+scenario (dataset and GA setup), one table of all results ranked within each scenario, and a critical difference
+(CD) comparison over all scenarios.
+
+The CD comparison (`pyevolve.cd_diagram`, Demšar 2006) treats every mode + crossover (``direct ERX``, ``order ERX``,
+``direct heat``, ...) as one algorithm and every dataset x GA setup x seed as one problem, ranks the algorithms by
+cost within each problem and tests the average ranks (Friedman test, Nemenyi critical difference). Its table lists
+the average ranks with letters for the groups that are not significantly different; ``--cd-diagram FILE`` also
+draws the diagram (needs matplotlib; the file extension sets the format, e.g. ``cd.png`` or ``cd.svg``) and
+``--alpha`` sets the significance level (0.05). An algorithm missing from some problem (e.g. a failed job) is left
+out of the CD comparison, and the report says so.
 ``--dataset`` takes one or more dataset names or unique parts of them (``"80 200"``), or ``all``.
 Run it locally with a selection, e.g.::
 
