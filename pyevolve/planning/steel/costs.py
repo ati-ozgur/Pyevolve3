@@ -22,7 +22,9 @@
 Units follow the bundled data: width and thickness in mm, carbon content in mass %, weight in tonnes.
 The article's tables are in inches; they are kept as :data:`WIDTH_INWARD_PENALTY_TABLE_INCHES` and
 :data:`THICKNESS_UP_PENALTY_TABLE_INCHES`, and the tables used by default are their mm conversions
-(1 in = :data:`MM_PER_INCH` mm), rounded to two significant digits.
+(1 in = :data:`MM_PER_INCH` mm), rounded to two significant digits; to keep even steps in the first rows, the width
+bounds 50.8 and 76.2 mm become 50 and 75 mm (not 51 and 76) and the thickness bounds 0.508 and 0.762 mm become 0.5
+and 0.75 mm (not 0.51 and 0.76).
 The rounding gives round plant-like limits (e.g. the 6-7 in row, exactly 152.4-177.8 mm, becomes 150-180 mm) but
 moves every bound by up to about 2.5 % (1270 mm -> 1300 mm is the largest move), so a jump close to a bound can fall
 into a different row than in the article; use ``scale_table_bounds(table_in_inches, MM_PER_INCH)`` for the exact
@@ -184,12 +186,13 @@ WIDTH_INWARD_PENALTY_TABLE_INCHES = (
 )
 
 #: :data:`WIDTH_INWARD_PENALTY_TABLE_INCHES` in mm: ``(upper bound in mm, points)`` (0-25 mm -> 1 point, ...).
-#: The bounds are rounded to two significant digits (e.g. 152.4 mm -> 150, 177.8 mm -> 180, 1270 mm -> 1300).
+#: The bounds are rounded to two significant digits (e.g. 152.4 mm -> 150, 177.8 mm -> 180, 1270 mm -> 1300),
+#: except 50.8 mm -> 50 and 76.2 mm -> 75 (not 51 and 76), which keep the even 25 mm steps of the first rows.
 #: This is the table the width costs use by default.
 WIDTH_INWARD_PENALTY_TABLE = (
     (25, 1),
-    (51, 2),
-    (76, 3),
+    (50, 2),
+    (75, 3),
     (100, 5),
     (130, 10),
     (150, 20),
@@ -321,12 +324,14 @@ THICKNESS_UP_PENALTY_TABLE_INCHES = (
 )
 
 #: :data:`THICKNESS_UP_PENALTY_TABLE_INCHES` in mm: ``(upper bound in mm, points)`` (0-0.25 mm -> 3 points, ...).
-#: The bounds are rounded to two significant digits (e.g. 0.254 mm -> 0.25, 1.27 mm -> 1.3, 25.39746 mm -> 25).
+#: The bounds are rounded to two significant digits (e.g. 0.254 mm -> 0.25, 1.27 mm -> 1.3, 25.39746 mm -> 25),
+#: except 0.508 mm -> 0.5 and 0.762 mm -> 0.75 (not 0.51 and 0.76), which keep the even 0.25 mm steps of the first
+#: rows.
 #: This is the table the thickness costs use by default.
 THICKNESS_UP_PENALTY_TABLE = (
     (0.25, 3),
-    (0.51, 7),
-    (0.76, 12),
+    (0.5, 7),
+    (0.75, 12),
     (1.0, 18),
     (1.3, 25),
     (1.5, 33),
