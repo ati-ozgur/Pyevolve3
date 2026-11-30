@@ -7,6 +7,9 @@
 # within each scenario and a critical difference (CD) comparison: every mode + crossover ranked on every dataset x GA
 # setup x seed, with the Friedman test, the Nemenyi critical difference and the groups that are not significantly
 # different. The report, the CD diagram (cd_diagram.png, cd_diagram.svg) and all CSV files are uploaded as an artifact.
+# With db_frequency > 0 every run is also recorded with DBAdapters.DBSQLite (one database per job, merged by the report
+# job into steel.db, artifact steel-crossover-comparison-db) for the pyevolve_graph tool, e.g.
+#   pyevolve_graph -f steel.db -m -i direct_heat@800_sorted_start_seed1 -3
 
 name: Steel crossover comparison
 
@@ -28,6 +31,9 @@ on:
       ga:
         description: "GA, key=value pairs: generations, population_size, mutation_rate, sorted_share, sorted_crossover_rate, random_crossover_rate, tournament_pool"
         default: "generations=1000 population_size=80 mutation_rate=0.5 sorted_share=0.2 sorted_crossover_rate=0.5 random_crossover_rate=0.9 tournament_pool=3"
+      db_frequency:
+        description: "Record every run for pyevolve_graph: statistics and population every N generations (0 = no database)"
+        default: "10"
       costs:
         description: "Costs, key=value pairs: coffin_violation_penalty, roll_change_cost, heat_waste_penalty (per t), thickness_down_factor"
         default: "coffin_violation_penalty=50 roll_change_cost=200 heat_waste_penalty=1 thickness_down_factor=2"  # costs.py
@@ -74,19 +80,27 @@ jobs:
         PLANT_RULES: ${{ inputs.plant_rules }}
         COSTS: ${{ inputs.costs }}
         GA: ${{ inputs.ga }}
+        DB_FREQUENCY: ${{ inputs.db_frequency }}
       run: |
         mkdir -p results
+        name="steel-${{ matrix.dataset }}-${{ matrix.mode }}-${{ matrix.crossover }}"
+        db_options=()
+        if [ "$DB_FREQUENCY" != "0" ]; then
+          db_options=(--db "results/$name.db" --db-frequency "$DB_FREQUENCY")
+        fi
         python examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py \
           --dataset "${{ matrix.dataset }}" --mode "${{ matrix.mode }}" --crossover "${{ matrix.crossover }}" \
           --ga "$GA" --max-minutes "${{ inputs.max_minutes }}" \
           --seeds ${{ inputs.seeds }} --plant-rules "$PLANT_RULES" --costs "$COSTS" \
-          --csv "results/steel-${{ matrix.dataset }}-${{ matrix.mode }}-${{ matrix.crossover }}.csv"
+          --csv "results/$name.csv" "${db_options[@]}"
     - name: Upload results
       if: always()
       uses: actions/upload-artifact@v4
       with:
         name: steel-${{ matrix.dataset }}-${{ matrix.mode }}-${{ matrix.crossover }}
-        path: results/*.csv
+        path: |
+          results/*.csv
+          results/*.db
         if-no-files-found: warn
 
   report:
@@ -122,6 +136,21 @@ jobs:
         echo "The CD diagram (cd_diagram.png, cd_diagram.svg) is in the steel-crossover-comparison-report artifact." >> report.md
         cat report.md
         cat report.md >> "$GITHUB_STEP_SUMMARY"
+    - name: Merge the run databases for pyevolve_graph
+      run: |
+        shopt -s nullglob
+        databases=(results/*.db)
+        if [ ${#databases[@]} -gt 0 ]; then
+          python examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py --merge-db steel.db "${databases[@]}"
+        else
+          echo "No run databases (db_frequency = 0)."
+        fi
+    - name: Upload the merged database
+      uses: actions/upload-artifact@v4
+      with:
+        name: steel-crossover-comparison-db
+        path: steel.db
+        if-no-files-found: ignore
     - name: Upload report
       uses: actions/upload-artifact@v4
       with:

@@ -57,6 +57,22 @@ Run it locally with a selection, e.g.::
         --ga "generations=100" --seeds 1
 
 Without arguments it runs everything and prints the table at the end.
+
+**GA graphs with pyevolve_graph.** ``--db FILE`` records every run with ``DBAdapters.DBSQLite`` (statistics and
+population every ``--db-frequency`` generations, default 10) into one SQLite file, which the ``pyevolve_graph`` tool
+plots. A run's identify is ``<mode>_<crossover>@<slabs>_<setup>_seed<seed>``, e.g.
+``direct_heat@800_sorted_start_seed1`` (also stored in the CSV column ``identify``). For example::
+
+    python examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py --dataset 80 --mode direct --crossover heat \
+        --ga "generations=200" --seeds 1 --db steel.db
+    pyevolve_graph -f steel.db -m -i direct_heat@800_sorted_start_seed1 -3     # best/average/worst cost
+    pyevolve_graph -f steel.db -m -i direct_heat@800_sorted_start_seed1 -8     # population heat map
+    pyevolve_graph -f steel.db -m -6 \
+        -i direct_heat@800_sorted_start_seed1,order_ERX@800_sorted_start_seed1  # compare runs (up to 6)
+    pyevolve_graph -f steel.db -m --cd                                          # CD diagram
+
+The runs write separate database files that are merged into ``FILE`` as they finish, so parallel workers never
+share a database; ``--merge-db TARGET SOURCE...`` merges such files (e.g. the databases of the GitHub Actions jobs).
 The runs are independent, so they run in parallel processes (`--workers`, default all CPU cores; `1` = one after
 another); every run seeds its own random numbers, so the results do not depend on the number of workers. The time
 cap is per run, so on a busy machine (more workers than free cores) runs reach fewer generations before the cap.
@@ -65,13 +81,16 @@ cap is per run, so on a busy machine (more workers than free cores) runs reach f
 import argparse
 import contextlib
 import csv
+import os
 import random
+import sqlite3
 import sys
+import tempfile
 import time
 from collections import defaultdict
 from statistics import mean
 
-from pyevolve import Consts, GSimpleGA, cd_diagram
+from pyevolve import Consts, DBAdapters, GSimpleGA, cd_diagram
 from pyevolve.perturbations.MutatorG1DListPermutations import G1DListMutatorInsertion
 from pyevolve.planning.parallel import run_parallel
 from pyevolve.planning.steel import (
@@ -121,7 +140,8 @@ def make_setup(name, ga):
 
 MODES = ["direct", "order"]
 CSV_FIELDS = ["dataset", "slabs", "setup", "mode", "crossover", "seed", "cost", "violations", "splits", "campaigns",
-              "heats", "heat_waste", "generations", "target_generations", "seconds", "plant_rules", "costs", "ga"]
+              "heats", "heat_waste", "generations", "target_generations", "seconds", "plant_rules", "costs", "ga",
+              "identify"]
 HEAT = "heat"  # the heat crossover is built per dataset by make_heat_crossover; direct mode only
 
 
@@ -185,8 +205,8 @@ def slab_distance_matrix(model):
 def evolve(model, crossover, mode, setup, budget):
     """Run one GA; return ``(CampaignResult, generations reached, seconds)``.
 
-    ``budget`` holds ``seed``, ``generations``, ``population_size``, ``mutation_rate``, ``max_seconds`` and
-    ``slab_matrix`` (direct GX/IGX/SCX, else None).
+    ``budget`` holds ``seed``, ``generations``, ``population_size``, ``mutation_rate``, ``max_seconds``,
+    ``slab_matrix`` (direct GX/IGX/SCX, else None) and ``db_adapter`` (a ``DBAdapters`` instance or None).
     """
     slab_orders = model.slab_orders
     slab_matrix = budget["slab_matrix"]
@@ -216,6 +236,8 @@ def evolve(model, crossover, mode, setup, budget):
     if setup["tournament_pool"] is not None:
         ga.setSortType(Consts.sortType["raw"])  # the tournament then picks the lowest raw cost
         ga.getPopulation().setParams(tournamentPool=setup["tournament_pool"])
+    if budget["db_adapter"] is not None:
+        ga.setDBAdapter(budget["db_adapter"])
 
     start = time.time()
     ga.evolve(freq_stats=0)
@@ -275,8 +297,15 @@ def run_task(task):
     if task["mode"] == "direct" and task["crossover"] in ("GX", "IGX", "SCX") and slab_matrix is None:
         slab_matrix = _MODELS[key][1] = slab_distance_matrix(model)
     ga = task["ga"]
+    identify = run_identify(task["mode"], task["crossover"], len(model.slab_orders.slabs), task["setup"],
+                            task["seed"])
+    db_adapter = None
+    if task["db_part"]:
+        db_adapter = DBAdapters.DBSQLite(dbname=task["db_part"], identify=identify, resetDB=True,
+                                         frequency=task["db_frequency"])
     budget = {"seed": task["seed"], "generations": ga["generations"], "population_size": ga["population_size"],
-              "mutation_rate": ga["mutation_rate"], "max_seconds": task["max_seconds"], "slab_matrix": slab_matrix}
+              "mutation_rate": ga["mutation_rate"], "max_seconds": task["max_seconds"], "slab_matrix": slab_matrix,
+              "db_adapter": db_adapter}
     result, reached, seconds = evolve(model, CROSSOVERS[task["crossover"]], task["mode"],
                                       make_setup(task["setup"], ga), budget)
     return {
@@ -285,16 +314,72 @@ def run_task(task):
         "violations": result.violations, "splits": result.splits, "campaigns": len(result.campaigns),
         "heats": result.heats, "heat_waste": round(result.heat_waste, 1), "generations": reached,
         "target_generations": ga["generations"], "seconds": round(seconds, 1), "plant_rules": plant_rules,
-        "costs": costs, "ga": format_settings(ga),
+        "costs": costs, "ga": format_settings(ga), "identify": identify,
     }
 
 
+def run_identify(mode, crossover, slabs, setup, seed):
+    """The DB identify of a run, ``"<mode>_<crossover>@<slabs>_<setup>_seed<seed>"``: the ``algorithm@problem``
+    form that ``pyevolve_graph --cd`` reads, one problem per dataset, setup and seed as in the report."""
+    return f"{mode}_{crossover}@{slabs}_{setup.replace(' ', '_')}_seed{seed}"
+
+
+def merge_databases(target, sources, delete_sources=False):
+    """Append the ``statistics`` and ``population`` tables of the SQLite files ``sources`` to ``target``.
+
+    The tables are created in ``target`` when missing. Rows of an identify already in ``target`` are replaced, so
+    merging a run again does not duplicate it.
+    """
+    connection = sqlite3.connect(target)
+    try:
+        for source in sources:
+            connection.execute("attach database ? as source", (source,))
+            tables = dict(connection.execute("select name, sql from source.sqlite_master where type = 'table'"))
+            for table in (Consts.CDefSQLiteDBTable, Consts.CDefSQLiteDBTablePop):
+                if table not in tables:
+                    continue
+                if connection.execute("select 1 from main.sqlite_master where type = 'table' and name = ?",
+                                      (table,)).fetchone() is None:
+                    connection.execute(tables[table])  # the source's create statement, in the main database
+                connection.execute(f"delete from {table} where identify in (select identify from source.{table})")
+                connection.execute(f"insert into {table} select * from source.{table}")
+            connection.commit()
+            connection.execute("detach database source")
+            if delete_sources:
+                os.remove(source)
+    finally:
+        connection.close()
+
+
 def run(args):
-    """Run every selected combination and seed (in parallel, ``--workers``); return the CSV rows in task order."""
-    tasks = [({"dataset": dataset, "setup": setup_name, "mode": mode, "crossover": name, "seed": seed,
-               "max_seconds": args.max_minutes * 60, "plant_rules": args.plant_rules, "costs": args.costs,
-               "ga": args.ga},)
-             for dataset, setup_name, mode, name in combinations(args) for seed in args.seeds]
+    """Run every selected combination and seed (in parallel, ``--workers``); return the CSV rows in task order.
+
+    With ``--db`` every run writes its own database file in a temporary directory next to the target, merged into
+    the target (which is replaced) as soon as the run's result arrives.
+    """
+    parts = None
+    if args.db:
+        if os.path.exists(args.db):
+            os.remove(args.db)
+        parts = tempfile.TemporaryDirectory(prefix=".steel-db-", dir=os.path.dirname(os.path.abspath(args.db)))
+    try:
+        return _run_tasks(args, parts.name if parts else None)
+    finally:
+        if parts:
+            parts.cleanup()
+
+
+def _run_tasks(args, parts_directory):
+    tasks = []
+    for dataset, setup_name, mode, name in combinations(args):
+        for seed in args.seeds:
+            db_part = None
+            if parts_directory:
+                db_part = os.path.join(parts_directory, f"run{len(tasks)}.db")
+            tasks.append(({"dataset": dataset, "setup": setup_name, "mode": mode, "crossover": name, "seed": seed,
+                           "max_seconds": args.max_minutes * 60, "plant_rules": args.plant_rules,
+                           "costs": args.costs, "ga": args.ga, "db_part": db_part,
+                           "db_frequency": args.db_frequency},))
     rows = []
     writer = None
     csv_file = open(args.csv, "w", newline="") if args.csv else None
@@ -302,8 +387,10 @@ def run(args):
         writer = csv.DictWriter(csv_file, fieldnames=CSV_FIELDS)
         writer.writeheader()
     try:
-        for row in run_parallel(run_task, tasks, args.workers):
+        for (task,), row in zip(tasks, run_parallel(run_task, tasks, args.workers)):
             rows.append(row)
+            if task["db_part"]:
+                merge_databases(args.db, [task["db_part"]], delete_sources=True)
             if writer:
                 writer.writerow(row)
                 csv_file.flush()
@@ -507,6 +594,13 @@ def main(argv=None):
     parser.add_argument("--cd-diagram", metavar="FILE",
                         help="also draw the critical difference diagram to this image file, e.g. cd.png or cd.svg "
                              "(needs matplotlib)")
+    parser.add_argument("--db", metavar="FILE",
+                        help="record every run with DBAdapters.DBSQLite into this SQLite file (replaced) for the "
+                             "pyevolve_graph tool")
+    parser.add_argument("--db-frequency", type=int, default=10,
+                        help="with --db: write the statistics and population every N generations (default 10)")
+    parser.add_argument("--merge-db", nargs="+", metavar="FILE",
+                        help="only merge databases: TARGET SOURCE... (appends the runs of the sources to TARGET)")
     parser.add_argument("--alpha", type=float, default=0.05,
                         help="significance level of the critical difference comparison (default 0.05)")
     args = parser.parse_args(argv)
@@ -516,6 +610,15 @@ def main(argv=None):
 
     if not 0 < args.alpha < 1:
         parser.error("--alpha must be between 0 and 1")
+    if args.db_frequency < 1:
+        parser.error("--db-frequency must be at least 1")
+
+    if args.merge_db:
+        if len(args.merge_db) < 2:
+            parser.error("--merge-db needs a target and at least one source")
+        merge_databases(args.merge_db[0], args.merge_db[1:])
+        print(f"merged {len(args.merge_db) - 1} database(s) into {args.merge_db[0]}")
+        return
 
     if args.report:
         print_report(read_csv_rows(args.report), cd_image=args.cd_diagram, alpha=args.alpha)

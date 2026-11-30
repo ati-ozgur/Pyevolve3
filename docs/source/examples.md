@@ -683,6 +683,20 @@ Run it locally with a selection, e.g.::
         --ga "generations=100" --seeds 1
 
 Without arguments it runs everything and prints the table at the end.
+
+**GA graphs with pyevolve_graph.** ``--db FILE`` records every run with ``DBAdapters.DBSQLite`` (statistics and
+population every ``--db-frequency`` generations, default 10) into one SQLite file, which the ``pyevolve_graph`` tool
+plots. A run's identify is ``<mode>_<crossover>@<slabs>_<setup>_seed<seed>``, e.g.
+``direct_heat@800_sorted_start_seed1`` (also stored in the CSV column ``identify``). For example::
+
+    python examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py --dataset 80 --mode direct --crossover heat         --ga "generations=200" --seeds 1 --db steel.db
+    pyevolve_graph -f steel.db -m -i direct_heat@800_sorted_start_seed1 -3     # best/average/worst cost
+    pyevolve_graph -f steel.db -m -i direct_heat@800_sorted_start_seed1 -8     # population heat map
+    pyevolve_graph -f steel.db -m -6         -i direct_heat@800_sorted_start_seed1,order_ERX@800_sorted_start_seed1  # compare runs (up to 6)
+    pyevolve_graph -f steel.db -m --cd                                          # CD diagram
+
+The runs write separate database files that are merged into ``FILE`` as they finish, so parallel workers never
+share a database; ``--merge-db TARGET SOURCE...`` merges such files (e.g. the databases of the GitHub Actions jobs).
 The runs are independent, so they run in parallel processes (`--workers`, default all CPU cores; `1` = one after
 another); every run seeds its own random numbers, so the results do not depend on the number of workers. The time
 cap is per run, so on a busy machine (more workers than free cores) runs reach fewer generations before the cap.
