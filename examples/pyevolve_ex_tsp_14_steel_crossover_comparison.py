@@ -28,7 +28,8 @@ the generations each run reached, so compare costs together with that column.
 The full comparison takes many hours.
 It is meant to run in the cloud: the GitHub Actions workflow `.github/workflows/steel-crossover-comparison.yml`
 runs one job per dataset, mode and crossover (`--dataset`, `--mode`, `--crossover`, writing `--csv`), and a final job
-prints the table of all results (`--report`).
+prints the report (`--report`): a podium table with the three best crossovers and the no-crossover baselines per
+scenario (dataset and GA setup), and one table of all results ranked within each scenario.
 Run it locally with a selection, e.g.::
 
     python examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py --dataset 80 --mode order --crossover OX \\
@@ -232,31 +233,68 @@ def read_csv_rows(paths):
     return rows
 
 
-def print_report(rows, out=sys.stdout):
-    """Print one markdown table per dataset and setup, sorted by mean campaign cost."""
+def summarize(rows):
+    """Group the CSV rows by scenario (slabs, setup) and mode/crossover; return ``{scenario: [stats, ...]}``.
+
+    Every stats dict holds the means over the seeds; the lists are sorted by mean cost (rank 1 first).
+    """
     groups = defaultdict(lambda: defaultdict(list))
     for row in rows:
         groups[(int(row["slabs"]), row["setup"])][(row["mode"], row["crossover"])].append(row)
-    for (slabs, setup), combos in sorted(groups.items()):
-        print(f"\n### {slabs} slabs, {setup}\n", file=out)
-        print("| mode | crossover | mean cost | best cost | violations | splits | heats | waste t | generations "
-              "| seconds | seeds |", file=out)
-        print("|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|", file=out)
-        summary = []
+    scenarios = {}
+    for scenario, combos in sorted(groups.items()):
+        stats = []
         for (mode, crossover), runs in combos.items():
             costs = [float(run["cost"]) for run in runs]
-            summary.append((
-                mean(costs), min(costs), mean(float(run["violations"]) for run in runs),
-                mean(float(run["splits"]) for run in runs),
-                mean(float(run.get("heats") or 0) for run in runs),
-                mean(float(run.get("heat_waste") or 0) for run in runs),
-                f"{mean(int(run['generations']) for run in runs):.0f} / {runs[0]['target_generations']}",
-                mean(float(run["seconds"]) for run in runs), len(runs), mode, crossover,
-            ))
-        for mean_cost, best, violations, splits, heats, waste, generations, seconds, seeds, mode, crossover in sorted(
-                summary):
-            print(f"| {mode} | {crossover} | {mean_cost:.0f} | {best:.0f} | {violations:.1f} | {splits:.1f} | "
-                  f"{heats:.0f} | {waste:.0f} | {generations} | {seconds:.0f} | {seeds} |", file=out)
+            stats.append({
+                "mode": mode, "crossover": crossover, "mean": mean(costs), "best": min(costs),
+                "violations": mean(float(run["violations"]) for run in runs),
+                "splits": mean(float(run["splits"]) for run in runs),
+                "heats": mean(float(run.get("heats") or 0) for run in runs),
+                "waste": mean(float(run.get("heat_waste") or 0) for run in runs),
+                "generations": f"{mean(int(run['generations']) for run in runs):.0f} / {runs[0]['target_generations']}",
+                "seconds": mean(float(run["seconds"]) for run in runs), "seeds": len(runs),
+            })
+        stats.sort(key=lambda entry: (entry["mean"], entry["mode"], entry["crossover"]))
+        scenarios[scenario] = stats
+    return scenarios
+
+
+def _label(entry):
+    return f"{entry['mode']} {entry['crossover']} {entry['mean']:,.0f}"
+
+
+def print_podium(scenarios, out=sys.stdout):
+    """Print one row per scenario: the three best mode/crossover combinations and the no-crossover baselines."""
+    print("\n### Best crossovers per scenario (mean cost over the seeds, lower is better)\n", file=out)
+    print("| scenario | 1st | 2nd | 3rd | no crossover (direct / order) |", file=out)
+    print("|---|---|---|---|---|", file=out)
+    for (slabs, setup), stats in scenarios.items():
+        podium = [_label(entry) for entry in stats[:3]] + [""] * (3 - min(3, len(stats)))
+        baselines = {entry["mode"]: f"{entry['mean']:,.0f}" for entry in stats if entry["crossover"] == "none"}
+        baseline = f"{baselines.get('direct', '-')} / {baselines.get('order', '-')}"
+        print(f"| {slabs} slabs, {setup} | {' | '.join(podium)} | {baseline} |", file=out)
+
+
+def print_results_table(scenarios, out=sys.stdout):
+    """Print every scenario, mode and crossover in one table, ranked by mean cost within each scenario."""
+    print("\n### All results (rank within the scenario, means over the seeds)\n", file=out)
+    print("| scenario | rank | mode | crossover | mean cost | best cost | violations | splits | heats | waste t "
+          "| generations | seconds | seeds |", file=out)
+    print("|---|---:|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|", file=out)
+    for (slabs, setup), stats in scenarios.items():
+        for rank, entry in enumerate(stats, start=1):
+            print(f"| {slabs} slabs, {setup} | {rank} | {entry['mode']} | {entry['crossover']} | {entry['mean']:.0f} "
+                  f"| {entry['best']:.0f} | {entry['violations']:.1f} | {entry['splits']:.1f} | {entry['heats']:.0f} "
+                  f"| {entry['waste']:.0f} | {entry['generations']} | {entry['seconds']:.0f} | {entry['seeds']} |",
+                  file=out)
+
+
+def print_report(rows, out=sys.stdout):
+    """Print the podium table (best crossovers per scenario) and the table of all results, as markdown."""
+    scenarios = summarize(rows)
+    print_podium(scenarios, out)
+    print_results_table(scenarios, out)
 
 
 def main(argv=None):

@@ -1,7 +1,9 @@
 # Runs examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py in the cloud: every permutation crossover, applied
 # directly and wrapped by make_order_crossover, plus the heat-size aware crossover (direct only), on both steel
 # datasets. One job per dataset x mode x crossover (50 jobs); each job runs every seed and both GA setups, every run
-# capped at max_minutes. The report job collects all CSV files and writes the comparison tables to the run summary.
+# capped at max_minutes. The report job collects all CSV files and writes the report to the run summary: a podium
+# table (the three best crossovers and the no-crossover baselines per dataset and GA setup) and one table of all
+# results ranked within each scenario. The report and all CSV files are also uploaded as an artifact.
 
 name: Steel crossover comparison
 
@@ -81,7 +83,7 @@ jobs:
         pattern: steel-*
         path: results
         merge-multiple: true
-    - name: Comparison tables
+    - name: Comparison report (podium + all results)
       run: |
         echo "## Steel crossover comparison" > report.md
         echo "" >> report.md

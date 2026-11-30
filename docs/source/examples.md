@@ -654,7 +654,8 @@ the generations each run reached, so compare costs together with that column.
 The full comparison takes many hours.
 It is meant to run in the cloud: the GitHub Actions workflow `.github/workflows/steel-crossover-comparison.yml`
 runs one job per dataset, mode and crossover (`--dataset`, `--mode`, `--crossover`, writing `--csv`), and a final job
-prints the table of all results (`--report`).
+prints the report (`--report`): a podium table with the three best crossovers and the no-crossover baselines per
+scenario (dataset and GA setup), and one table of all results ranked within each scenario.
 Run it locally with a selection, e.g.::
 
     python examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py --dataset 80 --mode order --crossover OX \
