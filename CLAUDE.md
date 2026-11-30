@@ -48,7 +48,7 @@ Dependencies: the core library has no third-party dependencies (keep it that way
 
 ### Operator packages
 
-- `perturbations/` — crossovers and mutators, one module per genome type. TSP/permutation work lives in `CrossoverG1DListTspPermutations.py` (OX, OX2, PMX, EPMX, Cycle, POS, MPX, Edge, CutCrossfill, Greedy, IGX, Sequential Constructive, …), `CrossoverG1DListTspPermutations2.py`, `MutatorG1DListPermutations.py`, with helpers `DoublyCircularLinkedList.py` and `G1DListCrossoverSRX_Helper.py`. Permutation crossovers must produce valid tours (`checkTspListIntegrity`).
+- `perturbations/` — crossovers and mutators, one module per genome type. TSP/permutation work lives in `CrossoverG1DListTspPermutations.py` (OX, OX2, PMX, EPMX, Cycle, POS, MPX, Edge, CutCrossfill, Greedy, IGX, Sequential Constructive, …), `CrossoverG1DListTspPermutations2.py`, `MutatorG1DListPermutations.py`, with helper `G1DListCrossoverSRX_Helper.py`. Permutation crossovers must produce valid tours (`checkTspListIntegrity`). `tests/test_crossovers_G1DListTsp_golden.py` replays recorded outputs (`tests/data/tsp_crossover_golden.json`): a speed-up of a crossover must keep its children and its random draws identical.
 - `selections/` — `Selectors.py` (roulette, tournament, rank, uniform, …) and `SelectionRank.py`.
 - `initializations/` — per-genome initializers; `InitializationPermutations.py` for TSP random tours.
 

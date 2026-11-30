@@ -105,7 +105,6 @@ quartodoc:
         - perturbations.CrossoverG1DListTspPermutations2
         - perturbations.CrossoverG2DList
         - perturbations.CrossoverTree
-        - perturbations.DoublyCircularLinkedList
         - perturbations.G1DListCrossoverSRX_Helper
         - perturbations.MutatorBinary
         - perturbations.MutatorG1DList

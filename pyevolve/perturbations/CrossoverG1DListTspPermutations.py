@@ -1,6 +1,5 @@
 from random import randint as rand_randint, choice as rand_choice
 import random
-from pyevolve.perturbations import DoublyCircularLinkedList as dcll
 from .. import Util
 
 
@@ -126,7 +125,7 @@ def G1DListCrossoverCutCrossfill(genome, **args):
 
     if args["count"] >= 1:
         sister = gMom.clone()
-        mother_part = gMom[0:cut]
+        mother_part = set(gMom[0:cut])
         sister.resetStats()
         i = (len(sister) - cut)
         x = 0
@@ -140,7 +139,7 @@ def G1DListCrossoverCutCrossfill(genome, **args):
 
     if args["count"] == 2:
         brother = gDad.clone()
-        father_part = gDad[0:cut]
+        father_part = set(gDad[0:cut])
         brother.resetStats()
         i = (len(brother) - cut)
         x = 0
@@ -156,22 +155,30 @@ def G1DListCrossoverCutCrossfill(genome, **args):
     return (sister, brother)
 
 
+def _positions(values):
+    """Return ``{value: position}`` of a permutation."""
+    return {value: position for position, value in enumerate(values)}
+
+
 def _pmx_child(p1, p2, c1, c2):
     """Build one PMX child: keep ``p1[c1:c2]``, map ``p2``'s slice into place, fill the rest from ``p2``."""
     child = _empty_child(p1)
+    genes, first, second = child.genomeList, p1.genomeList, p2.genomeList
     # Copy a slice from first parent:
-    child.genomeList[c1:c2] = p1.genomeList[c1:c2]
+    genes[c1:c2] = first[c1:c2]
+    placed = set(first[c1:c2])
+    second_positions = _positions(second)
     #    Map the same slice in parent b to child using indices from parent a:
-    for ind, x in enumerate(p2.genomeList[c1:c2]):
-        ind += c1
-        if x not in child.genomeList:
-            while child.genomeList[ind] is not None:
-                ind = p2.genomeList.index(p1.genomeList[ind])
-            child.genomeList[ind] = x
+    for ind, x in enumerate(second[c1:c2], start=c1):
+        if x not in placed:
+            while genes[ind] is not None:
+                ind = second_positions[first[ind]]
+            genes[ind] = x
+            placed.add(x)
     # Copy over the rest from parent b
-    for ind, x in enumerate(child.genomeList):
+    for ind, x in enumerate(genes):
         if x is None:
-            child.genomeList[ind] = p2.genomeList[ind]
+            genes[ind] = second[ind]
     return child
 
 
@@ -214,20 +221,22 @@ def _cycle_child(p1, p2):
     The parents' lists are only read; the alternation swaps local references.
     """
     child = _empty_child(p1)
+    genes = child.genomeList
     source, other = p1.genomeList, p2.genomeList
-    while None in child.genomeList:
-        ind = child.genomeList.index(None)
-        indices = []
-        values = []
-        while ind not in indices:
-            val = source[ind]
-            indices.append(ind)
-            values.append(val)
-            ind = source.index(other[ind])
-        for ind, val in zip(indices, values):
-            child.genomeList[ind] = val
+    source_positions, other_positions = _positions(source), _positions(other)
+    free = 0
+    while True:
+        while free < len(genes) and genes[free] is not None:
+            free += 1
+        if free == len(genes):
+            return child
+        ind, cycle = free, set()
+        while ind not in cycle:
+            cycle.add(ind)
+            genes[ind] = source[ind]
+            ind = source_positions[other[ind]]
         source, other = other, source
-    return child
+        source_positions, other_positions = other_positions, source_positions
 
 
 def G1DListCrossoverCycle(genome, **args):
@@ -256,19 +265,11 @@ def G1DListCrossoverCycle(genome, **args):
 def _ox2_child(p1, p2, indexs):
     """Build one OX2 child: start from ``p2`` and reorder the cities ``p1`` has at ``indexs`` into ``p1``'s order."""
     child = _empty_child(p1)
-    index = [None] * len(indexs)
-
-    for i in range(0, len(p2.genomeList)):
-        child.genomeList[i] = p2.genomeList[i]
-
-    for i in range(0, len(indexs)):
-        for j in range(0, len(p1.genomeList)):
-            k = indexs[i]
-            if p1.genomeList[k] == p2.genomeList[j]:
-                index[i] = j
-    index.sort()
-    for j in range(0, len(index)):
-        child.genomeList[index[j]] = p1.genomeList[indexs[j]]
+    child.genomeList[:] = p2.genomeList
+    second_positions = _positions(p2.genomeList)
+    index = sorted(second_positions[p1.genomeList[k]] for k in indexs)
+    for j, position in enumerate(index):
+        child.genomeList[position] = p1.genomeList[indexs[j]]
     return child
 
 
@@ -307,34 +308,17 @@ def G1DListCrossoverOX2(genome, **args):
     return (sister, brother)
 
 
-def _pos_child(p1, p2, indexs):  # noqa: C901
+def _pos_child(p1, p2, indexs):
     """Build one POS child: take ``p2``'s cities at ``indexs``, fill the other positions in ``p1``'s order."""
     child = _empty_child(p1)
-    temp = [None] * (len(indexs))
-    temp2 = [None] * (len(p1.genomeList) - len(indexs))
-
-    for i in range(0, len(indexs)):
-        child.genomeList[indexs[i]] = p2.genomeList[indexs[i]]
-
-    h = 0
-    for i in range(0, len(p1.genomeList)):
-        for j in range(0, len(indexs)):
-            if p1.genomeList[i] == p2.genomeList[indexs[j]]:
-                temp[h] = p2.genomeList[indexs[j]]
-                h = h + 1
-    h = 0
-    for i in range(len(p1.genomeList)):
-        for j in range(len(temp)):
-            if p1.genomeList[i] == temp[j]:
-                break
-            if j == len(temp) - 1:
-                temp2[h] = p1.genomeList[i]
-                h = h + 1
-    k = 0
-    for i in range(0, len(p1.genomeList)):
-        if child.genomeList[i] is None:
-            child.genomeList[i] = temp2[k]
-            k = k + 1
+    genes = child.genomeList
+    for i in indexs:
+        genes[i] = p2.genomeList[i]
+    chosen = {p2.genomeList[i] for i in indexs}
+    rest = iter([city for city in p1.genomeList if city not in chosen])
+    for i, city in enumerate(genes):
+        if city is None:
+            genes[i] = next(rest)
     return child
 
 
@@ -373,34 +357,18 @@ def G1DListCrossoverPOS(genome, **args):
     return (sister, brother)
 
 
-def _mpx_child(p1, p2, indexs):  # noqa: C901
+def _mpx_child(p1, p2, indexs):
     """Build one MPX child: put ``p1``'s cities at ``indexs`` first, then the rest in ``p2``'s order."""
     child = _empty_child(p1)
-    temp = [None] * (len(indexs))
-    temp2 = [None] * (len(p1.genomeList) - len(indexs))
+    genes = child.genomeList
     # Copy a slice from first parent:
-    for i in range(0, len(indexs)):
-        child.genomeList[i] = p1.genomeList[indexs[i]]
-
-    h = 0
-    for i in range(0, len(p1.genomeList)):
-        for j in range(0, len(indexs)):
-            if p2.genomeList[i] == p1.genomeList[indexs[j]]:
-                temp[h] = i
-                h = h + 1
-    h = 0
-    for i in range(len(p1.genomeList)):
-        for j in range(len(temp)):
-            if i == temp[j]:
-                break
-            if j == len(temp) - 1:
-                temp2[h] = p2.genomeList[i]
-                h = h + 1
-    k = 0
-    for i in range(0, len(p1.genomeList)):
-        if child.genomeList[i] is None:
-            child.genomeList[i] = temp2[k]
-            k = k + 1
+    for i, k in enumerate(indexs):
+        genes[i] = p1.genomeList[k]
+    chosen = {p1.genomeList[k] for k in indexs}
+    rest = iter([city for city in p2.genomeList if city not in chosen])
+    for i, city in enumerate(genes):
+        if city is None:
+            genes[i] = next(rest)
     return child
 
 
@@ -449,7 +417,7 @@ def G1DListCrossoverMPX(genome, **args):
     return (sister, brother)
 
 
-def G1DListCrossoverEPMX(genome, **args):  # noqa: C901
+def G1DListCrossoverEPMX(genome, **args):
     """
         The Extended PMX Crossover for G1DList  (Extended Partially Mapped Crossover)
 
@@ -457,57 +425,26 @@ def G1DListCrossoverEPMX(genome, **args):  # noqa: C901
         <https://www.researchgate.net/publication/260973230_Study_of_Some_Recent_Crossovers_Effects_on_Speed_and_Accuracy_of_Genetic_Algorithm_Using_Symmetric_Travelling_Salesman_Problem>`_
     """
 
-    sister = None
-    brother = None
     gMom = args["mom"]
     gDad = args["dad"]
-    listSize = len(gMom)
 
     c1 = rand_randint(1, len(gMom.genomeList) - 1)
 
-    c2 = listSize - c1
     sister = gMom.clone()
     sister.resetStats()
-    sister.genomeList = [None] * len(gMom.genomeList)
-    motherSublist = [None] * (c1)
-    motherSublist2 = [None] * (c2)
-
     brother = gDad.clone()
     brother.resetStats()
-    brother.genomeList = [None] * len(gDad.genomeList)
-    fatherSublist = [None] * (c1)
-    fatherSublist2 = [None] * (c2)
 
-    repeated = []
-    nonrepatedofMother = []
-    nonrepatedofFather = []
-
-    motherSublist[0:c1] = gMom.genomeList[0:c1]
-    motherSublist2[0:c2] = gMom.genomeList[c1:len(gMom.genomeList)]
-    fatherSublist[0:c1] = gDad.genomeList[0:c1]
-    fatherSublist2[0:c2] = gDad.genomeList[c1:len(gDad.genomeList)]
-
-    for i in range(0, len(motherSublist)):
-        for j in range(0, len(fatherSublist)):
-            if motherSublist[i] == fatherSublist[j]:
-                repeated.append(motherSublist[i])
-
-    nonrepatedofFather = motherSublist[:]
-    nonrepatedofMother = fatherSublist[:]
-
-    for i in range(0, len(repeated)):
-        nonrepatedofFather.remove(repeated[i])
-        nonrepatedofMother.remove(repeated[i])
-
-    for i in range(0, len(motherSublist2)):
-        for j in range(0, len(nonrepatedofMother)):
-            if (motherSublist2[i] == nonrepatedofMother[j]):
-                motherSublist2[i] = nonrepatedofFather[j]
-
-    for i in range(0, len(motherSublist2)):
-        for j in range(0, len(nonrepatedofMother)):
-            if (fatherSublist2[i] == nonrepatedofFather[j]):
-                fatherSublist2[i] = nonrepatedofMother[j]
+    motherSublist, motherSublist2 = gMom.genomeList[:c1], gMom.genomeList[c1:]
+    fatherSublist, fatherSublist2 = gDad.genomeList[:c1], gDad.genomeList[c1:]
+    mother_cities, father_cities = set(motherSublist), set(fatherSublist)
+    # the cities of one prefix that the other prefix lacks, paired in order
+    nonrepatedofFather = [city for city in motherSublist if city not in father_cities]
+    nonrepatedofMother = [city for city in fatherSublist if city not in mother_cities]
+    to_mother = dict(zip(nonrepatedofMother, nonrepatedofFather))
+    to_father = dict(zip(nonrepatedofFather, nonrepatedofMother))
+    motherSublist2 = [to_mother.get(city, city) for city in motherSublist2]
+    fatherSublist2 = [to_father.get(city, city) for city in fatherSublist2]
 
     sister.genomeList = motherSublist + fatherSublist2
     brother.genomeList = fatherSublist + motherSublist2
@@ -517,7 +454,35 @@ def G1DListCrossoverEPMX(genome, **args):  # noqa: C901
     return (sister, brother)
 
 
-def G1DListCrossoverGreedy(genome, **args):  # noqa: C901
+def _greedy_child(mom_list, dad_list, c1, distance_matrix_list):
+    """Build one GX child starting at ``mom_list[c1]`` (both lists are walked forwards)."""
+    listSize = len(mom_list)
+    mom_positions, dad_positions = _positions(mom_list), _positions(dad_list)
+    child = [None] * listSize
+    child[0] = mom_list[c1]
+    placed = {mom_list[c1]}
+    c2 = dad_positions[mom_list[c1]]
+    k = 1
+    while k < listSize:
+        mom_next = mom_list[(c1 + 1) % listSize]
+        dad_next = dad_list[(c2 + 1) % listSize]
+        mom_edge = distance_matrix_list[mom_list[c1 % listSize]][mom_next]
+        dad_edge = distance_matrix_list[dad_list[c2 % listSize]][dad_next]
+        # the parent with the shorter edge is tried first, the other one second
+        preferred = (mom_next, dad_next) if mom_edge < dad_edge else (dad_next, mom_next)
+        city = next((candidate for candidate in preferred if candidate not in placed), None)
+        if city is None:
+            c1 = c1 + 1
+            c2 = dad_positions[mom_list[c1 % listSize]]
+            continue
+        child[k] = city
+        placed.add(city)
+        c1, c2 = mom_positions[city], dad_positions[city]
+        k = k + 1
+    return child
+
+
+def G1DListCrossoverGreedy(genome, **args):
     """
         The Greedy Crossover(GX) for G1DList  (Greedy Crossover)
 
@@ -529,7 +494,6 @@ def G1DListCrossoverGreedy(genome, **args):  # noqa: C901
     brother = None
     gMom = args["mom"]
     gDad = args["dad"]
-    listSize = len(gMom)
 
     distance_matrix_list = gMom.internalParams.get("distance_matrix_list", None)
     if distance_matrix_list is None:
@@ -540,110 +504,57 @@ def G1DListCrossoverGreedy(genome, **args):  # noqa: C901
     if args["count"] >= 1:
         sister = gMom.clone()
         sister.resetStats()
-        sister.genomeList = [None] * len(gMom.genomeList)
-        c1 = c1Inital
-        c2 = findIndex(gDad.genomeList, gMom.genomeList[c1])
-        sister.genomeList[0] = gMom.genomeList[c1]
-        k = 1
-
-        while None in sister.genomeList:
-
-            mom_edge = distance_matrix_list[gMom.genomeList[c1 % listSize]][gMom.genomeList[(c1 + 1) % listSize]]
-            dad_edge = distance_matrix_list[gDad.genomeList[c2 % listSize]][gDad.genomeList[(c2 + 1) % listSize]]
-            if mom_edge < dad_edge:
-
-                bool1 = findIndex(sister.genomeList, gMom.genomeList[(c1 + 1) % listSize])
-                bool2 = findIndex(sister.genomeList, gDad.genomeList[(c2 + 1) % listSize])
-
-                if bool1 is None:
-                    sister.genomeList[k] = gMom.genomeList[(c1 + 1) % listSize]
-                    c1 = findIndex(gMom.genomeList, sister.genomeList[k])
-                    c2 = findIndex(gDad.genomeList, sister.genomeList[k])
-                    k = k + 1
-                elif bool2 is None:
-                    sister.genomeList[k] = gDad.genomeList[(c2 + 1) % listSize]
-                    c1 = findIndex(gMom.genomeList, sister.genomeList[k])
-                    c2 = findIndex(gDad.genomeList, sister.genomeList[k])
-                    k = k + 1
-                else:
-                    c1 = c1 + 1
-                    c2 = findIndex(gDad.genomeList, gMom.genomeList[c1 % listSize])
-            else:
-                bool1 = findIndex(sister.genomeList, gMom.genomeList[(c1 + 1) % listSize])
-                bool2 = findIndex(sister.genomeList, gDad.genomeList[(c2 + 1) % listSize])
-
-                if bool2 is None:
-                    sister.genomeList[k] = gDad.genomeList[(c2 + 1) % listSize]
-                    c1 = findIndex(gMom.genomeList, sister.genomeList[k])
-                    c2 = findIndex(gDad.genomeList, sister.genomeList[k])
-                    k = k + 1
-                elif bool1 is None:
-                    sister.genomeList[k] = gMom.genomeList[(c1 + 1) % listSize]
-                    c1 = findIndex(gMom.genomeList, sister.genomeList[k])
-                    c2 = findIndex(gDad.genomeList, sister.genomeList[k])
-                    k = k + 1
-                else:
-                    c1 = c1 + 1
-                    c2 = findIndex(gDad.genomeList, gMom.genomeList[c1 % listSize])
+        sister.genomeList = _greedy_child(gMom.genomeList, gDad.genomeList, c1Inital, distance_matrix_list)
 
     if args["count"] == 2:
         brother = gDad.clone()
         brother.resetStats()
-        brother.genomeList = [None] * len(gMom.genomeList)
         # Walk both tours backwards; reversed copies keep the parents untouched
-        mom_list = gMom.genomeList[::-1]
-        dad_list = gDad.genomeList[::-1]
-        c1 = c1Inital
-        c2 = findIndex(dad_list, mom_list[c1])
-        brother.genomeList[0] = mom_list[c1]
-        k = 1
-
-        while None in brother.genomeList:
-
-            mom_edge = distance_matrix_list[mom_list[c1 % listSize]][mom_list[(c1 + 1) % listSize]]
-            dad_edge = distance_matrix_list[dad_list[c2 % listSize]][dad_list[(c2 + 1) % listSize]]
-            if mom_edge < dad_edge:
-
-                bool1 = findIndex(brother.genomeList, mom_list[(c1 + 1) % listSize])
-                bool2 = findIndex(brother.genomeList, dad_list[(c2 + 1) % listSize])
-
-                if bool1 is None:
-                    brother.genomeList[k] = mom_list[(c1 + 1) % listSize]
-                    c1 = findIndex(mom_list, brother.genomeList[k])
-                    c2 = findIndex(dad_list, brother.genomeList[k])
-                    k = k + 1
-                elif bool2 is None:
-                    brother.genomeList[k] = dad_list[(c2 + 1) % listSize]
-                    c1 = findIndex(mom_list, brother.genomeList[k])
-                    c2 = findIndex(dad_list, brother.genomeList[k])
-                    k = k + 1
-                else:
-                    c1 = c1 + 1
-                    c2 = findIndex(dad_list, mom_list[c1 % listSize])
-            else:
-                bool1 = findIndex(brother.genomeList, mom_list[(c1 + 1) % listSize])
-                bool2 = findIndex(brother.genomeList, dad_list[(c2 + 1) % listSize])
-
-                if bool2 is None:
-                    brother.genomeList[k] = dad_list[(c2 + 1) % listSize]
-                    c1 = findIndex(mom_list, brother.genomeList[k])
-                    c2 = findIndex(dad_list, brother.genomeList[k])
-                    k = k + 1
-                elif bool1 is None:
-                    brother.genomeList[k] = mom_list[(c1 + 1) % listSize]
-                    c1 = findIndex(mom_list, brother.genomeList[k])
-                    c2 = findIndex(dad_list, brother.genomeList[k])
-                    k = k + 1
-                else:
-                    c1 = c1 + 1
-                    c2 = findIndex(dad_list, mom_list[c1 % listSize])
+        brother.genomeList = _greedy_child(gMom.genomeList[::-1], gDad.genomeList[::-1], c1Inital,
+                                           distance_matrix_list)
 
     checkTspListIntegrity(gMom, gDad, sister, brother)
 
     return (sister, brother)
 
 
-def G1DListCrossoverIGX(genome, **args):  # noqa: C901
+def _circular_links(values):
+    """Return ``(previous, next)`` dicts of a circular list of distinct values."""
+    previous = {value: values[position - 1] for position, value in enumerate(values)}
+    following = {value: values[(position + 1) % len(values)] for position, value in enumerate(values)}
+    return previous, following
+
+
+def _igx_child(first, mom_list, dad_list, distance_matrix_list):
+    """Build one IGX child: start at ``first`` and always go to the nearest neighbour (in either parent) still left.
+
+    The neighbours are looked up in circular versions of both parents from which the visited cities are removed
+    (dad's previous and next city first, then mom's).
+    """
+    dad_previous, dad_next = _circular_links(dad_list)
+    mom_previous, mom_next = _circular_links(mom_list)
+
+    def remove(previous, following, city):
+        before, after = previous[city], following[city]
+        following[before], previous[after] = after, before
+
+    genome = [first]
+    current = first
+    for _ in range(len(mom_list) - 1):
+        candidates = (dad_previous[current], dad_next[current], mom_previous[current], mom_next[current])
+        distances = distance_matrix_list[current]
+        vertice = candidates[0]
+        for candidate in candidates[1:]:
+            if distances[candidate] < distances[vertice]:
+                vertice = candidate
+        remove(dad_previous, dad_next, current)
+        remove(mom_previous, mom_next, current)
+        genome.append(vertice)
+        current = vertice
+    return genome
+
+
+def G1DListCrossoverIGX(genome, **args):
     """
         The Improved Greedy Crossover(IGX) for G1DList  (Improved Greedy Crossover)
 
@@ -662,142 +573,54 @@ def G1DListCrossoverIGX(genome, **args):  # noqa: C901
     if args["count"] >= 1:
         sister = gMom.clone()
         sister.resetStats()
-        sister.genomeList = [None] * len(gMom.genomeList)
-        stepcounter = len(gDad.genomeList)
-        sisterGenome = []
-
-        fatherdll = dcll.DCLL()
-        for i in range(0, len(gDad.genomeList)):
-            fatherdll.append(gDad.genomeList[i])
-
-        motherdll = dcll.DCLL()
-        for i in range(0, len(gMom.genomeList)):
-            motherdll.append(gMom.genomeList[i])
-
-        for i in range(0, len(gMom.genomeList) - 1):
-            if i == 0:
-                first = random.choice(gMom.genomeList)
-                ind = fatherdll.getindex(stepcounter, first)
-                indm = motherdll.getindex(stepcounter, first)
-
-                t = []
-                fneighs = fatherdll.getleftright(stepcounter, first)
-                mneighs = motherdll.getleftright(stepcounter, first)
-
-                t.append(fneighs)
-                t.append(mneighs)
-                candidateslist = [item for sublist in t for item in sublist]
-                for i in range(0, len(candidateslist)):
-                    val = distance_matrix_list[first][candidateslist[i]]
-                    if i == 0:
-                        mindistance = val
-                        vertice = candidateslist[i]
-                    else:
-                        if val < mindistance:
-                            mindistance = val
-                            vertice = candidateslist[i]
-
-                sisterGenome.append(first)
-                stepcounter = stepcounter - 1
-                fatherdll.remove(ind)
-                motherdll.remove(indm)
-                sisterGenome.append(vertice)
-            else:
-                ind = fatherdll.getindex(stepcounter, vertice)
-                indm = motherdll.getindex(stepcounter, vertice)
-                t = []
-                fneighs = fatherdll.getleftright(stepcounter, vertice)
-                mneighs = motherdll.getleftright(stepcounter, vertice)
-                t.append(fneighs)
-                t.append(mneighs)
-                candidateslist = [item for sublist in t for item in sublist]
-                verttemp = vertice
-                for i in range(0, len(candidateslist)):
-                    val = distance_matrix_list[verttemp][candidateslist[i]]
-                    if i == 0:
-                        mindistance = val
-                        vertice = candidateslist[i]
-                    else:
-                        if val < mindistance:
-                            mindistance = val
-                            vertice = candidateslist[i]
-                sisterGenome.append(vertice)
-                stepcounter = stepcounter - 1
-                fatherdll.remove(ind)
-                motherdll.remove(indm)
-        sister.genomeList = sisterGenome
+        sister.genomeList = []
+        if len(gMom.genomeList) > 1:
+            sister.genomeList = _igx_child(random.choice(gMom.genomeList), gMom.genomeList, gDad.genomeList,
+                                           distance_matrix_list)
 
     if args["count"] == 2:
         brother = gDad.clone()
         brother.resetStats()
-        brother.genomeList = [None] * len(gMom.genomeList)
-
-        stepcounter = len(gDad.genomeList)
-        brotherGenome = []
-        fatherdll = dcll.DCLL()
-        for i in range(0, len(gDad.genomeList)):
-            fatherdll.append(gDad.genomeList[i])
-
-        motherdll = dcll.DCLL()
-        for i in range(0, len(gMom.genomeList)):
-            motherdll.append(gMom.genomeList[i])
-
-        for i in range(0, len(gMom.genomeList) - 1):
-            if i == 0:
-                first = random.choice(gDad.genomeList)
-                ind = fatherdll.getindex(stepcounter, first)
-                indm = motherdll.getindex(stepcounter, first)
-
-                t = []
-                fneighs = fatherdll.getleftright(stepcounter, first)
-                mneighs = motherdll.getleftright(stepcounter, first)
-
-                t.append(fneighs)
-                t.append(mneighs)
-                candidateslist = [item for sublist in t for item in sublist]
-                for i in range(0, len(candidateslist)):
-                    val = distance_matrix_list[first][candidateslist[i]]
-                    if i == 0:
-                        mindistance = val
-                        vertice = candidateslist[i]
-                    else:
-                        if val < mindistance:
-                            mindistance = val
-                            vertice = candidateslist[i]
-
-                brotherGenome.append(first)
-                stepcounter = stepcounter - 1
-                fatherdll.remove(ind)
-                motherdll.remove(indm)
-                brotherGenome.append(vertice)
-            else:
-                ind = fatherdll.getindex(stepcounter, vertice)
-                indm = motherdll.getindex(stepcounter, vertice)
-                t = []
-                fneighs = fatherdll.getleftright(stepcounter, vertice)
-                mneighs = motherdll.getleftright(stepcounter, vertice)
-                t.append(fneighs)
-                t.append(mneighs)
-                candidateslist = [item for sublist in t for item in sublist]
-                verttemp = vertice
-                for i in range(0, len(candidateslist)):
-                    val = distance_matrix_list[verttemp][candidateslist[i]]
-                    if i == 0:
-                        mindistance = val
-                        vertice = candidateslist[i]
-                    else:
-                        if val < mindistance:
-                            mindistance = val
-                            vertice = candidateslist[i]
-                brotherGenome.append(vertice)
-                stepcounter = stepcounter - 1
-                fatherdll.remove(ind)
-                motherdll.remove(indm)
-        brother.genomeList = brotherGenome
+        brother.genomeList = []
+        if len(gMom.genomeList) > 1:
+            brother.genomeList = _igx_child(random.choice(gDad.genomeList), gMom.genomeList, gDad.genomeList,
+                                            distance_matrix_list)
 
     checkTspListIntegrity(gMom, gDad, sister, brother)
 
     return (sister, brother)
+
+
+def _next_legitimate_city(parent, positions, placed, city, first_free):
+    """Return the first city after ``city`` in ``parent`` not yet placed, else the first city not yet placed.
+
+    ``first_free`` is a one-item list holding the position of ``parent``'s first unplaced city; it only moves
+    forward because cities are never unplaced.
+    """
+    for candidate in parent[positions[city] + 1:]:
+        if candidate not in placed:
+            return candidate
+    position = first_free[0]
+    while parent[position] in placed:
+        position += 1
+    first_free[0] = position
+    return parent[position]
+
+
+def _scx_child(start, mom_list, dad_list, distance_matrix_list):
+    """Build one SCX child from ``start``: take the cheaper of the next legitimate cities in mom and dad."""
+    mom_positions, dad_positions = _positions(mom_list), _positions(dad_list)
+    mom_free, dad_free = [0], [0]
+    child = [start]
+    placed = {start}
+    city = start
+    while len(child) < len(mom_list):
+        alfa = _next_legitimate_city(mom_list, mom_positions, placed, city, mom_free)
+        beta = _next_legitimate_city(dad_list, dad_positions, placed, city, dad_free)
+        city = (beta, alfa)[distance_matrix_list[city][alfa] < distance_matrix_list[city][beta]]
+        child.append(city)
+        placed.add(city)
+    return child
 
 
 def G1DListCrossoverSequentialConstructive(genome, **args):
@@ -817,68 +640,17 @@ def G1DListCrossoverSequentialConstructive(genome, **args):
         raise ValueError("Distance matrix list is required for Sequential Constructive Crossover SCX")
 
     if args["count"] >= 1:
-
         sister = gMom.clone()
         sister.resetStats()
-        sister.genomeList = [None] * len(gMom.genomeList)
-        childChromosome = []
-        count = 1
-        p = gMom.genomeList[0]
-        childChromosome = [gMom.genomeList[0]]
-        sister.genomeList[0] = gMom.genomeList[0]
-        while None in sister.genomeList:
-            nodeAlfa = getNextLegitimateNode(childChromosome, gMom.genomeList, p, distance_matrix_list)
-            nodeBeta = getNextLegitimateNode(childChromosome, gDad.genomeList, p, distance_matrix_list)
-            p = (nodeBeta, nodeAlfa)[distance_matrix_list[p][nodeAlfa] < distance_matrix_list[p][nodeBeta]]
-            childChromosome.append(p)
-            sister.genomeList[count] = childChromosome[count]
-            count = count + 1
+        sister.genomeList = _scx_child(gMom.genomeList[0], gMom.genomeList, gDad.genomeList, distance_matrix_list)
 
     if args["count"] == 2:
-
         brother = gDad.clone()
         brother.resetStats()
-        brother.genomeList = [None] * len(gDad.genomeList)
-
-        childChromosome = []
-        p = gDad.genomeList[0]
-        childChromosome = [gDad.genomeList[0]]
-        brother.genomeList[0] = gDad.genomeList[0]
-        count = 1
-        while None in brother.genomeList:
-            nodeAlfa = getNextLegitimateNode(childChromosome, gMom.genomeList, p, distance_matrix_list)
-            nodeBeta = getNextLegitimateNode(childChromosome, gDad.genomeList, p, distance_matrix_list)
-            p = (nodeBeta, nodeAlfa)[distance_matrix_list[p][nodeAlfa] < distance_matrix_list[p][nodeBeta]]
-            childChromosome.append(p)
-            brother.genomeList[count] = childChromosome[count]
-            count = count + 1
+        brother.genomeList = _scx_child(gDad.genomeList[0], gMom.genomeList, gDad.genomeList, distance_matrix_list)
 
     assert listSize == len(sister)
     assert listSize == len(brother)
     checkTspListIntegrity(gMom, gDad, sister, brother)
 
     return (sister, brother)
-
-
-def getNextLegitimateNode(childChromosome, ar, p, costMatrix):
-    try:
-        return list(filter(lambda x: x not in childChromosome, cutNotApplicableSectionOfList(ar, p, costMatrix)))[0]
-    except IndexError:
-        pass
-    return list(filter(lambda x: x not in childChromosome, ar))[0]
-
-
-def cutNotApplicableSectionOfList(ar, p, costMatrix):
-    siz = len(costMatrix)
-    ind = findIndex(ar, p)
-    return (list(ar)[ind + 1:], [])[ind == siz]
-
-
-def findIndex(array, number):
-
-    index = None
-    for i in range(0, len(array)):
-        if array[i] == number:
-            index = i
-            return index
-    return index
