@@ -152,9 +152,8 @@ def _tour(cities):
 class G1DListCrossoversTspMappingTestCase(CrossoverTestCase):
     """Fixed-input results for PMX, OX2, POS and MPX on an 8-city tour.
 
-    The mocked ``rand_randint`` values pick the cut points / positions, so each
-    expected child can be checked by hand against the operator's definition.
-    """
+    The mocked ``rand_randint`` values pick the cut points / positions, so each expected child can be checked by hand against the operator's definition.
+    """  # noqa: E501
 
     def setUp(self):
         self.mom = _tour([0, 1, 2, 3, 4, 5, 6, 7])

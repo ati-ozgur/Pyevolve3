@@ -28,7 +28,7 @@ ruff check .                                   # the CI gate
 
 # Markdown and docstrings: one sentence per line, breaks only after . ? ! (no column wrapping); CI fails otherwise.
 # A docstring with a line over 120 characters gets `# noqa: E501` after its closing quotes (the tool adds it).
-python tools/reflow_md.py --check $(git ls-files '*.md' 'examples/pyevolve_ex*.py' 'pyevolve/*.py')   # what CI runs
+python tools/reflow_md.py --check $(git ls-files '*.md' 'examples/pyevolve_ex*.py' 'pyevolve/*.py' 'tests/*.py')   # what CI runs
 python tools/reflow_md.py FILE.md pyevolve/Util.py   # reflow in place (.py: its docstrings)
 
 # Examples (CI runs these via manual workflow_dispatch only)

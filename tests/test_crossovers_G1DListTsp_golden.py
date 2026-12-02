@@ -1,10 +1,8 @@
 """Golden-output tests for the TSP permutation crossovers.
 
-``tests/data/tsp_crossover_golden.json`` holds the children the crossovers produced for seeded random parents
-(5-30 cities): the first 12 crossovers before they were rewritten for speed, the other 7 as recorded in version 0.8.
-Every case reseeds ``random`` before the call, so a faster implementation must give exactly the same children with
-exactly the same random draws.
-"""
+``tests/data/tsp_crossover_golden.json`` holds the children the crossovers produced for seeded random parents (5-30 cities): the first 12 crossovers before they were rewritten for speed, the other 7 as recorded in version 0.8.
+Every case reseeds ``random`` before the call, so a faster implementation must give exactly the same children with exactly the same random draws.
+"""  # noqa: E501
 
 import json
 import random

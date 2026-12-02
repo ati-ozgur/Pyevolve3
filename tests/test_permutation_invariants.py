@@ -1,9 +1,8 @@
 """Seeded sweeps checking that every permutation operator keeps tours valid.
 
-Each crossover and mutator for TSP-style permutations runs over many random tours of random size. The children
-must be permutations of the parents' cities, the parents must stay unchanged, and ``count=1`` (used by
-``GSimpleGA`` for the last child of an odd-sized population) must work.
-"""
+Each crossover and mutator for TSP-style permutations runs over many random tours of random size.
+The children must be permutations of the parents' cities, the parents must stay unchanged, and ``count=1`` (used by ``GSimpleGA`` for the last child of an odd-sized population) must work.
+"""  # noqa: E501
 import random
 import unittest
 
