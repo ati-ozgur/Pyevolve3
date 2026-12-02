@@ -41,4 +41,4 @@ jobs:
     - name: Check Markdown line breaks
       run: |
         # one sentence per line, breaks only after . ? ! (also the docstrings, rendered into the docs)
-        python tools/reflow_md.py --check $(git ls-files '*.md' 'examples/pyevolve_ex*.py' 'pyevolve/*.py' 'tests/*.py')
+        python tools/reflow_md.py --check $(git ls-files '*.md' '*.py')

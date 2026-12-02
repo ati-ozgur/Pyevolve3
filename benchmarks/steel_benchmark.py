@@ -2,21 +2,18 @@
 
 Runs fixed, seeded workloads and reports their time and result:
 
-- GA runs like the steel examples (heat crossover + campaign-aware heat mutator, order crossover + heat penalty,
-  order-level campaign model), with a fixed seed and number of generations
+- GA runs like the steel examples (heat crossover + campaign-aware heat mutator, order crossover + heat penalty, order-level campaign model), with a fixed seed and number of generations
 - micro benchmarks of the hot functions (campaign evaluation, cutting a sequence into heats)
-- every TSP crossover of ``CROSSOVERS`` called directly on random 800-slab permutations (the
-  distance-aware ones with the slab-to-slab campaign penalties), as example 14 does
+- every TSP crossover of ``CROSSOVERS`` called directly on random 800-slab permutations (the distance-aware ones with the slab-to-slab campaign penalties), as example 14 does
 
-Every workload also produces a result (best cost, or a checksum for the micro benchmarks). Optimizations must not
-change results: save a baseline before a change and compare after it::
+Every workload also produces a result (best cost, or a checksum for the micro benchmarks).
+Optimizations must not change results: save a baseline before a change and compare after it::
 
     python benchmarks/steel_benchmark.py --save baseline.json      # before the change
     python benchmarks/steel_benchmark.py --compare baseline.json   # after it: identical results + speed-up
 
-``--quick`` uses fewer generations and repetitions (a smoke test, not for timing); ``--only`` selects workloads by
-name.
-"""
+``--quick`` uses fewer generations and repetitions (a smoke test, not for timing); ``--only`` selects workloads by name.
+"""  # noqa: E501
 
 import argparse
 import json

@@ -1,16 +1,14 @@
 """Reflow Markdown prose to one sentence per line, with line breaks only after `.`, `?` or `!`.
 
 Lines inside a paragraph or list item are joined, then split again at sentence ends.
-Fenced and indented code, front matter, headings, tables, images, HTML, blockquotes, Quarto divs and
-shortcodes are left untouched, and hard line breaks (two trailing spaces or a backslash) are kept.
+Fenced and indented code, front matter, headings, tables, images, HTML, blockquotes, Quarto divs and shortcodes are left untouched, and hard line breaks (two trailing spaces or a backslash) are kept.
 
-For a `.py` file the docstrings are reflowed (they are Markdown, rendered into the docs by quartodoc and
-docs/source/generate_examples.py); doctest lines, reST directives (`.. note::`) and fields (`:param x:`) are kept.
+For a `.py` file the docstrings are reflowed (they are Markdown, rendered into the docs by quartodoc and docs/source/generate_examples.py); doctest lines, reST directives (`.. note::`) and fields (`:param x:`) are kept.
 
 Usage:
     python tools/reflow_md.py FILE...            # rewrite the files in place
     python tools/reflow_md.py --check FILE...    # list files that need reflowing, exit 1 if any
-"""
+"""  # noqa: E501
 
 import argparse
 import ast
