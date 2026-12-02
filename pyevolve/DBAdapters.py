@@ -355,7 +355,7 @@ class DBSQLite(DBBaseAdapter):
         - `commit_freq`: the commit frequency
     """
 
-    def __init__(self, dbname=Consts.CDefSQLiteDBName, identify=None, resetDB=False,
+    def __init__(self, dbname=Consts.CDefSQLiteDBName, identify=None, resetDB=False,  # noqa: PLR0913
                  resetIdentify=True, frequency=Consts.CDefSQLiteStatsGenFreq,
                  commit_freq=Consts.CDefSQLiteStatsCommitFreq):
         """
@@ -775,7 +775,7 @@ class DBMySQLAdapter(DBBaseAdapter):
         - `commit_freq`: the commit frequency
     """
 
-    def __init__(self, user, passwd, host=Consts.CDefMySQLDBHost, port=Consts.CDefMySQLDBPort,
+    def __init__(self, user, passwd, host=Consts.CDefMySQLDBHost, port=Consts.CDefMySQLDBPort,  # noqa: PLR0913
                  db=Consts.CDefMySQLDBName, identify=None, resetDB=False, resetIdentify=True,
                  frequency=Consts.CDefMySQLStatsGenFreq, commit_freq=Consts.CDefMySQLStatsCommitFreq):
         """

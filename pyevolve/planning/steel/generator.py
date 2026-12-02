@@ -2,10 +2,11 @@
 
 It follows the synthetic backlog data generator of the steel sequencing paper  Table 1:
 InBook Merten, Daniel / Hütt, Marc-Thorsten / Uygun, Yilmaz / Özgür, Atilla / Klein, Carsten-Andreas
-Novel Genetic Algorithm for Simultaneous Scheduling of Two Distinct Steel Production Lines 
+Novel Genetic Algorithm for Simultaneous Scheduling of Two Distinct Steel Production Lines
 2024, Steel 4.0, Springer International Publishing, p. 167-187
 
-restricted to the columns the transition and campaign costs of :mod:`pyevolve.planning.steel` read, except for the order weights:
+restricted to the columns the transition and campaign costs of :mod:`pyevolve.planning.steel` read,
+except for the order weights:
 instead of the paper's 250-350 t orders split into ten 25-35 t pieces, an order weighs 50-400 t and is split into
 pieces of exactly 10 t.
 
@@ -166,7 +167,7 @@ def _piece_counts(piece_weight, order_weight_range, n_orders, total_weight):
     return min_pieces, max_pieces, total_pieces
 
 
-def generate_slabs(n_orders=None, seed=None, rng=None, *, total_weight=None, piece_weight=10,
+def generate_slabs(n_orders=None, seed=None, rng=None, *, total_weight=None, piece_weight=10,  # noqa: PLR0913
                    order_weight_range=(50, 400), width_modes=(1250, 1750), width_sigma=125,
                    width_range=(1000, 2000), csp_length_range=(3.5e6, 7.5e6), carbon_range=(0.03, 0.27),
                    carbon_levels=None, carbon_decimals=2, density=STEEL_DENSITY, carbon_group=default_carbon_group):

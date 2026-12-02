@@ -118,7 +118,7 @@ class SelectorController:
         normalized = (sum(distances) / len(distances) - minimum) / (maximum - minimum)
         return normalized
 
-    def calculate_alpha(self, iteration, population, best):  # noqa: C901
+    def calculate_alpha(self, iteration, population, best):  # noqa: C901, PLR0911, PLR0912
         if self.strategy == "deterministic":
             return 0.1 + 0.8 * (iteration / self.max_iterations)
 
@@ -227,7 +227,7 @@ def self_adaptive_mutator(genome, **args):
     return 1
 
 
-def run_selector_ga(
+def run_selector_ga(  # noqa: PLR0913
     crossover_operator_func,
     distance_matrix,
     city_count,
@@ -288,7 +288,7 @@ def tour_length(matrix, tour, city_count):
     return total
 
 
-def run_experiment_series(main_run, crossover_methods, crossover_operators, default_problem, strategy,
+def run_experiment_series(main_run, crossover_methods, crossover_operators, default_problem, strategy,  # noqa: PLR0913
                           include_strategy_in_filename=True):
     results_directory = os.path.join(os.getcwd(), "experiments")
     os.makedirs(results_directory, exist_ok=True)

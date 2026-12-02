@@ -197,7 +197,7 @@ def GTreeMutatorRealGaussian(genome, **args):
 
 # Tree GP
 
-def GTreeGPMutatorOperation(genome, **args):  # noqa: C901
+def GTreeGPMutatorOperation(genome, **args):  # noqa: C901, PLR0912
     """
         The mutator of GTreeGP, Operation Mutator
 

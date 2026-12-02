@@ -2,7 +2,7 @@ import unittest
 
 
 class CrossoverTestCase(unittest.TestCase):
-    def assertCrossoverResultsEqual(
+    def assertCrossoverResultsEqual(  # noqa: PLR0913
             self,
             crossover,
             expected_sister,

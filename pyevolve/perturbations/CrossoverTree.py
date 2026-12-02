@@ -84,7 +84,7 @@ def _graft_subtree(tree, old_node, new_node, parent, max_depth):
     return tree
 
 
-def GTreeCrossoverSinglePointStrict(genome, **args):  # noqa: C901
+def GTreeCrossoverSinglePointStrict(genome, **args):  # noqa: C901, PLR0912
     """ The crossover of Tree, Strict Single Point
 
     ..note:: This crossover method creates offspring with restriction of the

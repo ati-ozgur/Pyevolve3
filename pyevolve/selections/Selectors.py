@@ -136,7 +136,7 @@ GRouletteWheel.cachePopID = None
 GRouletteWheel.cacheWheel = None
 
 
-def GRouletteWheel_PrepareWheel(population):  # noqa: C901
+def GRouletteWheel_PrepareWheel(population):  # noqa: C901, PLR0912
     """
         A preparation for Roulette Wheel selection
     """

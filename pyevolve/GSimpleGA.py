@@ -633,7 +633,7 @@ class GSimpleGA(object):
         """
         return self.internalPop.getStatistics()
 
-    def step(self):  # noqa: C901
+    def step(self):  # noqa: C901, PLR0912
         """
             Just do one step in evolution, one generation
         """
@@ -752,7 +752,7 @@ class GSimpleGA(object):
         self.dbAdapter.insert(self)
         self.lastDumpedGeneration = self.currentGeneration
 
-    def evolve(self, freq_stats=0):  # noqa: C901
+    def evolve(self, freq_stats=0):  # noqa: C901, PLR0912, PLR0915
         """
             Do all the generations until the termination criteria, accepts
             the freq_stats (default is 0) to dump statistics at n-generation
