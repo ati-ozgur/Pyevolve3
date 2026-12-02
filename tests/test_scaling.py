@@ -181,9 +181,12 @@ def test_exponential_scaling():
 
 
 def test_saturated_scaling():
-    population = _population([-1, 0, 2])
+    # before 0.8 it was 1 - e^score, which falls as the score rises
+    population = _population([-1, 0, 2, 50])
     Scaling.SaturatedScaling(population)
-    assert _fitness_by_score(population) == pytest.approx({-1: 1 - math.exp(-1), 0: 0.0, 2: 1 - math.exp(2)})
+    fitnesses = _fitness_by_score(population)
+    assert fitnesses == pytest.approx({-1: 1 - math.e, 0: 0.0, 2: 1 - math.exp(-2), 50: 1.0})
+    assert fitnesses[-1] < fitnesses[0] < fitnesses[2] < fitnesses[50] <= 1.0
 
 
 # RankScaling: the n-th best gets 1 / sqrt(n)

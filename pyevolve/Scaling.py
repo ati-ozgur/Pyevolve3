@@ -136,14 +136,19 @@ def ExponentialScaling(pop):
 
 
 def SaturatedScaling(pop):
-    """ Saturated Scaling Scheme. The fitness will be the same as 1.0-(e^score)
+    """ Saturated Scaling Scheme. The fitness will be the same as 1.0-(e^(-score)): it rises with the score and
+    saturates at 1, so differences between large scores shrink.
 
     .. versionadded: 0.6
        The `SaturatedScaling` function.
+
+    ::: {.callout-warning title="Changed in version 0.8 (backward incompatible)"}
+    It computed 1.0-(e^score), which falls as the score rises and is negative for every positive score.
+    :::
     """
     for i in range(len(pop)):
         score = pop[i].score
-        pop[i].fitness = 1.0 - math.exp(score)
+        pop[i].fitness = -math.expm1(-score)  # 1 - e^(-score), exact also for scores near 0
 
 
 def RankScaling(pop):

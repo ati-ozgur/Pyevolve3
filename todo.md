@@ -11,8 +11,8 @@
       `pyevolve/selections/SelectionRank.py`). The corrected split ranking sums to 1 with 0.7 / 0.3 for the
       better / worse half, but for populations of 30 or more the last of the better half gets less weight
       than the first of the worse half.
-- [ ] **`Scaling.SaturatedScaling`** computes `1 - e^score`, as its docstring says, which gives positive scores
-      a negative fitness that falls as the score rises; probably meant `1 - e^(-score)`.
+- [x] **`Scaling.SaturatedScaling`** computed `1 - e^score`, which gives positive scores a negative fitness that
+      falls as the score rises. Now `1 - e^(-score)`.
 - [x] **`Scaling.BoltzmannScaling` overflows**: `exp(score / T)` raised `OverflowError` for scores above about
       `700 * T` (and divided by zero for very negative scores). Fixed by subtracting the maximum score before
       `exp`, which gives the same fitness.
