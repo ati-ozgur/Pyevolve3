@@ -60,6 +60,44 @@ class GSimpleGATestCase(TestCase):
             self.assertIn(str(param), ga_repr)
 
 
+class GSimpleGAOddPopulationTestCase(TestCase):
+    """The last child of an odd-sized population is created by a one-child crossover."""
+
+    def _ga(self, crossover_rate):
+        genome = G1DList.G1DList(4)
+        genome.evaluator.set(lambda chromosome: sum(chromosome) + 1)
+        self.mutated = []
+        genome.mutator.set(lambda genome, **args: self.mutated.append(genome) or 0)
+        ga = GSimpleGA.GSimpleGA(genome)
+        ga.setPopulationSize(5)
+        ga.setCrossoverRate(crossover_rate)
+        ga.setElitism(False)
+        ga.initialize()
+        ga.internalPop.evaluate()
+        ga.internalPop.sort()
+        self.mutated.clear()
+        return ga
+
+    def test_every_child_is_mutated(self):
+        # with crossover always applied, the one-child crossover's child used to skip mutation
+        for crossover_rate in (1.0, 0.0):
+            with self.subTest(crossover_rate=crossover_rate):
+                ga = self._ga(crossover_rate)
+                ga.step()
+                new_children = {id(individual) for individual in ga.getPopulation().internalPop}
+                self.assertEqual(len(self.mutated), 5)
+                self.assertEqual({id(individual) for individual in self.mutated}, new_children)
+
+    def test_empty_crossover_slot(self):
+        # the odd child used to call the empty crossover slot and raise
+        ga = self._ga(1.0)
+        for individual in ga.getPopulation():
+            individual.crossover.clear()
+        ga.step()
+        self.assertEqual(len(ga.getPopulation()), 5)
+        self.assertEqual(len(self.mutated), 5)
+
+
 class GSimpleGADBAdapterTestCase(TestCase):
     def _dumped_generations(self, generations, frequency):
         import os

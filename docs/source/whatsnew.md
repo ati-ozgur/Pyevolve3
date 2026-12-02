@@ -23,6 +23,12 @@ What's new on the release 0.8:
 > optima (the optimal pcb442 tour scored 50783.5 instead of 50778). It now uses the TSPLIB distances of every
 > bundled instance; random cities keep exact Euclidean distances. Scores of `EUC_2D` runs change.
 
+**`GSimpleGA`: the last child of an odd-sized population**
+
+> With an odd population size the last child, created by a one-child crossover, was not mutated, and a genome
+> without a crossover function raised an exception there. The child is now mutated like every other child and
+> the crossover is skipped when the slot is empty. Runs with an odd population size give different results.
+
 **Permutation crossover fixes**
 
 > The Sequential Constructive Crossover (SCX) crashed for odd population sizes; HX and SRX crashed for one or two

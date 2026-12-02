@@ -669,17 +669,19 @@ class GSimpleGA(object):
             newPop.internalPop.append(sister)
             newPop.internalPop.append(brother)
 
+        # The last child of an odd-sized population: one child, created and mutated like the others
         if len(self.internalPop) % 2 != 0:
             genomeMom = self.select(popID=self.currentGeneration)
             genomeDad = self.select(popID=self.currentGeneration)
 
-            if Util.randomFlipCoin(self.pCrossover):
+            if not crossover_empty and Util.randomFlipCoin(self.pCrossover):
                 for it in genomeMom.crossover.applyFunctions(mom=genomeMom, dad=genomeDad, count=1):
                     (sister, brother) = it
             else:
                 sister = random.choice([genomeMom, genomeDad])
                 sister = sister.clone()
-                sister.mutate(pmut=self.pMutation, ga_engine=self)
+
+            sister.mutate(pmut=self.pMutation, ga_engine=self)
 
             newPop.internalPop.append(sister)
 
