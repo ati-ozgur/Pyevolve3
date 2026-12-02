@@ -305,7 +305,99 @@ def get_coordinates_for_random_cities(
     return coordinates
 
 
-def run_tsp(  # noqa: C901
+def _experiment_name(run_args, signature, problem_name, random_seed):
+    """Name of a ``run_tsp`` run: its non-default arguments as ``key-value;`` pairs, always with the seed."""
+    experiment_name = ""
+    for key, value in run_args.items():
+        default_value = signature.parameters[key].default
+
+        if default_value is not inspect.Parameter.empty and value == default_value:
+            continue
+
+        if value is not None:
+            # Check if the value is a function/class and has a __name__ attribute
+            if hasattr(value, "__name__"):
+                formatted_value = value.__name__
+            else:
+                formatted_value = str(value)
+
+            experiment_name += f"{key}-{formatted_value};"
+
+    if not experiment_name:
+        experiment_name = problem_name
+
+    if "random_seed" not in experiment_name:
+        experiment_name = f"{experiment_name}random_seed-{random_seed}"
+    return experiment_name
+
+
+def _problem_distances(problem_name, random_cities_info):
+    """``(coordinates, distance_matrix_dict, distance_matrix_list)`` of a ``run_tsp`` problem.
+
+    ``coordinates`` is ``None`` for a TSPLIB instance that is not ``EUC_2D``.
+    """
+    coordinates = None
+    if "random" in problem_name.lower():
+        if random_cities_info is not None:
+            coordinates = get_coordinates_for_random_cities(**random_cities_info)
+        else:
+            coordinates = get_coordinates_for_random_cities()
+        distance_matrix_dict, distance_matrix_list = (
+            get_distance_matrixes_from_coordinates(coordinates)
+        )
+    elif problem_name not in tsp_file_list_all:
+        raise ValueError("Problem should be random or in the tsp file list")
+
+    if problem_name in tsp_file_list_euclid_2d:
+        coordinates = get_coordinates_for_tsp_problem(problem_name)
+        distance_matrix_dict, distance_matrix_list = (
+            get_distance_matrixes_from_coordinates(coordinates)
+        )
+    elif problem_name in tsp_file_list_all:
+        distance_matrix_dict, distance_matrix_list = (
+            get_distance_matrixes_from_tsp_problem(problem_name)
+        )
+    return coordinates, distance_matrix_dict, distance_matrix_list
+
+
+def _set_genome_operators(genome, crossover_method, mutation_method, initialization_method):
+    """Set the ``run_tsp`` operators on *genome*, falling back to Edge crossover, swap mutation and random tours.
+
+    *crossover_method* may be a key of ``dict_crossoever_operators``.
+    """
+    if crossover_method is not None:
+        if isinstance(crossover_method, str):
+            genome.crossover.set(dict_crossoever_operators[crossover_method])
+        else:
+            genome.crossover.set(crossover_method)
+
+    else:
+        genome.crossover.set(G1DListCrossoverEdge)
+    if mutation_method is not None:
+        genome.mutator.set(mutation_method)
+    else:
+        genome.mutator.set(G1DListMutatorSwap)
+    if initialization_method is not None:
+        genome.initializator.set(initialization_method)
+    else:
+        genome.initializator.set(G1DListTSPInitializatorRandom)
+
+
+def _save_best_tour_image(ga, coordinates, experiment_name, max_generation_count):
+    """Draw the best tour of a finished ``run_tsp`` run into the ``image_directory`` param of *ga*."""
+    if coordinates is None or not PIL_SUPPORT:
+        print("No coordinates or No PIL detected, cannot plot the graph !")
+        return
+    image_directory = ga.getParam("image_directory")
+    image_directory.mkdir(parents=True, exist_ok=True)
+    # take 12 first chars instead of all 64
+    experiment_name_hash = hashlib.sha256(experiment_name.encode("utf-8")).hexdigest()[:12]
+    safe_experiment_name = experiment_name[:100]
+    img_filename = image_directory / f"tsp_result_{safe_experiment_name}-{experiment_name_hash}.png"
+    write_tour_to_img(coordinates, ga.bestIndividual(), img_filename, max_generation_count)
+
+
+def run_tsp(  # noqa: PLR0913
     problem_name: str,
     random_cities_info: Optional[dict] = None,
     max_generation_count=100,
@@ -332,56 +424,15 @@ def run_tsp(  # noqa: C901
     # 3. Bind using the clean snapshot of locals
     bound_args = sig.bind_partial(**current_locals).arguments
 
-    experiment_name = ""
-
     print("--- Non-Default run_tsp Function Arguments ---")
-    for key, value in bound_args.items():
-        default_value = sig.parameters[key].default
-
-        if default_value is not inspect.Parameter.empty and value == default_value:
-            continue
-
-        if value is not None:
-            # Check if the value is a function/class and has a __name__ attribute
-            if hasattr(value, "__name__"):
-                formatted_value = value.__name__
-            else:
-                formatted_value = str(value)
-
-            experiment_name += f"{key}-{formatted_value};"
-
-    if not experiment_name:
-        experiment_name = problem_name
-
-    if "random_seed" not in experiment_name:
-        experiment_name = f"{experiment_name}random_seed-{random_seed}"
+    experiment_name = _experiment_name(bound_args, sig, problem_name, random_seed)
     random.seed(random_seed)
     print("experiment_name", experiment_name)
 
     results_directory = get_relative_directory(results_directory)
     image_directory = get_relative_directory(image_directory)
 
-    coordinates = None
-    if "random" in problem_name.lower():
-        if random_cities_info is not None:
-            coordinates = get_coordinates_for_random_cities(**random_cities_info)
-        else:
-            coordinates = get_coordinates_for_random_cities()
-        distance_matrix_dict, distance_matrix_list = (
-            get_distance_matrixes_from_coordinates(coordinates)
-        )
-    elif problem_name not in tsp_file_list_all:
-        raise ValueError("Problem should be random or in the tsp file list")
-
-    if problem_name in tsp_file_list_euclid_2d:
-        coordinates = get_coordinates_for_tsp_problem(problem_name)
-        distance_matrix_dict, distance_matrix_list = (
-            get_distance_matrixes_from_coordinates(coordinates)
-        )
-    elif problem_name in tsp_file_list_all:
-        distance_matrix_dict, distance_matrix_list = (
-            get_distance_matrixes_from_tsp_problem(problem_name)
-        )
+    coordinates, distance_matrix_dict, distance_matrix_list = _problem_distances(problem_name, random_cities_info)
 
     cities_count = len(distance_matrix_list)
     genome: G1DList.G1DList = G1DList.G1DList(cities_count)
@@ -393,22 +444,7 @@ def run_tsp(  # noqa: C901
     genome.evaluator.set(
         lambda chromosome: tour_length(distance_matrix_dict, chromosome, cities_count)
     )
-    if crossover_method is not None:
-        if isinstance(crossover_method, str):
-            genome.crossover.set(dict_crossoever_operators[crossover_method])
-        else:
-            genome.crossover.set(crossover_method)
-
-    else:
-        genome.crossover.set(G1DListCrossoverEdge)
-    if mutation_method is not None:
-        genome.mutator.set(mutation_method)
-    else:
-        genome.mutator.set(G1DListMutatorSwap)
-    if initialization_method is not None:
-        genome.initializator.set(initialization_method)
-    else:
-        genome.initializator.set(G1DListTSPInitializatorRandom)
+    _set_genome_operators(genome, crossover_method, mutation_method, initialization_method)
 
     ga = GSimpleGA.GSimpleGA(genome)
     ga.setGenerations(max_generation_count)
@@ -434,22 +470,12 @@ def run_tsp(  # noqa: C901
     start = time.time()
     ga.evolve(freq_stats=freq_stats)
     end = time.time()
-    best: G1DList.G1DList = ga.bestIndividual()
     duration = end - start
     print("duration:", duration)
 
     if log_experiments:
         log_experiment(ga, current_locals, experiment_name, duration)
-    could_save_tsp_image = coordinates is not None and PIL_SUPPORT
-    if could_save_tsp_image:
-        image_directory.mkdir(parents=True, exist_ok=True)
-        # take 12 first chars instead of all 64
-        experiment_name_hash = hashlib.sha256(experiment_name.encode("utf-8")).hexdigest()[:12]
-        safe_experiment_name = experiment_name[:100]
-        img_filename = image_directory / f"tsp_result_{safe_experiment_name}-{experiment_name_hash}.png"
-        write_tour_to_img(coordinates, best, img_filename, max_generation_count)
-    else:
-        print("No coordinates or No PIL detected, cannot plot the graph !")
+    _save_best_tour_image(ga, coordinates, experiment_name, max_generation_count)
 
 
 def _slot_function_names(slot):

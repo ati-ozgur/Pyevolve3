@@ -257,7 +257,7 @@ def _save(fig, filename):
         plt.close(fig)
 
 
-def draw_campaign(profile, ax=None, color_by="carbon", y="slab", mark_violations=True, heat_lines=True,
+def draw_campaign(profile, ax=None, color_by="carbon", y="slab", mark_violations=True, heat_lines=True,  # noqa: PLR0913
                   outline=True, warmup_line=True, annotate=True, zoom=True, title=None, filename=None):
     """Draw one :class:`~pyevolve.planning.steel.sequencing.CampaignProfile` like the classic coffin figure.
 
@@ -328,7 +328,7 @@ def _options(**options):
     return options
 
 
-def draw_schedule(model, sequence, filename=None, color_by="carbon", y="slab", columns=10, max_campaigns=None,
+def draw_schedule(model, sequence, filename=None, color_by="carbon", y="slab", columns=10, max_campaigns=None,  # noqa: PLR0913
                   title=None, mark_violations=True, heat_lines=True, outline=True, warmup_line=True, zoom=True):
     """Draw every campaign of ``sequence`` (a :class:`SlabCampaignModel` slab permutation or an
     :class:`OrderCampaignModel` order permutation) side by side, ``columns`` per row, with one shared color key.
@@ -361,7 +361,7 @@ def _pick(profiles, campaign):
     return profiles[min(campaign, len(profiles) - 1)]
 
 
-def draw_comparison(model, runs, filename=None, campaign=0, color_by="carbon", y="slab", columns=8, title=None,
+def draw_comparison(model, runs, filename=None, campaign=0, color_by="carbon", y="slab", columns=8, title=None,  # noqa: PLR0913
                     mark_violations=True, heat_lines=True, outline=True, warmup_line=True, zoom=True):
     """Draw one campaign of every run side by side: ``runs`` is a list of ``(label, sequence)`` (e.g. the best run
     of every crossover), all scored by ``model``.

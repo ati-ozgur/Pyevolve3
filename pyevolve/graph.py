@@ -347,6 +347,33 @@ def graph_compare_fitness(pop, minimize, id_list, filesave=None):
     _show_or_save(filesave, "compare_fitness")
 
 
+# Vertical positions (inches, growing downwards) of the CD diagram's rank axis and critical difference bar
+_CD_AXIS_Y = 0.85
+_CD_BAR_Y = 0.35
+
+
+def _draw_cd_rank_axis(ax, x_of, low, high, cd):
+    """Draw the rank axis of a CD diagram (ticks at whole and half ranks) and the critical difference bar."""
+    axis_y, cd_y = _CD_AXIS_Y, _CD_BAR_Y
+    # Rank axis with ticks at whole and half ranks
+    ax.plot([x_of(low), x_of(high)], [axis_y, axis_y], color="black", linewidth=0.9)
+    for tick in range(2 * low, 2 * high + 1):
+        rank = tick / 2.0
+        tick_length = 0.1 if tick % 2 == 0 else 0.05
+        ax.plot([x_of(rank), x_of(rank)], [axis_y, axis_y - tick_length], color="black", linewidth=0.7)
+        if tick % 2 == 0:
+            ax.text(x_of(rank), axis_y - 0.14, str(int(rank)), ha="center", va="bottom", fontsize=9)
+
+    # Critical difference scale bar
+    if cd > 0:
+        cd_end = min(low + cd, high)
+        ax.plot([x_of(low), x_of(cd_end)], [cd_y, cd_y], color="black", linewidth=1.2)
+        for rank in (low, cd_end):
+            ax.plot([x_of(rank), x_of(rank)], [cd_y - 0.05, cd_y + 0.05], color="black", linewidth=1.2)
+        ax.text((x_of(low) + x_of(cd_end)) / 2.0, cd_y - 0.08, "CD = %.2f" % cd,
+                ha="center", va="bottom", fontsize=9)
+
+
 def graph_cd_diagram(average_rank_dict, cd, groups=None, note=None, filesave=None):  # noqa: C901
     """Draw a critical difference diagram (Demšar 2006).
 
@@ -382,8 +409,7 @@ def graph_cd_diagram(average_rank_dict, cd, groups=None, note=None, filesave=Non
     scale_width = max(3.5, 0.5 * (high - low))
     width = left_space + scale_width + right_space
     line_height = 0.22
-    cd_y = 0.35
-    axis_y = 0.85
+    axis_y = _CD_AXIS_Y
     groups_y = axis_y + 0.2
     group_step = 0.12
     labels_y = groups_y + max(len(groups), 1) * group_step + 0.1
@@ -398,23 +424,7 @@ def graph_cd_diagram(average_rank_dict, cd, groups=None, note=None, filesave=Non
     ax.set_ylim(height, 0)
     ax.set_axis_off()
 
-    # Rank axis with ticks at whole and half ranks
-    ax.plot([x_of(low), x_of(high)], [axis_y, axis_y], color="black", linewidth=0.9)
-    for tick in range(2 * low, 2 * high + 1):
-        rank = tick / 2.0
-        tick_length = 0.1 if tick % 2 == 0 else 0.05
-        ax.plot([x_of(rank), x_of(rank)], [axis_y, axis_y - tick_length], color="black", linewidth=0.7)
-        if tick % 2 == 0:
-            ax.text(x_of(rank), axis_y - 0.14, str(int(rank)), ha="center", va="bottom", fontsize=9)
-
-    # Critical difference scale bar
-    if cd > 0:
-        cd_end = min(low + cd, high)
-        ax.plot([x_of(low), x_of(cd_end)], [cd_y, cd_y], color="black", linewidth=1.2)
-        for rank in (low, cd_end):
-            ax.plot([x_of(rank), x_of(rank)], [cd_y - 0.05, cd_y + 0.05], color="black", linewidth=1.2)
-        ax.text((x_of(low) + x_of(cd_end)) / 2.0, cd_y - 0.08, "CD = %.2f" % cd,
-                ha="center", va="bottom", fontsize=9)
+    _draw_cd_rank_axis(ax, x_of, low, high, cd)
 
     # Algorithms: the better half on the left, closest to the axis is the best;
     # the worse half on the right, closest to the axis is the worst
@@ -485,21 +495,8 @@ def _main_cd_diagram(parser, options):
     graph_cd_diagram(result.average_ranks, result.cd, result.cliques, note, filesave)
 
 
-def main(argv=None):  # noqa: C901
-    """Command line entry point.
-
-    ``argv`` is a list of arguments (without the program name); when ``None``
-    the arguments are read from ``sys.argv``. This allows calling the tool from
-    Python or a notebook, e.g. ``main(["-i", "ex1", "-1"])``.
-    """
-    global options
-    from pyevolve import __version__ as pyevolve_version
-    from pyevolve import __author__ as pyevolve_author
-
-    popGraph = False
-
-    print("Pyevolve %s - Graph Plot Tool" % (pyevolve_version,))
-    print("By %s\n" % (pyevolve_author,))
+def _build_parser():
+    """The ``OptionParser`` of the ``pyevolve_graph`` command."""
     parser = OptionParser(prog="pyevolve_graph")
 
     parser.add_option("-f", "--file", dest="dbfile",
@@ -593,16 +590,172 @@ def main(argv=None):  # noqa: C901
                         help="CSV with header: the column naming the problem (default is 'problem').")
     parser.add_option_group(cd_group)
 
+    return parser
+
+
+_GRAPH_TYPE_OPTIONS = ("errorbars_raw", "errorbars_fitness", "maxmin_raw", "maxmin_fitness", "diff_raw",
+                       "all_graphs", "compare_raw", "compare_fitness", "pop_heatmap_raw", "pop_heatmap_fitness")
+
+
+def _select_by_identify(c, table, identify, genrange):
+    """Run ``select * from <table>`` for one identify, restricted to the ``start:end`` generation range if given."""
+    if genrange:
+        genrange = genrange.split(":")
+        return c.execute("select * from %s where identify = ? and generation between ? and ?" % (table,),
+                         (identify, genrange[0], genrange[1]))
+    return c.execute("select * from %s where identify = ?" % (table,), (identify,))
+
+
+def _load_pop_heatmap(options):
+    """Population scores per generation (``-8`` / ``-9``), or ``None`` when nothing was found."""
+    conn = sqlite3.connect(options.dbfile)
+    conn.row_factory = sqlite3.Row
+    c = conn.cursor()
+
+    if options.genrange:
+        genrange = options.genrange.split(":")
+        ret = c.execute(
+            "select distinct generation from population where identify = ? and generation between ? and ?",
+            (options.identify, genrange[0], genrange[1]))
+    else:
+        ret = c.execute("select distinct generation from population where identify = ?", (options.identify,))
+
+    generations = ret.fetchall()
+    if len(generations) <= 0:
+        print("No generation data found for the identify '%s' !" % (options.identify,))
+        return None
+
+    score_column = "raw" if options.pop_heatmap_raw else "fitness"
+    pop = []
+    for gen in generations:
+        if options.lindrange:
+            individual_range = options.lindrange.split(":")
+            ret = c.execute("""
+                         select *  from population
+                         where identify = ?
+                         and generation = ?
+                         and individual between ? and ?
+                         """, (options.identify, gen[0], individual_range[0], individual_range[1]))
+        else:
+            ret = c.execute("""
+                         select *  from population
+                         where identify = ?
+                         and generation = ?
+                         """, (options.identify, gen[0]))
+        pop.append([it[score_column] for it in ret.fetchall()])
+
+    ret.close()
+    conn.close()
+
+    if len(pop) <= 0:
+        print("No statistic data found for the identify '%s' !" % (options.identify,))
+        return None
+
+    print("%d generations found !" % (len(pop),))
+    return pop
+
+
+def _load_statistics(parser, options, identify_list):
+    """Statistics rows of one identify, or a list of them for several; ``None`` when nothing was found."""
+    if len(identify_list) == 1:
+        if options.compare_raw or options.compare_fitness:
+            parser.error("You can't use this graph type with only one identify !")
+    elif (not options.compare_raw) and (not options.compare_fitness):
+        parser.error("You can't use many ids with this graph type !")
+
+    conn = sqlite3.connect(options.dbfile)
+    conn.row_factory = sqlite3.Row
+    c = conn.cursor()
+    if len(identify_list) == 1:
+        ret = _select_by_identify(c, "statistics", options.identify, options.genrange)
+        pop = ret.fetchall()
+    else:
+        pop = []
+        for item in identify_list:
+            ret = _select_by_identify(c, "statistics", item, options.genrange)
+            fetchall = ret.fetchall()
+            if len(fetchall) > 0:
+                pop.append(fetchall)
+    ret.close()
+    conn.close()
+
+    if len(pop) <= 0:
+        if len(identify_list) == 1:
+            print("No statistic data found for the identify '%s' !" % (options.identify,))
+        else:
+            print("No statistic data found for the identify list '%s' !" % (options.identify,))
+        return None
+
+    if len(identify_list) == 1:
+        print("%d generations found !" % (len(pop),))
+    else:
+        print("%d identify found !" % (len(pop),))
+    return pop
+
+
+def _draw_all_graphs(parser, options, pop):
+    """``-0``: write graph types 1 to 5 into the directory ``graphs_<identify>``."""
+    if options.outfile:
+        parser.error("You can't specify one file to all graphs !")
+
+    dirname = "graphs_" + options.identify
+    if not os.path.isdir(dirname):
+        os.mkdir(dirname)
+
+    for graph in [graph_errorbars_raw, graph_errorbars_fitness, graph_maxmin_raw,
+                  graph_maxmin_fitness, graph_diff_raw]:
+        filename = dirname + "/"
+        filename += options.identify + "_" + graph.__name__[6:]
+        filename += "." + options.extension
+        graph(pop, options.minimize, filename)
+
+    print("\n\tDone ! The graphs was saved in the directory '%s'" % (dirname))
+
+
+def _draw_graphs(parser, options, pop, identify_list):
+    """Draw every graph type chosen on the command line."""
+    filesave = options.outfile + "." + options.extension if options.outfile else None
+
+    for option, graph in (("errorbars_raw", graph_errorbars_raw), ("errorbars_fitness", graph_errorbars_fitness),
+                          ("maxmin_raw", graph_maxmin_raw), ("maxmin_fitness", graph_maxmin_fitness),
+                          ("diff_raw", graph_diff_raw)):
+        if getattr(options, option):
+            graph(pop, options.minimize, filesave)
+
+    if options.all_graphs:
+        _draw_all_graphs(parser, options, pop)
+
+    if options.compare_raw:
+        graph_compare_raw(pop, options.minimize, identify_list, filesave)
+    if options.compare_fitness:
+        graph_compare_fitness(pop, options.minimize, identify_list, filesave)
+    if options.pop_heatmap_raw:
+        graph_pop_heatmap_raw(pop, options.minimize, options.colormap, filesave)
+    if options.pop_heatmap_fitness:
+        graph_pop_heatmap_fitness(pop, options.minimize, options.colormap, filesave)
+
+
+def main(argv=None):
+    """Command line entry point.
+
+    ``argv`` is a list of arguments (without the program name); when ``None``
+    the arguments are read from ``sys.argv``. This allows calling the tool from
+    Python or a notebook, e.g. ``main(["-i", "ex1", "-1"])``.
+    """
+    global options
+    from pyevolve import __version__ as pyevolve_version
+    from pyevolve import __author__ as pyevolve_author
+
+    print("Pyevolve %s - Graph Plot Tool" % (pyevolve_version,))
+    print("By %s\n" % (pyevolve_author,))
+    parser = _build_parser()
     (options, args) = parser.parse_args(argv)
 
     if options.cd_diagram:
         _main_cd_diagram(parser, options)
         return
 
-    if options.identify and (not options.errorbars_raw and not options.errorbars_fitness and not
-                             options.maxmin_raw and not options.maxmin_fitness and not options.diff_raw and not
-                             options.all_graphs and not options.compare_raw and not options.pop_heatmap_raw and not
-                             options.pop_heatmap_fitness and not options.compare_fitness):
+    if options.identify and not any(getattr(options, option) for option in _GRAPH_TYPE_OPTIONS):
         parser.error("You must choose one graph type !")
 
     if (not options.identify) or (not options.dbfile):
@@ -617,193 +770,16 @@ def main(argv=None):  # noqa: C901
 
     print("Loading database and creating graph...")
 
-    identify_list = options.identify.split(",")
-    identify_list = list(map(str.strip, identify_list))
-
-    pop = None
+    identify_list = list(map(str.strip, options.identify.split(",")))
 
     if options.pop_heatmap_raw or options.pop_heatmap_fitness:
-        conn = sqlite3.connect(options.dbfile)
-        conn.row_factory = sqlite3.Row
-        c = conn.cursor()
+        pop = _load_pop_heatmap(options)
+    else:
+        pop = _load_statistics(parser, options, identify_list)
+    if pop is None:
+        return
 
-        if options.genrange:
-            genrange = options.genrange.split(":")
-            ret = c.execute(
-                "select distinct generation from population where identify = ? and generation between ? and ?",
-                (options.identify, genrange[0], genrange[1]))
-        else:
-            ret = c.execute("select distinct generation from population where identify = ?", (options.identify,))
-
-        generations = ret.fetchall()
-        if len(generations) <= 0:
-            print("No generation data found for the identify '%s' !" % (options.identify,))
-            return
-
-        pop = []
-        for gen in generations:
-            pop_tmp = []
-
-            if options.lindrange:
-                individual_range = options.lindrange.split(":")
-                ret = c.execute("""
-                             select *  from population
-                             where identify = ?
-                             and generation = ?
-                             and individual between ? and ?
-                             """, (options.identify, gen[0], individual_range[0], individual_range[1]))
-            else:
-                ret = c.execute("""
-                             select *  from population
-                             where identify = ?
-                             and generation = ?
-                             """, (options.identify, gen[0]))
-
-            ret_fetch = ret.fetchall()
-            for it in ret_fetch:
-                if options.pop_heatmap_raw:
-                    pop_tmp.append(it["raw"])
-                else:
-                    pop_tmp.append(it["fitness"])
-            pop.append(pop_tmp)
-
-        ret.close()
-        conn.close()
-
-        if len(pop) <= 0:
-            print("No statistic data found for the identify '%s' !" % (options.identify,))
-            return
-
-        print("%d generations found !" % (len(pop),))
-
-        popGraph = True
-
-    if len(identify_list) == 1 and not popGraph:
-        if options.compare_raw or options.compare_fitness:
-            parser.error("You can't use this graph type with only one identify !")
-
-        conn = sqlite3.connect(options.dbfile)
-        conn.row_factory = sqlite3.Row
-        c = conn.cursor()
-
-        if options.genrange:
-            genrange = options.genrange.split(":")
-            ret = c.execute("select * from statistics where identify = ? and generation between ? and ?",
-                            (options.identify, genrange[0], genrange[1]))
-        else:
-            ret = c.execute("select * from statistics where identify = ?", (options.identify,))
-
-        pop = ret.fetchall()
-
-        ret.close()
-        conn.close()
-
-        if len(pop) <= 0:
-            print("No statistic data found for the identify '%s' !" % (options.identify,))
-            return
-
-        print("%d generations found !" % (len(pop),))
-
-    elif len(identify_list) > 1 and not popGraph:
-        pop = []
-        if (not options.compare_raw) and (not options.compare_fitness):
-            parser.error("You can't use many ids with this graph type !")
-
-        conn = sqlite3.connect(options.dbfile)
-        conn.row_factory = sqlite3.Row
-        c = conn.cursor()
-        for item in identify_list:
-            if options.genrange:
-                genrange = options.genrange.split(":")
-                ret = c.execute("select * from statistics where identify = ? and generation between ? and ?",
-                                (item, genrange[0], genrange[1]))
-            else:
-                ret = c.execute("select * from statistics where identify = ?", (item,))
-            fetchall = ret.fetchall()
-            if len(fetchall) > 0:
-                pop.append(fetchall)
-
-        ret.close()  # TODO try-finally needed
-        conn.close()
-
-        if len(pop) <= 0:
-            print("No statistic data found for the identify list '%s' !" % (options.identify,))
-            return
-
-        print("%d identify found !" % (len(pop),))
-
-    if options.errorbars_raw:
-        if options.outfile:
-            graph_errorbars_raw(pop, options.minimize, options.outfile + "." + options.extension)
-        else:
-            graph_errorbars_raw(pop, options.minimize)
-
-    if options.errorbars_fitness:
-        if options.outfile:
-            graph_errorbars_fitness(pop, options.minimize, options.outfile + "." + options.extension)
-        else:
-            graph_errorbars_fitness(pop, options.minimize)
-
-    if options.maxmin_raw:
-        if options.outfile:
-            graph_maxmin_raw(pop, options.minimize, options.outfile + "." + options.extension)
-        else:
-            graph_maxmin_raw(pop, options.minimize)
-
-    if options.maxmin_fitness:
-        if options.outfile:
-            graph_maxmin_fitness(pop, options.minimize, options.outfile + "." + options.extension)
-        else:
-            graph_maxmin_fitness(pop, options.minimize)
-
-    if options.diff_raw:
-        if options.outfile:
-            graph_diff_raw(pop, options.minimize, options.outfile + "." + options.extension)
-        else:
-            graph_diff_raw(pop, options.minimize)
-
-    if options.all_graphs:
-        all_graph_functions = [graph_errorbars_raw, graph_errorbars_fitness, graph_maxmin_raw,
-                               graph_maxmin_fitness, graph_diff_raw]
-        if options.outfile:
-            parser.error("You can't specify one file to all graphs !")
-
-        dirname = "graphs_" + options.identify
-        if not os.path.isdir(dirname):
-            os.mkdir(dirname)
-
-        for graph in all_graph_functions:
-            filename = dirname + "/"
-            filename += options.identify + "_" + graph.__name__[6:]
-            filename += "." + options.extension
-            graph(pop, options.minimize, filename)
-
-        print("\n\tDone ! The graphs was saved in the directory '%s'" % (dirname))
-
-    if options.compare_raw:
-        if options.outfile:
-            graph_compare_raw(pop, options.minimize, identify_list, options.outfile + "." + options.extension)
-        else:
-            graph_compare_raw(pop, options.minimize, identify_list)
-
-    if options.compare_fitness:
-        if options.outfile:
-            graph_compare_fitness(pop, options.minimize, identify_list, options.outfile + "." + options.extension)
-        else:
-            graph_compare_fitness(pop, options.minimize, identify_list)
-
-    if options.pop_heatmap_raw:
-        if options.outfile:
-            graph_pop_heatmap_raw(pop, options.minimize, options.colormap, options.outfile + "." + options.extension)
-        else:
-            graph_pop_heatmap_raw(pop, options.minimize, options.colormap)
-
-    if options.pop_heatmap_fitness:
-        if options.outfile:
-            graph_pop_heatmap_fitness(pop, options.minimize, options.colormap,
-                                      options.outfile + "." + options.extension)
-        else:
-            graph_pop_heatmap_fitness(pop, options.minimize, options.colormap)
+    _draw_graphs(parser, options, pop, identify_list)
 
 
 if __name__ == "__main__":

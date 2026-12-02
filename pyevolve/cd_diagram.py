@@ -154,7 +154,7 @@ def _sniff_dialect(sample):
         return csv.excel
 
 
-def load_scores_csv(filename, minimize=False, separator=DEFAULT_IDENTIFY_SEPARATOR, patterns=None,
+def load_scores_csv(filename, minimize=False, separator=DEFAULT_IDENTIFY_SEPARATOR, patterns=None,  # noqa: PLR0913
                     score_column=None, algorithm_column="algorithm", problem_column="problem"):
     """Read scores from a CSV file, either long format or ``DBAdapters.DBFileCSV`` format.
 
@@ -196,7 +196,7 @@ def load_scores_csv(filename, minimize=False, separator=DEFAULT_IDENTIFY_SEPARAT
     return _records_from_db_csv(rows, filename, minimize, separator, patterns, score_column)
 
 
-def _records_from_long_csv(header, rows, filename, score_column, algorithm_column, problem_column, patterns):
+def _records_from_long_csv(header, rows, filename, score_column, algorithm_column, problem_column, patterns):  # noqa: PLR0913
     missing = [name for name in (problem_column, algorithm_column, score_column) if name not in header]
     if missing:
         raise ValueError("CSV file '%s' has no column(s) %s; the header is: %s"
@@ -218,7 +218,7 @@ def _records_from_long_csv(header, rows, filename, score_column, algorithm_colum
     return records
 
 
-def _records_from_db_csv(rows, filename, minimize, separator, patterns, score_column):
+def _records_from_db_csv(rows, filename, minimize, separator, patterns, score_column):  # noqa: PLR0913
     column = score_column or default_score_column(minimize)
     if column not in DB_CSV_COLUMNS[2:]:
         raise ValueError("Unknown statistics column '%s', use one of: %s"
