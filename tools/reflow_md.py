@@ -139,15 +139,15 @@ def reflow_python(source):
     first, last = node.lineno - 1, node.end_lineno - 1
     opening, closing = lines[first], lines[last]
     quote = opening.lstrip()[:3]
-    if quote not in ('"""', "'''") or first == last or closing.rstrip() != quote and not closing.startswith(quote):
-        return source
-    body = "\n".join([opening[opening.index(quote) + 3 :]] + lines[first + 1 : last])
-    new_body = reflow(body).split("\n")
-    new_opening = opening[: opening.index(quote) + 3] + new_body[0]
+    if quote not in ('"""', "'''") or first == last or not closing.startswith(quote):
+        return source  # only docstrings with the quotes on their own line at column 0 are handled
+    start = opening.index(quote) + 3
+    new_body = reflow("\n".join([opening[start:]] + lines[first + 1 : last])).split("\n")
     noqa = "  # noqa: E501"
     closing = closing.replace(noqa, "")
-    if any(len(line) > MAX_LINE_LENGTH for line in new_body) and "noqa" not in closing:
+    if any(len(line) > MAX_LINE_LENGTH for line in new_body):
         closing += noqa
+    new_opening = opening[:start] + new_body[0]
     return "\n".join(lines[:first] + [new_opening] + new_body[1:] + [closing] + lines[last + 1 :])
 
 
