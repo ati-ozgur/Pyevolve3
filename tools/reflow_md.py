@@ -23,7 +23,7 @@ FENCE = re.compile(r"^\s*(`{3,}|~{3,})")
 LIST_ITEM = re.compile(r"^(\s*(?::\s+)?(?:[-*+]|\d+[.)])(?:\s+\[[ xX]\])?\s+|\s*:\s+)")
 SPECIAL = re.compile(r"^\s*(#|!\[|\||<|>|:::|\{\{<|\$\$|\[\^?[^\]]+\]:\s|[-*_]{3,}\s*$|={3,}\s*$)")
 ENDS_SENTENCE = re.compile(r"[.?!][\"')\]*_`]*$")
-BOUNDARY = re.compile(r"(?<=[.?!])([\"')\]*_]*)\s+(?=[A-Z`*\[(\"])")
+BOUNDARY = re.compile(r"(?<=[.?!])([\"')\]*_]*)\s+(?=[A-Z`*\[\"])")
 CODE_SPAN = re.compile(r"(`+)([^`]*)(`+)")
 ABBREVIATIONS = {
     "e.g", "i.e", "etc", "vs", "cf", "fig", "no", "al", "dr", "mr", "ms", "approx", "resp", "eq", "sec",
@@ -36,6 +36,8 @@ def is_hard_break(line):
 
 
 def is_abbreviation(text):
+    if text.rstrip().endswith("..."):
+        return False  # an ellipsis ends the sentence even after "etc"
     words = text.rstrip(".?!").split()
     last_word = words[-1].lower().lstrip("(*_\"'") if words else ""
     return last_word in ABBREVIATIONS or (len(last_word) == 1 and last_word.isalpha())
@@ -59,7 +61,7 @@ def join_lines(block):
     segments = [block[0]]
     for piece in block[1:]:
         last = segments[-1]
-        ends_sentence = ENDS_SENTENCE.search(last.rstrip()) and not piece[:1].islower()
+        ends_sentence = ENDS_SENTENCE.search(last.rstrip()) and not piece[:1].islower() and not is_abbreviation(last)
         if is_hard_break(last) or ends_sentence:
             segments.append(piece)
         else:
@@ -85,8 +87,9 @@ def reflow_block(lines, start):
     end = start + 1
     while end < len(lines):
         nxt = lines[end]
-        if not nxt.strip() or SPECIAL.match(nxt) or FENCE.match(nxt) or LIST_ITEM.match(nxt):
-            break
+        deeper = not item and len(nxt.expandtabs(4)) - len(nxt.lstrip()) >= len(prefix.expandtabs(4)) + 4
+        if not nxt.strip() or SPECIAL.match(nxt) or FENCE.match(nxt) or LIST_ITEM.match(nxt) or deeper:
+            break  # a line indented deeper than a paragraph (e.g. a docstring section) is kept as it is
         block.append(strip_line(nxt))
         end += 1
     sentences = []

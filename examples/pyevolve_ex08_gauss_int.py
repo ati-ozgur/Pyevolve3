@@ -1,6 +1,5 @@
 """
-This example shows the use of the Gaussian Integer Mutator:
-(`Mutators.G1DListMutatorIntegerGaussian`):
+This example shows the use of the Gaussian Integer Mutator: (`Mutators.G1DListMutatorIntegerGaussian`):
 """
 from pyevolve.representations import G1DList
 from pyevolve import GSimpleGA

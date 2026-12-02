@@ -27,8 +27,8 @@ pytest tests/test_mutators.py::G1DBinaryStringMutatorsTestCase::test_swap_mutato
 ruff check .                                   # the CI gate
 
 # Markdown: one sentence per line, breaks only after . ? ! (no column wrapping); CI fails otherwise.
-python tools/reflow_md.py --check $(git ls-files '*.md' ':!docs/source/examples.md')   # what CI runs
-python tools/reflow_md.py FILE.md              # reflow in place (examples.md is generated: fix the example docstrings)
+python tools/reflow_md.py --check $(git ls-files '*.md' 'examples/pyevolve_ex*.py')   # what CI runs
+python tools/reflow_md.py FILE.md examples/pyevolve_ex01_simple.py   # reflow in place (.py: module docstring only)
 
 # Examples (CI runs these via manual workflow_dispatch only)
 python examples/pyevolve_ex_tsp_01.py

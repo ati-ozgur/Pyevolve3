@@ -1,61 +1,35 @@
 """
 Steel slab sequencing: compare all permutation crossovers, applied directly and wrapped by make_order_crossover
 
-Same problem as `pyevolve_ex_tsp_13_steel_slab_campaigns.py` (a permutation of slabs scored by
-`SlabCampaignModel`: rolling campaigns, coffin shape, 5-slab warm-up), plus the heats of
-`pyevolve_ex_tsp_15_steel_heats.py` (200 t heats of one carbon content, unused tonnes are penalized, so every
-crossover is scored on the same objective including heats), on **both** steel datasets.
+Same problem as `pyevolve_ex_tsp_13_steel_slab_campaigns.py` (a permutation of slabs scored by `SlabCampaignModel`: rolling campaigns, coffin shape, 5-slab warm-up), plus the heats of `pyevolve_ex_tsp_15_steel_heats.py` (200 t heats of one carbon content, unused tonnes are penalized, so every crossover is scored on the same objective including heats), on **both** steel datasets.
 
 Two text options set the problem, as space-separated ``key=value`` pairs (keys left out keep their default):
 
-- ``--plant-rules``: ``max_weight`` (campaign tonnes, 2000), ``heat_size`` (tonnes per heat, 200),
-  ``warmup_length`` (slabs that may widen at a campaign's start, 5; ``none`` = unlimited)
-- ``--costs``: ``coffin_violation_penalty``, ``roll_change_cost``, ``heat_waste_penalty`` (defaults: the constants
-  of `pyevolve/planning/steel/costs.py`), ``carbon_change_penalty`` (per carbon change between heats; ``none``, the
-  default, = one full heat of waste: ``heat_size x heat_waste_penalty``) and ``thickness_down_factor``
-  (thinner-next penalty relative to thicker-next, ``THICKNESS_DOWN_FACTOR``)
+- ``--plant-rules``: ``max_weight`` (campaign tonnes, 2000), ``heat_size`` (tonnes per heat, 200), ``warmup_length`` (slabs that may widen at a campaign's start, 5; ``none`` = unlimited)
+- ``--costs``: ``coffin_violation_penalty``, ``roll_change_cost``, ``heat_waste_penalty`` (defaults: the constants of `pyevolve/planning/steel/costs.py`), ``carbon_change_penalty`` (per carbon change between heats; ``none``, the default, = one full heat of waste: ``heat_size x heat_waste_penalty``) and ``thickness_down_factor`` (thinner-next penalty relative to thicker-next, ``THICKNESS_DOWN_FACTOR``)
 
 Every CSV row records both settings, and the report shows them.
-Every crossover of `pyevolve.planning.CROSSOVERS` (PMX, OX, OX2, CX, POS, MPX, ERX, EPMX, GX, IGX, SCX,
-CutCrossfill, OX6, HX, SRX, PropMC, TPX, UX, CSOX) and the `none` baseline (children are copies of the parents) is run
-in two modes:
+Every crossover of `pyevolve.planning.CROSSOVERS` (PMX, OX, OX2, CX, POS, MPX, ERX, EPMX, GX, IGX, SCX, CutCrossfill, OX6, HX, SRX, PropMC, TPX, UX, CSOX) and the `none` baseline (children are copies of the parents) is run in two modes:
 
 - **direct**: the standard TSP crossover on the slab permutation; it may split orders anywhere
-- **order**: the same crossover wrapped by `make_order_crossover`, recombining the parents' order sequences;
-  the children keep every order as one block
+- **order**: the same crossover wrapped by `make_order_crossover`, recombining the parents' order sequences; the children keep every order as one block
 
-The heat-size aware crossover `heat` (`make_heat_crossover`: copies a run of complete heats from one parent and
-inserts them where the carbon content matches) works on the slab sequence itself, so it runs in direct mode only.
+The heat-size aware crossover `heat` (`make_heat_crossover`: copies a run of complete heats from one parent and inserts them where the carbon content matches) works on the slab sequence itself, so it runs in direct mode only.
 
-The distance-aware crossovers (`DISTANCE_AWARE_CROSSOVERS`: GX, IGX, SCX, CSOX) get the campaign model's transition
-penalties: order-to-order in order mode, slab-to-slab (looked up through each slab's order) in direct mode.
-Each combination runs for every seed and both GA setups of example 13 (`sorted start`: a share of sorted individuals,
-the GA's default linear ranking selection; `random start`: tournament selection); ``--ga`` sets the GA as
-``key=value`` pairs: ``generations`` (1000), ``population_size`` (80), ``mutation_rate`` (0.5, both mutators),
-``sorted_share`` (0.2), ``sorted_crossover_rate`` (0.5), ``random_crossover_rate`` (0.9) and ``tournament_pool`` (3).
+The distance-aware crossovers (`DISTANCE_AWARE_CROSSOVERS`: GX, IGX, SCX, CSOX) get the campaign model's transition penalties: order-to-order in order mode, slab-to-slab (looked up through each slab's order) in direct mode.
+Each combination runs for every seed and both GA setups of example 13 (`sorted start`: a share of sorted individuals, the GA's default linear ranking selection; `random start`: tournament selection); ``--ga`` sets the GA as ``key=value`` pairs: ``generations`` (1000), ``population_size`` (80), ``mutation_rate`` (0.5, both mutators), ``sorted_share`` (0.2), ``sorted_crossover_rate`` (0.5), ``random_crossover_rate`` (0.9) and ``tournament_pool`` (3).
 
-Some library crossovers are very slow on 800-2000 slabs (one direct IGX or SCX call on 800 slabs takes over a
-second), so every run stops after its generations or after `--max-minutes`, whichever comes first; the table reports
-the generations each run reached, so compare costs together with that column.
+Some library crossovers are very slow on 800-2000 slabs (one direct IGX or SCX call on 800 slabs takes over a second), so every run stops after its generations or after `--max-minutes`, whichever comes first; the table reports the generations each run reached, so compare costs together with that column.
 
-`--crossover` (like `--dataset`) takes names or unique parts of names separated by spaces or commas, e.g.
-`--crossover "none PMX CSOX"`, or `all` (the default).
+`--crossover` (like `--dataset`) takes names or unique parts of names separated by spaces or commas, e.g. `--crossover "none PMX CSOX"`, or `all` (the default).
 
 The full comparison takes many hours.
-It is meant to run in the cloud: the GitHub Actions workflow `.github/workflows/steel-crossover-comparison.yml`
-runs one job per dataset, mode and crossover (`--dataset`, `--mode`, `--crossover`, writing `--csv`), and a final job
-prints the report (`--report`): a podium table with the three best crossovers and the no-crossover baselines per
-scenario (dataset and GA setup), one table of all results ranked within each scenario, and a critical difference
-(CD) comparison over all scenarios. Its `crossovers` input picks the crossovers (default: `none`, the 11 crossovers of
-version 0.7 and `heat`; `all` for every one).
+It is meant to run in the cloud: the GitHub Actions workflow `.github/workflows/steel-crossover-comparison.yml` runs one job per dataset, mode and crossover (`--dataset`, `--mode`, `--crossover`, writing `--csv`), and a final job prints the report (`--report`): a podium table with the three best crossovers and the no-crossover baselines per scenario (dataset and GA setup), one table of all results ranked within each scenario, and a critical difference (CD) comparison over all scenarios.
+Its `crossovers` input picks the crossovers (default: `none`, the 11 crossovers of version 0.7 and `heat`; `all` for every one).
 
-The CD comparison (`pyevolve.cd_diagram`, Demšar 2006) treats every mode + crossover (``direct ERX``, ``order ERX``,
-``direct heat``, ...) as one algorithm and every dataset x GA setup x seed as one problem, ranks the algorithms by
-cost within each problem and tests the average ranks (Friedman test, Nemenyi critical difference). Its table lists
-the average ranks with letters for the groups that are not significantly different; ``--cd-diagram FILE`` also
-draws the diagram (needs matplotlib; the file extension sets the format, e.g. ``cd.png`` or ``cd.svg``) and
-``--alpha`` sets the significance level (0.05). An algorithm missing from some problem (e.g. a failed job) is left
-out of the CD comparison, and the report says so.
+The CD comparison (`pyevolve.cd_diagram`, Demšar 2006) treats every mode + crossover (``direct ERX``, ``order ERX``, ``direct heat``, ...) as one algorithm and every dataset x GA setup x seed as one problem, ranks the algorithms by cost within each problem and tests the average ranks (Friedman test, Nemenyi critical difference).
+Its table lists the average ranks with letters for the groups that are not significantly different; ``--cd-diagram FILE`` also draws the diagram (needs matplotlib; the file extension sets the format, e.g. ``cd.png`` or ``cd.svg``) and ``--alpha`` sets the significance level (0.05).
+An algorithm missing from some problem (e.g. a failed job) is left out of the CD comparison, and the report says so.
 ``--dataset`` takes one or more dataset names or unique parts of them (``"80 200"``), or ``all``.
 Run it locally with a selection, e.g.::
 
@@ -64,22 +38,18 @@ Run it locally with a selection, e.g.::
 
 Without arguments it runs everything and prints the table at the end.
 
-**Coffin-shape figures.** Every CSV row also stores the best slab order of its run (column ``sequence``).
-``--coffin-dir DIR`` draws, for every dataset and GA setup, the first campaign of the best run like the classic coffin
-figure (slab widths in rolling order between two roll changes, the warm-up and the body bracketed as the campaign model
-sees them), all campaigns of that run, and one campaign (the one with the most coffin violations) of the best run of
-every mode + crossover (`pyevolve.planning.steel.plot`). ``--coffin-color`` sets the line color (``carbon``, the
-default, ``hardness``, ``thickness``, ``weight``, ``carbon_group``, ``heat``, ``order``, ``phase`` or ``none``) and
-``--coffin-y tonnes`` makes the row height the slab weight; heat changes, carbon changes and violations are always
-marked. It works with ``--report`` too::
+**Coffin-shape figures.**
+Every CSV row also stores the best slab order of its run (column ``sequence``).
+``--coffin-dir DIR`` draws, for every dataset and GA setup, the first campaign of the best run like the classic coffin figure (slab widths in rolling order between two roll changes, the warm-up and the body bracketed as the campaign model sees them), all campaigns of that run, and one campaign (the one with the most coffin violations) of the best run of every mode + crossover (`pyevolve.planning.steel.plot`).
+``--coffin-color`` sets the line color (``carbon``, the default, ``hardness``, ``thickness``, ``weight``, ``carbon_group``, ``heat``, ``order``, ``phase`` or ``none``) and ``--coffin-y tonnes`` makes the row height the slab weight; heat changes, carbon changes and violations are always marked.
+It works with ``--report`` too::
 
     python examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py --report results/*.csv --coffin-dir coffins
 
-**GA graphs with pyevolve_graph.** ``--db FILE`` records every run with ``DBAdapters.DBSQLite`` (statistics and
-population every ``--db-frequency`` generations, default 10) into one SQLite file, which the ``pyevolve_graph`` tool
-plots. A run's identify is ``<mode>_<crossover>@<dataset>_<setup>_seed<seed>``, with the dataset's short name
-(``csp_80orders``, ``synthetic_1day_seed1``, ...), e.g. ``direct_heat@csp_80orders_sorted_start_seed1`` (also stored
-in the CSV column ``identify``). For example::
+**GA graphs with pyevolve_graph.**
+``--db FILE`` records every run with ``DBAdapters.DBSQLite`` (statistics and population every ``--db-frequency`` generations, default 10) into one SQLite file, which the ``pyevolve_graph`` tool plots.
+A run's identify is ``<mode>_<crossover>@<dataset>_<setup>_seed<seed>``, with the dataset's short name (``csp_80orders``, ``synthetic_1day_seed1``, ...), e.g. ``direct_heat@csp_80orders_sorted_start_seed1`` (also stored in the CSV column ``identify``).
+For example::
 
     python examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py --dataset 80 --mode direct --crossover heat \
         --ga "generations=200" --seeds 1 --db steel.db
@@ -89,12 +59,10 @@ in the CSV column ``identify``). For example::
         -i direct_heat@csp_80orders_sorted_start_seed1,order_ERX@csp_80orders_sorted_start_seed1  # compare (up to 6)
     pyevolve_graph -f steel.db -m --cd  # CD diagram
 
-The runs write separate database files that are merged into ``FILE`` as they finish, so parallel workers never
-share a database; ``--merge-db TARGET SOURCE...`` merges such files (e.g. the databases of the GitHub Actions jobs).
-The runs are independent, so they run in parallel processes (`--workers`, default all CPU cores; `1` = one after
-another); every run seeds its own random numbers, so the results do not depend on the number of workers. The time
-cap is per run, so on a busy machine (more workers than free cores) runs reach fewer generations before the cap.
-"""
+The runs write separate database files that are merged into ``FILE`` as they finish, so parallel workers never share a database; ``--merge-db TARGET SOURCE...`` merges such files (e.g. the databases of the GitHub Actions jobs).
+The runs are independent, so they run in parallel processes (`--workers`, default all CPU cores; `1` = one after another); every run seeds its own random numbers, so the results do not depend on the number of workers.
+The time cap is per run, so on a busy machine (more workers than free cores) runs reach fewer generations before the cap.
+"""  # noqa: E501
 
 import argparse
 import contextlib

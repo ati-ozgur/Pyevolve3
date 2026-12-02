@@ -49,8 +49,7 @@ Minimize the Schaffer F6 function with a real-valued genetic algorithm.
 
 The Schaffer F6 function is a deceptive function, considered a GA-hard function to optimize:
 
-The two-dimensional genome is initialized with real values and evolved using
-Gaussian mutation and roulette-wheel selection.
+The two-dimensional genome is initialized with real values and evolved using Gaussian mutation and roulette-wheel selection.
 
 Run this example with ``python examples/pyevolve_ex03_schaffer.py``.
 
@@ -96,8 +95,7 @@ Filename: `examples/pyevolve_ex05_callback.py`
 ## Example06 Dbadapter
 
 
-This example shows the use of the DB Adapters (`DBAdapters`) :
-You can use the DB Adapters to store the evolution data in
+This example shows the use of the DB Adapters (`DBAdapters`) : You can use the DB Adapters to store the evolution data in
     - a database,
     - CSV file.
 
@@ -125,8 +123,7 @@ Filename: `examples/pyevolve_ex07_rastrigin.py`
 ## Example08 Genetic Algorithmuss Int
 
 
-This example shows the use of the Gaussian Integer Mutator:
-(`Mutators.G1DListMutatorIntegerGaussian`):
+This example shows the use of the Gaussian Integer Mutator: (`Mutators.G1DListMutatorIntegerGaussian`):
 
 Filename: `examples/pyevolve_ex08_gauss_int.py`
 
@@ -264,8 +261,7 @@ Filename: `examples/pyevolve_ex20_gp_dotwrite.py`
 ## Example21 Nqueens
 
 
-This example shows the use of GA to solve the n-queens problem for a
-chess board of size 64x64:
+This example shows the use of GA to solve the n-queens problem for a chess board of size 64x64:
 
 Filename: `examples/pyevolve_ex21_nqueens.py`
 
@@ -278,8 +274,7 @@ Filename: `examples/pyevolve_ex21_nqueens.py`
 ## Example22 Monkey
 
 
-This example was kindly contributed by Jelle Feringa, it shows the
-[Infinite Monkey Theorem](http://en.wikipedia.org/wiki/Infinite_monkey_theorem):
+This example was kindly contributed by Jelle Feringa, it shows the [Infinite Monkey Theorem](http://en.wikipedia.org/wiki/Infinite_monkey_theorem):
 
 Filename: `examples/pyevolve_ex22_monkey.py`
 
@@ -327,9 +322,8 @@ The Travelling Salesman Problem (TSP)
 
 This example shows the use of Pyevolve to solve the [TSP](http://en.wikipedia.org/wiki/Traveling_salesman_problem):
 
-This example will plot a file called `tsp_result.png` in the same
-current working directory. The generated image will be the best result of the
-TSP, it looks like:
+This example will plot a file called `tsp_result.png` in the same current working directory.
+The generated image will be the best result of the TSP, it looks like:
 
 > ![](imgs/ex_12_tsp_result.png){fig-align="center"}
 
@@ -338,9 +332,8 @@ To plot this image, you will need the Python Imaging Library (PIL).
 ::: {.callout-tip}
 [Python Imaging Library (PIL)](http://www.pythonware.com/products/pil/)
 
-: The Python Imaging Library (PIL) adds image processing capabilities to your
-  Python interpreter. This library supports many file formats, and provides
-  powerful image processing and graphics capabilities.
+: The Python Imaging Library (PIL) adds image processing capabilities to your Python interpreter.
+  This library supports many file formats, and provides powerful image processing and graphics capabilities.
 :::
 
 Filename: `examples/pyevolve_ex_tsp_01.py`
@@ -456,8 +449,7 @@ Filename: `examples/pyevolve_ex_tsp_08_ga_hybrid_selection_distance.py`
 
 Steel slab sequencing as a TSP
 
-The bundled steel datasets (`pyevolve/planning/data/steel/*.csv`, 800 and 2000 slabs) are converted
-into TSPLIB files with `pyevolve.planning.steel` and the slab order is then optimized by the GA.
+The bundled steel datasets (`pyevolve/planning/data/steel/*.csv`, 800 and 2000 slabs) are converted into TSPLIB files with `pyevolve.planning.steel` and the slab order is then optimized by the GA.
 Each slab is a city; the distance from slab `a` to slab `b` is the cost of processing `b` right after `a`.
 
 Two transition costs are compared:
@@ -465,8 +457,7 @@ Two transition costs are compared:
 - `simple`: weighted width/thickness/carbon differences plus a carbon group change penalty (a symmetric `TSP`)
 - `widening`: the same, but moving to a wider slab costs 3x as much as moving to a narrower one (an `ATSP`)
 
-The `.tsp` files are written to `./steel_tsp` in the current working directory (the 2000-slab `ATSP` file is
-about 17 MB) and read back with the TSPLIB parser.
+The `.tsp` files are written to `./steel_tsp` in the current working directory (the 2000-slab `ATSP` file is about 17 MB) and read back with the TSPLIB parser.
 The GA minimizes the length of the closed tour, the same objective as the other TSP examples.
 
 Filename: `examples/pyevolve_ex_tsp_09_steel_slabs.py`
@@ -482,14 +473,11 @@ Filename: `examples/pyevolve_ex_tsp_09_steel_slabs.py`
 
 Steel slab sequencing without a TSP file
 
-Same datasets as the previous example (`pyevolve/planning/data/steel/*.csv`), but no `.tsp` file and no
-distance matrix: the GA evolves a permutation of the slabs and the evaluator
-(`pyevolve.planning.steel.make_slab_sequence_cost`) computes the transition cost directly from the slab rows.
+Same datasets as the previous example (`pyevolve/planning/data/steel/*.csv`), but no `.tsp` file and no distance matrix: the GA evolves a permutation of the slabs and the evaluator (`pyevolve.planning.steel.make_slab_sequence_cost`) computes the transition cost directly from the slab rows.
 
 - the sequence is an **open path** (no cost from the last slab back to the first), as on a caster
 - memory is O(n) instead of O(n²), and any `cost(from_slab, to_slab)` function can be plugged in
-- only matrix-free crossovers can be used (OX, PMX, Edge, Cycle, POS, ...); the distance-aware ones
-  (Greedy, IGX, SCX, CSOX) need `distance_matrix_list` on the genome
+- only matrix-free crossovers can be used (OX, PMX, Edge, Cycle, POS, ...); the distance-aware ones (Greedy, IGX, SCX, CSOX) need `distance_matrix_list` on the genome
 
 Both bundled transition costs are run: `simple` (symmetric) and `widening` (moving to a wider slab costs 3x).
 
@@ -506,20 +494,16 @@ Filename: `examples/pyevolve_ex_tsp_10_steel_slabs_direct.py`
 
 Steel order sequencing: evolve orders instead of slabs
 
-In the bundled steel datasets (`pyevolve/planning/data/steel/*.csv`) every order has 10 pieces, identified by the
-`piece_id` prefix (`"12_118"` is a piece of order `12`).
+In the bundled steel datasets (`pyevolve/planning/data/steel/*.csv`) every order has 10 pieces, identified by the `piece_id` prefix (`"12_118"` is a piece of order `12`).
 Its pieces are identical, so they cost nothing to cast one after another and stay together in a good sequence anyway.
 
-Instead of a permutation of 800/2000 slabs, the GA evolves a permutation of the 80/200 **orders**
-(`pyevolve.planning.steel.SlabOrders` groups the slabs, `make_order_sequence_cost` scores an order permutation):
+Instead of a permutation of 800/2000 slabs, the GA evolves a permutation of the 80/200 **orders** (`pyevolve.planning.steel.SlabOrders` groups the slabs, `make_order_sequence_cost` scores an order permutation):
 
 - each order keeps its pieces in file order; the cost inside an order is a constant computed once
-- the evaluator adds the transition cost from the last piece of an order to the first piece of the next one,
-  which is exact even when the pieces of an order differ
+- the evaluator adds the transition cost from the last piece of an order to the first piece of the next one, which is exact even when the pieces of an order differ
 - the sequence is an open path, as in the previous example, and the best order sequence is expanded back to slabs
 
-The search space shrinks from 800! (2000!) to 80! (200!) and every evaluation is 10x cheaper, so with the same
-GA settings the result is far better than sequencing slabs directly.
+The search space shrinks from 800! (2000!) to 80! (200!) and every evaluation is 10x cheaper, so with the same GA settings the result is far better than sequencing slabs directly.
 
 Filename: `examples/pyevolve_ex_tsp_11_steel_orders.py`
 
@@ -534,28 +518,16 @@ Filename: `examples/pyevolve_ex_tsp_11_steel_orders.py`
 
 Steel order sequencing with rolling campaigns and the coffin shape
 
-Builds on the order-level example (`pyevolve_ex_tsp_11_steel_orders.py`): the GA evolves a permutation of orders,
-but the evaluator (`pyevolve.planning.steel.OrderCampaignModel`) walks the sequence with **state**, which a TSP edge
-cost cannot express:
+Builds on the order-level example (`pyevolve_ex_tsp_11_steel_orders.py`): the GA evolves a permutation of orders, but the evaluator (`pyevolve.planning.steel.OrderCampaignModel`) walks the sequence with **state**, which a TSP edge cost cannot express:
 
-- **campaigns**: the sequence is cut greedily into rolling campaigns (rounds between roll changes); a new campaign
-  starts when the next order would push the campaign above `max_weight`, and every campaign costs
-  `roll_change_cost`; there is no transition penalty across a roll change
-- **coffin shape**: within a campaign the widths may rise during the warm-up, which is at most the first
-  `warmup_length` **slabs** (default 5; `None` = unlimited) and ends early at the first narrowing step; after it
-  the campaign is in its body and must only get narrower; each widening in the body costs
-  `coffin_violation_penalty` on top of its width penalty
-- **transition penalties** inside a campaign come from the Kosiba, Wright & Cobbs (1992) tables in
-  `pyevolve.planning.steel`: width (looked up in both directions, the coffin rule takes care of widening),
-  thickness and hardness
+- **campaigns**: the sequence is cut greedily into rolling campaigns (rounds between roll changes); a new campaign starts when the next order would push the campaign above `max_weight`, and every campaign costs `roll_change_cost`; there is no transition penalty across a roll change
+- **coffin shape**: within a campaign the widths may rise during the warm-up, which is at most the first `warmup_length` **slabs** (default 5; `None` = unlimited) and ends early at the first narrowing step; after it the campaign is in its body and must only get narrower; each widening in the body costs `coffin_violation_penalty` on top of its width penalty
+- **transition penalties** inside a campaign come from the Kosiba, Wright & Cobbs (1992) tables in `pyevolve.planning.steel`: width (looked up in both directions, the coffin rule takes care of widening), thickness and hardness
 
 The rules are a `CampaignRules` object.
-The campaign GA starts from `make_sorted_initializator`: a `SORTED_SHARE` of the individuals are sorted by carbon
-group (groups in a random order) and descending width inside a group, a coffin-friendly start; the rest are random.
-For comparison, the same GA is also run on the plain order-level objective (combined penalty, no campaigns, no
-coffin rule) and its best sequence is scored by the campaign rules: it ignores the coffin and pays for it.
-The pieces of an order are identical in the bundled data, so an order is represented by its first piece and its
-total weight; the model checks this.
+The campaign GA starts from `make_sorted_initializator`: a `SORTED_SHARE` of the individuals are sorted by carbon group (groups in a random order) and descending width inside a group, a coffin-friendly start; the rest are random.
+For comparison, the same GA is also run on the plain order-level objective (combined penalty, no campaigns, no coffin rule) and its best sequence is scored by the campaign rules: it ignores the coffin and pays for it.
+The pieces of an order are identical in the bundled data, so an order is represented by its first piece and its total weight; the model checks this.
 
 Filename: `examples/pyevolve_ex_tsp_12_steel_coffin_campaigns.py`
 
@@ -570,48 +542,33 @@ Filename: `examples/pyevolve_ex_tsp_12_steel_coffin_campaigns.py`
 
 Steel slab sequencing with rolling campaigns, the coffin shape and a warm-up counted in slabs
 
-Same rules as `pyevolve_ex_tsp_12_steel_coffin_campaigns.py`, but the genome is a permutation of **slabs**, so an
-order may be split: a few of its slabs can roll in a campaign's warm-up and the rest later, or an order can be
-spread over two campaigns.
+Same rules as `pyevolve_ex_tsp_12_steel_coffin_campaigns.py`, but the genome is a permutation of **slabs**, so an order may be split: a few of its slabs can roll in a campaign's warm-up and the rest later, or an order can be spread over two campaigns.
 The evaluator is `pyevolve.planning.steel.SlabCampaignModel`:
 
-- **campaigns**: a new campaign starts when the next slab would push the campaign above `max_weight`;
-  every campaign costs `roll_change_cost` and there is no transition penalty across a roll change
-- **coffin shape**: the first `warmup_length` slabs of a campaign may widen (the warm-up ends early at the first
-  narrowing step); after that every widening costs `coffin_violation_penalty` on top of its width penalty
-- **transition penalties** come from the Kosiba, Wright & Cobbs (1992) tables in `pyevolve.planning.steel`
-  (width, thickness, hardness)
+- **campaigns**: a new campaign starts when the next slab would push the campaign above `max_weight`; every campaign costs `roll_change_cost` and there is no transition penalty across a roll change
+- **coffin shape**: the first `warmup_length` slabs of a campaign may widen (the warm-up ends early at the first narrowing step); after that every widening costs `coffin_violation_penalty` on top of its width penalty
+- **transition penalties** come from the Kosiba, Wright & Cobbs (1992) tables in `pyevolve.planning.steel` (width, thickness, hardness)
 
 Operators that keep orders mostly together, so the GA does not have to rediscover them:
 
-- `make_sorted_initializator(unit="slab")`: whole orders as blocks; a share of the individuals sorted by carbon
-  group (groups in a random order) and descending width, the rest in a random order
-- `make_order_crossover`: a permutation crossover applied to the parents' order sequences; children keep every
-  order as one block, so splits come only from mutation
+- `make_sorted_initializator(unit="slab")`: whole orders as blocks; a share of the individuals sorted by carbon group (groups in a random order) and descending width, the rest in a random order
+- `make_order_crossover`: a permutation crossover applied to the parents' order sequences; children keep every order as one block, so splits come only from mutation
 - `make_block_move_mutator`: moves a run of slabs of one order to another position
 - the insertion mutator moves a single slab, which is how orders get split
 
-The example compares the library's 19 permutation crossovers (`CROSSOVERS`: PMX, OX, OX2, CX, POS, MPX, ERX, EPMX,
-GX, IGX, SCX, CutCrossfill, OX6, HX, SRX, PropMC, TPX, UX, CSOX from `pyevolve.planning.CROSSOVERS`) wrapped by
-`make_order_crossover`; the distance-aware ones (GX, IGX, SCX, CSOX) get the model's order-to-order transition
-matrix.
-The row `none` is a baseline without recombination (the children are copies of the parents): a crossover only helps
-if it beats `none`.
+The example compares the library's 19 permutation crossovers (`CROSSOVERS`: PMX, OX, OX2, CX, POS, MPX, ERX, EPMX, GX, IGX, SCX, CutCrossfill, OX6, HX, SRX, PropMC, TPX, UX, CSOX from `pyevolve.planning.CROSSOVERS`) wrapped by `make_order_crossover`; the distance-aware ones (GX, IGX, SCX, CSOX) get the model's order-to-order transition matrix.
+The row `none` is a baseline without recombination (the children are copies of the parents): a crossover only helps if it beats `none`.
 Every crossover runs once per seed in `SEEDS` and the table shows the mean and best campaign cost.
 
 Two GA setups (`SETUPS`) are compared:
 
-- **sorted start**: 20% sorted individuals, the GA's default selection (linear ranking,
-  `SelectionRank.SelectorLinearRanking`), crossover rate 0.5
-- **random start**: no sorted individuals, tournament selection (pool of 3), crossover rate 0.9; worse schedules,
-  but a setup where the crossover shapes the result, so it measures the crossovers
+- **sorted start**: 20% sorted individuals, the GA's default selection (linear ranking, `SelectionRank.SelectorLinearRanking`), crossover rate 0.5
+- **random start**: no sorted individuals, tournament selection (pool of 3), crossover rate 0.9; worse schedules, but a setup where the crossover shapes the result, so it measures the crossovers
 
-The runs are independent, so they run in parallel processes (`run_parallel`, `WORKERS`; `1` = one after another);
-every run seeds its own random numbers, so the results do not depend on the number of workers.
+The runs are independent, so they run in parallel processes (`run_parallel`, `WORKERS`; `1` = one after another); every run seeds its own random numbers, so the results do not depend on the number of workers.
 Shorten `CROSSOVERS`, `SEEDS`, `SETUPS` or `GENERATIONS` for a quick run, or add the 2000-slab dataset to `DATASETS`.
 
-The pieces of an order are identical in the bundled data, so the penalties are order-to-order matrices indexed
-through each slab's order; the model checks this.
+The pieces of an order are identical in the bundled data, so the penalties are order-to-order matrices indexed through each slab's order; the model checks this.
 
 Filename: `examples/pyevolve_ex_tsp_13_steel_slab_campaigns.py`
 
@@ -626,61 +583,35 @@ Filename: `examples/pyevolve_ex_tsp_13_steel_slab_campaigns.py`
 
 Steel slab sequencing: compare all permutation crossovers, applied directly and wrapped by make_order_crossover
 
-Same problem as `pyevolve_ex_tsp_13_steel_slab_campaigns.py` (a permutation of slabs scored by
-`SlabCampaignModel`: rolling campaigns, coffin shape, 5-slab warm-up), plus the heats of
-`pyevolve_ex_tsp_15_steel_heats.py` (200 t heats of one carbon content, unused tonnes are penalized, so every
-crossover is scored on the same objective including heats), on **both** steel datasets.
+Same problem as `pyevolve_ex_tsp_13_steel_slab_campaigns.py` (a permutation of slabs scored by `SlabCampaignModel`: rolling campaigns, coffin shape, 5-slab warm-up), plus the heats of `pyevolve_ex_tsp_15_steel_heats.py` (200 t heats of one carbon content, unused tonnes are penalized, so every crossover is scored on the same objective including heats), on **both** steel datasets.
 
 Two text options set the problem, as space-separated ``key=value`` pairs (keys left out keep their default):
 
-- ``--plant-rules``: ``max_weight`` (campaign tonnes, 2000), ``heat_size`` (tonnes per heat, 200),
-  ``warmup_length`` (slabs that may widen at a campaign's start, 5; ``none`` = unlimited)
-- ``--costs``: ``coffin_violation_penalty``, ``roll_change_cost``, ``heat_waste_penalty`` (defaults: the constants
-  of `pyevolve/planning/steel/costs.py`), ``carbon_change_penalty`` (per carbon change between heats; ``none``, the
-  default, = one full heat of waste: ``heat_size x heat_waste_penalty``) and ``thickness_down_factor``
-  (thinner-next penalty relative to thicker-next, ``THICKNESS_DOWN_FACTOR``)
+- ``--plant-rules``: ``max_weight`` (campaign tonnes, 2000), ``heat_size`` (tonnes per heat, 200), ``warmup_length`` (slabs that may widen at a campaign's start, 5; ``none`` = unlimited)
+- ``--costs``: ``coffin_violation_penalty``, ``roll_change_cost``, ``heat_waste_penalty`` (defaults: the constants of `pyevolve/planning/steel/costs.py`), ``carbon_change_penalty`` (per carbon change between heats; ``none``, the default, = one full heat of waste: ``heat_size x heat_waste_penalty``) and ``thickness_down_factor`` (thinner-next penalty relative to thicker-next, ``THICKNESS_DOWN_FACTOR``)
 
 Every CSV row records both settings, and the report shows them.
-Every crossover of `pyevolve.planning.CROSSOVERS` (PMX, OX, OX2, CX, POS, MPX, ERX, EPMX, GX, IGX, SCX,
-CutCrossfill, OX6, HX, SRX, PropMC, TPX, UX, CSOX) and the `none` baseline (children are copies of the parents) is run
-in two modes:
+Every crossover of `pyevolve.planning.CROSSOVERS` (PMX, OX, OX2, CX, POS, MPX, ERX, EPMX, GX, IGX, SCX, CutCrossfill, OX6, HX, SRX, PropMC, TPX, UX, CSOX) and the `none` baseline (children are copies of the parents) is run in two modes:
 
 - **direct**: the standard TSP crossover on the slab permutation; it may split orders anywhere
-- **order**: the same crossover wrapped by `make_order_crossover`, recombining the parents' order sequences;
-  the children keep every order as one block
+- **order**: the same crossover wrapped by `make_order_crossover`, recombining the parents' order sequences; the children keep every order as one block
 
-The heat-size aware crossover `heat` (`make_heat_crossover`: copies a run of complete heats from one parent and
-inserts them where the carbon content matches) works on the slab sequence itself, so it runs in direct mode only.
+The heat-size aware crossover `heat` (`make_heat_crossover`: copies a run of complete heats from one parent and inserts them where the carbon content matches) works on the slab sequence itself, so it runs in direct mode only.
 
-The distance-aware crossovers (`DISTANCE_AWARE_CROSSOVERS`: GX, IGX, SCX, CSOX) get the campaign model's transition
-penalties: order-to-order in order mode, slab-to-slab (looked up through each slab's order) in direct mode.
-Each combination runs for every seed and both GA setups of example 13 (`sorted start`: a share of sorted individuals,
-the GA's default linear ranking selection; `random start`: tournament selection); ``--ga`` sets the GA as
-``key=value`` pairs: ``generations`` (1000), ``population_size`` (80), ``mutation_rate`` (0.5, both mutators),
-``sorted_share`` (0.2), ``sorted_crossover_rate`` (0.5), ``random_crossover_rate`` (0.9) and ``tournament_pool`` (3).
+The distance-aware crossovers (`DISTANCE_AWARE_CROSSOVERS`: GX, IGX, SCX, CSOX) get the campaign model's transition penalties: order-to-order in order mode, slab-to-slab (looked up through each slab's order) in direct mode.
+Each combination runs for every seed and both GA setups of example 13 (`sorted start`: a share of sorted individuals, the GA's default linear ranking selection; `random start`: tournament selection); ``--ga`` sets the GA as ``key=value`` pairs: ``generations`` (1000), ``population_size`` (80), ``mutation_rate`` (0.5, both mutators), ``sorted_share`` (0.2), ``sorted_crossover_rate`` (0.5), ``random_crossover_rate`` (0.9) and ``tournament_pool`` (3).
 
-Some library crossovers are very slow on 800-2000 slabs (one direct IGX or SCX call on 800 slabs takes over a
-second), so every run stops after its generations or after `--max-minutes`, whichever comes first; the table reports
-the generations each run reached, so compare costs together with that column.
+Some library crossovers are very slow on 800-2000 slabs (one direct IGX or SCX call on 800 slabs takes over a second), so every run stops after its generations or after `--max-minutes`, whichever comes first; the table reports the generations each run reached, so compare costs together with that column.
 
-`--crossover` (like `--dataset`) takes names or unique parts of names separated by spaces or commas, e.g.
-`--crossover "none PMX CSOX"`, or `all` (the default).
+`--crossover` (like `--dataset`) takes names or unique parts of names separated by spaces or commas, e.g. `--crossover "none PMX CSOX"`, or `all` (the default).
 
 The full comparison takes many hours.
-It is meant to run in the cloud: the GitHub Actions workflow `.github/workflows/steel-crossover-comparison.yml`
-runs one job per dataset, mode and crossover (`--dataset`, `--mode`, `--crossover`, writing `--csv`), and a final job
-prints the report (`--report`): a podium table with the three best crossovers and the no-crossover baselines per
-scenario (dataset and GA setup), one table of all results ranked within each scenario, and a critical difference
-(CD) comparison over all scenarios. Its `crossovers` input picks the crossovers (default: `none`, the 11 crossovers of
-version 0.7 and `heat`; `all` for every one).
+It is meant to run in the cloud: the GitHub Actions workflow `.github/workflows/steel-crossover-comparison.yml` runs one job per dataset, mode and crossover (`--dataset`, `--mode`, `--crossover`, writing `--csv`), and a final job prints the report (`--report`): a podium table with the three best crossovers and the no-crossover baselines per scenario (dataset and GA setup), one table of all results ranked within each scenario, and a critical difference (CD) comparison over all scenarios.
+Its `crossovers` input picks the crossovers (default: `none`, the 11 crossovers of version 0.7 and `heat`; `all` for every one).
 
-The CD comparison (`pyevolve.cd_diagram`, Demšar 2006) treats every mode + crossover (``direct ERX``, ``order ERX``,
-``direct heat``, ...) as one algorithm and every dataset x GA setup x seed as one problem, ranks the algorithms by
-cost within each problem and tests the average ranks (Friedman test, Nemenyi critical difference). Its table lists
-the average ranks with letters for the groups that are not significantly different; ``--cd-diagram FILE`` also
-draws the diagram (needs matplotlib; the file extension sets the format, e.g. ``cd.png`` or ``cd.svg``) and
-``--alpha`` sets the significance level (0.05). An algorithm missing from some problem (e.g. a failed job) is left
-out of the CD comparison, and the report says so.
+The CD comparison (`pyevolve.cd_diagram`, Demšar 2006) treats every mode + crossover (``direct ERX``, ``order ERX``, ``direct heat``, ...) as one algorithm and every dataset x GA setup x seed as one problem, ranks the algorithms by cost within each problem and tests the average ranks (Friedman test, Nemenyi critical difference).
+Its table lists the average ranks with letters for the groups that are not significantly different; ``--cd-diagram FILE`` also draws the diagram (needs matplotlib; the file extension sets the format, e.g. ``cd.png`` or ``cd.svg``) and ``--alpha`` sets the significance level (0.05).
+An algorithm missing from some problem (e.g. a failed job) is left out of the CD comparison, and the report says so.
 ``--dataset`` takes one or more dataset names or unique parts of them (``"80 200"``), or ``all``.
 Run it locally with a selection, e.g.::
 
@@ -689,22 +620,18 @@ Run it locally with a selection, e.g.::
 
 Without arguments it runs everything and prints the table at the end.
 
-**Coffin-shape figures.** Every CSV row also stores the best slab order of its run (column ``sequence``).
-``--coffin-dir DIR`` draws, for every dataset and GA setup, the first campaign of the best run like the classic coffin
-figure (slab widths in rolling order between two roll changes, the warm-up and the body bracketed as the campaign model
-sees them), all campaigns of that run, and one campaign (the one with the most coffin violations) of the best run of
-every mode + crossover (`pyevolve.planning.steel.plot`). ``--coffin-color`` sets the line color (``carbon``, the
-default, ``hardness``, ``thickness``, ``weight``, ``carbon_group``, ``heat``, ``order``, ``phase`` or ``none``) and
-``--coffin-y tonnes`` makes the row height the slab weight; heat changes, carbon changes and violations are always
-marked. It works with ``--report`` too::
+**Coffin-shape figures.**
+Every CSV row also stores the best slab order of its run (column ``sequence``).
+``--coffin-dir DIR`` draws, for every dataset and GA setup, the first campaign of the best run like the classic coffin figure (slab widths in rolling order between two roll changes, the warm-up and the body bracketed as the campaign model sees them), all campaigns of that run, and one campaign (the one with the most coffin violations) of the best run of every mode + crossover (`pyevolve.planning.steel.plot`).
+``--coffin-color`` sets the line color (``carbon``, the default, ``hardness``, ``thickness``, ``weight``, ``carbon_group``, ``heat``, ``order``, ``phase`` or ``none``) and ``--coffin-y tonnes`` makes the row height the slab weight; heat changes, carbon changes and violations are always marked.
+It works with ``--report`` too::
 
     python examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py --report results/*.csv --coffin-dir coffins
 
-**GA graphs with pyevolve_graph.** ``--db FILE`` records every run with ``DBAdapters.DBSQLite`` (statistics and
-population every ``--db-frequency`` generations, default 10) into one SQLite file, which the ``pyevolve_graph`` tool
-plots. A run's identify is ``<mode>_<crossover>@<dataset>_<setup>_seed<seed>``, with the dataset's short name
-(``csp_80orders``, ``synthetic_1day_seed1``, ...), e.g. ``direct_heat@csp_80orders_sorted_start_seed1`` (also stored
-in the CSV column ``identify``). For example::
+**GA graphs with pyevolve_graph.**
+``--db FILE`` records every run with ``DBAdapters.DBSQLite`` (statistics and population every ``--db-frequency`` generations, default 10) into one SQLite file, which the ``pyevolve_graph`` tool plots.
+A run's identify is ``<mode>_<crossover>@<dataset>_<setup>_seed<seed>``, with the dataset's short name (``csp_80orders``, ``synthetic_1day_seed1``, ...), e.g. ``direct_heat@csp_80orders_sorted_start_seed1`` (also stored in the CSV column ``identify``).
+For example::
 
     python examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py --dataset 80 --mode direct --crossover heat         --ga "generations=200" --seeds 1 --db steel.db
     pyevolve_graph -f steel.db -m -i direct_heat@csp_80orders_sorted_start_seed1 --stats-raw  # best/average/worst cost
@@ -712,11 +639,9 @@ in the CSV column ``identify``). For example::
     pyevolve_graph -f steel.db -m --compare-raw         -i direct_heat@csp_80orders_sorted_start_seed1,order_ERX@csp_80orders_sorted_start_seed1  # compare (up to 6)
     pyevolve_graph -f steel.db -m --cd  # CD diagram
 
-The runs write separate database files that are merged into ``FILE`` as they finish, so parallel workers never
-share a database; ``--merge-db TARGET SOURCE...`` merges such files (e.g. the databases of the GitHub Actions jobs).
-The runs are independent, so they run in parallel processes (`--workers`, default all CPU cores; `1` = one after
-another); every run seeds its own random numbers, so the results do not depend on the number of workers. The time
-cap is per run, so on a busy machine (more workers than free cores) runs reach fewer generations before the cap.
+The runs write separate database files that are merged into ``FILE`` as they finish, so parallel workers never share a database; ``--merge-db TARGET SOURCE...`` merges such files (e.g. the databases of the GitHub Actions jobs).
+The runs are independent, so they run in parallel processes (`--workers`, default all CPU cores; `1` = one after another); every run seeds its own random numbers, so the results do not depend on the number of workers.
+The time cap is per run, so on a busy machine (more workers than free cores) runs reach fewer generations before the cap.
 
 Filename: `examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py`
 
@@ -731,31 +656,19 @@ Filename: `examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py`
 
 Steel slab sequencing with heats: one carbon content per heat, heat size 200 t
 
-Builds on `pyevolve_ex_tsp_13_steel_slab_campaigns.py` (slab permutation, rolling campaigns, coffin shape, 5-slab
-warm-up, split penalty) and adds the steel plant's heats: the liquid steel of one melt (`heat_size`, typically
-200 t) is cast into consecutive slabs of **one** carbon content.
-The evaluator (`SlabCampaignModel`) reads the heats off the slab sequence (`split_into_heats`): a heat takes slabs
-of the same carbon content until the next slab would exceed `heat_size`; a carbon change or a roll change starts a
-new heat.
-A heat never mixes carbon contents, but every early cut leaves it underfilled: `heat_waste_penalty` is paid per
-unused tonne, and every carbon change inside a campaign costs one full heat of waste
-(`heat_size x heat_waste_penalty`, `CampaignRules.carbon_change_penalty`).
+Builds on `pyevolve_ex_tsp_13_steel_slab_campaigns.py` (slab permutation, rolling campaigns, coffin shape, 5-slab warm-up, split penalty) and adds the steel plant's heats: the liquid steel of one melt (`heat_size`, typically 200 t) is cast into consecutive slabs of **one** carbon content.
+The evaluator (`SlabCampaignModel`) reads the heats off the slab sequence (`split_into_heats`): a heat takes slabs of the same carbon content until the next slab would exceed `heat_size`; a carbon change or a roll change starts a new heat.
+A heat never mixes carbon contents, but every early cut leaves it underfilled: `heat_waste_penalty` is paid per unused tonne, and every carbon change inside a campaign costs one full heat of waste (`heat_size x heat_waste_penalty`, `CampaignRules.carbon_change_penalty`).
 
 Five GA configurations are compared on both datasets (same seed and settings otherwise):
 
 - **order crossover, no heat penalty**: heats are only reported, to show the waste when they are ignored
 - **order crossover + heat penalty**: `make_order_crossover` (OX on order sequences) with the heat waste scored
-- **heat crossover + heat penalty**: `make_heat_crossover` copies a run of complete heats from one parent and
-  fills in the other parent's slabs, inserting the heats where the carbon content matches
-- **... + heat mutator**: `make_heat_mutator` is added to the block-move and insertion mutators; it tops up an
-  underfilled heat with same-carbon slabs, or moves a heat behind another heat of the same carbon content so the two
-  can merge; it gets the evaluator's `CampaignRules`, so it is campaign-aware: it cuts heats at roll changes like the
-  evaluator and prefers moves inside a campaign, which keep the roll changes where they are
+- **heat crossover + heat penalty**: `make_heat_crossover` copies a run of complete heats from one parent and fills in the other parent's slabs, inserting the heats where the carbon content matches
+- **... + heat mutator**: `make_heat_mutator` is added to the block-move and insertion mutators; it tops up an underfilled heat with same-carbon slabs, or moves a heat behind another heat of the same carbon content so the two can merge; it gets the evaluator's `CampaignRules`, so it is campaign-aware: it cuts heats at roll changes like the evaluator and prefers moves inside a campaign, which keep the roll changes where they are
 
-The initial population is grouped by exact carbon content (`group=carbon_content_of`), so sorted individuals
-already form full heats.
-The runs are independent, so they run in parallel processes (`run_parallel`, `WORKERS`; `1` = one after another);
-every run seeds its own random numbers, so the results do not depend on the number of workers.
+The initial population is grouped by exact carbon content (`group=carbon_content_of`), so sorted individuals already form full heats.
+The runs are independent, so they run in parallel processes (`run_parallel`, `WORKERS`; `1` = one after another); every run seeds its own random numbers, so the results do not depend on the number of workers.
 
 Filename: `examples/pyevolve_ex_tsp_15_steel_heats.py`
 
@@ -770,16 +683,11 @@ Filename: `examples/pyevolve_ex_tsp_15_steel_heats.py`
 
 TSP crossover benchmark with a fixed protocol, for results that can go into a paper.
 
-Every crossover runs on every instance with every seed under one GA budget; the tour lengths are TSPLIB lengths,
-so the gaps compare with the published optima. The default protocol: all 19 permutation crossovers of the
-package (the 11 ``run_tsp`` ones plus CutCrossfill, OX6, HX, SRX, PropMC, TPX, UX and CSOX) on ten TSPLIB
-instances of 26-105 cities, seeds 1-10, 1000 generations of 100 tours, with tournament selection and swap
-mutation (1900 runs, about 4-5 CPU-hours: roughly 35-40 minutes on 8 cores).
+Every crossover runs on every instance with every seed under one GA budget; the tour lengths are TSPLIB lengths, so the gaps compare with the published optima.
+The default protocol: all 19 permutation crossovers of the package (the 11 ``run_tsp`` ones plus CutCrossfill, OX6, HX, SRX, PropMC, TPX, UX and CSOX) on ten TSPLIB instances of 26-105 cities, seeds 1-10, 1000 generations of 100 tours, with tournament selection and swap mutation (1900 runs, about 4-5 CPU-hours: roughly 35-40 minutes on 8 cores).
 
-Runs are appended to ``<results-dir>/runs.csv`` as they finish and a rerun skips the finished ones, so an
-interrupted benchmark resumes where it stopped. At the end ``report.md``, ``table.tex`` (booktabs) and the
-critical difference diagram ``cd_diagram.pdf`` / ``.png`` are written (Friedman test and Nemenyi post-hoc test
-over the instances, Demšar 2006).
+Runs are appended to ``<results-dir>/runs.csv`` as they finish and a rerun skips the finished ones, so an interrupted benchmark resumes where it stopped.
+At the end ``report.md``, ``table.tex`` (booktabs) and the critical difference diagram ``cd_diagram.pdf`` / ``.png`` are written (Friedman test and Nemenyi post-hoc test over the instances, Demšar 2006).
 
 Usage::
 
