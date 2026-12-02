@@ -18,12 +18,12 @@ below the cell:
 
 ```python
 from pyevolve.graph import main as pyevolve_graph
-pyevolve_graph(["-i", "ex1", "-1"])
+pyevolve_graph(["-i", "ex1", "--errorbars-raw"])
 ```
 
-If you run it as a shell command (`!pyevolve_graph -i ex1 -1`), it runs without
-a display. In that case the graph is saved to a file (`pyevolve_<graph>.png`, or
-the name given with `-o`) instead of shown. You can view the file with
+If you run it as a shell command (`!pyevolve_graph -i ex1 --errorbars-raw`), it runs without
+a display. In that case the graph is saved to a file instead of shown: `pyevolve_<graph>.png`
+named after the graph type (`pyevolve_stats_raw.png` for `--stats-raw`), or the name given with `-o`. You can view the file with
 `from IPython.display import Image; Image("pyevolve_errorbars_raw.png")`.
 
 ## Graphical Plotting Tool Options
@@ -33,62 +33,98 @@ the name given with `-o`) instead of shown. You can view the file with
 This is the documentation you get by calling the *--help* option:
 
 ```
-Pyevolve 0.6rc1 - Graph Plot Tool
-By Christian S. Perone
+usage: pyevolve_graph [-h] [-f FILENAME] [-i IDENTIFY] [-o OUTFILE]
+                      [-e EXTENSION] [-g GENRANGE] [-l LINDRANGE]
+                      [-c COLORMAP] [-m] [--all] [--all-files]
+                      [--errorbars-raw] [--errorbars-fitness] [--stats-raw]
+                      [--stats-fitness] [--diff] [--compare-raw]
+                      [--compare-fitness] [--hm-raw] [--hm-fitness] [--cd]
+                      [--alpha ALPHA] [--id-sep SEP]
+                      [--aggregate {mean,median}] [--score-column COLUMN]
+                      [--algorithm-column COLUMN] [--problem-column COLUMN]
 
-Usage: pyevolve_graph.py [options]
-
-Options:
+options:
   -h, --help            show this help message and exit
-  -f FILENAME, --file=FILENAME
-                        Database file to read (default is 'pyevolve.db').
-  -i IDENTIFY, --identify=IDENTIFY
+  -f, --file FILENAME   Database file to read (default is 'pyevolve.db').
+  -i, --identify IDENTIFY
                         The identify of evolution.
-  -o OUTFILE, --outfile=OUTFILE
+  -o, --outfile OUTFILE
                         Write the graph image to a file (don't use extension,
                         just the filename, default is png format, but you can
                         change using --extension (-e) parameter).
-  -e EXTENSION, --extension=EXTENSION
+  -e, --extension EXTENSION
                         Graph image file format. Supported options (formats)
                         are: emf, eps, pdf, png, ps, raw, rgba, svg, svgz.
                         Default is 'png'.
-  -g GENRANGE, --genrange=GENRANGE
+  -g, --genrange GENRANGE
                         This is the generation range of the graph, ex: 1:30
                         (interval between 1 and 30).
-  -l LINDRANGE, --lindrange=LINDRANGE
+  -l, --lindrange LINDRANGE
                         This is the individual range of the graph, ex: 1:30
                         (individuals between 1 and 30), only applies to
                         heatmaps.
-  -c COLORMAP, --colormap=COLORMAP
-                        Sets the Color Map for the graph types 8 and 9. Some
-                        options are: summer, bone, gray, hot, jet, cooper,
-                        spectral. The default is 'jet'.
+  -c, --colormap COLORMAP
+                        Sets the Color Map for the heat maps (--hm-raw, --hm-
+                        fitness). Some options are: summer, bone, gray, hot,
+                        jet, cooper, spectral. The default is 'jet'.
   -m, --minimize        Sets the 'Minimize' mode, default is the Maximize
                         mode. This option makes sense if you are minimizing
                         your evaluation function.
 
-  Graph types:
-    This is the supported graph types
+Graph types:
+  The supported graph types
 
-    -0                  Write all graphs to files. Graph types: 1, 2, 3, 4 and
-                        5.
-    -1                  Error bars graph (raw scores).
-    -2                  Error bars graph (fitness scores).
-    -3                  Max/min/avg/std. dev. graph (raw scores).
-    -4                  Max/min/avg graph (fitness scores).
-    -5                  Raw and Fitness min/max difference graph.
-    -6                  Compare best raw score of two or more evolutions (you
-                        must specify the identify comma-separed list with
-                        --identify (-i) parameter, like 'one, two, three'),
-                        the maximum is 6 items.
-    -7                  Compare best fitness score of two or more evolutions
-                        (you must specify the identify comma-separed list with
-                        --identify (-i) parameter, like 'one, two, three'),
-                        the maximum is 6 items.
-    -8                  Show a heat map of population raw score distribution
+  --all                 Show all the graphs of one evolution: --errorbars-raw,
+                        --errorbars-fitness, --stats-raw, --stats-fitness and
+                        --diff.
+  --all-files           Write the graphs of --all to files in the directory
+                        'graphs_<identify>'.
+  --errorbars-raw       Error bars graph (raw scores).
+  --errorbars-fitness   Error bars graph (fitness scores).
+  --stats-raw           Max/min/avg/std. dev. graph (raw scores).
+  --stats-fitness       Max/min/avg graph (fitness scores).
+  --diff                Raw and fitness min/max difference graph.
+  --compare-raw         Compare the best raw score of two or more evolutions
+                        (give a comma-separated identify list with --identify
+                        (-i), like 'one, two, three'); at most 6 evolutions.
+  --compare-fitness     Compare the best fitness score of two or more
+                        evolutions (give a comma-separated identify list with
+                        --identify (-i), like 'one, two, three'); at most 6
+                        evolutions.
+  --hm-raw              Heat map of the population raw score distribution
                         between generations.
-    -9                  Show a heat map of population fitness score
-                        distribution between generations.
+  --hm-fitness          Heat map of the population fitness score distribution
+                        between generations.
+  --cd                  Critical difference (CD) diagram comparing algorithms
+                        over several problems (Friedman test with Nemenyi
+                        post-hoc test). Reads the SQLite database or a CSV
+                        file given with -f. In a database or DBFileCSV file
+                        every identify is one run named 'algorithm@problem'
+                        (optional '#run' suffix); a CSV file with a header
+                        needs problem, algorithm and score columns. --identify
+                        (-i) is optional here: a comma-separated list of glob
+                        patterns selecting the runs (or algorithms).
+
+CD diagram options:
+  Options of the --cd graph type
+
+  --alpha ALPHA         Significance level of the Friedman and Nemenyi tests
+                        (default is 0.05).
+  --id-sep SEP          Separator between algorithm and problem in the
+                        identify (default is '@').
+  --aggregate {mean,median}
+                        How repeated runs of an algorithm on a problem are
+                        combined: mean or median (default is mean).
+  --score-column COLUMN
+                        Column holding the score. Database / DBFileCSV: a
+                        statistics column such as rawAve (default rawMin with
+                        -m, else rawMax). CSV with header: default 'score'.
+  --algorithm-column COLUMN
+                        CSV with header: the column naming the algorithm, e.g.
+                        crossover_method (default is 'algorithm').
+  --problem-column COLUMN
+                        CSV with header: the column naming the problem
+                        (default is 'problem').
 ```
 
 ## Usage
@@ -119,14 +155,14 @@ the statistics from this database file. The "identify" parameter is passed to th
 the "-i" option, like this:
 
 ```
-pyevolve_graph.py -i ex1 -1
+pyevolve_graph -i ex1 --errorbars-raw
 ```
 
 By default, this tool will use the database file named *pyevolve.db*, but you can change that
 using the "-f" option like this:
 
 ```
-pyevolve_graph.py -i ex1 -1 -f another_db.db
+pyevolve_graph -i ex1 --errorbars-raw -f another_db.db
 ```
 
 ## Usage Examples
@@ -136,39 +172,52 @@ pyevolve_graph.py -i ex1 -1 -f another_db.db
 > PDF File:
 >
 > ```
-> pyevolve_graph.py -i ex1 -1 -o graph_ex1 -e pdf
+> pyevolve_graph -i ex1 --errorbars-raw -o graph_ex1 -e pdf
 > ```
 >
 > PNG File (default extension when using "-o" option):
 >
 > ```
-> pyevolve_graph.py -i ex1 -1 -o graph_ex1
+> pyevolve_graph -i ex1 --errorbars-raw -o graph_ex1
 > ```
 
 **Using the generation range**
 
 ```
 # this command wil plot the evolution of the generations between 10 and 20.
-pyevolve_graph.py -i ex1 -1 -g 10:20
+pyevolve_graph -i ex1 --errorbars-raw -g 10:20
 ```
 
 **When you have minimized the evaluation function**
 
 ```
-pyevolve_graph.py -i ex1 -1 -m
+pyevolve_graph -i ex1 --errorbars-raw -m
 ```
 
-**To specify an identify list (graphs "-6" and "-7")**
+**To specify an identify list (graphs "--compare-raw" and "--compare-fitness")**
 
 ```
-pyevolve_graph.py -i ex1_run1,ex1_run2,ex1_run3 -6
+pyevolve_graph -i ex1_run1,ex1_run2,ex1_run3 --compare-raw
 ```
+
+**Showing or writing all the graphs of one evolution**
+
+```
+# shows --errorbars-raw, --errorbars-fitness, --stats-raw, --stats-fitness and --diff one after another
+pyevolve_graph -i ex1 --all
+
+# writes the same graphs to the directory graphs_ex1 (as PDF files here)
+pyevolve_graph -i ex1 --all-files -e pdf
+```
+
+Graphs of one evolution, comparisons (`--compare-raw`, `--compare-fitness`) and heat maps
+(`--hm-raw`, `--hm-fitness`) read different data, so one call draws graphs of only one of these kinds.
 
 ## Graph Types and Screenshots {#graphs_screens}
 
 Here are described all the graph types and some screenshots.
 
-### Error bars graph (raw scores) / "-1" option
+### Error bars graph (raw scores) / "--errorbars-raw" option
 
 In this graph, you will find the generations on the x-axis and the raw scores on
 the y-axis. The green vertical bars represent the **maximum and the minimum raw
@@ -178,20 +227,20 @@ line between them is the **average raw score** of the population.
 This graph was generated using:
 
 ```
-pyevolve_graph.py -i ex1 -1
+pyevolve_graph -i ex1 --errorbars-raw
 ```
 
 ![](imgs/graph_1_ex1.png){fig-align="center"}
 
-### Error bars graph (fitness scores) / "-2" option
+### Error bars graph (fitness scores) / "--errorbars-fitness" option
 
-The difference between this graph option and the "-1" option is that we
+The difference between this graph option and the "--errorbars-raw" option is that we
 use the **fitness scores** instead of the raw scores.
 
 This graph was generated using:
 
 ```
-pyevolve_graph.py -i ex1 -2
+pyevolve_graph -i ex1 --errorbars-fitness
 ```
 
 ![](imgs/graph_2_ex1.png){fig-align="center"}
@@ -201,7 +250,7 @@ This graph is from a GA using the **Linear Scaling** scheme and the **Roulette
 Wheel** selection method.
 :::
 
-### Max/min/avg/std. dev. graph (raw scores) / "-3" option
+### Max/min/avg/std. dev. graph (raw scores) / "--stats-raw" option
 
 In this graph we have the green line showing the maximum raw score at the
 generation in the x-axis, the red line shows the minimum raw score, and the
@@ -214,7 +263,7 @@ and the min std. dev.
 This graph was generated using:
 
 ```
-pyevolve_graph.py -i ex1 -3
+pyevolve_graph -i ex1 --stats-raw
 ```
 
 ![](imgs/graph_3_ex1.png){fig-align="center"}
@@ -225,7 +274,7 @@ convergence point. The GA Engine stopped the evolution
 using these criteria.
 :::
 
-### Max/min/avg graph (fitness scores) / "-4" option
+### Max/min/avg graph (fitness scores) / "--stats-fitness" option
 
 This graph shows the maximum fitness score from the population at the
 x-axis generation using the green line. The red line shows the minimum
@@ -236,7 +285,7 @@ shows the difference between the best and worst individual of population.
 This graph was generated using:
 
 ```
-pyevolve_graph.py -i ex1 -4
+pyevolve_graph -i ex1 --stats-fitness
 ```
 
 ![](imgs/graph_4_ex1.png){fig-align="center"}
@@ -246,7 +295,7 @@ This graph is from a GA using the **Linear Scaling** scheme and the **Roulette
 Wheel** selection method.
 :::
 
-### Min/max difference graph, raw and fitness scores / "-5" option
+### Min/max difference graph, raw and fitness scores / "--diff" option
 
 In this graph, we have two subplots, the first is the difference between
 the best individual raw score and the worst individual raw score. The
@@ -258,12 +307,12 @@ in the y-axis.
 This graph was generated using:
 
 ```
-pyevolve_graph.py -i ex1 -5
+pyevolve_graph -i ex1 --diff
 ```
 
 ![](imgs/graph_5_ex1.png){fig-align="center"}
 
-### Compare best raw score of two or more evolutions / "-6" option
+### Compare best raw score of two or more evolutions / "--compare-raw" option
 
 This graph is used to compare two or more evolutions (the max is 6 evolutions)
 of the same or different GA.
@@ -278,7 +327,7 @@ the evolution.
 This graph was generated using:
 
 ```
-pyevolve_graph.py -i ex1_run1,ex1_run2,ex1_run3 -6
+pyevolve_graph -i ex1_run1,ex1_run2,ex1_run3 --compare-raw
 ```
 
 ![](imgs/graph_6_ex1.png){fig-align="center"}
@@ -289,20 +338,20 @@ evolution in which the best raw score (20) was got first at the
 generation 80, compared to the other runs.
 :::
 
-### Compare best fitness score of two or more evolutions / "-7" option
+### Compare best fitness score of two or more evolutions / "--compare-fitness" option
 
-The difference between this graph option and the "-6" option is that we are
+The difference between this graph option and the "--compare-raw" option is that we are
 using the **fitness scores** instead of the raw scores.
 
 This graph was generated using:
 
 ```
-pyevolve_graph.py -i ex1_run1,ex1_run2,ex1_run3 -7
+pyevolve_graph -i ex1_run1,ex1_run2,ex1_run3 --compare-fitness
 ```
 
 ![](imgs/graph_7_ex1.png){fig-align="center"}
 
-### Heat map of population raw score distribution / "-8" option
+### Heat map of population raw score distribution / "--hm-raw" option
 
 The heat map graph is a plot with the population individual plotted as the
 x-axis and the generation plotted in the y-axis. On the right side we have
@@ -314,7 +363,7 @@ interpolation method.
 This graph was generated using:
 
 ```
-pyevolve_graph.py -i ex1 -8
+pyevolve_graph -i ex1 --hm-raw
 ```
 
 ![](imgs/graph_8_ex1.png){fig-align="center"}
@@ -325,7 +374,7 @@ patterns:
 This graph was generated using:
 
 ```
-pyevolve_graph.py -i ex1 -8 -c spectral
+pyevolve_graph -i ex1 --hm-raw -c spectral
 ```
 
 ![](imgs/graph_8_ex1_spec.png){fig-align="center"}
@@ -335,15 +384,15 @@ This graph generation can be very slow if you have too many generations.
 You can use the "-g" option to limit your generations.
 :::
 
-### Heat map of population fitness score distribution / "-9" option
+### Heat map of population fitness score distribution / "--hm-fitness" option
 
-The difference between this graph option and the "-8" option is that we are
+The difference between this graph option and the "--hm-raw" option is that we are
 using the **fitness scores** instead of the raw scores.
 
 This graph was generated using:
 
 ```
-pyevolve_graph.py -i ex1 -9
+pyevolve_graph -i ex1 --hm-fitness
 ```
 
 ![](imgs/graph_9_ex1.png){fig-align="center"}
@@ -359,7 +408,7 @@ Now, the same plot using the "hot" colormap.
 This graph was generated using:
 
 ```
-pyevolve_graph.py -i ex1 -9 -c hot
+pyevolve_graph -i ex1 --hm-fitness -c hot
 ```
 
 ![](imgs/graph_9_ex1_hot.png){fig-align="center"}

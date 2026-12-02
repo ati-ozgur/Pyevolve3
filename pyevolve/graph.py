@@ -3,8 +3,7 @@
 from __future__ import print_function
 
 from matplotlib.font_manager import FontProperties
-from optparse import OptionParser
-from optparse import OptionGroup
+import argparse
 import math
 import os
 import os.path
@@ -45,7 +44,7 @@ def graph_pop_heatmap_raw(pop, minimize, colormap="jet", filesave=None):
     pylab.grid(True)
     pylab.colorbar()
 
-    _show_or_save(filesave, "pop_heatmap_raw")
+    _show_or_save(filesave, "hm_raw")
 
 
 def graph_pop_heatmap_fitness(pop, minimize, colormap="jet", filesave=None):
@@ -56,7 +55,7 @@ def graph_pop_heatmap_fitness(pop, minimize, colormap="jet", filesave=None):
     pylab.grid(True)
     pylab.colorbar()
 
-    _show_or_save(filesave, "pop_heatmap_fitness")
+    _show_or_save(filesave, "hm_fitness")
 
 
 def graph_diff_raw(pop, minimize, filesave=None):
@@ -108,7 +107,7 @@ def graph_diff_raw(pop, minimize, filesave=None):
     pylab.grid(True)
     pylab.legend(prop=FontProperties(size="smaller"))
 
-    _show_or_save(filesave, "diff_raw")
+    _show_or_save(filesave, "diff")
 
 
 def graph_maxmin_raw(pop, minimize, filesave=None):
@@ -174,7 +173,7 @@ def graph_maxmin_raw(pop, minimize, filesave=None):
     pylab.grid(True)
     pylab.legend(prop=FontProperties(size="smaller"))
 
-    _show_or_save(filesave, "maxmin_raw")
+    _show_or_save(filesave, "stats_raw")
 
 
 def graph_maxmin_fitness(pop, minimize, filesave=None):
@@ -221,7 +220,7 @@ def graph_maxmin_fitness(pop, minimize, filesave=None):
     pylab.grid(True)
     pylab.legend(prop=FontProperties(size="smaller"))
 
-    _show_or_save(filesave, "maxmin_fitness")
+    _show_or_save(filesave, "stats_fitness")
 
 
 def graph_errorbars_raw(pop, minimize, filesave=None):
@@ -496,105 +495,114 @@ def _main_cd_diagram(parser, options):
 
 
 def _build_parser():
-    """The ``OptionParser`` of the ``pyevolve_graph`` command."""
-    parser = OptionParser(prog="pyevolve_graph")
+    """The ``argparse`` parser of the ``pyevolve_graph`` command."""
+    parser = argparse.ArgumentParser(prog="pyevolve_graph")
 
-    parser.add_option("-f", "--file", dest="dbfile",
+    parser.add_argument("-f", "--file", dest="dbfile",
                       help="Database file to read (default is 'pyevolve.db').",
                       metavar="FILENAME", default="pyevolve.db")
 
-    parser.add_option("-i", "--identify", dest="identify",
+    parser.add_argument("-i", "--identify", dest="identify",
                       help="The identify of evolution.", metavar="IDENTIFY")
 
-    parser.add_option("-o", "--outfile", dest="outfile",
+    parser.add_argument("-o", "--outfile", dest="outfile",
                       help="""Write the graph image to a file (don't use extension,
                            just the filename, default is png format,
                            but you can change using --extension (-e) parameter).""",
                       metavar="OUTFILE")
 
-    parser.add_option("-e", "--extension", dest="extension",
+    parser.add_argument("-e", "--extension", dest="extension",
                       help="""Graph image file format. Supported options (formats) are:
                            emf, eps, pdf, png, ps, raw, rgba, svg, svgz. Default is 'png'.""",
                       metavar="EXTENSION", default="png")
 
-    parser.add_option("-g", "--genrange", dest="genrange",
+    parser.add_argument("-g", "--genrange", dest="genrange",
                       help="""This is the generation range of the graph,
                            ex: 1:30 (interval between 1 and 30).""",
                       metavar="GENRANGE")
 
-    parser.add_option("-l", "--lindrange", dest="lindrange",
+    parser.add_argument("-l", "--lindrange", dest="lindrange",
                       help="""This is the individual range of the graph,
                            ex: 1:30 (individuals between 1 and 30), only applies to heatmaps.""",
                       metavar="LINDRANGE")
 
-    parser.add_option("-c", "--colormap", dest="colormap",
-                      help="""Sets the Color Map for the graph types 8 and 9.
+    parser.add_argument("-c", "--colormap", dest="colormap",
+                      help="""Sets the Color Map for the heat maps (--hm-raw, --hm-fitness).
                            Some options are: summer, bone, gray, hot, jet, cooper, spectral. The default is 'jet'.""",
                       metavar="COLORMAP", default="jet")
 
-    parser.add_option("-m", "--minimize", action="store_true",
+    parser.add_argument("-m", "--minimize", action="store_true",
                       help="Sets the 'Minimize' mode, default is the Maximize mode. "
                            "This option makes sense if you are minimizing your evaluation function.", dest="minimize")
 
-    group = OptionGroup(parser, "Graph types", "This is the supported graph types")
+    group = parser.add_argument_group("Graph types", "The supported graph types")
 
-    group.add_option("-0", action="store_true", help="Write all graphs to files. Graph types: 1, 2, 3, 4 and 5.",
-                     dest="all_graphs")
+    group.add_argument("--all", action="store_true", dest="all",
+                       help="Show all the graphs of one evolution: --errorbars-raw, --errorbars-fitness, "
+                            "--stats-raw, --stats-fitness and --diff.")
+    group.add_argument("--all-files", action="store_true", dest="all_files",
+                       help="Write the graphs of --all to files in the directory 'graphs_<identify>'.")
+    group.add_argument("--errorbars-raw", action="store_true", dest="errorbars_raw",
+                       help="Error bars graph (raw scores).")
+    group.add_argument("--errorbars-fitness", action="store_true", dest="errorbars_fitness",
+                       help="Error bars graph (fitness scores).")
+    group.add_argument("--stats-raw", action="store_true", dest="stats_raw",
+                       help="Max/min/avg/std. dev. graph (raw scores).")
+    group.add_argument("--stats-fitness", action="store_true", dest="stats_fitness",
+                       help="Max/min/avg graph (fitness scores).")
+    group.add_argument("--diff", action="store_true", dest="diff",
+                       help="Raw and fitness min/max difference graph.")
+    group.add_argument("--compare-raw", action="store_true", dest="compare_raw",
+                       help="Compare the best raw score of two or more evolutions (give a comma-separated "
+                            "identify list with --identify (-i), like 'one, two, three'); at most 6 evolutions.")
+    group.add_argument("--compare-fitness", action="store_true", dest="compare_fitness",
+                       help="Compare the best fitness score of two or more evolutions (give a comma-separated "
+                            "identify list with --identify (-i), like 'one, two, three'); at most 6 evolutions.")
+    group.add_argument("--hm-raw", action="store_true", dest="hm_raw",
+                       help="Heat map of the population raw score distribution between generations.")
+    group.add_argument("--hm-fitness", action="store_true", dest="hm_fitness",
+                       help="Heat map of the population fitness score distribution between generations.")
 
-    group.add_option("-1", action="store_true", help="Error bars graph (raw scores).", dest="errorbars_raw")
-    group.add_option("-2", action="store_true", help="Error bars graph (fitness scores).", dest="errorbars_fitness")
-    group.add_option("-3", action="store_true", help="Max/min/avg/std. dev. graph (raw scores).", dest="maxmin_raw")
-    group.add_option("-4", action="store_true", help="Max/min/avg graph (fitness scores).", dest="maxmin_fitness")
-    group.add_option("-5", action="store_true", help="Raw and Fitness min/max difference graph.", dest="diff_raw")
-
-    group.add_option("-6", action="store_true",
-                     help="Compare best raw score of two or more evolutions "
-                          "(you must specify the identify comma-separed list with --identify (-i) "
-                          "parameter, like 'one, two, three'), the maximum is 6 items.", dest="compare_raw")
-    group.add_option("-7", action="store_true",
-                     help="Compare best fitness score of two or more evolutions "
-                          "(you must specify the identify comma-separed list with --identify (-i) parameter, "
-                          "like 'one, two, three'), the maximum is 6 items.", dest="compare_fitness")
-
-    group.add_option("-8", action="store_true",
-                     help="Show a heat map of population raw score distribution between generations.",
-                     dest="pop_heatmap_raw")
-    group.add_option("-9", action="store_true",
-                     help="Show a heat map of population fitness score distribution between generations.",
-                     dest="pop_heatmap_fitness")
-
-    group.add_option("--cd", action="store_true", dest="cd_diagram",
+    group.add_argument("--cd", action="store_true", dest="cd_diagram",
                      help="Critical difference (CD) diagram comparing algorithms over several problems "
                           "(Friedman test with Nemenyi post-hoc test). Reads the SQLite database or a CSV "
                           "file given with -f. In a database or DBFileCSV file every identify is one run "
                           "named 'algorithm@problem' (optional '#run' suffix); a CSV file with a header "
                           "needs problem, algorithm and score columns. --identify (-i) is optional here: "
                           "a comma-separated list of glob patterns selecting the runs (or algorithms).")
-    parser.add_option_group(group)
 
-    cd_group = OptionGroup(parser, "CD diagram options", "Options of the --cd graph type")
-    cd_group.add_option("--alpha", dest="alpha", default="0.05", metavar="ALPHA",
+    cd_group = parser.add_argument_group("CD diagram options", "Options of the --cd graph type")
+    cd_group.add_argument("--alpha", dest="alpha", default="0.05", metavar="ALPHA",
                         help="Significance level of the Friedman and Nemenyi tests (default is 0.05).")
-    cd_group.add_option("--id-sep", dest="id_separator", default="@", metavar="SEP",
+    cd_group.add_argument("--id-sep", dest="id_separator", default="@", metavar="SEP",
                         help="Separator between algorithm and problem in the identify (default is '@').")
-    cd_group.add_option("--aggregate", dest="aggregate", default="mean", choices=["mean", "median"],
+    cd_group.add_argument("--aggregate", dest="aggregate", default="mean", choices=["mean", "median"],
                         help="How repeated runs of an algorithm on a problem are combined: mean or median "
                              "(default is mean).")
-    cd_group.add_option("--score-column", dest="score_column", metavar="COLUMN",
+    cd_group.add_argument("--score-column", dest="score_column", metavar="COLUMN",
                         help="Column holding the score. Database / DBFileCSV: a statistics column such as "
                              "rawAve (default rawMin with -m, else rawMax). CSV with header: default 'score'.")
-    cd_group.add_option("--algorithm-column", dest="algorithm_column", default="algorithm", metavar="COLUMN",
+    cd_group.add_argument("--algorithm-column", dest="algorithm_column", default="algorithm", metavar="COLUMN",
                         help="CSV with header: the column naming the algorithm, e.g. crossover_method "
                              "(default is 'algorithm').")
-    cd_group.add_option("--problem-column", dest="problem_column", default="problem", metavar="COLUMN",
+    cd_group.add_argument("--problem-column", dest="problem_column", default="problem", metavar="COLUMN",
                         help="CSV with header: the column naming the problem (default is 'problem').")
-    parser.add_option_group(cd_group)
 
     return parser
 
 
-_GRAPH_TYPE_OPTIONS = ("errorbars_raw", "errorbars_fitness", "maxmin_raw", "maxmin_fitness", "diff_raw",
-                       "all_graphs", "compare_raw", "compare_fitness", "pop_heatmap_raw", "pop_heatmap_fitness")
+# Graph types of one evolution drawn by --all / --all-files, by option name (also the name of their files)
+_SINGLE_GRAPHS = (("errorbars_raw", graph_errorbars_raw), ("errorbars_fitness", graph_errorbars_fitness),
+                  ("stats_raw", graph_maxmin_raw), ("stats_fitness", graph_maxmin_fitness), ("diff", graph_diff_raw))
+
+# Graph types by the data they read: statistics of one evolution, of several, or the population
+_GRAPH_FAMILIES = {
+    "single evolution": ("all", "all_files", "errorbars_raw", "errorbars_fitness", "stats_raw", "stats_fitness",
+                         "diff"),
+    "comparison": ("compare_raw", "compare_fitness"),
+    "heat map": ("hm_raw", "hm_fitness"),
+}
+_GRAPH_TYPE_OPTIONS = tuple(name for names in _GRAPH_FAMILIES.values() for name in names)
 
 
 def _select_by_identify(c, table, identify, genrange):
@@ -607,7 +615,7 @@ def _select_by_identify(c, table, identify, genrange):
 
 
 def _load_pop_heatmap(options):
-    """Population scores per generation (``-8`` / ``-9``), or ``None`` when nothing was found."""
+    """Population scores per generation (``--hm-raw`` / ``--hm-fitness``), or ``None`` when nothing was found."""
     conn = sqlite3.connect(options.dbfile)
     conn.row_factory = sqlite3.Row
     c = conn.cursor()
@@ -625,7 +633,7 @@ def _load_pop_heatmap(options):
         print("No generation data found for the identify '%s' !" % (options.identify,))
         return None
 
-    score_column = "raw" if options.pop_heatmap_raw else "fitness"
+    score_column = "raw" if options.hm_raw else "fitness"
     pop = []
     for gen in generations:
         if options.lindrange:
@@ -693,8 +701,8 @@ def _load_statistics(parser, options, identify_list):
     return pop
 
 
-def _draw_all_graphs(parser, options, pop):
-    """``-0``: write graph types 1 to 5 into the directory ``graphs_<identify>``."""
+def _write_all_graphs(parser, options, pop):
+    """``--all-files``: write the graphs of ``--all`` into the directory ``graphs_<identify>``."""
     if options.outfile:
         parser.error("You can't specify one file to all graphs !")
 
@@ -702,10 +710,9 @@ def _draw_all_graphs(parser, options, pop):
     if not os.path.isdir(dirname):
         os.mkdir(dirname)
 
-    for graph in [graph_errorbars_raw, graph_errorbars_fitness, graph_maxmin_raw,
-                  graph_maxmin_fitness, graph_diff_raw]:
+    for name, graph in _SINGLE_GRAPHS:
         filename = dirname + "/"
-        filename += options.identify + "_" + graph.__name__[6:]
+        filename += options.identify + "_" + name
         filename += "." + options.extension
         graph(pop, options.minimize, filename)
 
@@ -716,22 +723,20 @@ def _draw_graphs(parser, options, pop, identify_list):
     """Draw every graph type chosen on the command line."""
     filesave = options.outfile + "." + options.extension if options.outfile else None
 
-    for option, graph in (("errorbars_raw", graph_errorbars_raw), ("errorbars_fitness", graph_errorbars_fitness),
-                          ("maxmin_raw", graph_maxmin_raw), ("maxmin_fitness", graph_maxmin_fitness),
-                          ("diff_raw", graph_diff_raw)):
-        if getattr(options, option):
+    for option, graph in _SINGLE_GRAPHS:
+        if options.all or getattr(options, option):
             graph(pop, options.minimize, filesave)
 
-    if options.all_graphs:
-        _draw_all_graphs(parser, options, pop)
+    if options.all_files:
+        _write_all_graphs(parser, options, pop)
 
     if options.compare_raw:
         graph_compare_raw(pop, options.minimize, identify_list, filesave)
     if options.compare_fitness:
         graph_compare_fitness(pop, options.minimize, identify_list, filesave)
-    if options.pop_heatmap_raw:
+    if options.hm_raw:
         graph_pop_heatmap_raw(pop, options.minimize, options.colormap, filesave)
-    if options.pop_heatmap_fitness:
+    if options.hm_fitness:
         graph_pop_heatmap_fitness(pop, options.minimize, options.colormap, filesave)
 
 
@@ -740,7 +745,7 @@ def main(argv=None):
 
     ``argv`` is a list of arguments (without the program name); when ``None``
     the arguments are read from ``sys.argv``. This allows calling the tool from
-    Python or a notebook, e.g. ``main(["-i", "ex1", "-1"])``.
+    Python or a notebook, e.g. ``main(["-i", "ex1", "--errorbars-raw"])``.
     """
     global options
     from pyevolve import __version__ as pyevolve_version
@@ -749,7 +754,7 @@ def main(argv=None):
     print("Pyevolve %s - Graph Plot Tool" % (pyevolve_version,))
     print("By %s\n" % (pyevolve_author,))
     parser = _build_parser()
-    (options, args) = parser.parse_args(argv)
+    options = parser.parse_args(argv)
 
     if options.cd_diagram:
         _main_cd_diagram(parser, options)
@@ -757,6 +762,11 @@ def main(argv=None):
 
     if options.identify and not any(getattr(options, option) for option in _GRAPH_TYPE_OPTIONS):
         parser.error("You must choose one graph type !")
+    families = [family for family, names in _GRAPH_FAMILIES.items() if any(getattr(options, n) for n in names)]
+    if len(families) > 1:
+        parser.error("You can't combine %s graphs in one call !" % (" and ".join(families),))
+    if options.all and options.outfile:
+        parser.error("You can't specify one file to all graphs, use --all-files !")
 
     if (not options.identify) or (not options.dbfile):
         parser.print_help()
@@ -772,7 +782,7 @@ def main(argv=None):
 
     identify_list = list(map(str.strip, options.identify.split(",")))
 
-    if options.pop_heatmap_raw or options.pop_heatmap_fitness:
+    if options.hm_raw or options.hm_fitness:
         pop = _load_pop_heatmap(options)
     else:
         pop = _load_statistics(parser, options, identify_list)

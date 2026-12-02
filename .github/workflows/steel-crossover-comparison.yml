@@ -12,7 +12,7 @@
 # coffin figures and all CSV files are uploaded as an artifact.
 # With db_frequency > 0 every run is also recorded with DBAdapters.DBSQLite (one database per job, merged by the report
 # job into steel.db, artifact steel-crossover-comparison-db) for the pyevolve_graph tool, e.g.
-#   pyevolve_graph -f steel.db -m -i direct_heat@800_sorted_start_seed1 -3
+#   pyevolve_graph -f steel.db -m -i direct_heat@800_sorted_start_seed1 --stats-raw
 
 name: Steel crossover comparison
 

@@ -78,11 +78,11 @@ in the CSV column ``identify``). For example::
 
     python examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py --dataset 80 --mode direct --crossover heat \
         --ga "generations=200" --seeds 1 --db steel.db
-    pyevolve_graph -f steel.db -m -i direct_heat@csp_80orders_sorted_start_seed1 -3     # best/average/worst cost
-    pyevolve_graph -f steel.db -m -i direct_heat@csp_80orders_sorted_start_seed1 -8     # population heat map
-    pyevolve_graph -f steel.db -m -6 \
+    pyevolve_graph -f steel.db -m -i direct_heat@csp_80orders_sorted_start_seed1 --stats-raw  # best/average/worst cost
+    pyevolve_graph -f steel.db -m -i direct_heat@csp_80orders_sorted_start_seed1 --hm-raw     # population heat map
+    pyevolve_graph -f steel.db -m --compare-raw \
         -i direct_heat@csp_80orders_sorted_start_seed1,order_ERX@csp_80orders_sorted_start_seed1  # compare (up to 6)
-    pyevolve_graph -f steel.db -m --cd                                          # CD diagram
+    pyevolve_graph -f steel.db -m --cd  # CD diagram
 
 The runs write separate database files that are merged into ``FILE`` as they finish, so parallel workers never
 share a database; ``--merge-db TARGET SOURCE...`` merges such files (e.g. the databases of the GitHub Actions jobs).

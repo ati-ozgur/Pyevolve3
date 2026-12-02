@@ -30,6 +30,26 @@ What's new on the release 0.8:
 > without a crossover function raised an exception there. The child is now mutated like every other child and
 > the crossover is skipped when the slot is empty. Runs with an odd population size give different results.
 
+**Backward incompatible: `pyevolve_graph` graph types have names**
+
+> The graph types of `pyevolve_graph` are chosen by name instead of by digit; the digit options are removed:
+>
+> | Before | Now |
+> |---|---|
+> | `-0` | `--all-files` |
+> | `-1` / `-2` | `--errorbars-raw` / `--errorbars-fitness` |
+> | `-3` / `-4` | `--stats-raw` / `--stats-fitness` |
+> | `-5` | `--diff` |
+> | `-6` / `-7` | `--compare-raw` / `--compare-fitness` |
+> | `-8` / `-9` | `--hm-raw` / `--hm-fitness` |
+>
+> The image files named by the tool follow the new names too: `pyevolve_stats_raw.png` (was
+> `pyevolve_maxmin_raw.png`) when there is no display, `graphs_<identify>/<identify>_stats_raw.png` with
+> `--all-files`, and so on. The new `--all` shows the five graphs of one evolution that `--all-files` writes. Combining graphs that read
+> different data (one evolution, a comparison, a heat map) is now an error instead of a crash. The command line moved
+> from the deprecated `optparse` to `argparse`, so stray positional arguments, which were silently ignored, are now an
+> error too.
+
 **Permutation crossover fixes**
 
 > The Sequential Constructive Crossover (SCX) crashed for odd population sizes; HX and SRX crashed for one or two
