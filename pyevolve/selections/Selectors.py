@@ -148,59 +148,52 @@ GRouletteWheel.cacheKey = None
 GRouletteWheel.cacheWheel = None
 
 
-def GRouletteWheel_PrepareWheel(population):  # noqa: C901, PLR0912
+def GRouletteWheel_PrepareWheel(population):
     """
-        A preparation for Roulette Wheel selection
+        A preparation for Roulette Wheel selection: the cumulative selection probabilities of the sorted population
+
+        The weight of an individual is its fitness (``scaled`` sort type) or raw score (``raw``), turned so that the
+        better gets more:
+
+        - all values ``>= 0``: the value when maximizing, ``max + min - value`` when minimizing
+        - all values ``<= 0``: ``value - (max + min)`` when maximizing, ``-value`` when minimizing
+        - values of both signs: ``value - min`` when maximizing, ``max - value`` when minimizing (the worst gets 0)
+        - all values equal: the same weight for everyone
+
+        ::: {.callout-warning title="Changed in version 0.8 (backward incompatible)"}
+        With all values negative the wheel favoured the worst, and with values of both signs it was not built, so
+        the second best was always picked.
+        :::
     """
 
     len_pop = len(population)
-
-    psum = [i for i in range(len_pop)]
-
     population.statistics()
 
     if population.sortType == Consts.sortType["scaled"]:
-        pop_fitMax = population.stats["fitMax"]
-        pop_fitMin = population.stats["fitMin"]
+        value_max, value_min = population.stats["fitMax"], population.stats["fitMin"]
 
-        if pop_fitMax == pop_fitMin:
-            for index in range(len_pop):
-                psum[index] = (index + 1) / float(len_pop)
-        elif (pop_fitMax > 0 and pop_fitMin >= 0) or (pop_fitMax <= 0 and pop_fitMin < 0):
-            population.sort()
-            if population.minimax == Consts.minimaxType["maximize"]:
-                psum[0] = population[0].fitness
-                for i in range(1, len_pop):
-                    psum[i] = population[i].fitness + psum[i - 1]
-                for i in range(len_pop):
-                    psum[i] /= float(psum[len_pop - 1])
-            else:
-                psum[0] = -population[0].fitness + pop_fitMax + pop_fitMin
-                for i in range(1, len_pop):
-                    psum[i] = -population[i].fitness + pop_fitMax + pop_fitMin + psum[i - 1]
-                for i in range(len_pop):
-                    psum[i] /= float(psum[len_pop - 1])
+        def value(individual):
+            return individual.fitness
     else:
-        pop_rawMax = population.stats["rawMax"]
-        pop_rawMin = population.stats["rawMin"]
+        value_max, value_min = population.stats["rawMax"], population.stats["rawMin"]
 
-        if pop_rawMax == pop_rawMin:
-            for index in range(len_pop):
-                psum[index] = (index + 1) / float(len_pop)
+        def value(individual):
+            return individual.score
 
-        elif (pop_rawMax > 0 and pop_rawMin >= 0) or (pop_rawMax <= 0 and pop_rawMin < 0):
-            population.sort()
-            if population.minimax == Consts.minimaxType["maximize"]:
-                psum[0] = population[0].score
-                for i in range(1, len_pop):
-                    psum[i] = population[i].score + psum[i - 1]
-                for i in range(len_pop):
-                    psum[i] /= float(psum[len_pop - 1])
-            else:
-                psum[0] = - population[0].score + pop_rawMax + pop_rawMin
-                for i in range(1, len_pop):
-                    psum[i] = - population[i].score + pop_rawMax + pop_rawMin + psum[i - 1]
-                for i in range(len_pop):
-                    psum[i] /= float(psum[len_pop - 1])
+    if value_max == value_min:
+        return [(index + 1) / float(len_pop) for index in range(len_pop)]
 
-    return psum
+    population.sort()
+    maximize = population.minimax == Consts.minimaxType["maximize"]
+    values = [value(population[index]) for index in range(len_pop)]
+    if value_min >= 0:
+        weights = values if maximize else [-v + value_max + value_min for v in values]
+    elif value_max <= 0:
+        weights = [v - (value_max + value_min) for v in values] if maximize else [-v for v in values]
+    else:
+        weights = [v - value_min for v in values] if maximize else [value_max - v for v in values]
+
+    psum = [weights[0]]
+    for weight in weights[1:]:
+        psum.append(weight + psum[-1])
+    return [cumulative / float(psum[-1]) for cumulative in psum]

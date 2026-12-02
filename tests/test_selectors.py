@@ -97,7 +97,7 @@ def test_roulette_wheel_of_equal_scores_is_uniform(sort_type):
     assert wheel == pytest.approx([0.25, 0.5, 0.75, 1.0])
 
 
-@pytest.mark.parametrize("scores", [[1, 2, 3, 4], [4, 4, 1, 2]])
+@pytest.mark.parametrize("scores", [[1, 2, 3, 4], [4, 4, 1, 2], [0, 1, 2], [-1, -2, -3], [0, -1, -2], [-2, -1, 1, 2]])
 @pytest.mark.parametrize("minimax", ["maximize", "minimize"])
 def test_roulette_wheel_is_cumulative(scores, minimax):
     wheel = Selectors.GRouletteWheel_PrepareWheel(_population(scores, minimax=minimax))
@@ -115,17 +115,38 @@ def test_roulette_wheel_cache_is_per_population():
     assert Selectors.GRouletteWheel(large).score in (5.0, 6.0, 7.0, 8.0, 9.0)  # popID is optional
 
 
-@pytest.mark.xfail(strict=True, reason="GRouletteWheel favours the worst when every score is negative")
-def test_roulette_wheel_negative_scores_favour_the_best():
-    picks = _picks(Selectors.GRouletteWheel, _population([-1, -2, -3, -4]))
-    assert picks[-1.0] > picks[-4.0]
+# Before 0.8 the wheel favoured the worst when every score was negative, and with scores of both signs it always
+# picked the second best.
 
 
-@pytest.mark.xfail(strict=True, reason="GRouletteWheel builds no wheel for scores of both signs and always "
-                                       "picks the second best")
-def test_roulette_wheel_scores_of_both_signs():
-    picks = _picks(Selectors.GRouletteWheel, _population([-2, -1, 1, 2]))
-    assert len(picks) > 1
+def test_roulette_wheel_negative_scores_maximize():
+    # weights value - (max + min) = value + 5
+    _assert_frequencies(_picks(Selectors.GRouletteWheel, _population([-1, -2, -3, -4])),
+                        {-1.0: 0.4, -2.0: 0.3, -3.0: 0.2, -4.0: 0.1})
+
+
+def test_roulette_wheel_negative_scores_minimize():
+    # weights -value
+    _assert_frequencies(_picks(Selectors.GRouletteWheel, _population([-1, -2, -3, -4], minimax="minimize")),
+                        {-4.0: 0.4, -3.0: 0.3, -2.0: 0.2, -1.0: 0.1})
+
+
+def test_roulette_wheel_scores_of_both_signs_maximize():
+    # weights value - min = value + 2: 4, 3, 1, 0
+    _assert_frequencies(_picks(Selectors.GRouletteWheel, _population([-2, -1, 1, 2])),
+                        {2.0: 4 / 8, 1.0: 3 / 8, -1.0: 1 / 8, -2.0: 0.0})
+
+
+def test_roulette_wheel_scores_of_both_signs_minimize():
+    # weights max - value = 2 - value: 4, 3, 1, 0
+    _assert_frequencies(_picks(Selectors.GRouletteWheel, _population([-2, -1, 1, 2], minimax="minimize")),
+                        {-2.0: 4 / 8, -1.0: 3 / 8, 1.0: 1 / 8, 2.0: 0.0})
+
+
+def test_tournament_with_negative_scores_prefers_the_best():
+    population = _population([-1, -2, -3, -4])
+    picks = _picks(Selectors.GTournamentSelector, population)
+    assert picks[-1.0] > picks[-2.0] > picks[-3.0] > picks[-4.0]
 
 
 # GTournamentSelector (pool drawn with the roulette wheel) and GTournamentSelectorAlternative (drawn uniformly)

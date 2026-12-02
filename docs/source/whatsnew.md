@@ -26,6 +26,23 @@ What's new on the release 0.8:
 > `SelectorFitnessProportional`, `SelectorExponentialRanking`, `SelectorSplitRanking` and `SelectorNewTournament`
 > no longer mix up the cached weights of two GAs at the same generation and no longer need `popID`.
 
+**Backward incompatible: roulette wheel, linear scaling and Boltzmann scaling fixes**
+
+> - `Selectors.GRouletteWheel` (and `GTournamentSelector`, which draws its pool with it) favoured the worst
+>   individual when every score (or fitness) was negative, and with scores of both signs it built no wheel and
+>   always picked the second best. Negative values are now turned around (`value - (max + min)` when maximizing,
+>   `-value` when minimizing), and values of both signs are shifted so that the worst gets weight 0. Positive
+>   values are weighted as before.
+> - `Scaling.LinearScaling` (the default scaling scheme) tested `c * avg - max / c - 1` instead of Goldberg's
+>   `(c * avg - max) / (c - 1)` to decide whether the worst individual stays non-negative, so some populations
+>   were not scaled (or were scaled to a negative worst, truncated to 0). Only the selectors that use the fitness
+>   values (roulette wheel, `GTournamentSelector`) see a difference.
+> - `Scaling.BoltzmannScaling` stored the lowered temperature as `boltzTemperature` but read
+>   `boltz_temperature`, so the temperature never fell below its start minus one `boltz_factor`. It now falls by
+>   `boltz_factor` every time the population is scaled (about once per generation) down to `boltz_min`.
+> - `Scaling.RankScaling` no longer recurses forever with the `scaled` sort type, and `GRouletteWheel` /
+>   `GRankBestSelector` no longer share their cache between two GAs at the same generation.
+
 **Backward incompatible: `run_tsp` scores EUC_2D instances with TSPLIB distances**
 
 > `run_tsp` computed the distances of `EUC_2D` instances (berlin52, eil51, st70, ...) from the coordinates

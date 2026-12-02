@@ -27,7 +27,8 @@ def LinearScaling(pop):
     if pop_rawAve == pop_rawMax:
         a = 1.0
         b = 0.0
-    elif pop_rawMin > (c * pop_rawAve - pop_rawMax / c - 1.0):
+    elif pop_rawMin > (c * pop_rawAve - pop_rawMax) / (c - 1.0):
+        # Goldberg's test: the worst keeps a non-negative fitness when the best gets c times the average
         delta = pop_rawMax - pop_rawAve
         a = (c - 1.0) * pop_rawAve / delta
         b = pop_rawAve * (pop_rawMax - (c * pop_rawAve)) / delta
@@ -87,11 +88,16 @@ def BoltzmannScaling(pop):
     population parameters, this parameter will set the start temperature. You
     can specify the **boltz_factor** and the **boltz_min** parameters, the **boltz_factor**
     is the value that the temperature will be subtracted and the **boltz_min** is the
-    mininum temperature of the scaling scheme.
+    mininum temperature of the scaling scheme. The temperature falls every time the population is scaled (about
+    once per generation; the populations of all generations share their parameters).
 
     .. versionadded: 0.6
        The `BoltzmannScaling` function.
 
+    ::: {.callout-warning title="Changed in version 0.8 (backward incompatible)"}
+    The temperature really falls now; before, the lowered temperature was stored under another name
+    (`boltzTemperature`), so every generation used the start temperature minus one **boltz_factor**.
+    :::
     """
     from . import Consts
     boltz_temperature = pop.getParam("boltz_temperature", Consts.CDefScaleBoltzStart)
@@ -100,7 +106,7 @@ def BoltzmannScaling(pop):
 
     boltz_temperature -= boltz_factor
     boltz_temperature = max(boltz_temperature, boltz_min)
-    pop.setParams(boltzTemperature=boltz_temperature)
+    pop.setParams(boltz_temperature=boltz_temperature)
 
     boltz_e = []
     avg = 0.0

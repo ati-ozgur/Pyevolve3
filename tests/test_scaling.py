@@ -58,10 +58,9 @@ def test_linear_scaling_without_room_maps_the_worst_to_zero_and_keeps_the_averag
     assert statistics.mean(individual.fitness for individual in population) == pytest.approx(9.0)
 
 
-@pytest.mark.xfail(strict=True, reason="LinearScaling tests c * avg - max / c - 1 instead of Goldberg's "
-                                       "(c * avg - max) / (c - 1), so it skips scaling that has room")
 def test_linear_scaling_uses_goldbergs_threshold():
     # (1.2 * 8 - 10) / 0.2 = -2 < 0, so the normal scaling applies: the best gets 1.2 * 8, the worst 1.6
+    # (before 0.8 the test was 1.2 * 8 - 10 / 1.2 - 1 = 0.27 > 0, so this population was not scaled at all)
     population = _population([0, 10, 10, 10, 10])
     Scaling.LinearScaling(population)
     by_score = _fitness_by_score(population)
@@ -134,15 +133,29 @@ def test_boltzmann_scaling_parameters():
     assert fitnesses[4] / fitnesses[1] == pytest.approx(math.exp(3 / 2.0))  # 2.5 - 1 is below boltz_min
 
 
-@pytest.mark.xfail(strict=True, reason="BoltzmannScaling reads boltz_temperature but stores boltzTemperature, "
-                                       "so the temperature never falls below its start minus one factor")
 def test_boltzmann_scaling_cools_down_every_call():
+    # before 0.8 the lowered temperature was stored as boltzTemperature, so it never fell below 40 - 0.05
     population = _population([1, 2, 3, 4])
     for _ in range(3):
         Scaling.BoltzmannScaling(population)
     temperature = Consts.CDefScaleBoltzStart - 3 * Consts.CDefScaleBoltzFactor
     fitnesses = _fitness_by_score(population)
     assert fitnesses[4] / fitnesses[1] == pytest.approx(math.exp(3 / temperature))
+    assert population.getParam("boltz_temperature") == pytest.approx(temperature)
+
+
+def test_boltzmann_scaling_cools_down_over_the_generations_of_a_ga():
+    genome = G1DList(5)
+    genome.setParams(rangemin=0, rangemax=10)
+    genome.evaluator.set(lambda chromosome: float(sum(chromosome)))
+    ga = GSimpleGA.GSimpleGA(genome, seed=1)
+    ga.setPopulationSize(20)
+    ga.setGenerations(30)
+    population = ga.getPopulation()
+    population.scaleMethod.set(Scaling.BoltzmannScaling)
+    population.setParams(boltz_temperature=3.0, boltz_factor=0.1, boltz_min=1.0)
+    ga.evolve()
+    assert ga.getPopulation().getParam("boltz_temperature") == pytest.approx(1.0)  # 30 generations * 0.1 >= 2
 
 
 # ExponentialScaling and SaturatedScaling
