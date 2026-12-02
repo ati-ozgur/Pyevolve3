@@ -5,7 +5,7 @@ Runs fixed, seeded workloads and reports their time and result:
 - GA runs like the steel examples (heat crossover + campaign-aware heat mutator, order crossover + heat penalty,
   order-level campaign model), with a fixed seed and number of generations
 - micro benchmarks of the hot functions (campaign evaluation, cutting a sequence into heats)
-- every TSP crossover of ``dict_crossoever_operators`` called directly on random 800-slab permutations (the
+- every TSP crossover of ``CROSSOVERS`` called directly on random 800-slab permutations (the
   distance-aware ones with the slab-to-slab campaign penalties), as example 14 does
 
 Every workload also produces a result (best cost, or a checksum for the micro benchmarks). Optimizations must not
@@ -41,7 +41,7 @@ from pyevolve.planning.steel import (
     make_sorted_initializator,
     split_into_heats,
 )
-from pyevolve.planning.tsp_helper import dict_crossoever_operators
+from pyevolve.planning.tsp_helper import CROSSOVERS
 from pyevolve.representations import G1DList
 
 SMALL = "slab_data_csp_final_number_of_orders_80_piece_count_per_order_10"
@@ -141,7 +141,7 @@ def crossover_calls(name, dataset, calls):
     """Call a library crossover on seeded random slab permutations; returns a checksum of the children."""
     size = len(orders(dataset).slabs)
     matrix = slab_matrix(dataset)
-    crossover = dict_crossoever_operators[name]
+    crossover = CROSSOVERS[name]
     generator = random.Random(SEED)
     random.seed(SEED)
     checksum = 0

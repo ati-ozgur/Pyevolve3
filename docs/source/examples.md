@@ -593,7 +593,7 @@ Operators that keep orders mostly together, so the GA does not have to rediscove
 - the insertion mutator moves a single slab, which is how orders get split
 
 The example compares the library's 19 permutation crossovers (`CROSSOVERS`: PMX, OX, OX2, CX, POS, MPX, ERX, EPMX,
-GX, IGX, SCX, CutCrossfill, OX6, HX, SRX, PropMC, TPX, UX, CSOX from `dict_crossoever_operators`) wrapped by
+GX, IGX, SCX, CutCrossfill, OX6, HX, SRX, PropMC, TPX, UX, CSOX from `pyevolve.planning.CROSSOVERS`) wrapped by
 `make_order_crossover`; the distance-aware ones (GX, IGX, SCX, CSOX) get the model's order-to-order transition
 matrix.
 The row `none` is a baseline without recombination (the children are copies of the parents): a crossover only helps
@@ -642,8 +642,9 @@ Two text options set the problem, as space-separated ``key=value`` pairs (keys l
   (thinner-next penalty relative to thicker-next, ``THICKNESS_DOWN_FACTOR``)
 
 Every CSV row records both settings, and the report shows them.
-Every crossover of `dict_crossoever_operators` (PMX, OX, OX2, CX, POS, MPX, ERX, EPMX, GX, IGX, SCX, CutCrossfill, OX6,
-HX, SRX, PropMC, TPX, UX, CSOX) and the `none` baseline (children are copies of the parents) is run in two modes:
+Every crossover of `pyevolve.planning.CROSSOVERS` (PMX, OX, OX2, CX, POS, MPX, ERX, EPMX, GX, IGX, SCX,
+CutCrossfill, OX6, HX, SRX, PropMC, TPX, UX, CSOX) and the `none` baseline (children are copies of the parents) is run
+in two modes:
 
 - **direct**: the standard TSP crossover on the slab permutation; it may split orders anywhere
 - **order**: the same crossover wrapped by `make_order_crossover`, recombining the parents' order sequences;

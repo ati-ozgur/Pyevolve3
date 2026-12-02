@@ -23,7 +23,7 @@ Operators that keep orders mostly together, so the GA does not have to rediscove
 - the insertion mutator moves a single slab, which is how orders get split
 
 The example compares the library's 19 permutation crossovers (`CROSSOVERS`: PMX, OX, OX2, CX, POS, MPX, ERX, EPMX,
-GX, IGX, SCX, CutCrossfill, OX6, HX, SRX, PropMC, TPX, UX, CSOX from `dict_crossoever_operators`) wrapped by
+GX, IGX, SCX, CutCrossfill, OX6, HX, SRX, PropMC, TPX, UX, CSOX from `pyevolve.planning.CROSSOVERS`) wrapped by
 `make_order_crossover`; the distance-aware ones (GX, IGX, SCX, CSOX) get the model's order-to-order transition
 matrix.
 The row `none` is a baseline without recombination (the children are copies of the parents): a crossover only helps
@@ -62,7 +62,7 @@ from pyevolve.planning.steel import (
     make_order_crossover,
     make_sorted_initializator,
 )
-from pyevolve.planning.tsp_helper import dict_crossoever_operators
+from pyevolve.planning.tsp_helper import CROSSOVERS as LIBRARY_CROSSOVERS
 from pyevolve.representations import G1DList
 from pyevolve.selections.Selectors import GTournamentSelectorAlternative
 
@@ -93,7 +93,7 @@ def no_recombination(genome, **args):
 
 
 # name -> crossover on order sequences (wrapped by make_order_crossover), e.g. {"OX": G1DListCrossoverOX}
-CROSSOVERS = {"none": no_recombination, **dict_crossoever_operators}
+CROSSOVERS = {"none": no_recombination, **LIBRARY_CROSSOVERS}
 
 
 def evolve(model, crossover, setup, seed, generations=GENERATIONS):

@@ -70,7 +70,7 @@ from pyevolve.planning.steel import (
     width_jump_penalty,
     width_penalty_transition_cost,
 )
-from pyevolve.planning.tsp_helper import dict_crossoever_operators
+from pyevolve.planning.tsp_helper import CROSSOVERS
 from pyevolve.planning.tsplib import parse_tsplib
 from pyevolve.representations import G1DList
 
@@ -559,7 +559,7 @@ class SteelOperatorsTestCase(TestCase):
         model = SlabCampaignModel(orders)
         size = len(orders.slabs)
         random.seed(11)
-        for name, library_crossover in dict_crossoever_operators.items():
+        for name, library_crossover in CROSSOVERS.items():
             crossover = make_order_crossover(orders, library_crossover, distance_matrix=model.transition)
             for _ in range(3):
                 mom, dad = G1DList.G1DList(size), G1DList.G1DList(size)

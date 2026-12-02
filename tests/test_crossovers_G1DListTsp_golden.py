@@ -11,11 +11,10 @@ import random
 from pathlib import Path
 from unittest import TestCase
 
-from pyevolve.planning.tsp_helper import dict_crossoever_operators
+from pyevolve.planning.tsp_helper import CROSSOVERS
 from pyevolve.representations.G1DList import G1DList
 
 GOLDEN_FILE = Path(__file__).parent / "data" / "tsp_crossover_golden.json"
-CROSSOVERS = dict_crossoever_operators
 
 
 def distance_matrix(size):

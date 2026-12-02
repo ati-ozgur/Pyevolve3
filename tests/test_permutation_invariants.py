@@ -13,7 +13,7 @@ from pyevolve.perturbations import CrossoverG1DListTspPermutations as tsp
 from pyevolve.perturbations import CrossoverG1DListTspPermutations2 as tsp2
 from pyevolve.perturbations import MutatorG1DListPermutations as mutators
 from pyevolve.perturbations.G1DListCrossoverSRX_Helper import connect_sub_tours, generate_genome
-from pyevolve.planning.tsp_helper import DISTANCE_AWARE_CROSSOVERS, dict_crossoever_operators
+from pyevolve.planning.tsp_helper import DISTANCE_AWARE_CROSSOVERS, CROSSOVERS
 from pyevolve.representations.G1DList import G1DList
 
 PERMUTATION_CROSSOVERS = (
@@ -123,13 +123,20 @@ class PermutationCrossoverInvariantsTestCase(unittest.TestCase):
 
 
 class CrossoverRegistryTestCase(unittest.TestCase):
+    def test_old_registry_name_is_removed(self):
+        from pyevolve import planning
+        from pyevolve.planning import tsp_helper
+        self.assertFalse(hasattr(planning, "dict_crossoever_operators"))  # renamed to CROSSOVERS in 0.8
+        self.assertFalse(hasattr(tsp_helper, "dict_crossoever_operators"))
+        self.assertIs(planning.CROSSOVERS, tsp_helper.CROSSOVERS)
+
     def test_registry_has_every_permutation_crossover(self):
-        self.assertEqual(len(dict_crossoever_operators), len(PERMUTATION_CROSSOVERS))
-        self.assertEqual(set(dict_crossoever_operators.values()), set(PERMUTATION_CROSSOVERS))
+        self.assertEqual(len(CROSSOVERS), len(PERMUTATION_CROSSOVERS))
+        self.assertEqual(set(CROSSOVERS.values()), set(PERMUTATION_CROSSOVERS))
 
     def test_distance_aware_crossovers(self):
         # exactly the crossovers of DISTANCE_AWARE_CROSSOVERS refuse to run without a distance matrix
-        for name, crossover in dict_crossoever_operators.items():
+        for name, crossover in CROSSOVERS.items():
             with self.subTest(crossover=name):
                 mom, dad = _random_parents(seed=3, min_size=8, max_size=8)
                 for parent in (mom, dad):
@@ -152,7 +159,7 @@ class RunTspCrossoversInGATestCase(unittest.TestCase):
             tour = chromosome.genomeList
             return sum(distances[tour[i - 1]][tour[i]] for i in range(len(tour)))
 
-        for name, crossover in dict_crossoever_operators.items():
+        for name, crossover in CROSSOVERS.items():
             with self.subTest(crossover=name):
                 random.seed(1)
                 genome = G1DList(len(distances))

@@ -66,7 +66,7 @@ from pyevolve.planning.steel import (
 from pyevolve.planning.tsp_helper import (
     DISTANCE_AWARE_CROSSOVERS,
     crossover_methods,
-    dict_crossoever_operators,
+    CROSSOVERS,
     get_coordinates_for_random_cities,
     get_coordinates_for_tsp_problem,
     get_distance_matrixes_from_coordinates,
@@ -118,7 +118,7 @@ __all__ = [
     "hardness_penalty_transition_cost",
     "DISTANCE_AWARE_CROSSOVERS",
     "crossover_methods",
-    "dict_crossoever_operators",
+    "CROSSOVERS",
     "get_coordinates_for_random_cities",
     "get_coordinates_for_tsp_problem",
     "get_distance_matrixes_from_coordinates",

@@ -16,8 +16,9 @@ Two text options set the problem, as space-separated ``key=value`` pairs (keys l
   (thinner-next penalty relative to thicker-next, ``THICKNESS_DOWN_FACTOR``)
 
 Every CSV row records both settings, and the report shows them.
-Every crossover of `dict_crossoever_operators` (PMX, OX, OX2, CX, POS, MPX, ERX, EPMX, GX, IGX, SCX, CutCrossfill, OX6,
-HX, SRX, PropMC, TPX, UX, CSOX) and the `none` baseline (children are copies of the parents) is run in two modes:
+Every crossover of `pyevolve.planning.CROSSOVERS` (PMX, OX, OX2, CX, POS, MPX, ERX, EPMX, GX, IGX, SCX,
+CutCrossfill, OX6, HX, SRX, PropMC, TPX, UX, CSOX) and the `none` baseline (children are copies of the parents) is run
+in two modes:
 
 - **direct**: the standard TSP crossover on the slab permutation; it may split orders anywhere
 - **order**: the same crossover wrapped by `make_order_crossover`, recombining the parents' order sequences;
@@ -132,7 +133,7 @@ from pyevolve.planning.steel import (
     make_width_penalty_cost,
     scale_penalty_table,
 )
-from pyevolve.planning.tsp_helper import DISTANCE_AWARE_CROSSOVERS, dict_crossoever_operators
+from pyevolve.planning.tsp_helper import CROSSOVERS as LIBRARY_CROSSOVERS, DISTANCE_AWARE_CROSSOVERS
 from pyevolve.representations import G1DList
 from pyevolve.selections.Selectors import GTournamentSelectorAlternative
 
@@ -217,7 +218,7 @@ def no_recombination(genome, **args):
     return sister, brother
 
 
-CROSSOVERS = {"none": no_recombination, **dict_crossoever_operators, HEAT: make_heat_crossover}
+CROSSOVERS = {"none": no_recombination, **LIBRARY_CROSSOVERS, HEAT: make_heat_crossover}
 
 
 def slab_distance_matrix(model):

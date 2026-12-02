@@ -110,7 +110,7 @@ tsp_file_list_euclid_2d = (
 
 # Every permutation crossover of the package, by short name (run_tsp's crossover_method, the benchmark's
 # crossovers, the steel examples)
-dict_crossoever_operators = {
+CROSSOVERS = {
     "PMX": G1DListCrossoverPMX,
     "OX": G1DListCrossoverOX,
     "OX2": G1DListCrossoverOX2,
@@ -135,7 +135,7 @@ dict_crossoever_operators = {
 # The crossovers that need ``distance_matrix_list`` on the genome (they raise ValueError without it)
 DISTANCE_AWARE_CROSSOVERS = ("GX", "IGX", "SCX", "CSOX")
 
-crossover_methods = list(dict_crossoever_operators.keys())
+crossover_methods = list(CROSSOVERS.keys())
 
 PIL_SUPPORT = None
 
@@ -385,11 +385,11 @@ def _problem_distances(problem_name, random_cities_info):
 def _set_genome_operators(genome, crossover_method, mutation_method, initialization_method):
     """Set the ``run_tsp`` operators on *genome*, falling back to Edge crossover, swap mutation and random tours.
 
-    *crossover_method* may be a key of ``dict_crossoever_operators``.
+    *crossover_method* may be a key of ``CROSSOVERS``.
     """
     if crossover_method is not None:
         if isinstance(crossover_method, str):
-            genome.crossover.set(dict_crossoever_operators[crossover_method])
+            genome.crossover.set(CROSSOVERS[crossover_method])
         else:
             genome.crossover.set(crossover_method)
 
