@@ -110,9 +110,11 @@ def BoltzmannScaling(pop):
 
     boltz_e = []
     avg = 0.0
+    # exp((score - max) / T) / mean(...) is the same fitness as with exp(score / T), but cannot overflow
+    max_score = max(pop[i].score for i in range(len(pop)))
 
     for i in range(len(pop)):
-        val = math.exp(pop[i].score / boltz_temperature)
+        val = math.exp((pop[i].score - max_score) / boltz_temperature)
         boltz_e.append(val)
         avg += val
 

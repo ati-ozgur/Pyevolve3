@@ -13,9 +13,9 @@
       than the first of the worse half.
 - [ ] **`Scaling.SaturatedScaling`** computes `1 - e^score`, as its docstring says, which gives positive scores
       a negative fitness that falls as the score rises; probably meant `1 - e^(-score)`.
-- [ ] **`Scaling.BoltzmannScaling` overflows**: `exp(score / T)` raises `OverflowError` for scores above about
-      `700 * T` (700 at the default minimum temperature of 1.0; TSP tour lengths are far larger).
-      Subtracting the maximum score before `exp` gives the same fitness without overflow.
+- [x] **`Scaling.BoltzmannScaling` overflows**: `exp(score / T)` raised `OverflowError` for scores above about
+      `700 * T` (and divided by zero for very negative scores). Fixed by subtracting the maximum score before
+      `exp`, which gives the same fitness.
 
 ## Tests and coverage
 

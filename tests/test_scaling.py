@@ -133,6 +133,19 @@ def test_boltzmann_scaling_parameters():
     assert fitnesses[4] / fitnesses[1] == pytest.approx(math.exp(3 / 2.0))  # 2.5 - 1 is below boltz_min
 
 
+@pytest.mark.parametrize("offset", [0, 10 ** 5, -10 ** 5])
+def test_boltzmann_scaling_of_large_scores(offset):
+    # exp(score / T) overflowed for scores above about 700 * T, e.g. TSP tour lengths; shifting every score
+    # by the same offset does not change the fitness
+    scores = [offset + delta for delta in (0, 1, 2, 3)]
+    population = _population(scores)
+    Scaling.BoltzmannScaling(population)
+    temperature = Consts.CDefScaleBoltzStart - Consts.CDefScaleBoltzFactor
+    mean = statistics.mean(math.exp(delta / temperature) for delta in (0, 1, 2, 3))
+    assert _fitness_by_score(population) == pytest.approx(
+        {offset + delta: math.exp(delta / temperature) / mean for delta in (0, 1, 2, 3)})
+
+
 def test_boltzmann_scaling_cools_down_every_call():
     # before 0.8 the lowered temperature was stored as boltzTemperature, so it never fell below 40 - 0.05
     population = _population([1, 2, 3, 4])
