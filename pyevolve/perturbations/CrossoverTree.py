@@ -90,11 +90,9 @@ def GTreeCrossoverSinglePointStrict(genome, **args):  # noqa: C901, PLR0912
     ..note:: This crossover method creates offspring with restriction of the
              *max_depth* parameter.
 
-    Accepts the *max_attempt* parameter, *max_depth* (required), and
-    the distr_leaft (>= 0.0 and <= 1.0), which represents the probability
-    of leaf selection when findin random nodes for crossover.
+    Accepts the *max_attempt* parameter, *max_depth* (required), and the distr_leaft (>= 0.0 and <= 1.0), which represents the probability of leaf selection when findin random nodes for crossover.
 
-    """
+    """  # noqa: E501
     sister = None
     brother = None
 

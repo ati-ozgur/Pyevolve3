@@ -1,10 +1,7 @@
 """Coffin-shape figures of rolling campaigns (needs matplotlib: the ``graph`` extra).
 
-Every slab is drawn as a horizontal line as wide as the slab, in rolling order from a roll change at the top down to
-the next roll change, so a good campaign looks like a coffin: a short warm-up that may widen, then a long body whose
-width comes down. The phases are the campaign model's own
-(:func:`~pyevolve.planning.steel.sequencing.campaign_profiles`): the warm-up ends at the first narrowing or at the
-first order starting after ``warmup_length`` slabs, and every widening in the body is a coffin violation.
+Every slab is drawn as a horizontal line as wide as the slab, in rolling order from a roll change at the top down to the next roll change, so a good campaign looks like a coffin: a short warm-up that may widen, then a long body whose width comes down.
+The phases are the campaign model's own (:func:`~pyevolve.planning.steel.sequencing.campaign_profiles`): the warm-up ends at the first narrowing or at the first order starting after ``warmup_length`` slabs, and every widening in the body is a coffin violation.
 
 - :func:`draw_campaign`: one campaign, with brackets for the warm-up and the body and the roll changes
 - :func:`draw_schedule`: every campaign of a sequence side by side
@@ -12,19 +9,16 @@ first order starting after ``warmup_length`` slabs, and every widening in the bo
 
 Options shared by all three:
 
-- ``color_by``: what the line color shows, one of :data:`COLOR_OPTIONS`: ``carbon`` (carbon content, the default),
-  ``hardness`` (as-cast Brinell hardness), ``thickness``, ``weight``, ``carbon_group``, ``heat`` (alternating colors
-  per heat), ``order`` (alternating colors per order), ``phase`` (warm-up / body) or ``none``
+- ``color_by``: what the line color shows, one of :data:`COLOR_OPTIONS`: ``carbon`` (carbon content, the default), ``hardness`` (as-cast Brinell hardness), ``thickness``, ``weight``, ``carbon_group``, ``heat`` (alternating colors per heat), ``order`` (alternating colors per order), ``phase`` (warm-up / body) or ``none``
 - ``y``: ``"slab"`` (one row per slab) or ``"tonnes"`` (row height = slab weight, the y axis is rolled tonnage)
 - ``mark_violations``: coffin violations get a red edge and a red marker on their left
 - ``heat_lines``: a dashed line between heats, a solid dark one where a heat starts because the carbon content changes
 - ``outline``: the grey outline of the coffin
 - ``warmup_line``: a dotted line where the body starts
-- ``zoom`` (default ``True``): exaggerate the width differences (the narrowest slab is drawn at 40 % of the widest,
-  as in the hand-drawn coffin figures); ``False`` draws true widths
+- ``zoom`` (default ``True``): exaggerate the width differences (the narrowest slab is drawn at 40 % of the widest, as in the hand-drawn coffin figures); ``False`` draws true widths
 
 matplotlib is imported inside the functions, so importing this module does not need it.
-"""
+"""  # noqa: E501
 
 import math
 
@@ -146,8 +140,7 @@ ZOOM_SHARE = 0.4  # with zoom, the narrowest slab is drawn this share of the wid
 
 
 def _width_offset(slabs, zoom):
-    """The width subtracted before drawing: 0 (true scale) or, with ``zoom``, the offset that draws the narrowest
-    slab at :data:`ZOOM_SHARE` of the widest, so small width steps become visible."""
+    """The width subtracted before drawing: 0 (true scale) or, with ``zoom``, the offset that draws the narrowest slab at :data:`ZOOM_SHARE` of the widest, so small width steps become visible."""  # noqa: E501
     low, high = min(slab.width for slab in slabs), max(slab.width for slab in slabs)
     if not zoom or high <= low:
         return 0.0
@@ -155,8 +148,7 @@ def _width_offset(slabs, zoom):
 
 
 class _Layout:
-    """Where the slabs of one campaign go: row ``tops``, ``heights`` and ``centers``, drawn ``widths`` (``offset``
-    taken off), the ``total`` height, where the body starts (``warmup_end``) and the figure's widest drawn width."""
+    """Where the slabs of one campaign go: row ``tops``, ``heights`` and ``centers``, drawn ``widths`` (``offset`` taken off), the ``total`` height, where the body starts (``warmup_end``) and the figure's widest drawn width."""  # noqa: E501
 
     def __init__(self, profile, y, max_width, offset):
         self.tops, self.heights, self.total = _rows(profile, y)
@@ -168,9 +160,8 @@ class _Layout:
 
 
 def _draw(ax, profile, colors, options, scale):
-    """Draw one campaign into ``ax`` (no title, no limits on y). ``scale`` is ``(max_width, offset)``: ``offset`` is
-    subtracted from every width and ``max_width`` is the widest drawn width of the figure; ``options["annotate"]``
-    adds the brackets and roll change labels."""
+    """Draw one campaign into ``ax`` (no title, no limits on y).
+    ``scale`` is ``(max_width, offset)``: ``offset`` is subtracted from every width and ``max_width`` is the widest drawn width of the figure; ``options["annotate"]`` adds the brackets and roll change labels."""  # noqa: E501
     max_width, offset = scale
     annotate = options.get("annotate", False)
     slabs, layout = profile.slabs, _Layout(profile, options["y"], max_width, offset)
@@ -220,8 +211,7 @@ def _bracket(ax, x, span, text, color="0.15"):
 
 
 def _annotate(ax, profile, layout):
-    """Brackets for the warm-up and the body on the right, the roll changes on the left (like Fig. 2 of the
-    coffin-shape literature)."""
+    """Brackets for the warm-up and the body on the right, the roll changes on the left (like Fig. 2 of the coffin-shape literature)."""  # noqa: E501
     x = layout.max_width * 0.62
     warmup = profile.warmup_slabs
     if warmup:
@@ -261,11 +251,10 @@ def draw_campaign(profile, ax=None, color_by="carbon", y="slab", mark_violations
                   outline=True, warmup_line=True, annotate=True, zoom=True, title=None, filename=None):
     """Draw one :class:`~pyevolve.planning.steel.sequencing.CampaignProfile` like the classic coffin figure.
 
-    ``zoom`` (default) exaggerates the width differences: the narrowest slab is drawn at 40 % of the widest (the
-    x label says how much was taken off); ``zoom=False`` draws true widths.
-    Without ``ax`` a new figure gets the color key; with ``filename`` it is saved there (the extension sets the
-    format) and closed. Returns the figure.
-    """
+    ``zoom`` (default) exaggerates the width differences: the narrowest slab is drawn at 40 % of the widest (the x label says how much was taken off); ``zoom=False`` draws true widths.
+    Without ``ax`` a new figure gets the color key; with ``filename`` it is saved there (the extension sets the format) and closed.
+    Returns the figure.
+    """  # noqa: E501
     import matplotlib.pyplot as plt
 
     colors = _Colors(color_by, profile.slabs)
@@ -323,18 +312,18 @@ def _draw_panels(fig, axes, panels, titles, options):
 
 
 def _options(**options):
-    """The drawing options shared by the panels: ``color_by``, ``y``, ``mark_violations``, ``heat_lines``,
-    ``outline``, ``warmup_line`` and ``zoom``."""
+    """The drawing options shared by the panels: ``color_by``, ``y``, ``mark_violations``, ``heat_lines``, ``outline``, ``warmup_line`` and ``zoom``."""  # noqa: E501
     return options
 
 
 def draw_schedule(model, sequence, filename=None, color_by="carbon", y="slab", columns=10, max_campaigns=None,  # noqa: PLR0913
                   title=None, mark_violations=True, heat_lines=True, outline=True, warmup_line=True, zoom=True):
-    """Draw every campaign of ``sequence`` (a :class:`SlabCampaignModel` slab permutation or an
-    :class:`OrderCampaignModel` order permutation) side by side, ``columns`` per row, with one shared color key.
+    """Draw every campaign of ``sequence`` (a :class:`SlabCampaignModel` slab permutation or an :class:`OrderCampaignModel` order permutation) side by side, ``columns`` per row, with one shared color key.
 
-    ``max_campaigns`` draws only the first ones. With ``filename`` the figure is saved and closed. Returns it.
-    """
+    ``max_campaigns`` draws only the first ones.
+    With ``filename`` the figure is saved and closed.
+    Returns it.
+    """  # noqa: E501
     profiles = campaign_profiles(model, sequence)
     shown = profiles[:max_campaigns] if max_campaigns else profiles
     fig, axes = _grid(shown, columns, (1.6, 3.6))
@@ -363,12 +352,12 @@ def _pick(profiles, campaign):
 
 def draw_comparison(model, runs, filename=None, campaign=0, color_by="carbon", y="slab", columns=8, title=None,  # noqa: PLR0913
                     mark_violations=True, heat_lines=True, outline=True, warmup_line=True, zoom=True):
-    """Draw one campaign of every run side by side: ``runs`` is a list of ``(label, sequence)`` (e.g. the best run
-    of every crossover), all scored by ``model``.
+    """Draw one campaign of every run side by side: ``runs`` is a list of ``(label, sequence)`` (e.g. the best run of every crossover), all scored by ``model``.
 
-    ``campaign`` picks the campaign of each run: an index (the last one when a run has fewer), ``"worst"`` (most
-    violations) or ``"longest"`` (most slabs). With ``filename`` the figure is saved and closed. Returns it.
-    """
+    ``campaign`` picks the campaign of each run: an index (the last one when a run has fewer), ``"worst"`` (most violations) or ``"longest"`` (most slabs).
+    With ``filename`` the figure is saved and closed.
+    Returns it.
+    """  # noqa: E501
     if not runs:
         raise ValueError("draw_comparison needs at least one run")
     panels, titles = [], []

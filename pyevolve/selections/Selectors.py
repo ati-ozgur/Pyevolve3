@@ -9,18 +9,14 @@ from .. import Consts
 
 
 def GRankBestSelector(population, **args):
-    """ The Best Selector - picks the best individual of the population every time
-    (one of them at random when several share the best score).
+    """ The Best Selector - picks the best individual of the population every time (one of them at random when several share the best score).
 
-    This is not rank selection in the usual sense (see ``SelectionRank.SelectorLinearRanking``, the default
-    selector): both parents of every crossover are the same best individual, and a crossover of an individual
-    with itself mostly returns it unchanged, so the GA behaves like an elitist mutation-only search.
+    This is not rank selection in the usual sense (see ``SelectionRank.SelectorLinearRanking``, the default selector): both parents of every crossover are the same best individual, and a crossover of an individual with itself mostly returns it unchanged, so the GA behaves like an elitist mutation-only search.
 
     ::: {.callout-warning title="Changed in version 0.8 (backward incompatible)"}
-    Renamed from `GRankSelector`, which is removed, and no longer the default selector (now
-    `SelectionRank.SelectorLinearRanking`).
+    Renamed from `GRankSelector`, which is removed, and no longer the default selector (now `SelectionRank.SelectorLinearRanking`).
     :::
-    """
+    """  # noqa: E501
 
     # Build or retrieve the cached list of indices that have the best value, once per population and generation;
     # the key also tells apart two GAs at the same generation

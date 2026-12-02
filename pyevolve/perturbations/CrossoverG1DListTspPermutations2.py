@@ -101,15 +101,13 @@ def _tpx_child(outer, order, c1, c2):
 def G1DListCrossoverTPX(genome, **kwargs):
     """ The TPX Crossover for G1DList  (two-point crossover for permutations)
 
-    The cities outside two random cut points stay where they are in one parent; the cities between the cut points
-    are placed in the order they have in the other parent, so every child is a valid tour. This is the two-point
-    crossover for permutations of Murata, Ishibuchi and Tanaka, "Genetic algorithms for flowshop scheduling
-    problems", Computers & Industrial Engineering 30(4), 1996.
+    The cities outside two random cut points stay where they are in one parent; the cities between the cut points are placed in the order they have in the other parent, so every child is a valid tour.
+    This is the two-point crossover for permutations of Murata, Ishibuchi and Tanaka, "Genetic algorithms for flowshop scheduling problems", Computers & Industrial Engineering 30(4), 1996.
 
     See more information in the
     <https://scholar.google.com/scholar?output=instlink&q=info:7d_ZB2LqT3QJ:scholar.google.com/&hl=tr&as_sdt=0,5&scillfp=480710777611443790&oi=lle>
     <https://scholar.archive.org/work/yxts2ace4rcxfjugvhdjby2o3a/access/wayback/https://www.isr-publications.com/jmcs/691/download-ccgdc-a-new-crossover-operator-for-genetic-data-clustering>
-    """
+    """  # noqa: E501
 
     sister = None
     brother = None
@@ -172,9 +170,8 @@ def G1DListCrossoverSRX(genome, **kwargs):
 def _ox_child(segment_parent, order_parent, pos1, pos2):
     """OX child: ``segment_parent[pos1:pos2 + 1]`` stays in place, the other cities follow ``order_parent``.
 
-    The other cities are taken from ``order_parent`` starting after the segment (wrapping around) and placed
-    from ``pos2 + 1`` on, wrapping around to the start of the tour.
-    """
+    The other cities are taken from ``order_parent`` starting after the segment (wrapping around) and placed from ``pos2 + 1`` on, wrapping around to the start of the tour.
+    """  # noqa: E501
     size = len(segment_parent)
     segment = segment_parent[pos1:pos2 + 1]
     in_segment = set(segment)

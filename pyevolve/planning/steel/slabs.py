@@ -1,9 +1,8 @@
 """Steel slab data: reading the CSV files, the bundled datasets and grouping slabs into orders.
 
-The bundled CSV files in ``pyevolve/planning/data/steel`` have one slab per row with the columns
-``width, thickness_end, carbon_content, weight, piece_id, carbon_group, job_id``.
+The bundled CSV files in ``pyevolve/planning/data/steel`` have one slab per row with the columns ``width, thickness_end, carbon_content, weight, piece_id, carbon_group, job_id``.
 A slab is a dict of one CSV row with the numeric columns converted to numbers (:func:`read_slabs`).
-"""
+"""  # noqa: E501
 
 import csv
 from pathlib import Path

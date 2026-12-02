@@ -183,10 +183,8 @@ def _pmx_child(p1, p2, c1, c2):
 
 
 def G1DListCrossoverPMX(genome, **args):
-    """ The PMX Crossover for G1DList  (Partially Mapped Crossover)
-    proposed by Goldberg, David E. and Lingle, Robert in
-    Alleles Loci and the Traveling Salesman Problem in 1985
-    """
+    """ The PMX Crossover for G1DList  (Partially Mapped Crossover) proposed by Goldberg, David E. and Lingle, Robert in Alleles Loci and the Traveling Salesman Problem in 1985
+    """  # noqa: E501
 
     sister = None
     brother = None
@@ -528,9 +526,8 @@ def _circular_links(values):
 def _igx_child(first, mom_list, dad_list, distance_matrix_list):
     """Build one IGX child: start at ``first`` and always go to the nearest neighbour (in either parent) still left.
 
-    The neighbours are looked up in circular versions of both parents from which the visited cities are removed
-    (dad's previous and next city first, then mom's).
-    """
+    The neighbours are looked up in circular versions of both parents from which the visited cities are removed (dad's previous and next city first, then mom's).
+    """  # noqa: E501
     dad_previous, dad_next = _circular_links(dad_list)
     mom_previous, mom_next = _circular_links(mom_list)
 
@@ -594,9 +591,8 @@ def G1DListCrossoverIGX(genome, **args):
 def _next_legitimate_city(parent, positions, placed, city, first_free):
     """Return the first city after ``city`` in ``parent`` not yet placed, else the first city not yet placed.
 
-    ``first_free`` is a one-item list holding the position of ``parent``'s first unplaced city; it only moves
-    forward because cities are never unplaced.
-    """
+    ``first_free`` is a one-item list holding the position of ``parent``'s first unplaced city; it only moves forward because cities are never unplaced.
+    """  # noqa: E501
     for candidate in parent[positions[city] + 1:]:
         if candidate not in placed:
             return candidate

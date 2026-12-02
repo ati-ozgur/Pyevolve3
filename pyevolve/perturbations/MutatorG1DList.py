@@ -125,15 +125,13 @@ def G1DListMutatorRealRange(genome, **args):
 def G1DListMutatorIntegerGaussianGradient(genome, **args):
     """ A gaussian mutator for G1DList of Integers
 
-    Accepts the *rangemin* and *rangemax* genome parameters, both optional. The
-    random distribution is set with mu=1.0 and std=0.0333
+    Accepts the *rangemin* and *rangemax* genome parameters, both optional.
+    The random distribution is set with mu=1.0 and std=0.0333
 
-    Same as IntegerGaussian, except that this uses relative gradient rather than
-    absolute gaussian. A value is randomly generated about gauss(mu=1, sigma=.0333)
-    and multiplied by the gene to drift it up or down (depending on what side of
-    1 the random value falls on) and cast to integer
+    Same as IntegerGaussian, except that this uses relative gradient rather than absolute gaussian.
+    A value is randomly generated about gauss(mu=1, sigma=.0333) and multiplied by the gene to drift it up or down (depending on what side of 1 the random value falls on) and cast to integer
 
-    """
+    """  # noqa: E501
 
     if args["pmut"] <= 0.0:
         return 0
@@ -170,11 +168,10 @@ def G1DListMutatorIntegerGaussianGradient(genome, **args):
 def G1DListMutatorIntegerGaussian(genome, **args):
     """ A gaussian mutator for G1DList of Integers
 
-    Accepts the *rangemin* and *rangemax* genome parameters, both optional. Also
-    accepts the parameter *gauss_mu* and the *gauss_sigma* which respectively
-    represents the mean and the std. dev. of the random distribution.
+    Accepts the *rangemin* and *rangemax* genome parameters, both optional.
+    Also accepts the parameter *gauss_mu* and the *gauss_sigma* which respectively represents the mean and the std. dev. of the random distribution.
 
-    """
+    """  # noqa: E501
 
     if args["pmut"] <= 0.0:
         return 0
@@ -217,11 +214,10 @@ def G1DListMutatorIntegerGaussian(genome, **args):
 def G1DListMutatorRealGaussian(genome, **args):
     """ The mutator of G1DList, Gaussian Mutator
 
-    Accepts the *rangemin* and *rangemax* genome parameters, both optional. Also
-    accepts the parameter *gauss_mu* and the *gauss_sigma* which respectively
-    represents the mean and the std. dev. of the random distribution.
+    Accepts the *rangemin* and *rangemax* genome parameters, both optional.
+    Also accepts the parameter *gauss_mu* and the *gauss_sigma* which respectively represents the mean and the std. dev. of the random distribution.
 
-    """
+    """  # noqa: E501
 
     if args["pmut"] <= 0.0:
         return 0
@@ -264,20 +260,17 @@ def G1DListMutatorRealGaussian(genome, **args):
 def G1DListMutatorRealGaussianGradient(genome, **args):
     """ The mutator of G1DList, Gaussian Gradient Mutator
 
-    Accepts the *rangemin* and *rangemax* genome parameters, both optional. The
-    random distribution is set with mu=1.0 and std=0.0333
+    Accepts the *rangemin* and *rangemax* genome parameters, both optional.
+    The random distribution is set with mu=1.0 and std=0.0333
 
-    The difference between this routine and the normal Gaussian Real is that the
-    other function generates a gaussian value and adds it to the value. If the
-    mu is 0, and the std is 1, a typical value could be 1.8 or -0.5. These small
-    values are fine if your range is 0-10, but if your range is much larger, like
-    0-100,000, a relative gradient makes sense.
+    The difference between this routine and the normal Gaussian Real is that the other function generates a gaussian value and adds it to the value.
+    If the mu is 0, and the std is 1, a typical value could be 1.8 or -0.5.
+    These small values are fine if your range is 0-10, but if your range is much larger, like 0-100,000, a relative gradient makes sense.
 
-    This routine generates a gaussian value with mu=1.0 and std=0.0333 and then
-    the gene is multiplied by this value. This will cause the gene to drift
-    no matter how large it is.
+    This routine generates a gaussian value with mu=1.0 and std=0.0333 and then the gene is multiplied by this value.
+    This will cause the gene to drift no matter how large it is.
 
-    """
+    """  # noqa: E501
 
     if args["pmut"] <= 0.0:
         return 0
@@ -380,10 +373,8 @@ def G1DListMutatorAllele(genome, **args):
 def G1DListMutatorAlleleGaussian(genome, **arguments):
     """An allele-based mutator based on G1DListMutatorRealGaussian.
 
-    Accepts the parameter *gauss_mu* and the *gauss_sigma* which
-    respectively represents the mean and the std. dev. of the random
-    distribution.
-    """
+    Accepts the parameter *gauss_mu* and the *gauss_sigma* which respectively represents the mean and the std. dev. of the random distribution.
+    """  # noqa: E501
 
     if arguments["pmut"] <= 0.0:
         return 0

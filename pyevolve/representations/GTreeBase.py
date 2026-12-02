@@ -30,10 +30,8 @@ class GTreeBase(GenomeBase):
         self.nodes_list = None
 
     def processNodes(self, cloning=False):
-        """ Creates a *cache* on the tree, this method must be called
-        every time you change the shape of the tree. It updates the
-        internal nodes list and the internal nodes properties such as
-        depth and height.
+        """ Creates a *cache* on the tree, this method must be called every time you change the shape of the tree.
+         It updates the internal nodes list and the internal nodes properties such as depth and height.
         """
         if self.root_node is None:
             return

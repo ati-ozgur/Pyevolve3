@@ -50,7 +50,6 @@ def load_vrp_problem(problem_name, size="small"):
     """Load a bundled CVRP instance as a :class:`~pyevolve.planning.tsplib.TsplibProblem`.
 
     The problem also has ``vehicles`` and ``distance`` (max route length) when the file defines them.
-    Non-standard files (Golden_*, Li_*) are normalized: the depot becomes node ``0`` with demand ``0``
-    and distances are exact (unrounded) Euclidean.
-    """
+    Non-standard files (Golden_*, Li_*) are normalized: the depot becomes node ``0`` with demand ``0`` and distances are exact (unrounded) Euclidean.
+    """  # noqa: E501
     return parse_tsplib(_resource("vrp", size, f"{problem_name}.vrp").read_text())

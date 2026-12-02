@@ -1,26 +1,16 @@
 """Synthetic backlog generator: random customer orders split into slabs, in the format of the bundled CSV files.
 
-It follows the synthetic backlog data generator of the steel sequencing paper  Table 1:
-InBook Merten, Daniel / Hütt, Marc-Thorsten / Uygun, Yilmaz / Özgür, Atilla / Klein, Carsten-Andreas
-Novel Genetic Algorithm for Simultaneous Scheduling of Two Distinct Steel Production Lines
-2024, Steel 4.0, Springer International Publishing, p. 167-187
+It follows the synthetic backlog data generator of the steel sequencing paper  Table 1: InBook Merten, Daniel / Hütt, Marc-Thorsten / Uygun, Yilmaz / Özgür, Atilla / Klein, Carsten-Andreas Novel Genetic Algorithm for Simultaneous Scheduling of Two Distinct Steel Production Lines 2024, Steel 4.0, Springer International Publishing, p. 167-187
 
-restricted to the columns the transition and campaign costs of :mod:`pyevolve.planning.steel` read,
-except for the order weights:
-instead of the paper's 250-350 t orders split into ten 25-35 t pieces, an order weighs 50-400 t and is split into
-pieces of exactly 10 t.
+restricted to the columns the transition and campaign costs of :mod:`pyevolve.planning.steel` read, except for the order weights: instead of the paper's 250-350 t orders split into ten 25-35 t pieces, an order weighs 50-400 t and is split into pieces of exactly 10 t.
 
-==================  ===============================================================================================
-column              how it is generated
-==================  ===============================================================================================
-``width``           mm, symmetric truncated bimodal normal (STBN): modes 1250 and 1750 mm, standard deviation
+==================  =============================================================================================== column              how it is generated ==================  =============================================================================================== ``width``           mm, symmetric truncated bimodal normal (STBN): modes 1250 and 1750 mm, standard deviation
                     125 mm, truncated to 1000-2000 mm (each mode is picked with probability 1/2, values outside the
                     range are drawn again)
 ``thickness_end``   mm, the CSP thickness computed from the order: ``order weight / (density * width * CSP length)``
                     with the CSP length uniform in 3.5e6-7.5e6 mm and the steel density 7.9 t/m^3 (the paper writes
                     "7.9 kg/m^3"; 7.9 t/m^3 = 7.9 g/cm^3 is the density of steel)
-``carbon_content``  mass %, uniform in 0.03-0.27, or picked from a few carbon levels (``carbon_levels``)
-``weight``          tonnes per slab, always 10 t: the order weight is a multiple of 10 t, uniform over 50, 60, ...,
+``carbon_content``  mass %, uniform in 0.03-0.27, or picked from a few carbon levels (``carbon_levels``) ``weight``          tonnes per slab, always 10 t: the order weight is a multiple of 10 t, uniform over 50, 60, ...,
                     400 t (so an order has 5-40 pieces); the paper uses 250-350 t split into ten 25-35 t pieces
 ``carbon_group``    10 for low carbon (``carbon_content <= 0.13``), else 100, as in the bundled data (not in the
                     paper); used by :func:`~pyevolve.planning.steel.costs.simple_transition_cost`
@@ -30,24 +20,15 @@ column              how it is generated
 
 All pieces of an order are identical (same width, thickness, carbon content, weight), as the order models require.
 
-Left out, because no cost uses them: the annealing temperature, the CSP length itself, the CG thickness (the paper
-only says it is a logarithmic transformation of the CSP thickness) and the CSP/CG sales decision: ``thickness_end``
-is always the CSP thickness, as in the bundled ``slab_data_csp_final_*`` files.
+Left out, because no cost uses them: the annealing temperature, the CSP length itself, the CG thickness (the paper only says it is a logarithmic transformation of the CSP thickness) and the CSP/CG sales decision: ``thickness_end`` is always the CSP thickness, as in the bundled ``slab_data_csp_final_*`` files.
 
-**Size of a backlog.** Either a number of orders (``n_orders``) or a total tonnage (``total_weight``): with a total
-tonnage, orders are added until the backlog weighs exactly that much (:func:`production_weight` turns days of
-production into tonnes: ``days * heats_per_day * heat_size``, by default 25 heats of 200 t = 5000 t per day).
+**Size of a backlog.**
+Either a number of orders (``n_orders``) or a total tonnage (``total_weight``): with a total tonnage, orders are added until the backlog weighs exactly that much (:func:`production_weight` turns days of production into tonnes: ``days * heats_per_day * heat_size``, by default 25 heats of 200 t = 5000 t per day).
 
-**Bundled synthetic datasets** (:data:`SYNTHETIC_DATASETS`, written by :func:`write_synthetic_datasets`): 1, 2 and 7
-days of production (5000, 10000 and 35000 t), 10 carbon levels, 2 seeds each, e.g.
-``slab_data_synthetic_1day_seed1``.
+**Bundled synthetic datasets** (:data:`SYNTHETIC_DATASETS`, written by :func:`write_synthetic_datasets`): 1, 2 and 7 days of production (5000, 10000 and 35000 t), 10 carbon levels, 2 seeds each, e.g. ``slab_data_synthetic_1day_seed1``.
 
-Differences from the bundled ``slab_data_csp_final_*`` files, which were made with other settings: they have ten
-25-35 t pieces per order (250-350 t orders), their widths come from the upper mode only (about 1500-2000 mm) and
-their carbon contents from the levels 0.03, 0.07, ..., 0.23.
-The widths and carbon contents can be reproduced with the arguments of :func:`generate_slabs`, e.g.
-``generate_slabs(200, width_modes=(1750,), width_range=(1500, 2000), carbon_levels=(0.03, 0.07, 0.11, 0.15, 0.19,
-0.23))``; the pieces always weigh ``piece_weight``.
+Differences from the bundled ``slab_data_csp_final_*`` files, which were made with other settings: they have ten 25-35 t pieces per order (250-350 t orders), their widths come from the upper mode only (about 1500-2000 mm) and their carbon contents from the levels 0.03, 0.07, ..., 0.23.
+The widths and carbon contents can be reproduced with the arguments of :func:`generate_slabs`, e.g. ``generate_slabs(200, width_modes=(1750,), width_range=(1500, 2000), carbon_levels=(0.03, 0.07, 0.11, 0.15, 0.19, 0.23))``; the pieces always weigh ``piece_weight``.
 
 Command line (``pyevolve_steel_generate``, installed with the package)::
 
@@ -55,7 +36,7 @@ Command line (``pyevolve_steel_generate``, installed with the package)::
     pyevolve_steel_generate --days 2 [--heats-per-day 25] [--heat-size 200] -o slabs.csv   # days of production
     pyevolve_steel_generate --days 7 --carbon-levels 10 --seed 1 -o slabs.csv
     pyevolve_steel_generate --synthetic-datasets DIR                        # rewrite the bundled synthetic datasets
-"""
+"""  # noqa: E501
 
 import argparse
 import csv
@@ -111,9 +92,8 @@ def production_weight(days, heats_per_day=HEATS_PER_DAY, heat_size=HEAT_SIZE):
 def evenly_spaced_levels(count, low=0.03, high=0.27, decimals=3):
     """Return ``count`` evenly spaced values from ``low`` to ``high`` (both included), rounded to ``decimals``.
 
-    ``evenly_spaced_levels(10)`` gives the carbon levels 0.03, 0.057, 0.083, 0.11, 0.137, ..., 0.27 %: four of
-    carbon group 10 (up to 0.11 %) and six of group 100.
-    """
+    ``evenly_spaced_levels(10)`` gives the carbon levels 0.03, 0.057, 0.083, 0.11, 0.137, ..., 0.27 %: four of carbon group 10 (up to 0.11 %) and six of group 100.
+    """  # noqa: E501
     if count < 1:
         raise ValueError(f"need at least one level, got {count}")
     if count == 1:
@@ -133,8 +113,7 @@ def truncated_bimodal_normal(rng, modes=(1250, 1750), sigma=125, low=1000, high=
 
 
 def _draw_pieces(rng, min_pieces, max_pieces, remaining):
-    """Number of pieces of the next order; with ``remaining`` (pieces left of a total) the draw never leaves a rest
-    that is too small for an order, and takes the whole rest when it fits one order."""
+    """Number of pieces of the next order; with ``remaining`` (pieces left of a total) the draw never leaves a rest that is too small for an order, and takes the whole rest when it fits one order."""  # noqa: E501
     if remaining is None:
         return rng.randint(min_pieces, max_pieces)
     choices = list(range(min_pieces, min(max_pieces, remaining - min_pieces) + 1))
@@ -146,8 +125,7 @@ def _draw_pieces(rng, min_pieces, max_pieces, remaining):
 
 
 def _piece_counts(piece_weight, order_weight_range, n_orders, total_weight):
-    """Check the size arguments of :func:`generate_slabs`; return ``(min_pieces, max_pieces, total_pieces)`` per
-    order and in total (``None`` without ``total_weight``)."""
+    """Check the size arguments of :func:`generate_slabs`; return ``(min_pieces, max_pieces, total_pieces)`` per order and in total (``None`` without ``total_weight``)."""  # noqa: E501
     if (n_orders is None) == (total_weight is None):
         raise ValueError("pass either n_orders or total_weight")
     if n_orders is not None and n_orders < 1:
@@ -173,22 +151,15 @@ def generate_slabs(n_orders=None, seed=None, rng=None, *, total_weight=None, pie
                    carbon_levels=None, carbon_decimals=2, density=STEEL_DENSITY, carbon_group=default_carbon_group):
     """Return the slab dicts (columns :data:`SLAB_COLUMNS`) of random orders, order by order.
 
-    - ``n_orders`` or ``total_weight`` (exactly one): the number of orders, or the backlog's total weight in tonnes
-      (a multiple of ``piece_weight``; e.g. :func:`production_weight` of some days): orders are drawn until the
-      total is reached exactly; the last orders are drawn only from the weights that leave a rest that still makes
-      an order, so every order stays in ``order_weight_range``
-    - ``seed`` / ``rng``: a seed for a private ``random.Random``, or a ``random.Random`` to draw from (the global
-      random state is never touched)
-    - ``piece_weight`` (t): the weight of every slab; ``order_weight_range`` (t): the order weight is a multiple of
-      ``piece_weight`` in this range, every multiple equally likely (50-400 t: 5-40 pieces of 10 t)
+    - ``n_orders`` or ``total_weight`` (exactly one): the number of orders, or the backlog's total weight in tonnes (a multiple of ``piece_weight``; e.g. :func:`production_weight` of some days): orders are drawn until the total is reached exactly; the last orders are drawn only from the weights that leave a rest that still makes an order, so every order stays in ``order_weight_range``
+    - ``seed`` / ``rng``: a seed for a private ``random.Random``, or a ``random.Random`` to draw from (the global random state is never touched)
+    - ``piece_weight`` (t): the weight of every slab; ``order_weight_range`` (t): the order weight is a multiple of ``piece_weight`` in this range, every multiple equally likely (50-400 t: 5-40 pieces of 10 t)
     - ``width_*``: the STBN width distribution in mm (:func:`truncated_bimodal_normal`)
     - ``csp_length_range`` (mm): uniform range of the CSP length
-    - ``carbon_range``: uniform carbon content in mass %, rounded to ``carbon_decimals``; with ``carbon_levels``
-      the content is picked uniformly from those levels instead (a number ``n`` means ``n`` evenly spaced levels
-      over ``carbon_range``, :func:`evenly_spaced_levels`)
+    - ``carbon_range``: uniform carbon content in mass %, rounded to ``carbon_decimals``; with ``carbon_levels`` the content is picked uniformly from those levels instead (a number ``n`` means ``n`` evenly spaced levels over ``carbon_range``, :func:`evenly_spaced_levels`)
     - ``density``: steel density in t/m^3, for the thickness
     - ``carbon_group(carbon_content)``: the ``carbon_group`` column
-    """
+    """  # noqa: E501
     min_pieces, max_pieces, remaining = _piece_counts(piece_weight, order_weight_range, n_orders, total_weight)
     if isinstance(carbon_levels, int):
         carbon_levels = evenly_spaced_levels(carbon_levels, *carbon_range)
@@ -250,7 +221,8 @@ SYNTHETIC_DATASETS = {
 def write_synthetic_datasets(directory, datasets=None):
     """Write the :data:`SYNTHETIC_DATASETS` (or ``datasets``, same form) as ``<name>.csv`` into ``directory``.
 
-    Returns the written paths. The bundled files are ``pyevolve/planning/data/steel``.
+    Returns the written paths.
+    The bundled files are ``pyevolve/planning/data/steel``.
     """
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)

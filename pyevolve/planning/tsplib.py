@@ -2,11 +2,9 @@
 
 Covers the subset of the TSPLIB 95 format used by the bundled instances:
 
-- header fields (``NAME``, ``TYPE``, ``DIMENSION``, ``CAPACITY``, ``EDGE_WEIGHT_TYPE``, ...) written as ``KEY: value``
-  or ``KEY : value``, plus the CVRPLIB fields ``VEHICLES`` and ``DISTANCE`` (max route length)
+- header fields (``NAME``, ``TYPE``, ``DIMENSION``, ``CAPACITY``, ``EDGE_WEIGHT_TYPE``, ...) written as ``KEY: value`` or ``KEY : value``, plus the CVRPLIB fields ``VEHICLES`` and ``DISTANCE`` (max route length)
 - ``NODE_COORD_SECTION``, ``DISPLAY_DATA_SECTION``, ``DEMAND_SECTION``, ``DEPOT_SECTION``, ``EDGE_WEIGHT_SECTION``
-- coordinate distances ``EUC_2D``, ``EUC_3D``, ``CEIL_2D``, ``MAN_2D``, ``MAN_3D``, ``MAX_2D``, ``MAX_3D``, ``GEO``,
-  ``ATT``, ``XRAY1``, ``XRAY2``, and explicit matrices in every ``EDGE_WEIGHT_FORMAT`` except ``FUNCTION``
+- coordinate distances ``EUC_2D``, ``EUC_3D``, ``CEIL_2D``, ``MAN_2D``, ``MAN_3D``, ``MAX_2D``, ``MAX_3D``, ``GEO``, ``ATT``, ``XRAY1``, ``XRAY2``, and explicit matrices in every ``EDGE_WEIGHT_FORMAT`` except ``FUNCTION``
 
 It also accepts the non-standard CVRP files (Golden_*, Li_*):
 
@@ -14,7 +12,7 @@ It also accepts the non-standard CVRP files (Golden_*, Li_*):
 - a ``DEPOT_SECTION`` that holds coordinates instead of a node id adds the depot as node ``0`` with demand ``0``
 
 The distance functions follow the TSPLIB 95 specification (and give the same values as the ``tsplib95`` package).
-"""
+"""  # noqa: E501
 
 import math
 
@@ -189,9 +187,8 @@ class TsplibProblem:
     def get_nodes(self):
         """Return an iterator over the node ids in ascending order.
 
-        The ids come from ``NODE_COORD_SECTION``, else ``DISPLAY_DATA_SECTION``, else ``DEMAND_SECTION``,
-        else ``range(dimension)``, so explicit instances may be numbered from 0 or from 1.
-        """
+        The ids come from ``NODE_COORD_SECTION``, else ``DISPLAY_DATA_SECTION``, else ``DEMAND_SECTION``, else ``range(dimension)``, so explicit instances may be numbered from 0 or from 1.
+        """  # noqa: E501
         for nodes in (self.node_coords, self.display_data, self.demands):
             if nodes:
                 return iter(sorted(nodes))

@@ -1,16 +1,16 @@
 """Reproducible TSP crossover benchmark: a fixed protocol, a resumable run log and paper-ready tables.
 
-The protocol fixes the instances, crossovers, seeds and GA budget. Every run is one ``(instance, crossover, seed)``
-triple and is scored with the TSPLIB distances (EUC_2D rounded to the nearest integer, ATT, GEO, explicit matrices),
-so the tour lengths compare directly with the published optima in ``TSPLIB_OPTIMA``. Each run seeds ``random``
-itself, so a run gives the same tour whether it runs alone, in parallel or after a resume.
+The protocol fixes the instances, crossovers, seeds and GA budget.
+Every run is one ``(instance, crossover, seed)`` triple and is scored with the TSPLIB distances (EUC_2D rounded to the nearest integer, ATT, GEO, explicit matrices), so the tour lengths compare directly with the published optima in ``TSPLIB_OPTIMA``.
+Each run seeds ``random`` itself, so a run gives the same tour whether it runs alone, in parallel or after a resume.
 
 Files in the results directory:
 
-- ``protocol.json``: the budget and operators and the software versions. A results directory
-  holds runs of one budget only; adding instances, crossovers or seeds later is fine.
-- ``runs.csv``: one row per finished run (``problem, algorithm, seed, score, optimum, gap, seconds``). A rerun
-  skips the runs already in it. It is also the long format of ``pyevolve_graph --cd -m -f runs.csv``.
+- ``protocol.json``: the budget and operators and the software versions.
+  A results directory holds runs of one budget only; adding instances, crossovers or seeds later is fine.
+- ``runs.csv``: one row per finished run (``problem, algorithm, seed, score, optimum, gap, seconds``).
+  A rerun skips the runs already in it.
+  It is also the long format of ``pyevolve_graph --cd -m -f runs.csv``.
 - ``report.md``, ``table.tex``, ``cd_diagram.pdf`` / ``.png``: written by ``write_report``.
 
 Typical use::
@@ -18,7 +18,7 @@ Typical use::
     from pyevolve.planning.benchmark import Protocol, run_benchmark, write_report
     run_benchmark(Protocol(), "benchmark")
     write_report("benchmark")
-"""
+"""  # noqa: E501
 import csv
 import dataclasses
 import io
@@ -85,13 +85,10 @@ BUDGET_FIELDS = ("generations", "population_size", "crossover_rate", "mutation_r
 class Protocol:
     """What a benchmark runs: every crossover on every instance with every seed, with one GA budget.
 
-    The GA is ``GSimpleGA`` minimizing the TSPLIB tour length: random initial tours, tournament selection
-    (``GTournamentSelectorAlternative``: the shortest of ``tournament_pool`` tours drawn uniformly), the crossover
-    under test, swap mutation (``pmut`` per individual) and one elite.
+    The GA is ``GSimpleGA`` minimizing the TSPLIB tour length: random initial tours, tournament selection (``GTournamentSelectorAlternative``: the shortest of ``tournament_pool`` tours drawn uniformly), the crossover under test, swap mutation (``pmut`` per individual) and one elite.
 
-    Not ``GRankBestSelector`` (the ``GSimpleGA`` default up to 0.7, then named ``GRankSelector``): it always
-    returns the best tour, so both parents are the same tour and a permutation crossover mostly returns it unchanged.
-    """
+    Not ``GRankBestSelector`` (the ``GSimpleGA`` default up to 0.7, then named ``GRankSelector``): it always returns the best tour, so both parents are the same tour and a permutation crossover mostly returns it unchanged.
+    """  # noqa: E501
     instances: tuple = DEFAULT_INSTANCES
     crossovers: tuple = DEFAULT_CROSSOVERS
     seeds: tuple = tuple(range(1, 11))
@@ -136,7 +133,9 @@ def tour_cost(tour, distances):
 
 def run_one(instance, crossover, seed, generations, population_size,  # noqa: PLR0913
             crossover_rate, mutation_rate, tournament_pool, elitism):
-    """One benchmark run; returns its ``runs.csv`` row. Module level so worker processes can run it."""
+    """One benchmark run; returns its ``runs.csv`` row.
+    Module level so worker processes can run it.
+    """
     distances = tsplib_distances(instance)
     distance_lists = [list(row) for row in distances]
     size = len(distances)

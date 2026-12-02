@@ -3,9 +3,8 @@
 :mod:`GSimpleGA` -- the genetic algorithm by itself
 =====================================================================
 
-This module contains the GA Engine, the GA Engine class is responsible
-for all the evolutionary process. It contains the GA Engine related
-funtions, like the Termination Criteria functions for convergence analysis, etc.
+This module contains the GA Engine, the GA Engine class is responsible for all the evolutionary process.
+It contains the GA Engine related funtions, like the Termination Criteria functions for convergence analysis, etc.
 
 Default Parameters
 -------------------------------------------------------------

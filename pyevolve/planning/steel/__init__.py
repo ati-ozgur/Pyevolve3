@@ -1,19 +1,14 @@
 """Steel slab sequencing: datasets, transition costs, TSPLIB conversion and GA sequencing tools.
 
 - :mod:`~pyevolve.planning.steel.slabs`: reading slab CSV files, the bundled datasets, grouping slabs into orders
-- :mod:`~pyevolve.planning.steel.generator`: synthetic backlog generator (random orders split into slabs, also
-  the ``pyevolve_steel_generate`` command)
-- :mod:`~pyevolve.planning.steel.costs`: transition costs ``cost(from_slab, to_slab)``, including the penalty
-  tables of Kosiba, Wright & Cobbs (1992)
-- :mod:`~pyevolve.planning.steel.tsp`: conversion into TSPLIB ``.tsp`` files (also ``python -m
-  pyevolve.planning.steel``)
-- :mod:`~pyevolve.planning.steel.sequencing`: GA evaluators, rolling campaigns with the coffin shape and
-  operators for slab permutations
-- :mod:`~pyevolve.planning.steel.plot`: coffin-shape figures of the campaigns of a sequence (needs matplotlib,
-  imported only when drawing)
+- :mod:`~pyevolve.planning.steel.generator`: synthetic backlog generator (random orders split into slabs, also the ``pyevolve_steel_generate`` command)
+- :mod:`~pyevolve.planning.steel.costs`: transition costs ``cost(from_slab, to_slab)``, including the penalty tables of Kosiba, Wright & Cobbs (1992)
+- :mod:`~pyevolve.planning.steel.tsp`: conversion into TSPLIB ``.tsp`` files (also ``python -m pyevolve.planning.steel``)
+- :mod:`~pyevolve.planning.steel.sequencing`: GA evaluators, rolling campaigns with the coffin shape and operators for slab permutations
+- :mod:`~pyevolve.planning.steel.plot`: coffin-shape figures of the campaigns of a sequence (needs matplotlib, imported only when drawing)
 
 Every public name is re-exported here, e.g. ``from pyevolve.planning.steel import SlabCampaignModel``.
-"""
+"""  # noqa: E501
 
 from pyevolve.planning.steel import costs, generator, plot, sequencing, slabs, tsp
 from pyevolve.planning.steel.costs import *  # noqa: F403

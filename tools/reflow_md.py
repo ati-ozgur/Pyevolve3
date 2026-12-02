@@ -4,8 +4,8 @@ Lines inside a paragraph or list item are joined, then split again at sentence e
 Fenced and indented code, front matter, headings, tables, images, HTML, blockquotes, Quarto divs and
 shortcodes are left untouched, and hard line breaks (two trailing spaces or a backslash) are kept.
 
-For a `.py` file only the module docstring is reflowed (the example docstrings are Markdown rendered into
-docs/source/examples.md).
+For a `.py` file the docstrings are reflowed (they are Markdown, rendered into the docs by quartodoc and
+docs/source/generate_examples.py); doctest lines, reST directives (`.. note::`) and fields (`:param x:`) are kept.
 
 Usage:
     python tools/reflow_md.py FILE...            # rewrite the files in place
@@ -18,10 +18,14 @@ import re
 import sys
 
 MAX_LINE_LENGTH = 120  # ruff line-length in pyproject.toml
+NOQA = "  # noqa: E501"
 
 FENCE = re.compile(r"^\s*(`{3,}|~{3,})")
 LIST_ITEM = re.compile(r"^(\s*(?::\s+)?(?:[-*+]|\d+[.)])(?:\s+\[[ xX]\])?\s+|\s*:\s+)")
-SPECIAL = re.compile(r"^\s*(#|!\[|\||<|>|:::|\{\{<|\$\$|\[\^?[^\]]+\]:\s|[-*_]{3,}\s*$|={3,}\s*$)")
+SPECIAL = re.compile(
+    r"^\s*(#|!\[|\||<|>|:::|\{\{<|\$\$|\[\^?[^\]]+\]:\s|[-*_]{3,}\s*$|={3,}\s*$"
+    r"|\.\.\s|:[A-Za-z][^:]*:(\s|$))"  # reST directives and fields in docstrings
+)
 ENDS_SENTENCE = re.compile(r"[.?!][\"')\]*_`]*$")
 BOUNDARY = re.compile(r"(?<=[.?!])([\"')\]*_]*)\s+(?=[A-Z`*\[\"])")
 CODE_SPAN = re.compile(r"(`+)([^`]*)(`+)")
@@ -108,16 +112,17 @@ def reflow(text):
     lines = text.split("\n")
     i = front_matter_end(lines)
     out = lines[:i]
-    fence, in_list = None, False
+    fence, in_list, doctest = None, False, False
     while i < len(lines):
         line = lines[i]
         indent = len(line.expandtabs(4)) - len(line.lstrip())
+        doctest = line.lstrip().startswith(">>>") or (doctest and bool(line.strip()))  # doctest output stays
         if fence or FENCE.match(line):
             if fence is None:
                 fence = FENCE.match(line).group(1)
             elif line.strip().startswith(fence):
                 fence = None
-        elif line.strip() and not SPECIAL.match(line) and (in_list or indent < 4):
+        elif line.strip() and not doctest and not SPECIAL.match(line) and (in_list or indent < 4):
             in_list = bool(LIST_ITEM.match(line)) or (in_list and indent > 0)
             new_lines, i = reflow_block(lines, i)
             out.extend(new_lines)
@@ -129,29 +134,71 @@ def reflow(text):
     return "\n".join(out)
 
 
+def too_long(line):
+    """Whether ruff's E501 reports the line (it skips one-word lines and a URL that starts before the limit)."""
+    if len(line) <= MAX_LINE_LENGTH:
+        return False
+    words = line.split()
+    if len(words) <= 1:
+        return False
+    last_word = line.rstrip().rsplit(None, 1)[-1]
+    url_start = len(line.rstrip()) - len(last_word)
+    return not ("://" in last_word and url_start <= MAX_LINE_LENGTH)
+
+
+def docstring_expressions(tree):
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)) and node.body:
+            expr = node.body[0]
+            value = getattr(expr, "value", None)
+            if isinstance(expr, ast.Expr) and isinstance(value, ast.Constant) and isinstance(value.value, str):
+                yield expr
+
+
+def reflow_docstring(lines, expr):
+    """Return the reflowed source lines of one docstring (lines[first..last]), or None if it is not handled."""
+    first, last = expr.lineno - 1, expr.end_lineno - 1
+    opening = re.match(r"^(\s*)[rRuU]?(\"\"\"|''')", lines[first])
+    if not opening or len(opening.group(1)) != expr.col_offset:
+        return None  # not a triple-quoted string on its own line
+    indent, quote = opening.group(1), opening.group(2)
+    end = lines[last].rindex(quote)
+    if first == last:
+        body = [lines[first][opening.end() : end]]
+    else:
+        rest = [line[len(indent) :] if line.startswith(indent) else line.lstrip() for line in lines[first + 1 : last]]
+        body = [lines[first][opening.end() :]] + rest + [lines[last][:end]]
+    closing_alone = first != last and not body[-1].strip()
+    if closing_alone:
+        body.pop()
+    else:
+        body[-1] = body[-1].lstrip() if first != last else body[-1]
+    new_body = reflow("\n".join(body)).split("\n")
+    closing_alone = closing_alone or (first == last and len(new_body) > 1)  # a split one-line docstring
+    new_lines = [lines[first][: opening.end()] + new_body[0]] + [indent + line if line else "" for line in new_body[1:]]
+    tail = lines[last][end + 3 :].replace(NOQA, "")
+    if closing_alone:
+        new_lines.append(indent + quote)
+    else:
+        new_lines[-1] += quote
+    if any(too_long(line) for line in new_lines):
+        tail = NOQA + tail
+    new_lines[-1] += tail
+    return new_lines
+
+
 def reflow_python(source):
-    """Reflow the Markdown in a module docstring (as rendered into the docs by generate_examples.py).
+    """Reflow the Markdown in every module, class and function docstring.
 
     A docstring with lines over ruff's limit gets `# noqa: E501` after its closing quotes.
     """
-    tree = ast.parse(source)
-    node = tree.body[0] if tree.body else None
-    if not (isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant) and isinstance(node.value.value, str)):
-        return source
     lines = source.split("\n")
-    first, last = node.lineno - 1, node.end_lineno - 1
-    opening, closing = lines[first], lines[last]
-    quote = opening.lstrip()[:3]
-    if quote not in ('"""', "'''") or first == last or not closing.startswith(quote):
-        return source  # only docstrings with the quotes on their own line at column 0 are handled
-    start = opening.index(quote) + 3
-    new_body = reflow("\n".join([opening[start:]] + lines[first + 1 : last])).split("\n")
-    noqa = "  # noqa: E501"
-    closing = closing.replace(noqa, "")
-    if any(len(line) > MAX_LINE_LENGTH for line in new_body):
-        closing += noqa
-    new_opening = opening[:start] + new_body[0]
-    return "\n".join(lines[:first] + [new_opening] + new_body[1:] + [closing] + lines[last + 1 :])
+    expressions = sorted(docstring_expressions(ast.parse(source)), key=lambda e: e.lineno, reverse=True)
+    for expr in expressions:  # bottom-up, so the line numbers of the docstrings above stay valid
+        new_lines = reflow_docstring(lines, expr)
+        if new_lines is not None:
+            lines[expr.lineno - 1 : expr.end_lineno] = new_lines
+    return "\n".join(lines)
 
 
 def main(argv=None):

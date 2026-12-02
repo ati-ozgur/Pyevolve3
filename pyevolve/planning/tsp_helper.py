@@ -178,9 +178,8 @@ def get_distance_matrixes_from_coordinates(coords):
 def get_distance_matrixes_from_tsp_problem(problem_name):
     """returns distance matrix as both dict and list
 
-    TSPLIB nodes may be numbered from 0 or from 1 depending on the instance;
-    the matrices are always indexed by position ``0..n-1`` to match the tour genome.
-    """
+    TSPLIB nodes may be numbered from 0 or from 1 depending on the instance; the matrices are always indexed by position ``0..n-1`` to match the tour genome.
+    """  # noqa: E501
     matrix_dict = {}
     matrix_list = []
 
@@ -358,10 +357,9 @@ def _experiment_name(run_args, signature, problem_name, random_seed):
 def _problem_distances(problem_name, random_cities_info):
     """``(coordinates, distance_matrix_dict, distance_matrix_list)`` of a ``run_tsp`` problem.
 
-    TSPLIB instances use the TSPLIB distances (``EUC_2D`` rounded to the nearest integer), so tour lengths compare
-    with the published optima; random cities use exact Euclidean distances. ``coordinates`` (for the tour images)
-    is ``None`` for a TSPLIB instance that is not ``EUC_2D``.
-    """
+    TSPLIB instances use the TSPLIB distances (``EUC_2D`` rounded to the nearest integer), so tour lengths compare with the published optima; random cities use exact Euclidean distances.
+    ``coordinates`` (for the tour images) is ``None`` for a TSPLIB instance that is not ``EUC_2D``.
+    """  # noqa: E501
     coordinates = None
     if "random" in problem_name.lower():
         if random_cities_info is not None:
@@ -518,15 +516,13 @@ RESULTS_CSV_COLUMNS = (
 def append_result_row(results_csv, row):
     """Append one ``run_tsp`` result to the results CSV, writing the header when the file is new.
 
-    The header is written only by the call that creates the file and the row with a
-    single ``write`` on a file opened in append mode, so parallel runs
-    (``pyevolve.planning.run_parallel``) can share one file.
+    The header is written only by the call that creates the file and the row with a single ``write`` on a file opened in append mode, so parallel runs (``pyevolve.planning.run_parallel``) can share one file.
 
     ### Parameters
 
     - `results_csv`: path of the CSV file
     - `row`: ``{column: value}`` with the ``RESULTS_CSV_COLUMNS`` keys
-    """
+    """  # noqa: E501
     def as_line(values):
         buffer = io.StringIO()
         csv.writer(buffer, lineterminator="\n").writerow(values)
@@ -544,20 +540,17 @@ def append_result_row(results_csv, row):
 def log_experiment(ga, run_args, experiment_name, duration):
     """Write the settings and best result of a finished ``run_tsp`` run to a text file.
 
-    The file is ``<results_directory>/<experiment_name[:100]>-<hash>.txt``. One row is
-    also appended to ``<results_directory>/results.csv`` (columns ``RESULTS_CSV_COLUMNS``),
-    the input of the critical difference diagram: ``pyevolve_graph --cd -m -f experiments/results.csv``.
-    The ``algorithm`` column joins the crossover, mutation and selection names with ``+``; use
-    ``--algorithm-column crossover_method`` to compare crossovers only.
+    The file is ``<results_directory>/<experiment_name[:100]>-<hash>.txt``.
+    One row is also appended to ``<results_directory>/results.csv`` (columns ``RESULTS_CSV_COLUMNS``), the input of the critical difference diagram: ``pyevolve_graph --cd -m -f experiments/results.csv``.
+    The ``algorithm`` column joins the crossover, mutation and selection names with ``+``; use ``--algorithm-column crossover_method`` to compare crossovers only.
 
     ### Parameters
 
-    - `ga`: the evolved engine; the best individual, the operator slots and the
-      ``results_directory`` param are read from it
+    - `ga`: the evolved engine; the best individual, the operator slots and the ``results_directory`` param are read from it
     - `run_args`: the ``run_tsp`` arguments as passed; the numeric settings are read from it
     - `experiment_name`: the name built by ``run_tsp``
     - `duration`: evolve time in seconds
-    """
+    """  # noqa: E501
     best = ga.bestIndividual()
     results_directory = ga.getParam("results_directory")
     results_directory.mkdir(parents=True, exist_ok=True)

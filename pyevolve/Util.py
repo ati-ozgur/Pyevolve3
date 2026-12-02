@@ -142,8 +142,7 @@ def importSpecial(name):
 
 
 class ErrorAccumulator(object):
-    """ An accumulator for the Root Mean Square Error (RMSE) and the
-    Mean Square Error (MSE)
+    """ An accumulator for the Root Mean Square Error (RMSE) and the Mean Square Error (MSE)
     """
 
     def __init__(self):
@@ -198,8 +197,7 @@ class ErrorAccumulator(object):
         return self.acc
 
     def getAdjusted(self):
-        """ Returns the adjusted fitness
-        This fitness is calculated as 1 / (1 + standardized fitness)
+        """ Returns the adjusted fitness This fitness is calculated as 1 / (1 + standardized fitness)
         """
         return 1.0 / (1.0 + self.acc)
 

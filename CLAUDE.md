@@ -26,9 +26,10 @@ pytest tests/test_mutators.py::G1DBinaryStringMutatorsTestCase::test_swap_mutato
 # Functions with many keyword arguments or long branching opt out per function with `# noqa: PLR0913` / `C901, PLR0912`.
 ruff check .                                   # the CI gate
 
-# Markdown: one sentence per line, breaks only after . ? ! (no column wrapping); CI fails otherwise.
-python tools/reflow_md.py --check $(git ls-files '*.md' 'examples/pyevolve_ex*.py')   # what CI runs
-python tools/reflow_md.py FILE.md examples/pyevolve_ex01_simple.py   # reflow in place (.py: module docstring only)
+# Markdown and docstrings: one sentence per line, breaks only after . ? ! (no column wrapping); CI fails otherwise.
+# A docstring with a line over 120 characters gets `# noqa: E501` after its closing quotes (the tool adds it).
+python tools/reflow_md.py --check $(git ls-files '*.md' 'examples/pyevolve_ex*.py' 'pyevolve/*.py')   # what CI runs
+python tools/reflow_md.py FILE.md pyevolve/Util.py   # reflow in place (.py: its docstrings)
 
 # Examples (CI runs these via manual workflow_dispatch only)
 python examples/pyevolve_ex_tsp_01.py

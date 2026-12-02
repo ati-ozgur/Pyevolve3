@@ -1,18 +1,14 @@
 """Convert steel slab data into TSPLIB ``.tsp`` files.
 
-Sequencing slabs on a caster/rolling mill is a TSP: every slab is a node and the edge weight from slab ``a`` to
-slab ``b`` is the cost of processing ``b`` directly after ``a``, given by a transition cost from
-:mod:`pyevolve.planning.steel.costs`.
+Sequencing slabs on a caster/rolling mill is a TSP: every slab is a node and the edge weight from slab ``a`` to slab ``b`` is the cost of processing ``b`` directly after ``a``, given by a transition cost from :mod:`pyevolve.planning.steel.costs`.
 
-Symmetric costs are written as ``TYPE: TSP`` with an ``UPPER_ROW`` matrix, asymmetric ones as ``TYPE: ATSP``
-with a ``FULL_MATRIX``.
-Either way the result is read back by :func:`pyevolve.planning.tsplib.parse_tsplib` (nodes ``0..n-1`` in CSV row
-order).
+Symmetric costs are written as ``TYPE: TSP`` with an ``UPPER_ROW`` matrix, asymmetric ones as ``TYPE: ATSP`` with a ``FULL_MATRIX``.
+Either way the result is read back by :func:`pyevolve.planning.tsplib.parse_tsplib` (nodes ``0..n-1`` in CSV row order).
 
 Command line::
 
     python -m pyevolve.planning.steel slabs.csv [-o slabs.tsp] [--cost simple|widening|combined_penalty|...]
-"""
+"""  # noqa: E501
 
 import argparse
 import io

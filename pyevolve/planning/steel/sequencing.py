@@ -1,20 +1,12 @@
 """Sequencing steel slabs with a GA, without a TSP file.
 
-- evaluators for permutation genomes (``G1DList``): :func:`make_slab_sequence_cost` (slab permutation),
-  :func:`make_order_sequence_cost` (order permutation), both summing a transition cost along an open path
-- rolling campaigns with the coffin shape: :class:`CampaignRules`, :class:`OrderCampaignModel` (order permutation)
-  and :class:`SlabCampaignModel` (slab permutation, orders may be split); :func:`campaign_profiles` lists every
-  campaign slab by slab (warm-up / body phase, violations, heats) for the coffin plots of
-  :mod:`~pyevolve.planning.steel.plot`
-- operators for slab permutations that keep orders together: :func:`make_order_block_initializator`,
-  :func:`make_block_move_mutator`
-- :func:`make_order_crossover`: any permutation crossover (OX by default) applied to the parents' order sequences;
-  the children keep every order as one block
-- heats: :func:`split_into_heats` cuts a slab sequence into heats (one carbon content, at most ``heat_size`` tonnes);
-  :func:`make_heat_crossover` recombines whole heats, :func:`make_heat_mutator` fills underfilled heats
-- :func:`make_sorted_initializator` seeds part of the population with coffin-friendly sorted sequences (carbon
-  groups in a random order, descending width inside a group), for order or slab permutations
-"""
+- evaluators for permutation genomes (``G1DList``): :func:`make_slab_sequence_cost` (slab permutation), :func:`make_order_sequence_cost` (order permutation), both summing a transition cost along an open path
+- rolling campaigns with the coffin shape: :class:`CampaignRules`, :class:`OrderCampaignModel` (order permutation) and :class:`SlabCampaignModel` (slab permutation, orders may be split); :func:`campaign_profiles` lists every campaign slab by slab (warm-up / body phase, violations, heats) for the coffin plots of :mod:`~pyevolve.planning.steel.plot`
+- operators for slab permutations that keep orders together: :func:`make_order_block_initializator`, :func:`make_block_move_mutator`
+- :func:`make_order_crossover`: any permutation crossover (OX by default) applied to the parents' order sequences; the children keep every order as one block
+- heats: :func:`split_into_heats` cuts a slab sequence into heats (one carbon content, at most ``heat_size`` tonnes); :func:`make_heat_crossover` recombines whole heats, :func:`make_heat_mutator` fills underfilled heats
+- :func:`make_sorted_initializator` seeds part of the population with coffin-friendly sorted sequences (carbon groups in a random order, descending width inside a group), for order or slab permutations
+"""  # noqa: E501
 
 from collections import OrderedDict
 from dataclasses import dataclass
@@ -98,9 +90,8 @@ def make_slab_sequence_cost(slabs, cost=combined_penalty_transition_cost):
 def make_order_sequence_cost(slab_orders, cost=combined_penalty_transition_cost):
     """Return an evaluator for a permutation of order indexes (each order keeps its pieces in file order).
 
-    The cost inside the orders is a constant, the order-to-order costs (last piece -> first piece) are precomputed,
-    so the score equals :func:`sequence_cost` of the expanded slab sequence even when the pieces of an order differ.
-    """
+    The cost inside the orders is a constant, the order-to-order costs (last piece -> first piece) are precomputed, so the score equals :func:`sequence_cost` of the expanded slab sequence even when the pieces of an order differ.
+    """  # noqa: E501
     cost = resolve_cost(cost)
     slabs, orders = slab_orders.slabs, slab_orders.orders
     internal = sum(sequence_cost(slabs, cost, members) for members in orders)
@@ -121,25 +112,14 @@ def make_order_sequence_cost(slab_orders, cost=combined_penalty_transition_cost)
 class CampaignRules:
     """Rolling campaign rules used by :class:`OrderCampaignModel` and :class:`SlabCampaignModel`.
 
-    - ``max_weight``: a new campaign starts when the next order/slab would push the campaign above it (same unit as
-      the CSV ``weight`` column)
-    - ``roll_change_cost``: paid once per campaign; there is no transition penalty across a roll change (default
-      :data:`~pyevolve.planning.steel.costs.ROLL_CHANGE_COST`)
-    - ``coffin_violation_penalty``: paid for every widening in the campaign body, on top of its transition penalty
-      (default :data:`~pyevolve.planning.steel.costs.COFFIN_VIOLATION_PENALTY`)
-    - ``warmup_length``: the first ``warmup_length`` **slabs** of a campaign may widen (the warm-up ends early at
-      the first narrowing step); ``None`` = unlimited
-    - ``heat_size``: tonnes of liquid steel per heat (default 200); the slab sequence is cut into heats by
-      :func:`split_into_heats`: one carbon content per heat, at most ``heat_size`` tonnes, and a roll change (new
-      campaign) always starts a new heat
-    - ``heat_waste_penalty``: paid per unused tonne of heat capacity (``heat_size`` minus the heat's tonnage,
-      summed over all heats); 0 = heats are only reported, not scored (default
-      :data:`~pyevolve.planning.steel.costs.HEAT_WASTE_PENALTY`)
-    - ``carbon_change_penalty``: paid for every carbon change between consecutive heats of a campaign (a heat cannot
-      mix carbon contents, so each one starts a new heat); ``None`` (default) = one full heat of waste,
-      ``heat_size * heat_waste_penalty``, recomputed from the current values
-      (:func:`~pyevolve.planning.steel.costs.carbon_change_penalty`)
-    """
+    - ``max_weight``: a new campaign starts when the next order/slab would push the campaign above it (same unit as the CSV ``weight`` column)
+    - ``roll_change_cost``: paid once per campaign; there is no transition penalty across a roll change (default :data:`~pyevolve.planning.steel.costs.ROLL_CHANGE_COST`)
+    - ``coffin_violation_penalty``: paid for every widening in the campaign body, on top of its transition penalty (default :data:`~pyevolve.planning.steel.costs.COFFIN_VIOLATION_PENALTY`)
+    - ``warmup_length``: the first ``warmup_length`` **slabs** of a campaign may widen (the warm-up ends early at the first narrowing step); ``None`` = unlimited
+    - ``heat_size``: tonnes of liquid steel per heat (default 200); the slab sequence is cut into heats by :func:`split_into_heats`: one carbon content per heat, at most ``heat_size`` tonnes, and a roll change (new campaign) always starts a new heat
+    - ``heat_waste_penalty``: paid per unused tonne of heat capacity (``heat_size`` minus the heat's tonnage, summed over all heats); 0 = heats are only reported, not scored (default :data:`~pyevolve.planning.steel.costs.HEAT_WASTE_PENALTY`)
+    - ``carbon_change_penalty``: paid for every carbon change between consecutive heats of a campaign (a heat cannot mix carbon contents, so each one starts a new heat); ``None`` (default) = one full heat of waste, ``heat_size * heat_waste_penalty``, recomputed from the current values (:func:`~pyevolve.planning.steel.costs.carbon_change_penalty`)
+    """  # noqa: E501
 
     max_weight: float = 2000
     roll_change_cost: float = ROLL_CHANGE_COST
@@ -158,15 +138,10 @@ class CampaignRules:
 
 @dataclass(repr=False)
 class CampaignResult:
-    """Details of a campaign walk: ``total`` cost, ``campaigns`` (lists of order or slab indexes), coffin
-    ``violations``, extra order ``splits`` (reported, not scored: :meth:`SlabOrders.count_splits`; always 0 for
-    :class:`OrderCampaignModel`), number of ``heats``, ``heat_waste`` (unused heat capacity in tonnes) and
-    ``carbon_changes`` (heats started by a carbon change).
+    """Details of a campaign walk: ``total`` cost, ``campaigns`` (lists of order or slab indexes), coffin ``violations``, extra order ``splits`` (reported, not scored: :meth:`SlabOrders.count_splits`; always 0 for :class:`OrderCampaignModel`), number of ``heats``, ``heat_waste`` (unused heat capacity in tonnes) and ``carbon_changes`` (heats started by a carbon change).
 
-    ``breakdown`` is the measured :class:`~pyevolve.planning.steel.costs.CostBreakdown`, ``components`` the cost
-    terms ``{name: (amount, weight, cost)}`` (:func:`~pyevolve.planning.steel.costs.cost_components`) and
-    :meth:`describe` shows the formula with the numbers.
-    """
+    ``breakdown`` is the measured :class:`~pyevolve.planning.steel.costs.CostBreakdown`, ``components`` the cost terms ``{name: (amount, weight, cost)}`` (:func:`~pyevolve.planning.steel.costs.cost_components`) and :meth:`describe` shows the formula with the numbers.
+    """  # noqa: E501
 
     total: float
     campaigns: list
@@ -192,11 +167,11 @@ class CampaignResult:
 class ScoreCache:
     """Remember the scores of the ``maxsize`` most recently seen sequences (least recently used are dropped).
 
-    A GA scores many sequences it has seen in the last generations (elites, children without crossover and
-    mutation, converged populations); a hit returns the stored score instead of evaluating again, so results are
-    identical. ``maxsize=0`` disables the cache. ``hits`` and ``misses`` count the lookups.
+    A GA scores many sequences it has seen in the last generations (elites, children without crossover and mutation, converged populations); a hit returns the stored score instead of evaluating again, so results are identical.
+    ``maxsize=0`` disables the cache.
+    ``hits`` and ``misses`` count the lookups.
     The key is a copy of the sequence, so later in-place changes of the genome's list do not affect it.
-    """
+    """  # noqa: E501
 
     def __init__(self, maxsize=1024):
         self.maxsize = maxsize
@@ -244,10 +219,9 @@ class _CampaignModel:
     """Order-to-order transition penalties and width changes shared by the campaign models.
 
     The pieces of an order must be identical: an order is represented by its first piece.
-    :meth:`evaluator` remembers the scores of the ``cache_size`` most recently seen sequences
-    (:class:`ScoreCache`, available as ``score_cache``; 0 disables it); :meth:`walk` and :meth:`details` always
-    evaluate. Call ``score_cache.clear()`` after changing ``rules``.
-    """
+    :meth:`evaluator` remembers the scores of the ``cache_size`` most recently seen sequences (:class:`ScoreCache`, available as ``score_cache``; 0 disables it); :meth:`walk` and :meth:`details` always evaluate.
+    Call ``score_cache.clear()`` after changing ``rules``.
+    """  # noqa: E501
 
     def __init__(self, slab_orders, rules=None, transition_cost=coffin_transition_cost, cache_size=1024):
         slab_orders.require_identical_pieces()
@@ -303,8 +277,7 @@ class _CampaignModel:
         return 0
 
     def _heats(self, slab_sequence, campaign_starts):
-        """Return ``(number of heats, unused tonnes, carbon changes)`` of a slab sequence; heats restart at
-        ``campaign_starts``."""
+        """Return ``(number of heats, unused tonnes, carbon changes)`` of a slab sequence; heats restart at ``campaign_starts``."""  # noqa: E501
         heat_size = self.rules.heat_size
         return _heat_stats(slab_sequence, self.slab_weight, self.slab_grade, heat_size, campaign_starts)
 
@@ -356,9 +329,8 @@ class OrderCampaignModel(_CampaignModel):
 class SlabCampaignModel(_CampaignModel):
     """Campaign/coffin walk over a permutation of **slab** indexes; orders may be split, campaigns break anywhere.
 
-    Two consecutive slabs of the same order cost nothing (same width, thickness and carbon); splitting an order is
-    not penalized, :meth:`details` only reports the number of splits.
-    """
+    Two consecutive slabs of the same order cost nothing (same width, thickness and carbon); splitting an order is not penalized, :meth:`details` only reports the number of splits.
+    """  # noqa: E501
 
     def _slab_sequence(self, sequence):
         return sequence
@@ -416,11 +388,8 @@ BODY = "body"
 class ProfileSlab:
     """One slab of a :class:`CampaignProfile`.
 
-    ``position`` is its 0-based place in the campaign, ``order`` its order index, ``heat`` the number of its heat in
-    the whole sequence (0-based), ``phase`` :data:`WARMUP` or :data:`BODY` as the campaign model sees it,
-    ``violation`` whether the model counts a coffin violation here (a widening in the body), ``heat_start`` whether
-    a new heat starts with this slab and ``carbon_change`` whether that heat was started by a carbon change.
-    """
+    ``position`` is its 0-based place in the campaign, ``order`` its order index, ``heat`` the number of its heat in the whole sequence (0-based), ``phase`` :data:`WARMUP` or :data:`BODY` as the campaign model sees it, ``violation`` whether the model counts a coffin violation here (a widening in the body), ``heat_start`` whether a new heat starts with this slab and ``carbon_change`` whether that heat was started by a carbon change.
+    """  # noqa: E501
 
     slab: int
     position: int
@@ -440,9 +409,7 @@ class ProfileSlab:
 
 @dataclass
 class CampaignProfile:
-    """One rolling campaign (between two roll changes): its ``slabs`` (:class:`ProfileSlab`, in rolling order),
-    ``warmup_slabs`` (how many slabs are in the warm-up; the rest is the body, where widths must come down),
-    ``violations``, ``weight`` (tonnes) and ``heats`` (heats in this campaign)."""
+    """One rolling campaign (between two roll changes): its ``slabs`` (:class:`ProfileSlab`, in rolling order), ``warmup_slabs`` (how many slabs are in the warm-up; the rest is the body, where widths must come down), ``violations``, ``weight`` (tonnes) and ``heats`` (heats in this campaign)."""  # noqa: E501
 
     index: int
     slabs: list
@@ -455,13 +422,10 @@ class CampaignProfile:
 def campaign_profiles(model, sequence):
     """Return the :class:`CampaignProfile` of every campaign of ``sequence`` under ``model``.
 
-    ``model`` is a :class:`SlabCampaignModel` (``sequence`` = slab permutation) or an :class:`OrderCampaignModel`
-    (``sequence`` = order permutation, expanded to slabs). The campaigns come from ``model.details(sequence)``; the
-    warm-up / body phases and violations follow the model's own walk: a campaign starts in the warm-up, and enters the
-    body at the first narrowing or when an order starts at or after ``rules.warmup_length`` slabs; from then on every
-    widening is a violation. Heats are cut as in the evaluator (one carbon content, at most ``heat_size`` tonnes, a
-    roll change starts a new heat).
-    """
+    ``model`` is a :class:`SlabCampaignModel` (``sequence`` = slab permutation) or an :class:`OrderCampaignModel` (``sequence`` = order permutation, expanded to slabs).
+    The campaigns come from ``model.details(sequence)``; the warm-up / body phases and violations follow the model's own walk: a campaign starts in the warm-up, and enters the body at the first narrowing or when an order starts at or after ``rules.warmup_length`` slabs; from then on every widening is a violation.
+    Heats are cut as in the evaluator (one carbon content, at most ``heat_size`` tonnes, a roll change starts a new heat).
+    """  # noqa: E501
     result = model.details(sequence)
     slab_orders = model.slab_orders
     if isinstance(model, OrderCampaignModel):
@@ -529,8 +493,8 @@ def _campaign_segments(length, campaign_starts):
 def _heat_bounds(slab_sequence, weight, grade, heat_size, campaign_starts=()):
     """Return the heats of a slab sequence as ``(start, end, tonnage)`` (positions, ``end`` exclusive).
 
-    ``weight`` and ``grade`` are indexed by slab; see :func:`split_into_heats` for the rule. Only one tuple per heat
-    is built, so this is the fast core used by the heat operators.
+    ``weight`` and ``grade`` are indexed by slab; see :func:`split_into_heats` for the rule.
+    Only one tuple per heat is built, so this is the fast core used by the heat operators.
     """
     bounds = []
     append = bounds.append
@@ -554,11 +518,9 @@ def _heat_bounds(slab_sequence, weight, grade, heat_size, campaign_starts=()):
 def _heat_stats(slab_sequence, weight, grade, heat_size, campaign_starts=()):
     """Return ``(number of heats, unused tonnes, carbon changes)`` of a slab sequence; the evaluator's lean version.
 
-    A carbon change is a heat started because the grade changed (whether or not the previous heat was full); a heat
-    started by a roll change (``campaign_starts``) is not one.
-    The unused tonnes of every heat are collected and added with ``sum()`` (compensated float summation since
-    Python 3.12), so the total does not depend on how the loop is written.
-    """
+    A carbon change is a heat started because the grade changed (whether or not the previous heat was full); a heat started by a roll change (``campaign_starts``) is not one.
+    The unused tonnes of every heat are collected and added with ``sum()`` (compensated float summation since Python 3.12), so the total does not depend on how the loop is written.
+    """  # noqa: E501
     wastes = []
     append = wastes.append
     changes = 0
@@ -583,11 +545,10 @@ def _heat_stats(slab_sequence, weight, grade, heat_size, campaign_starts=()):
 def split_into_heats(slabs, slab_sequence, heat_size=200, grade=carbon_content_of, campaign_starts=()):
     """Cut a slab sequence into heats and return them as lists of slab indexes.
 
-    Slabs are added to the current heat while they have the same ``grade(slab)`` (exact carbon content by default)
-    and the heat stays at or below ``heat_size`` tonnes (the CSV ``weight`` column); otherwise a new heat starts.
+    Slabs are added to the current heat while they have the same ``grade(slab)`` (exact carbon content by default) and the heat stays at or below ``heat_size`` tonnes (the CSV ``weight`` column); otherwise a new heat starts.
     ``campaign_starts`` holds positions in the sequence where a roll change forces a new heat.
     A heat therefore never mixes carbon contents; a grade change only leaves the current heat underfilled.
-    """
+    """  # noqa: E501
     weight = {slab: slabs[slab]["weight"] for slab in slab_sequence}
     grades = {slab: grade(slabs[slab]) for slab in slab_sequence}
     return [slab_sequence[start:end]
@@ -597,14 +558,10 @@ def split_into_heats(slabs, slab_sequence, heat_size=200, grade=carbon_content_o
 def make_heat_crossover(slab_orders, heat_size=200, grade=carbon_content_of):
     """Return a heat-size aware crossover for slab permutations.
 
-    For each child, the donor parent (mom for the sister, dad for the brother) is cut into heats
-    (:func:`split_into_heats`) and a random run of consecutive heats is copied unchanged: the child inherits complete,
-    single-grade, well-filled heats.
-    The other slabs follow in the other parent's order, and the copied heats are inserted at a heat boundary of
-    those slabs where the grade matches on both sides if possible, else on one side, else near the run's position in
-    the donor.
+    For each child, the donor parent (mom for the sister, dad for the brother) is cut into heats (:func:`split_into_heats`) and a random run of consecutive heats is copied unchanged: the child inherits complete, single-grade, well-filled heats.
+    The other slabs follow in the other parent's order, and the copied heats are inserted at a heat boundary of those slabs where the grade matches on both sides if possible, else on one side, else near the run's position in the donor.
     Heats are read off the child's sequence again by the evaluator, so a child never mixes carbon contents in a heat.
-    """
+    """  # noqa: E501
     slabs = slab_orders.slabs
     weight = [slab["weight"] for slab in slabs]
     grade_of = [grade(slab) for slab in slabs]
@@ -664,9 +621,8 @@ def _move_behind(sequence, moving, anchor):
 def campaign_starts(slabs, slab_sequence, max_weight):
     """Return the positions in a slab sequence where a new campaign starts (position 0 excluded).
 
-    Same rule as :class:`SlabCampaignModel`: a new campaign starts when the next slab would push the campaign's
-    tonnage above ``max_weight``.
-    """
+    Same rule as :class:`SlabCampaignModel`: a new campaign starts when the next slab would push the campaign's tonnage above ``max_weight``.
+    """  # noqa: E501
     return _campaign_starts(slab_sequence, {slab: slabs[slab]["weight"] for slab in slab_sequence}, max_weight)
 
 
@@ -705,9 +661,8 @@ def _heat_context(sequence, settings):
 def _top_up_heat(sequence, context, settings):
     """Top up a random underfilled heat with same-grade slabs; return success.
 
-    Donor slabs come from the same campaign first, then from the lightest other heats; with campaign rules a slab
-    from another campaign is only taken while the target campaign stays within ``max_weight``.
-    """
+    Donor slabs come from the same campaign first, then from the lightest other heats; with campaign rules a slab from another campaign is only taken while the target campaign stays within ``max_weight``.
+    """  # noqa: E501
     heats, loads, campaign, slack = context["heats"], context["loads"], context["campaign"], context["slack"]
     weight, grade_of, heat_size = settings["weight"], settings["grade_of"], settings["heat_size"]
     lightest = {}
@@ -755,21 +710,13 @@ def make_heat_mutator(slab_orders, heat_size=200, grade=carbon_content_of, move_
 
     With probability ``pmut`` it cuts the sequence into heats (:func:`split_into_heats`) and applies one move:
 
-    - **top up** (probability ``1 - move_share``): pick a random underfilled heat (one more slab of its grade would
-      still fit) and move same-grade slabs from other heats right behind it while it stays at or below
-      ``heat_size``; the slabs come from the same campaign first, then from the lightest other heats, so small
-      leftover heats disappear
-    - **move heat** (probability ``move_share``): move a random heat right behind a random other heat of the same
-      grade (in the same campaign if there is one), so the two can merge
+    - **top up** (probability ``1 - move_share``): pick a random underfilled heat (one more slab of its grade would still fit) and move same-grade slabs from other heats right behind it while it stays at or below ``heat_size``; the slabs come from the same campaign first, then from the lightest other heats, so small leftover heats disappear
+    - **move heat** (probability ``move_share``): move a random heat right behind a random other heat of the same grade (in the same campaign if there is one), so the two can merge
 
-    With ``campaign_rules`` (the evaluator's :class:`CampaignRules`) the mutator is campaign-aware: it cuts heats at
-    roll changes like the evaluator (:func:`campaign_starts`), takes ``heat_size`` from the rules, prefers moves
-    inside a campaign (they keep every campaign's tonnage, so roll changes stay where they are) and takes slabs from
-    another campaign only while the target campaign stays within ``max_weight``.
+    With ``campaign_rules`` (the evaluator's :class:`CampaignRules`) the mutator is campaign-aware: it cuts heats at roll changes like the evaluator (:func:`campaign_starts`), takes ``heat_size`` from the rules, prefers moves inside a campaign (they keep every campaign's tonnage, so roll changes stay where they are) and takes slabs from another campaign only while the target campaign stays within ``max_weight``.
 
-    Returns the number of mutations (0 or 1); the evaluator decides whether a move pays off (it may split orders or
-    break the coffin shape).
-    """
+    Returns the number of mutations (0 or 1); the evaluator decides whether a move pays off (it may split orders or break the coffin shape).
+    """  # noqa: E501
     slabs = slab_orders.slabs
     settings = {
         "weight": [slab["weight"] for slab in slabs],
@@ -804,16 +751,12 @@ def make_sorted_initializator(slab_orders, sorted_share=0.2, unit="order", group
                               key=descending_width):
     """Return an initializator that seeds a share of the population with sorted sequences.
 
-    With probability ``sorted_share`` an individual is sorted: the orders are grouped by ``group(head slab)``, the
-    groups are put in a random order (so sorted individuals differ), and inside a group the orders are sorted by
-    ``key(head slab)`` (descending width by default, the coffin's body; ties keep a random order).
+    With probability ``sorted_share`` an individual is sorted: the orders are grouped by ``group(head slab)``, the groups are put in a random order (so sorted individuals differ), and inside a group the orders are sorted by ``key(head slab)`` (descending width by default, the coffin's body; ties keep a random order).
     Otherwise the orders are put in a random order.
 
-    ``unit`` is the genome's alphabet: ``"order"`` for a permutation of order indexes (:class:`OrderCampaignModel`,
-    :func:`make_order_sequence_cost`), ``"slab"`` for a permutation of slab indexes with every order as one block
-    (:class:`SlabCampaignModel`).
+    ``unit`` is the genome's alphabet: ``"order"`` for a permutation of order indexes (:class:`OrderCampaignModel`, :func:`make_order_sequence_cost`), ``"slab"`` for a permutation of slab indexes with every order as one block (:class:`SlabCampaignModel`).
     Use a ``sorted_share`` below 1, or every individual of the same group order is identical.
-    """
+    """  # noqa: E501
     if unit not in ("order", "slab"):
         raise ValueError(f"unit must be 'order' or 'slab', got {unit!r}")
     heads = slab_orders.heads
@@ -853,9 +796,8 @@ def make_order_block_initializator(slab_orders):
 def make_block_move_mutator(slab_orders):
     """Return a mutator for a slab permutation that moves a run of same-order slabs to another position.
 
-    With probability ``pmut`` it takes the run around a random position and reinserts it at a random position;
-    returns the number of mutations (0 or 1).
-    """
+    With probability ``pmut`` it takes the run around a random position and reinserts it at a random position; returns the number of mutations (0 or 1).
+    """  # noqa: E501
     order_of_slab = slab_orders.order_of_slab
 
     def block_move_mutator(genome, **args):
@@ -893,17 +835,11 @@ def order_sequence_of(slab_orders, slab_sequence):
 def make_order_crossover(slab_orders, crossover=G1DListCrossoverOX, distance_matrix=None):
     """Return a crossover for slab permutations that never splits an order.
 
-    Each parent is reduced to its order sequence (an order sits where its first slab is, see
-    :func:`order_sequence_of`), the order sequences are recombined by ``crossover`` (any permutation crossover for
-    ``G1DList``, e.g. ``G1DListCrossoverOX``, ``G1DListCrossoverPMX``, ``G1DListCrossoverEdge``), and the children
-    are expanded back to slabs with every order as one block (its slabs in file order).
-    Children therefore have no splits, even if a parent had some; splits only come from mutators such as
-    ``G1DListMutatorInsertion``.
+    Each parent is reduced to its order sequence (an order sits where its first slab is, see :func:`order_sequence_of`), the order sequences are recombined by ``crossover`` (any permutation crossover for ``G1DList``, e.g. ``G1DListCrossoverOX``, ``G1DListCrossoverPMX``, ``G1DListCrossoverEdge``), and the children are expanded back to slabs with every order as one block (its slabs in file order).
+    Children therefore have no splits, even if a parent had some; splits only come from mutators such as ``G1DListMutatorInsertion``.
 
-    Distance-aware crossovers (``G1DListCrossoverGreedy``, ``G1DListCrossoverIGX``,
-    ``G1DListCrossoverSequentialConstructive``) need an order-to-order ``distance_matrix`` (list of rows), e.g. the
-    ``transition`` matrix of a campaign model; it is set as ``distance_matrix_list`` on the order genomes.
-    """
+    Distance-aware crossovers (``G1DListCrossoverGreedy``, ``G1DListCrossoverIGX``, ``G1DListCrossoverSequentialConstructive``) need an order-to-order ``distance_matrix`` (list of rows), e.g. the ``transition`` matrix of a campaign model; it is set as ``distance_matrix_list`` on the order genomes.
+    """  # noqa: E501
     order_count = len(slab_orders)
 
     def as_order_genome(slab_genome):

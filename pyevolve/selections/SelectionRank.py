@@ -25,9 +25,8 @@ def _rank_counts(population):
 def _select_by_rank_weights(selector, population, args, weights_from_counts):
     """Sort the population, compute (or reuse) the selector's weights from ``_rank_counts`` and pick one individual.
 
-    The weights are cached on the selector once per population and generation; the key also tells apart two GAs at
-    the same generation.
-    """
+    The weights are cached on the selector once per population and generation; the key also tells apart two GAs at the same generation.
+    """  # noqa: E501
     if not population.sorted:
         population.sort()
     pop_size = len(population)
@@ -60,10 +59,9 @@ SelectorFitnessProportional.cacheKey = None
 def _linear_ranking_weights(population, selection_pressure):
     """Selection probability of every individual of a population sorted best first.
 
-    Linear ranking (Eiben and Smith, Introduction to Evolutionary Computing, 2nd ed., p. 82): rank ``mu - 1`` for
-    the best down to ``0`` for the worst of ``mu`` individuals, ``P(rank) = (2 - s) / mu + 2 * rank * (s - 1) /
-    (mu * (mu - 1))``. Individuals with equal raw scores share the average of their ranks.
-    """
+    Linear ranking (Eiben and Smith, Introduction to Evolutionary Computing, 2nd ed., p. 82): rank ``mu - 1`` for the best down to ``0`` for the worst of ``mu`` individuals, ``P(rank) = (2 - s) / mu + 2 * rank * (s - 1) / (mu * (mu - 1))``.
+    Individuals with equal raw scores share the average of their ranks.
+    """  # noqa: E501
     size = len(population)
     if size < 2:
         return [1.0] * size

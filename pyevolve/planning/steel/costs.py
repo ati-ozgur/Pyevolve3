@@ -1,39 +1,19 @@
 """Transition costs between two slabs: ``cost(from_slab, to_slab) -> number``.
 
-- :func:`simple_transition_cost` (weighted absolute differences plus group-change penalties) and
-  :func:`make_simple_transition_cost` to build it with other weights
-- :func:`widening_transition_cost` (asymmetric): the simple cost, but widening the next slab costs more than
-  narrowing it; :func:`make_widening_transition_cost` sets the factor and weights
-- :func:`width_penalty_transition_cost` (asymmetric) scores only the width jump, with the stepwise penalty table
-  :data:`WIDTH_INWARD_PENALTY_TABLE` (points per inward jump in mm, converted from the inch table of Kosiba, Wright &
-  Cobbs 1992);
-  :func:`make_width_penalty_cost` configures it
-- :func:`thickness_penalty_transition_cost` (asymmetric) scores only the end thickness jump with
-  :data:`THICKNESS_UP_PENALTY_TABLE` / :data:`THICKNESS_DOWN_PENALTY_TABLE` (the article's gauge table, in mm);
-  :func:`make_thickness_penalty_cost` configures it
-- :func:`hardness_penalty_transition_cost` (symmetric) scores only the hardness change, measured as the estimated
-  as-cast Brinell hardness from the carbon content (:func:`brinell_hardness`, :func:`estimate_as_cast_hardness`),
-  with :data:`HARDNESS_PENALTY_TABLE` (same article); :func:`make_hardness_penalty_cost` configures it
-- :func:`combined_penalty_transition_cost` (asymmetric) is the article's total penalty: width + thickness + hardness;
-  :func:`make_combined_penalty_cost` sets the weights or swaps the parts, :func:`weighted_sum_cost` adds any costs
-- any other function with that signature can be passed as ``cost``, or registered by name in
-  :data:`TRANSITION_COSTS` (:func:`resolve_cost` turns a name into the function); a cost that needs the whole slab
-  set (e.g. for normalization) can be built by a factory that takes the slabs and returns the cost function
+- :func:`simple_transition_cost` (weighted absolute differences plus group-change penalties) and :func:`make_simple_transition_cost` to build it with other weights
+- :func:`widening_transition_cost` (asymmetric): the simple cost, but widening the next slab costs more than narrowing it; :func:`make_widening_transition_cost` sets the factor and weights
+- :func:`width_penalty_transition_cost` (asymmetric) scores only the width jump, with the stepwise penalty table :data:`WIDTH_INWARD_PENALTY_TABLE` (points per inward jump in mm, converted from the inch table of Kosiba, Wright & Cobbs 1992); :func:`make_width_penalty_cost` configures it
+- :func:`thickness_penalty_transition_cost` (asymmetric) scores only the end thickness jump with :data:`THICKNESS_UP_PENALTY_TABLE` / :data:`THICKNESS_DOWN_PENALTY_TABLE` (the article's gauge table, in mm); :func:`make_thickness_penalty_cost` configures it
+- :func:`hardness_penalty_transition_cost` (symmetric) scores only the hardness change, measured as the estimated as-cast Brinell hardness from the carbon content (:func:`brinell_hardness`, :func:`estimate_as_cast_hardness`), with :data:`HARDNESS_PENALTY_TABLE` (same article); :func:`make_hardness_penalty_cost` configures it
+- :func:`combined_penalty_transition_cost` (asymmetric) is the article's total penalty: width + thickness + hardness; :func:`make_combined_penalty_cost` sets the weights or swaps the parts, :func:`weighted_sum_cost` adds any costs
+- any other function with that signature can be passed as ``cost``, or registered by name in :data:`TRANSITION_COSTS` (:func:`resolve_cost` turns a name into the function); a cost that needs the whole slab set (e.g. for normalization) can be built by a factory that takes the slabs and returns the cost function
 
 Units follow the bundled data: width and thickness in mm, carbon content in mass %, weight in tonnes, hardness in HB.
-The article's tables are in inches; they are kept as :data:`WIDTH_INWARD_PENALTY_TABLE_INCHES` and
-:data:`THICKNESS_UP_PENALTY_TABLE_INCHES`, and the tables used by default are their mm conversions
-(1 in = :data:`MM_PER_INCH` mm), rounded to two significant digits; to keep even steps in the first rows, the width
-bounds 50.8 and 76.2 mm become 50 and 75 mm (not 51 and 76) and the thickness bounds 0.508 and 0.762 mm become 0.5
-and 0.75 mm (not 0.51 and 0.76).
-The rounding gives round plant-like limits (e.g. the 6-7 in row, exactly 152.4-177.8 mm, becomes 150-180 mm) but
-moves every bound by up to about 2.5 % (1270 mm -> 1300 mm is the largest move), so a jump close to a bound can fall
-into a different row than in the article; use ``scale_table_bounds(table_in_inches, MM_PER_INCH)`` for the exact
-conversion.
+The article's tables are in inches; they are kept as :data:`WIDTH_INWARD_PENALTY_TABLE_INCHES` and :data:`THICKNESS_UP_PENALTY_TABLE_INCHES`, and the tables used by default are their mm conversions (1 in = :data:`MM_PER_INCH` mm), rounded to two significant digits; to keep even steps in the first rows, the width bounds 50.8 and 76.2 mm become 50 and 75 mm (not 51 and 76) and the thickness bounds 0.508 and 0.762 mm become 0.5 and 0.75 mm (not 0.51 and 0.76).
+The rounding gives round plant-like limits (e.g. the 6-7 in row, exactly 152.4-177.8 mm, becomes 150-180 mm) but moves every bound by up to about 2.5 % (1270 mm -> 1300 mm is the largest move), so a jump close to a bound can fall into a different row than in the article; use ``scale_table_bounds(table_in_inches, MM_PER_INCH)`` for the exact conversion.
 Data in other units is converted with the ``mm_per_unit`` argument of the width and thickness costs.
 
-The **full cost of a sequence** (rolling campaigns, coffin shape, heats) is defined in one place,
-:func:`cost_components` / :func:`campaign_cost`::
+The **full cost of a sequence** (rolling campaigns, coffin shape, heats) is defined in one place, :func:`cost_components` / :func:`campaign_cost`::
 
     total = transition penalties                      (sum of the table penalties between consecutive orders)
           + campaigns         x roll_change_cost        (ROLL_CHANGE_COST, every campaign is a roll change)
@@ -42,12 +22,10 @@ The **full cost of a sequence** (rolling campaigns, coffin shape, heats) is defi
           + carbon changes    x carbon_change_penalty    (carbon_change_penalty(rules): by default one full heat of
                                                           waste, heat_size x heat_waste_penalty)
 
-A heat is one carbon content (physically it cannot mix two), so a carbon change inside a campaign always starts a new
-heat; the carbon change penalty is paid for each of them, on top of the waste of the heat it cut short.
+A heat is one carbon content (physically it cannot mix two), so a carbon change inside a campaign always starts a new heat; the carbon change penalty is paid for each of them, on top of the waste of the heat it cut short.
 
-The campaign models of :mod:`pyevolve.planning.steel.sequencing` only measure a sequence (:class:`CostBreakdown`)
-and call :func:`campaign_cost`; the weights come from their ``CampaignRules`` (defaults: the constants above).
-"""
+The campaign models of :mod:`pyevolve.planning.steel.sequencing` only measure a sequence (:class:`CostBreakdown`) and call :func:`campaign_cost`; the weights come from their ``CampaignRules`` (defaults: the constants above).
+"""  # noqa: E501
 
 import bisect
 from dataclasses import dataclass
@@ -114,12 +92,10 @@ SIMPLE_COST_WEIGHTS = {
 def make_simple_transition_cost(round=nint, **weights):
     """Return a symmetric cost: weighted absolute differences plus a penalty for a carbon group change.
 
-    ``cost = width * |dw| + thickness * |dt| + carbon_content * |dc| + carbon_group_change * [carbon groups differ]``,
-    rounded with ``round`` (TSPLIB's ``nint`` by default; pass ``round=None`` to keep floats).
+    ``cost = width * |dw| + thickness * |dt| + carbon_content * |dc| + carbon_group_change * [carbon groups differ]``, rounded with ``round`` (TSPLIB's ``nint`` by default; pass ``round=None`` to keep floats).
     ``weights`` override entries of :data:`SIMPLE_COST_WEIGHTS`.
-    The default weights only bring the columns to a similar scale (width in mm ~ hundreds, thickness in mm ~
-    units, carbon in % ~ tenths); they are a starting point, not a calibrated plant model.
-    """
+    The default weights only bring the columns to a similar scale (width in mm ~ hundreds, thickness in mm ~ units, carbon in % ~ tenths); they are a starting point, not a calibrated plant model.
+    """  # noqa: E501
     unknown = set(weights) - set(SIMPLE_COST_WEIGHTS)
     if unknown:
         raise TypeError(f"unknown weight(s) {sorted(unknown)}; known: {sorted(SIMPLE_COST_WEIGHTS)}")
@@ -143,13 +119,11 @@ simple_transition_cost = make_simple_transition_cost()
 
 
 def make_widening_transition_cost(widening_factor=3.0, round=nint, **weights):
-    """Return an asymmetric cost: the simple cost, with the width term multiplied by ``widening_factor``
-    when the next slab is wider than the current one.
+    """Return an asymmetric cost: the simple cost, with the width term multiplied by ``widening_factor`` when the next slab is wider than the current one.
 
-    Going from wide to narrow slabs is the easy direction on a caster/rolling mill, so a factor above 1 makes
-    the optimizer prefer descending widths (``widening_factor=1`` gives back the simple, symmetric cost).
+    Going from wide to narrow slabs is the easy direction on a caster/rolling mill, so a factor above 1 makes the optimizer prefer descending widths (``widening_factor=1`` gives back the simple, symmetric cost).
     ``round`` and ``weights`` are as in :func:`make_simple_transition_cost`.
-    """
+    """  # noqa: E501
     base = make_simple_transition_cost(round=None, **weights)
     width_weight = {**SIMPLE_COST_WEIGHTS, **weights}["width"]
     extra_per_mm = (widening_factor - 1) * width_weight
@@ -227,12 +201,10 @@ def _round_significant(number, digits):
 
 
 def scale_table_bounds(table, factor, significant_digits=None):
-    """Return ``table`` (rows ``(upper bound, points)``) with every bound multiplied by ``factor`` (a unit change,
-    e.g. ``scale_table_bounds(table_in_inches, MM_PER_INCH)``).
+    """Return ``table`` (rows ``(upper bound, points)``) with every bound multiplied by ``factor`` (a unit change, e.g. ``scale_table_bounds(table_in_inches, MM_PER_INCH)``).
 
-    With ``significant_digits`` the bounds are rounded to that many significant digits (the default mm tables use
-    2); without it they are only rounded to 6 decimals to drop float noise.
-    """
+    With ``significant_digits`` the bounds are rounded to that many significant digits (the default mm tables use 2); without it they are only rounded to 6 decimals to drop float noise.
+    """  # noqa: E501
     if significant_digits is None:
         return tuple((round(bound * factor, 6), points) for bound, points in table)
     return tuple((_round_significant(bound * factor, significant_digits), points) for bound, points in table)
@@ -286,16 +258,12 @@ def make_width_penalty_cost(table=WIDTH_INWARD_PENALTY_TABLE, outward_factor=WID
     """Return a width-only cost using the stepwise penalty ``table`` (inward jumps, in mm).
 
     - inward jump (next slab narrower): ``width_jump_penalty(jump)`` looked up in ``table``
-    - outward jump (next slab wider): looked up in ``scale_penalty_table(table, outward_factor)`` (default factor
-      :data:`WIDTH_OUTWARD_FACTOR`); the article only defines inward jumps, so the outward table is derived from the
-      inward one (a large factor practically forbids widening)
-    - slab widths are multiplied by ``mm_per_unit`` to get mm (1 for the bundled data, which is in mm;
-      :data:`MM_PER_INCH` for widths in inches)
+    - outward jump (next slab wider): looked up in ``scale_penalty_table(table, outward_factor)`` (default factor :data:`WIDTH_OUTWARD_FACTOR`); the article only defines inward jumps, so the outward table is derived from the inward one (a large factor practically forbids widening)
+    - slab widths are multiplied by ``mm_per_unit`` to get mm (1 for the bundled data, which is in mm; :data:`MM_PER_INCH` for widths in inches)
     - a jump beyond the table costs ``beyond`` inward and ``outward_factor * beyond`` outward
 
-    Thickness and carbon changes are ignored; add another cost to combine them, e.g.
-    ``lambda a, b: width_cost(a, b) + make_simple_transition_cost(width=0)(a, b)``.
-    """
+    Thickness and carbon changes are ignored; add another cost to combine them, e.g. ``lambda a, b: width_cost(a, b) + make_simple_transition_cost(width=0)(a, b)``.
+    """  # noqa: E501
 
     outward_table = scale_penalty_table(table, outward_factor)
     outward_beyond = None if beyond is None else outward_factor * beyond
@@ -364,14 +332,11 @@ def make_thickness_penalty_cost(up_table=THICKNESS_UP_PENALTY_TABLE, down_table=
                                 allowed_jump=0.0, mm_per_unit=1.0, beyond=None):
     """Return an end-thickness-only cost using the stepwise penalty tables (excess jumps, in mm).
 
-    The thickness is the slab's ``thickness_end`` (the article's gauge), multiplied by ``mm_per_unit`` to get mm
-    (1 for the bundled data, which is in mm; :data:`MM_PER_INCH` for thicknesses in inches).
-    Only the *excess* of a jump is penalized: ``excess = max(0, |jump| - allowed)``, where ``allowed_jump`` is a
-    number of mm or a function ``allowed_jump(from_slab, to_slab) -> mm`` (e.g. a share of the current
-    thickness).
+    The thickness is the slab's ``thickness_end`` (the article's gauge), multiplied by ``mm_per_unit`` to get mm (1 for the bundled data, which is in mm; :data:`MM_PER_INCH` for thicknesses in inches).
+    Only the *excess* of a jump is penalized: ``excess = max(0, |jump| - allowed)``, where ``allowed_jump`` is a number of mm or a function ``allowed_jump(from_slab, to_slab) -> mm`` (e.g. a share of the current thickness).
     With the default ``allowed_jump=0.0`` the whole jump counts as excess.
     A thicker next slab is looked up in ``up_table``, a thinner one in ``down_table``.
-    """
+    """  # noqa: E501
     allowance = allowed_jump if callable(allowed_jump) else (lambda from_slab, to_slab: allowed_jump)
 
     def cost(from_slab, to_slab):
@@ -403,8 +368,7 @@ HARDNESS_PENALTY_TABLE = (
 
 def estimate_as_cast_hardness(carbon_content: float) -> float:
     """
-    Estimate the as-cast Brinell hardness (HB) of carbon steel
-    based on its carbon content.
+    Estimate the as-cast Brinell hardness (HB) of carbon steel based on its carbon content.
 
     Formula:
         HB = 80 + 300 * C
@@ -439,26 +403,21 @@ def estimate_as_cast_hardness(carbon_content: float) -> float:
 
 
 def carbon_points(slab):
-    """Carbon content of a slab in "points" of carbon (1 point = 0.01 % C); the hardness factor used before
-    :func:`brinell_hardness` became the default (pass ``hardness=carbon_points`` to get the old costs back)."""
+    """Carbon content of a slab in "points" of carbon (1 point = 0.01 % C); the hardness factor used before :func:`brinell_hardness` became the default (pass ``hardness=carbon_points`` to get the old costs back)."""  # noqa: E501
     return slab["carbon_content"] * 100
 
 
 def brinell_hardness(slab):
-    """Hardness factor of a slab: its estimated as-cast Brinell hardness in HB
-    (:func:`estimate_as_cast_hardness` of its ``carbon_content``; 0.07 % C -> 101 HB)."""
+    """Hardness factor of a slab: its estimated as-cast Brinell hardness in HB (:func:`estimate_as_cast_hardness` of its ``carbon_content``; 0.07 % C -> 101 HB)."""  # noqa: E501
     return estimate_as_cast_hardness(slab["carbon_content"])
 
 
 def make_hardness_penalty_cost(table=HARDNESS_PENALTY_TABLE, hardness=brinell_hardness, beyond=None):
     """Return a hardness-only cost using the stepwise penalty ``table`` (symmetric: up and down cost the same).
 
-    ``hardness(slab)`` gives the hardness factor in table units; by default the estimated as-cast Brinell
-    hardness (:func:`brinell_hardness`, HB = 80 + 300 x %C), as the bundled data has no hardness column.
-    A carbon change of 0.01 % is then 3 HB, so the 0-9 row (no penalty) covers changes up to 0.03 % C and the
-    table's last bound (99) a change of 0.33 % C.
-    The absolute change is rounded to whole units (TSPLIB ``nint``) because the table lists whole units.
-    """
+    ``hardness(slab)`` gives the hardness factor in table units; by default the estimated as-cast Brinell hardness (:func:`brinell_hardness`, HB = 80 + 300 x %C), as the bundled data has no hardness column.
+    A carbon change of 0.01 % is then 3 HB, so the 0-9 row (no penalty) covers changes up to 0.03 % C and the table's last bound (99) a change of 0.33 % C. The absolute change is rounded to whole units (TSPLIB ``nint``) because the table lists whole units.
+    """  # noqa: E501
 
     def cost(from_slab, to_slab):
         change = nint(abs(hardness(to_slab) - hardness(from_slab)))
@@ -502,10 +461,8 @@ HEAT_WASTE_PENALTY = 5
 def carbon_change_penalty(rules):
     """Return the cost of one carbon change between consecutive heats of a campaign under ``rules``.
 
-    ``rules.carbon_change_penalty`` when it is set; when it is ``None`` (the default) a carbon change costs one full
-    heat of waste, ``rules.heat_size * rules.heat_waste_penalty``, so it follows those two settings (0 when heat
-    waste is not scored).
-    """
+    ``rules.carbon_change_penalty`` when it is set; when it is ``None`` (the default) a carbon change costs one full heat of waste, ``rules.heat_size * rules.heat_waste_penalty``, so it follows those two settings (0 when heat waste is not scored).
+    """  # noqa: E501
     if rules.carbon_change_penalty is not None:
         return rules.carbon_change_penalty
     return rules.heat_size * rules.heat_waste_penalty
@@ -519,9 +476,8 @@ class CostBreakdown:
     - ``campaigns``: number of rolling campaigns (each one is a roll change)
     - ``violations``: coffin shape violations (widenings in a campaign body)
     - ``heats`` / ``heat_waste``: number of heats and their unused capacity in tonnes (0 when not measured)
-    - ``carbon_changes``: heats started because the carbon content changed (inside a campaign; a roll change is not
-      a carbon change), 0 when not measured
-    """
+    - ``carbon_changes``: heats started because the carbon content changed (inside a campaign; a roll change is not a carbon change), 0 when not measured
+    """  # noqa: E501
 
     transitions: float = 0
     campaigns: int = 0
@@ -534,7 +490,8 @@ class CostBreakdown:
 def cost_components(breakdown, rules):
     """Return the terms of the total cost as ``{name: (amount, weight, cost)}``, in the order they are added.
 
-    ``rules`` is a ``CampaignRules`` (the weights). This is the definition of the full sequence cost.
+    ``rules`` is a ``CampaignRules`` (the weights).
+    This is the definition of the full sequence cost.
     """
     carbon_weight = carbon_change_penalty(rules)
     return {
@@ -578,10 +535,9 @@ def make_combined_penalty_cost(width=width_penalty_transition_cost, thickness=th
                                hardness=hardness_penalty_transition_cost, weights=None):
     """Return the total transition penalty ``w_w * width + w_t * thickness + w_h * hardness``.
 
-    ``width``, ``thickness`` and ``hardness`` are the part costs (the table-based ones by default; build others
-    with :func:`make_width_penalty_cost`, :func:`make_thickness_penalty_cost`, :func:`make_hardness_penalty_cost`).
+    ``width``, ``thickness`` and ``hardness`` are the part costs (the table-based ones by default; build others with :func:`make_width_penalty_cost`, :func:`make_thickness_penalty_cost`, :func:`make_hardness_penalty_cost`).
     ``weights`` overrides entries of :data:`PENALTY_COST_WEIGHTS`; a weight of 0 leaves that part out.
-    """
+    """  # noqa: E501
     weights = {**PENALTY_COST_WEIGHTS, **(weights or {})}
     unknown = set(weights) - set(PENALTY_COST_WEIGHTS)
     if unknown:

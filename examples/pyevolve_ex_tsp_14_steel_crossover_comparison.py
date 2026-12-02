@@ -199,9 +199,8 @@ def slab_distance_matrix(model):
 def evolve(model, crossover, mode, setup, budget):
     """Run one GA; return ``(CampaignResult, best slab sequence, generations reached, seconds)``.
 
-    ``budget`` holds ``seed``, ``generations``, ``population_size``, ``mutation_rate``, ``max_seconds``,
-    ``slab_matrix`` (direct GX/IGX/SCX/CSOX, else None) and ``db_adapter`` (a ``DBAdapters`` instance or None).
-    """
+    ``budget`` holds ``seed``, ``generations``, ``population_size``, ``mutation_rate``, ``max_seconds``, ``slab_matrix`` (direct GX/IGX/SCX/CSOX, else None) and ``db_adapter`` (a ``DBAdapters`` instance or None).
+    """  # noqa: E501
     slab_orders = model.slab_orders
     slab_matrix = budget["slab_matrix"]
     random.seed(budget["seed"])
@@ -325,29 +324,25 @@ def run_task(task):
 
 
 def dataset_label(dataset):
-    """Short name of a dataset for the report and the DB identify: without the ``slab_data_`` prefix, and
-    ``csp_final_number_of_orders_80_piece_count_per_order_10`` shortened to ``csp_80orders``.
+    """Short name of a dataset for the report and the DB identify: without the ``slab_data_`` prefix, and ``csp_final_number_of_orders_80_piece_count_per_order_10`` shortened to ``csp_80orders``.
 
-    Datasets are told apart by name, not by slab count: several datasets have the same number of slabs (e.g. the
-    two seeds of each synthetic horizon).
-    """
+    Datasets are told apart by name, not by slab count: several datasets have the same number of slabs (e.g. the two seeds of each synthetic horizon).
+    """  # noqa: E501
     label = dataset[len("slab_data_"):] if dataset.startswith("slab_data_") else dataset
     match = re.fullmatch(r"csp_final_number_of_orders_(\d+)_piece_count_per_order_\d+", label)
     return f"csp_{match.group(1)}orders" if match else label
 
 
 def run_identify(mode, crossover, dataset, setup, seed):
-    """The DB identify of a run, ``"<mode>_<crossover>@<dataset>_<setup>_seed<seed>"`` (:func:`dataset_label`): the
-    ``algorithm@problem`` form that ``pyevolve_graph --cd`` reads, one problem per dataset, setup and seed as in the
-    report."""
+    """The DB identify of a run, ``"<mode>_<crossover>@<dataset>_<setup>_seed<seed>"`` (:func:`dataset_label`): the ``algorithm@problem`` form that ``pyevolve_graph --cd`` reads, one problem per dataset, setup and seed as in the report."""  # noqa: E501
     return f"{mode}_{crossover}@{dataset_label(dataset)}_{setup.replace(' ', '_')}_seed{seed}"
 
 
 def merge_databases(target, sources, delete_sources=False):
     """Append the ``statistics`` and ``population`` tables of the SQLite files ``sources`` to ``target``.
 
-    The tables are created in ``target`` when missing. Rows of an identify already in ``target`` are replaced, so
-    merging a run again does not duplicate it.
+    The tables are created in ``target`` when missing.
+    Rows of an identify already in ``target`` are replaced, so merging a run again does not duplicate it.
     """
     connection = sqlite3.connect(target)
     try:
@@ -373,9 +368,8 @@ def merge_databases(target, sources, delete_sources=False):
 def run(args):
     """Run every selected combination and seed (in parallel, ``--workers``); return the CSV rows in task order.
 
-    With ``--db`` every run writes its own database file in a temporary directory next to the target, merged into
-    the target (which is replaced) as soon as the run's result arrives.
-    """
+    With ``--db`` every run writes its own database file in a temporary directory next to the target, merged into the target (which is replaced) as soon as the run's result arrives.
+    """  # noqa: E501
     parts = None
     if args.db:
         if os.path.exists(args.db):
@@ -512,12 +506,11 @@ def print_settings(rows, out=sys.stdout):
 def cd_comparison(rows, alpha=0.05):
     """Critical difference comparison of the mode + crossover combinations over all scenarios and seeds.
 
-    Every ``(dataset, setup, seed)`` is one problem and every ``"<mode> <crossover>"`` one algorithm, scored by its
-    cost (lower is better). Algorithms without a cost on every problem are left out.
+    Every ``(dataset, setup, seed)`` is one problem and every ``"<mode> <crossover>"`` one algorithm, scored by its cost (lower is better).
+    Algorithms without a cost on every problem are left out.
 
-    Returns ``(cd_diagram.CDResult, left-out algorithms)``; the result is ``None`` when fewer than two algorithms or
-    problems remain.
-    """
+    Returns ``(cd_diagram.CDResult, left-out algorithms)``; the result is ``None`` when fewer than two algorithms or problems remain.
+    """  # noqa: E501
     table = defaultdict(dict)
     for row in rows:
         problem = f"{dataset_label(row['dataset'])}, {row['setup']}, seed {row['seed']}"
@@ -603,12 +596,11 @@ def draw_coffins(rows, directory, color_by="carbon", y="slab", out=sys.stdout):
 
     - ``<dataset>_<setup>_best_campaign.png``: the first campaign of the best run, like the classic coffin figure
     - ``<dataset>_<setup>_best_schedule.png``: every campaign of the best run
-    - ``<dataset>_<setup>_crossovers.png``: the best run of every mode + crossover, ranked by cost, each with its
-      campaign with the most coffin violations
+    - ``<dataset>_<setup>_crossovers.png``: the best run of every mode + crossover, ranked by cost, each with its campaign with the most coffin violations
 
     The campaign model is rebuilt from the dataset and the ``plant_rules`` / ``costs`` recorded in the row.
     Returns the written files.
-    """
+    """  # noqa: E501
     import matplotlib
     matplotlib.use("Agg")
     from pyevolve.planning.steel import campaign_profiles, draw_campaign, draw_comparison, draw_schedule
@@ -660,8 +652,7 @@ def draw_coffins(rows, directory, color_by="carbon", y="slab", out=sys.stdout):
 
 
 def print_report(rows, out=sys.stdout, cd_image=None, alpha=0.05):
-    """Print the settings, the podium table (best crossovers per scenario), the table of all results and the
-    critical difference comparison (markdown); with ``cd_image`` also draw the CD diagram to that file."""
+    """Print the settings, the podium table (best crossovers per scenario), the table of all results and the critical difference comparison (markdown); with ``cd_image`` also draw the CD diagram to that file."""  # noqa: E501
     print_settings(rows, out)
     scenarios = summarize(rows)
     print_podium(scenarios, out)

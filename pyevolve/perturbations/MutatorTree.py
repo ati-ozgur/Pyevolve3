@@ -121,11 +121,10 @@ def GTreeMutatorRealRange(genome, **args):
 def GTreeMutatorIntegerGaussian(genome, **args):
     """ A gaussian mutator for GTree of Integers
 
-    Accepts the *rangemin* and *rangemax* genome parameters, both optional. Also
-    accepts the parameter *gauss_mu* and the *gauss_sigma* which respectively
-    represents the mean and the std. dev. of the random distribution.
+    Accepts the *rangemin* and *rangemax* genome parameters, both optional.
+    Also accepts the parameter *gauss_mu* and the *gauss_sigma* which respectively represents the mean and the std. dev. of the random distribution.
 
-    """
+    """  # noqa: E501
     from .. import Consts
 
     if args["pmut"] <= 0.0:
@@ -160,11 +159,10 @@ def GTreeMutatorIntegerGaussian(genome, **args):
 def GTreeMutatorRealGaussian(genome, **args):
     """ A gaussian mutator for GTree of Real numbers
 
-    Accepts the *rangemin* and *rangemax* genome parameters, both optional. Also
-    accepts the parameter *gauss_mu* and the *gauss_sigma* which respectively
-    represents the mean and the std. dev. of the random distribution.
+    Accepts the *rangemin* and *rangemax* genome parameters, both optional.
+    Also accepts the parameter *gauss_mu* and the *gauss_sigma* which respectively represents the mean and the std. dev. of the random distribution.
 
-    """
+    """  # noqa: E501
     from .. import Consts
     if args["pmut"] <= 0.0:
         return 0

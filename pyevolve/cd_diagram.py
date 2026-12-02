@@ -1,30 +1,18 @@
 """
 Critical difference (CD) diagram statistics.
 
-Compares several algorithms over several problems (datasets) the way
-Demšar (2006) describes: the algorithms are ranked within each problem,
-the Friedman test checks whether the average ranks differ at all, and the
-Nemenyi post-hoc test gives the critical difference: two algorithms whose
-average ranks differ by less than the CD are not significantly different.
+Compares several algorithms over several problems (datasets) the way Demšar (2006) describes: the algorithms are ranked within each problem, the Friedman test checks whether the average ranks differ at all, and the Nemenyi post-hoc test gives the critical difference: two algorithms whose average ranks differ by less than the CD are not significantly different.
 
-This module only computes; the drawing is ``pyevolve.graph.graph_cd_diagram``
-(``pyevolve_graph --cd``). It needs no third-party package: the Friedman
-p-values and the Nemenyi critical values are computed in pure Python.
+This module only computes; the drawing is ``pyevolve.graph.graph_cd_diagram`` (``pyevolve_graph --cd``).
+It needs no third-party package: the Friedman p-values and the Nemenyi critical values are computed in pure Python.
 
 Results are read as *records* ``(problem, algorithm, score)``:
 
-- from the SQLite statistics database of ``DBAdapters.DBSQLite`` or the CSV file
-  of ``DBAdapters.DBFileCSV``: one record per run (identify), the score is the
-  best raw score at the last recorded generation and the identify names the
-  algorithm and the problem, ``"<algorithm>@<problem>"`` with an optional
-  ``"#<run>"`` suffix, e.g. ``"PMX@berlin52#3"``;
-- from a long-format CSV file with a header row containing (at least) the
-  columns ``problem``, ``algorithm`` and ``score``, e.g. the ``results.csv``
-  written by ``pyevolve.planning.run_tsp``.
+- from the SQLite statistics database of ``DBAdapters.DBSQLite`` or the CSV file of ``DBAdapters.DBFileCSV``: one record per run (identify), the score is the best raw score at the last recorded generation and the identify names the algorithm and the problem, ``"<algorithm>@<problem>"`` with an optional ``"#<run>"`` suffix, e.g. ``"PMX@berlin52#3"``;
+- from a long-format CSV file with a header row containing (at least) the columns ``problem``, ``algorithm`` and ``score``, e.g. the ``results.csv`` written by ``pyevolve.planning.run_tsp``.
 
-Reference: J. Demšar, "Statistical Comparisons of Classifiers over Multiple
-Data Sets", Journal of Machine Learning Research 7 (2006) 1-30.
-"""
+Reference: J. Demšar, "Statistical Comparisons of Classifiers over Multiple Data Sets", Journal of Machine Learning Research 7 (2006) 1-30.
+"""  # noqa: E501
 
 import csv
 import fnmatch
@@ -69,8 +57,8 @@ def default_score_column(minimize):
 def parse_identify(identify, separator=DEFAULT_IDENTIFY_SEPARATOR):
     """Split an identify into ``(algorithm, problem)``.
 
-    ``"PMX@berlin52#3"`` gives ``("PMX", "berlin52")``: the run suffix after the
-    last ``"#"`` is dropped. Returns ``None`` when the separator is missing.
+    ``"PMX@berlin52#3"`` gives ``("PMX", "berlin52")``: the run suffix after the last ``"#"`` is dropped.
+    Returns ``None`` when the separator is missing.
 
     ### Parameters
 
@@ -158,21 +146,18 @@ def load_scores_csv(filename, minimize=False, separator=DEFAULT_IDENTIFY_SEPARAT
                     score_column=None, algorithm_column="algorithm", problem_column="problem"):
     """Read scores from a CSV file, either long format or ``DBAdapters.DBFileCSV`` format.
 
-    - **Long format**: a header row with the problem, algorithm and score columns
-      (``problem``, ``algorithm``, ``score`` by default; other columns are ignored).
-      Delimiter ``,``, ``;`` or tab. Every row is one record; *patterns* filter the
-      algorithm names.
-    - **DBFileCSV format**: ``;``-separated rows without a header,
-      ``identify;generation;rawMax;rawMin;...``. As for ``load_scores_sqlite``, every
-      identify gives one record with the score at its last generation.
+    - **Long format**: a header row with the problem, algorithm and score columns (``problem``, ``algorithm``, ``score`` by default; other columns are ignored).
+      Delimiter ``,``, ``;`` or tab.
+      Every row is one record; *patterns* filter the algorithm names.
+    - **DBFileCSV format**: ``;``-separated rows without a header, ``identify;generation;rawMax;rawMin;...``.
+      As for ``load_scores_sqlite``, every identify gives one record with the score at its last generation.
 
     ### Parameters
 
     - `filename`: path of the CSV file
     - `minimize`: DBFileCSV format only: when ``score_column`` is ``None`` use ``rawMin``, else ``rawMax``
     - `separator`: DBFileCSV format only: separator between algorithm and problem in the identify
-    - `patterns`: optional list of glob patterns, matched against the identify (DBFileCSV format)
-      or the algorithm (long format)
+    - `patterns`: optional list of glob patterns, matched against the identify (DBFileCSV format) or the algorithm (long format)
     - `score_column`: column holding the score (``"score"`` by default for the long format)
     - `algorithm_column`: long format only: column naming the algorithm, e.g. ``"crossover_method"``
     - `problem_column`: long format only: column naming the problem
@@ -180,7 +165,7 @@ def load_scores_csv(filename, minimize=False, separator=DEFAULT_IDENTIFY_SEPARAT
     ### Returns
 
     A list of ``ScoreRecord(problem, algorithm, score)``.
-    """
+    """  # noqa: E501
     with open(filename, newline="") as file:
         sample = file.read(4096)
         file.seek(0)
@@ -445,10 +430,8 @@ _Q_ALPHA_CACHE = {}
 def nemenyi_q_alpha(k, alpha=0.05):
     """Critical value q_alpha of the two-tailed Nemenyi test for *k* algorithms.
 
-    It is the upper *alpha* quantile of the studentized range statistic for *k*
-    groups and infinite degrees of freedom, divided by sqrt(2) (Demšar 2006, Table 5a;
-    e.g. 2.569 for k=4, alpha=0.05).
-    """
+    It is the upper *alpha* quantile of the studentized range statistic for *k* groups and infinite degrees of freedom, divided by sqrt(2) (Demšar 2006, Table 5a; e.g. 2.569 for k=4, alpha=0.05).
+    """  # noqa: E501
     if k < 2:
         raise ValueError("k must be at least 2")
     if not 0.0 < alpha < 1.0:
@@ -508,14 +491,12 @@ def critical_difference(k, n_problems, alpha=0.05):
 def cliques(average_rank_dict, cd):
     """Groups of algorithms that are not significantly different.
 
-    A group is a maximal run of algorithms (sorted by average rank) whose ranks
-    span less than *cd*; single algorithms and groups inside another group are
-    not returned.
+    A group is a maximal run of algorithms (sorted by average rank) whose ranks span less than *cd*; single algorithms and groups inside another group are not returned.
 
     ### Returns
 
     A list of algorithm lists, best ranked group first.
-    """
+    """  # noqa: E501
     names = sorted(average_rank_dict, key=lambda name: (average_rank_dict[name], name))
     groups = []
     last_end = -1

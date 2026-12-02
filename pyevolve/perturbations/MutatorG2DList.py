@@ -80,9 +80,8 @@ def G2DListMutatorIntegerGaussianGradient(genome, **args):
 
     Accepts the *rangemin* and *rangemax* genome parameters, both optional.
 
-    This routine generates a gaussian value with mu=1.0 and std=0.0333 and then
-    the gene is multiplied by this value. This will cause the gene to drift
-    no matter how large it is.
+    This routine generates a gaussian value with mu=1.0 and std=0.0333 and then the gene is multiplied by this value.
+    This will cause the gene to drift no matter how large it is.
 
     """
 
@@ -128,11 +127,10 @@ def G2DListMutatorIntegerGaussianGradient(genome, **args):
 def G2DListMutatorIntegerGaussian(genome, **args):
     """ A gaussian mutator for G2DList of Integers
 
-    Accepts the *rangemin* and *rangemax* genome parameters, both optional. Also
-    accepts the parameter *gauss_mu* and the *gauss_sigma* which respectively
-    represents the mean and the std. dev. of the random distribution.
+    Accepts the *rangemin* and *rangemax* genome parameters, both optional.
+    Also accepts the parameter *gauss_mu* and the *gauss_sigma* which respectively represents the mean and the std. dev. of the random distribution.
 
-    """
+    """  # noqa: E501
 
     if args["pmut"] <= 0.0:
         return 0
@@ -227,11 +225,10 @@ def G2DListMutatorAllele(genome, **args):
 def G2DListMutatorRealGaussian(genome, **args):
     """ A gaussian mutator for G2DList of Real
 
-    Accepts the *rangemin* and *rangemax* genome parameters, both optional. Also
-    accepts the parameter *gauss_mu* and the *gauss_sigma* which respectively
-    represents the mean and the std. dev. of the random distribution.
+    Accepts the *rangemin* and *rangemax* genome parameters, both optional.
+    Also accepts the parameter *gauss_mu* and the *gauss_sigma* which respectively represents the mean and the std. dev. of the random distribution.
 
-    """
+    """  # noqa: E501
 
     if args["pmut"] <= 0.0:
         return 0
@@ -283,10 +280,9 @@ def G2DListMutatorRealGaussianGradient(genome, **args):
 
     Accepts the *rangemin* and *rangemax* genome parameters, both optional.
 
-    The difference is that this multiplies the gene by gauss(1.0, 0.0333), allowing
-    for a smooth gradient drift about the value.
+    The difference is that this multiplies the gene by gauss(1.0, 0.0333), allowing for a smooth gradient drift about the value.
 
-    """
+    """  # noqa: E501
 
     if args["pmut"] <= 0.0:
         return 0

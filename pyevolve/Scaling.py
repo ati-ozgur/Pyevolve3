@@ -89,21 +89,18 @@ def PowerLawScaling(pop):
 
 
 def BoltzmannScaling(pop):
-    """ Boltzmann scaling scheme. You can specify the **boltz_temperature** to the
-    population parameters, this parameter will set the start temperature. You
-    can specify the **boltz_factor** and the **boltz_min** parameters, the **boltz_factor**
-    is the value that the temperature will be subtracted and the **boltz_min** is the
-    mininum temperature of the scaling scheme. The temperature falls every time the population is scaled (about
-    once per generation; the populations of all generations share their parameters).
+    """ Boltzmann scaling scheme.
+     You can specify the **boltz_temperature** to the population parameters, this parameter will set the start temperature.
+     You can specify the **boltz_factor** and the **boltz_min** parameters, the **boltz_factor** is the value that the temperature will be subtracted and the **boltz_min** is the mininum temperature of the scaling scheme.
+     The temperature falls every time the population is scaled (about once per generation; the populations of all generations share their parameters).
 
     .. versionadded: 0.6
        The `BoltzmannScaling` function.
 
     ::: {.callout-warning title="Changed in version 0.8 (backward incompatible)"}
-    The temperature really falls now; before, the lowered temperature was stored under another name
-    (`boltzTemperature`), so every generation used the start temperature minus one **boltz_factor**.
+    The temperature really falls now; before, the lowered temperature was stored under another name (`boltzTemperature`), so every generation used the start temperature minus one **boltz_factor**.
     :::
-    """
+    """  # noqa: E501
     from . import Consts
     boltz_temperature = pop.getParam("boltz_temperature", Consts.CDefScaleBoltzStart)
     boltz_factor = pop.getParam("boltz_factor", Consts.CDefScaleBoltzFactor)
@@ -130,7 +127,8 @@ def BoltzmannScaling(pop):
 
 
 def ExponentialScaling(pop):
-    """ Exponential Scaling Scheme. The fitness will be the same as (e^score).
+    """ Exponential Scaling Scheme.
+     The fitness will be the same as (e^score).
 
     .. versionadded: 0.6
        The `ExponentialScaling` function.
@@ -141,8 +139,8 @@ def ExponentialScaling(pop):
 
 
 def SaturatedScaling(pop):
-    """ Saturated Scaling Scheme. The fitness will be the same as 1.0-(e^(-score)): it rises with the score and
-    saturates at 1, so differences between large scores shrink.
+    """ Saturated Scaling Scheme.
+     The fitness will be the same as 1.0-(e^(-score)): it rises with the score and saturates at 1, so differences between large scores shrink.
 
     .. versionadded: 0.6
        The `SaturatedScaling` function.
@@ -151,10 +149,8 @@ def SaturatedScaling(pop):
     It computed 1.0-(e^score), which falls as the score rises and is negative for every positive score.
     :::
 
-    Scores below -690 (`SATURATED_MIN_SCORE`) are scaled as -690, so they all get the same, very negative, fitness
-    of about -1e299: e^(-score) overflows below about -709.78, and sums of fitness values near the float limit
-    (population average, roulette wheel) overflow too.
-    """
+    Scores below -690 (`SATURATED_MIN_SCORE`) are scaled as -690, so they all get the same, very negative, fitness of about -1e299: e^(-score) overflows below about -709.78, and sums of fitness values near the float limit (population average, roulette wheel) overflow too.
+    """  # noqa: E501
     for i in range(len(pop)):
         score = max(pop[i].score, SATURATED_MIN_SCORE)
         pop[i].fitness = -math.expm1(-score)  # 1 - e^(-score), exact also for scores near 0
@@ -162,7 +158,8 @@ def SaturatedScaling(pop):
 
 
 def RankScaling(pop):
-    """ Rank Scaling Scheme. The fitness will be calculated according to rank.
+    """ Rank Scaling Scheme.
+     The fitness will be calculated according to rank.
 
     .. versionadded: 0.7
        The `RankScaling` function.

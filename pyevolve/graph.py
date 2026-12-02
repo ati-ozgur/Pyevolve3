@@ -20,10 +20,8 @@ _NON_INTERACTIVE_BACKENDS = {"agg", "cairo", "pdf", "pgf", "ps", "svg", "templat
 def _show_or_save(filesave, default_name):
     """Save the current figure to *filesave*, or show it.
 
-    When no file name is given but matplotlib has no way to display a window
-    (headless backend), the figure is saved to ``pyevolve_<default_name>.png``
-    instead of being silently discarded.
-    """
+    When no file name is given but matplotlib has no way to display a window (headless backend), the figure is saved to ``pyevolve_<default_name>.png`` instead of being silently discarded.
+    """  # noqa: E501
     if not filesave and matplotlib.get_backend().lower() in _NON_INTERACTIVE_BACKENDS:
         filesave = "pyevolve_%s.png" % (default_name,)
         print("No display available, saving the graph instead (use -o to choose the file name).")
@@ -376,22 +374,18 @@ def _draw_cd_rank_axis(ax, x_of, low, high, cd):
 def graph_cd_diagram(average_rank_dict, cd, groups=None, note=None, filesave=None):  # noqa: C901
     """Draw a critical difference diagram (Demšar 2006).
 
-    The rank axis runs along the top with rank 1 (best) on the left. Every
-    algorithm hangs off the axis at its average rank, the better half labelled
-    on the left, the other half on the right. Thick bars join the groups of
-    algorithms that are not significantly different, the bar above the axis
-    shows the length of the critical difference.
+    The rank axis runs along the top with rank 1 (best) on the left.
+    Every algorithm hangs off the axis at its average rank, the better half labelled on the left, the other half on the right.
+    Thick bars join the groups of algorithms that are not significantly different, the bar above the axis shows the length of the critical difference.
 
     ### Parameters
 
     - `average_rank_dict`: ``{algorithm: average rank}``
     - `cd`: the critical difference, see ``pyevolve.cd_diagram.critical_difference``
-    - `groups`: groups of not significantly different algorithms (``cd_diagram.cliques``);
-      computed from *cd* when ``None``
-    - `note`: optional text written under the diagram, e.g. a warning that the
-      Friedman test did not reject
+    - `groups`: groups of not significantly different algorithms (``cd_diagram.cliques``); computed from *cd* when ``None``
+    - `note`: optional text written under the diagram, e.g. a warning that the Friedman test did not reject
     - `filesave`: file to write; the figure is shown when ``None``
-    """
+    """  # noqa: E501
     from pyevolve import cd_diagram
 
     if groups is None:
@@ -743,9 +737,8 @@ def _draw_graphs(parser, options, pop, identify_list):
 def main(argv=None):
     """Command line entry point.
 
-    ``argv`` is a list of arguments (without the program name); when ``None``
-    the arguments are read from ``sys.argv``. This allows calling the tool from
-    Python or a notebook, e.g. ``main(["-i", "ex1", "--errorbars-raw"])``.
+    ``argv`` is a list of arguments (without the program name); when ``None`` the arguments are read from ``sys.argv``.
+    This allows calling the tool from Python or a notebook, e.g. ``main(["-i", "ex1", "--errorbars-raw"])``.
     """
     global options
     from pyevolve import __version__ as pyevolve_version
