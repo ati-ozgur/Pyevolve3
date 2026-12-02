@@ -4,14 +4,20 @@ Lines inside a paragraph or list item are joined, then split again at sentence e
 Fenced and indented code, front matter, headings, tables, images, HTML, blockquotes, Quarto divs and
 shortcodes are left untouched, and hard line breaks (two trailing spaces or a backslash) are kept.
 
+For a `.py` file only the module docstring is reflowed (the example docstrings are Markdown rendered into
+docs/source/examples.md).
+
 Usage:
     python tools/reflow_md.py FILE...            # rewrite the files in place
     python tools/reflow_md.py --check FILE...    # list files that need reflowing, exit 1 if any
 """
 
 import argparse
+import ast
 import re
 import sys
+
+MAX_LINE_LENGTH = 120  # ruff line-length in pyproject.toml
 
 FENCE = re.compile(r"^\s*(`{3,}|~{3,})")
 LIST_ITEM = re.compile(r"^(\s*(?::\s+)?(?:[-*+]|\d+[.)])(?:\s+\[[ xX]\])?\s+|\s*:\s+)")
@@ -120,6 +126,31 @@ def reflow(text):
     return "\n".join(out)
 
 
+def reflow_python(source):
+    """Reflow the Markdown in a module docstring (as rendered into the docs by generate_examples.py).
+
+    A docstring with lines over ruff's limit gets `# noqa: E501` after its closing quotes.
+    """
+    tree = ast.parse(source)
+    node = tree.body[0] if tree.body else None
+    if not (isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant) and isinstance(node.value.value, str)):
+        return source
+    lines = source.split("\n")
+    first, last = node.lineno - 1, node.end_lineno - 1
+    opening, closing = lines[first], lines[last]
+    quote = opening.lstrip()[:3]
+    if quote not in ('"""', "'''") or first == last or closing.rstrip() != quote and not closing.startswith(quote):
+        return source
+    body = "\n".join([opening[opening.index(quote) + 3 :]] + lines[first + 1 : last])
+    new_body = reflow(body).split("\n")
+    new_opening = opening[: opening.index(quote) + 3] + new_body[0]
+    noqa = "  # noqa: E501"
+    closing = closing.replace(noqa, "")
+    if any(len(line) > MAX_LINE_LENGTH for line in new_body) and "noqa" not in closing:
+        closing += noqa
+    return "\n".join(lines[:first] + [new_opening] + new_body[1:] + [closing] + lines[last + 1 :])
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--check", action="store_true", help="do not write; exit 1 if any file needs reflowing")
@@ -129,7 +160,7 @@ def main(argv=None):
     for path in args.files:
         with open(path, encoding="utf-8") as f:
             text = f.read()
-        new = reflow(text)
+        new = reflow_python(text) if path.endswith(".py") else reflow(text)
         if new != text:
             changed.append(path)
             if not args.check:
