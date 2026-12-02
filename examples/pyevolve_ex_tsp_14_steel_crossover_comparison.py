@@ -14,10 +14,13 @@ Every crossover of `pyevolve.planning.CROSSOVERS` (PMX, OX, OX2, CX, POS, MPX, E
 - **direct**: the standard TSP crossover on the slab permutation; it may split orders anywhere
 - **order**: the same crossover wrapped by `make_order_crossover`, recombining the parents' order sequences; the children keep every order as one block
 
-The heat-size aware crossover `heat` (`make_heat_crossover`: copies a run of complete heats from one parent and inserts them where the carbon content matches) works on the slab sequence itself, so it runs in direct mode only.
+The heat-aware crossover `heat` runs in both modes too:
+
+- **direct heat** (`make_heat_crossover` with the campaign tonnage): copies a run of complete heats (cut at roll changes like the evaluator) from one parent and inserts it where the carbon content matches; it splits orders
+- **order heat** (`make_order_heat_crossover`): copies a run of whole carbon runs (consecutive orders of one carbon content) of one parent's order sequence and inserts it where the carbon content matches, preferring places where the width does not widen; orders stay whole
 
 The distance-aware crossovers (`DISTANCE_AWARE_CROSSOVERS`: GX, IGX, SCX, CSOX) get the campaign model's transition penalties: order-to-order in order mode, slab-to-slab (looked up through each slab's order) in direct mode.
-Each combination runs for every seed and both GA setups of example 13 (`sorted start`: a share of sorted individuals, the GA's default linear ranking selection; `random start`: tournament selection); ``--ga`` sets the GA as ``key=value`` pairs: ``generations`` (1000), ``population_size`` (80), ``mutation_rate`` (0.5, both mutators), ``sorted_share`` (0.2), ``sorted_crossover_rate`` (0.5), ``random_crossover_rate`` (0.9) and ``tournament_pool`` (3).
+Each combination runs for every seed and both GA setups of example 13 (`sorted start`: a share of sorted individuals, the GA's default linear ranking selection; `random start`: tournament selection); ``--ga`` sets the GA as ``key=value`` pairs: ``generations`` (1000), ``population_size`` (80), ``mutation_rate`` (0.5, every mutator), ``heat_mutator`` (1: use the campaign-aware `make_heat_mutator`, which tops up underfilled heats and moves heats next to a heat of the same carbon content; 0: off), ``insertion_mutator`` (0: off; 1: also `G1DListMutatorInsertion`, which moves single slabs and so splits orders; up to version 0.8 the only mutators were the block move and this one), ``sorted_share`` (0.2), ``sorted_crossover_rate`` (0.5), ``random_crossover_rate`` (0.9) and ``tournament_pool`` (3).
 
 Some library crossovers are very slow on 800-2000 slabs (one direct IGX or SCX call on 800 slabs takes over a second), so every run stops after its generations or after `--max-minutes`, whichever comes first; the table reports the generations each run reached, so compare costs together with that column.
 
@@ -104,7 +107,9 @@ from pyevolve.planning.steel import (
     make_block_move_mutator,
     make_combined_penalty_cost,
     make_heat_crossover,
+    make_heat_mutator,
     make_order_crossover,
+    make_order_heat_crossover,
     make_sorted_initializator,
     make_thickness_penalty_cost,
     make_width_penalty_cost,
@@ -124,9 +129,11 @@ COST_DEFAULTS = {"coffin_violation_penalty": COFFIN_VIOLATION_PENALTY, "roll_cha
 OPTIONAL_SETTINGS = {"warmup_length", "carbon_change_penalty"}
 #: ``--ga`` keys and defaults (the search: run length, population, operator rates, the two setups)
 GA_DEFAULTS = {"generations": 1000, "population_size": 80, "mutation_rate": 0.5, "sorted_share": 0.2,
-               "sorted_crossover_rate": 0.5, "random_crossover_rate": 0.9, "tournament_pool": 3}
+               "sorted_crossover_rate": 0.5, "random_crossover_rate": 0.9, "tournament_pool": 3, "heat_mutator": 1,
+               "insertion_mutator": 0}
 #: settings that must be whole numbers
-INTEGER_SETTINGS = {"generations", "population_size", "tournament_pool", "warmup_length"}
+INTEGER_SETTINGS = {"generations", "population_size", "tournament_pool", "warmup_length", "heat_mutator",
+                    "insertion_mutator"}
 SETUPS = ["sorted start", "random start"]
 
 
@@ -147,7 +154,7 @@ CSV_FIELDS = ["dataset", "slabs", "setup", "mode", "crossover", "seed", "cost", 
 #: columns that must be equal in every row of a results file (a resumed run must use the same settings)
 SETTING_FIELDS = ["plant_rules", "costs", "ga", "max_minutes"]
 DEFAULT_CSV = "steel_crossover_comparison.csv"
-HEAT = "heat"  # the heat crossover is built per dataset by make_heat_crossover; direct mode only
+HEAT = "heat"  # built per dataset: make_heat_crossover (direct) or make_order_heat_crossover (order)
 
 
 def _number(text, key):
@@ -211,7 +218,7 @@ def slab_distance_matrix(model):
 def evolve(model, crossover, mode, setup, budget):
     """Run one GA; return ``(CampaignResult, best slab sequence, generations reached, seconds)``.
 
-    ``budget`` holds ``seed``, ``generations``, ``population_size``, ``mutation_rate``, ``max_seconds``, ``slab_matrix`` (direct GX/IGX/SCX/CSOX, else None) and ``db_adapter`` (a ``DBAdapters`` instance or None).
+    ``budget`` holds ``seed``, ``generations``, ``population_size``, ``mutation_rate``, ``max_seconds``, ``heat_mutator`` / ``insertion_mutator`` (0 or 1), ``slab_matrix`` (direct GX/IGX/SCX/CSOX, else None) and ``db_adapter`` (a ``DBAdapters`` instance or None).
     """  # noqa: E501
     slab_orders = model.slab_orders
     slab_matrix = budget["slab_matrix"]
@@ -219,8 +226,11 @@ def evolve(model, crossover, mode, setup, budget):
     genome = G1DList.G1DList(len(slab_orders.slabs))
     genome.evaluator.set(model.evaluator)
     genome.initializator.set(make_sorted_initializator(slab_orders, sorted_share=setup["sorted_share"], unit="slab"))
-    if crossover is make_heat_crossover:
-        genome.crossover.set(make_heat_crossover(slab_orders, heat_size=model.rules.heat_size))
+    if crossover is make_heat_crossover and mode == "order":
+        genome.crossover.set(make_order_heat_crossover(slab_orders))
+    elif crossover is make_heat_crossover:
+        genome.crossover.set(make_heat_crossover(slab_orders, heat_size=model.rules.heat_size,
+                                                 max_weight=model.rules.max_weight))
     elif mode == "order":
         genome.crossover.set(make_order_crossover(slab_orders, crossover, distance_matrix=model.transition))
     else:
@@ -228,7 +238,10 @@ def evolve(model, crossover, mode, setup, budget):
         if slab_matrix is not None:
             genome.setParams(distance_matrix_list=slab_matrix)
     genome.mutator.set(make_block_move_mutator(slab_orders))
-    genome.mutator.add(G1DListMutatorInsertion)
+    if budget["heat_mutator"]:
+        genome.mutator.add(make_heat_mutator(slab_orders, campaign_rules=model.rules))
+    if budget["insertion_mutator"]:
+        genome.mutator.add(G1DListMutatorInsertion)
 
     ga = GSimpleGA.GSimpleGA(genome)
     ga.setMinimax(Consts.minimaxType["minimize"])
@@ -285,7 +298,7 @@ def select_crossovers(text):
 
 
 def combinations(args):
-    """Yield the selected ``(dataset, setup, mode, crossover)`` combinations (the heat crossover: direct only)."""
+    """Yield the selected ``(dataset, setup, mode, crossover)`` combinations."""
     datasets = select_datasets(args.dataset)
     modes = select(MODES, args.mode, "mode")
     crossovers = select_crossovers(args.crossover)
@@ -294,8 +307,6 @@ def combinations(args):
         for setup_name in setups:
             for mode in modes:
                 for name in crossovers:
-                    if name == HEAT and mode != "direct":
-                        continue  # the heat crossover recombines slab sequences, there is no order variant
                     yield dataset, setup_name, mode, name
 
 
@@ -319,8 +330,9 @@ def run_task(task):
         db_adapter = DBAdapters.DBSQLite(dbname=task["db_part"], identify=identify, resetDB=True,
                                          frequency=task["db_frequency"])
     budget = {"seed": task["seed"], "generations": ga["generations"], "population_size": ga["population_size"],
-              "mutation_rate": ga["mutation_rate"], "max_seconds": task["max_seconds"], "slab_matrix": slab_matrix,
-              "db_adapter": db_adapter}
+              "mutation_rate": ga["mutation_rate"], "heat_mutator": ga["heat_mutator"],
+              "insertion_mutator": ga["insertion_mutator"], "max_seconds": task["max_seconds"],
+              "slab_matrix": slab_matrix, "db_adapter": db_adapter}
     result, sequence, reached, seconds = evolve(model, CROSSOVERS[task["crossover"]], task["mode"],
                                                 make_setup(task["setup"], ga), budget)
     return {

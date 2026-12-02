@@ -48,6 +48,7 @@ from pyevolve.planning.steel import (
     make_hardness_penalty_cost,
     make_heat_crossover,
     make_heat_mutator,
+    make_order_heat_crossover,
     make_order_block_initializator,
     make_order_crossover,
     make_order_sequence_cost,
@@ -722,6 +723,62 @@ class SteelHeatTestCase(TestCase):
                 for heat in split_into_heats(orders.slabs, sequence):
                     self.assertEqual(len({orders.slabs[slab]["carbon_content"] for slab in heat}), 1)
                     self.assertLessEqual(sum(orders.slabs[slab]["weight"] for slab in heat), 200)
+
+    def test_campaign_aware_heat_crossover(self):
+        orders = heat_slabs()  # slabs 0-4: 60 t of carbon 0.05, slabs 5-7: 50 t of carbon 0.10
+        mom, dad = G1DList.G1DList(8), G1DList.G1DList(8)
+        mom.setInternalList(list(range(8)))
+        dad.setInternalList([5, 0, 6, 3, 7, 1, 4, 2])
+        target = "pyevolve.planning.steel.sequencing.rand_randint"
+        # without campaigns mom's first heat is [0 1 2]; with 120 t campaigns [0 1] [2 3] ... it is [0 1]
+        with patch(target, side_effect=[0, 1]):
+            unaware = make_heat_crossover(orders)(None, mom=mom, dad=dad, count=1)[0]
+        with patch(target, side_effect=[0, 1]):
+            aware = make_heat_crossover(orders, max_weight=120)(None, mom=mom, dad=dad, count=1)[0]
+        # rest of dad [5 6 | 3 | 7 | 4 2]: the first one-side match nearest to position 0 is boundary 2
+        self.assertEqual(unaware.getInternalList(), [5, 6, 0, 1, 2, 3, 7, 4])
+        self.assertEqual(aware.getInternalList(), [5, 6, 0, 1, 3, 7, 4, 2])
+
+    def test_order_heat_crossover(self):
+        rows = [{"width": width, "thickness_end": 4.0, "carbon_content": carbon, "weight": 50.0,
+                 "piece_id": f"{order + 1}_{order}"}
+                for order, (carbon, width) in enumerate(((0.05, 1900.0), (0.10, 1800.0), (0.05, 1700.0),
+                                                         (0.10, 1600.0)))]
+        orders = SlabOrders(rows)  # one slab per order, so slab and order indexes are equal
+        mom, dad = G1DList.G1DList(4), G1DList.G1DList(4)
+        mom.setInternalList([0, 2, 1, 3])  # carbon runs [0 2] (0.05) [1 3] (0.10)
+        dad.setInternalList([1, 0, 3, 2])  # four carbon runs of one order each
+        crossover = make_order_heat_crossover(orders)
+        # sister: mom's run 0 = [0 2]; rest of dad [1 3] has no 0.05 neighbour and every place narrows on one side,
+        # so the place nearest to the run's donor position 0 wins
+        # brother: dad's run 1 = [0] (0.05, 1900 mm); rest of mom [2 1 3]: boundaries 0 (before order 2) and 1 (after
+        # it) both touch 0.05, boundary 0 also narrows on both sides (1900 -> 1700), so it beats the nearer boundary 1
+        with patch("pyevolve.planning.steel.sequencing.rand_randint", side_effect=[0, 1, 1, 2]):
+            sister, brother = crossover(None, mom=mom, dad=dad, count=2)
+        self.assertEqual(sister.getInternalList(), [0, 2, 1, 3])
+        self.assertEqual(brother.getInternalList(), [0, 2, 1, 3])
+        with patch("pyevolve.planning.steel.sequencing.rand_randint", side_effect=[0, 1]):
+            sister, brother = crossover(None, mom=mom, dad=dad, count=1)
+        self.assertIsNone(brother)
+
+    def test_order_heat_crossover_random_parents(self):
+        orders = load_steel_orders(list_steel_datasets()[1])
+        crossover = make_order_heat_crossover(orders)
+        size = len(orders.slabs)
+        random.seed(7)
+        for _ in range(10):
+            mom, dad = G1DList.G1DList(size), G1DList.G1DList(size)
+            mom.setInternalList(orders.expand(random.sample(range(len(orders)), len(orders))))
+            dad.setInternalList(random.sample(range(size), size))  # splits in a parent are fine
+            before = (list(mom.getInternalList()), list(dad.getInternalList()))
+            for count in (1, 2):
+                children = [child for child in crossover(None, mom=mom, dad=dad, count=count) if child is not None]
+                self.assertEqual(len(children), count)
+                for child in children:
+                    sequence = child.getInternalList()
+                    self.assertEqual(sorted(sequence), list(range(size)))
+                    self.assertEqual(orders.count_splits(sequence), 0)
+            self.assertEqual((mom.getInternalList(), dad.getInternalList()), before)
 
     def test_heat_mutator_top_up(self):
         orders = heat_slabs()  # slabs 0-4: 60 t of carbon 0.05, slabs 5-7: 50 t of carbon 0.10

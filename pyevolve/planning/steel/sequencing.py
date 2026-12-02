@@ -4,7 +4,7 @@
 - rolling campaigns with the coffin shape: :class:`CampaignRules`, :class:`OrderCampaignModel` (order permutation) and :class:`SlabCampaignModel` (slab permutation, orders may be split); :func:`campaign_profiles` lists every campaign slab by slab (warm-up / body phase, violations, heats) for the coffin plots of :mod:`~pyevolve.planning.steel.plot`
 - operators for slab permutations that keep orders together: :func:`make_order_block_initializator`, :func:`make_block_move_mutator`
 - :func:`make_order_crossover`: any permutation crossover (OX by default) applied to the parents' order sequences; the children keep every order as one block
-- heats: :func:`split_into_heats` cuts a slab sequence into heats (one carbon content, at most ``heat_size`` tonnes); :func:`make_heat_crossover` recombines whole heats, :func:`make_heat_mutator` fills underfilled heats
+- heats: :func:`split_into_heats` cuts a slab sequence into heats (one carbon content, at most ``heat_size`` tonnes); :func:`make_heat_crossover` recombines whole heats, :func:`make_order_heat_crossover` whole runs of one carbon content without splitting orders, :func:`make_heat_mutator` fills underfilled heats
 - :func:`make_sorted_initializator` seeds part of the population with coffin-friendly sorted sequences (carbon contents in a random order, descending width inside one carbon content), for order or slab permutations
 """  # noqa: E501
 
@@ -40,6 +40,7 @@ __all__ = [
     "campaign_starts",
     "carbon_content_of",
     "make_heat_crossover",
+    "make_order_heat_crossover",
     "make_heat_mutator",
     "split_into_heats",
     "make_order_crossover",
@@ -553,19 +554,22 @@ def split_into_heats(slabs, slab_sequence, heat_size=200, grade=carbon_content_o
             for start, end, _ in _heat_bounds(slab_sequence, weight, grades, heat_size, campaign_starts)]
 
 
-def make_heat_crossover(slab_orders, heat_size=200, grade=carbon_content_of):
+def make_heat_crossover(slab_orders, heat_size=200, grade=carbon_content_of, max_weight=None):
     """Return a heat-size aware crossover for slab permutations.
 
     For each child, the donor parent (mom for the sister, dad for the brother) is cut into heats (:func:`split_into_heats`) and a random run of consecutive heats is copied unchanged: the child inherits complete, single-grade, well-filled heats.
     The other slabs follow in the other parent's order, and the copied heats are inserted at a heat boundary of those slabs where the grade matches on both sides if possible, else on one side, else near the run's position in the donor.
     Heats are read off the child's sequence again by the evaluator, so a child never mixes carbon contents in a heat.
+    With ``max_weight`` (the campaign tonnage of :class:`CampaignRules`) the donor's heats are cut at its roll changes like the evaluator cuts them (:func:`campaign_starts`), so a copied heat is a heat the evaluator also saw.
+    The copied run usually cuts orders, so children have splits; :func:`make_order_heat_crossover` keeps every order whole.
     """  # noqa: E501
     slabs = slab_orders.slabs
     weight = [slab["weight"] for slab in slabs]
     grade_of = [grade(slab) for slab in slabs]
 
     def child_of(donor, other):
-        heats = _heat_bounds(donor, weight, grade_of, heat_size)
+        starts = _campaign_starts(donor, weight, max_weight) if max_weight is not None else ()
+        heats = _heat_bounds(donor, weight, grade_of, heat_size, starts)
         if len(heats) < 2:
             return list(other)
         c1, c2 = rand_randint(0, len(heats)), rand_randint(0, len(heats))
@@ -606,6 +610,76 @@ def make_heat_crossover(slab_orders, heat_size=200, grade=carbon_content_of):
         return tuple(children)
 
     return heat_crossover
+
+
+def _grade_runs(order_sequence, grade_of_order):
+    """Return the maximal runs of consecutive orders of one grade as ``(start, end)`` (``end`` exclusive)."""
+    runs, start = [], 0
+    for position in range(1, len(order_sequence) + 1):
+        if (position == len(order_sequence)
+                or grade_of_order[order_sequence[position]] != grade_of_order[order_sequence[start]]):
+            runs.append((start, position))
+            start = position
+    return runs
+
+
+def make_order_heat_crossover(slab_orders, grade=carbon_content_of):
+    """Return a heat-aware crossover for slab permutations that never splits an order.
+
+    Each parent is reduced to its order sequence (:func:`order_sequence_of`) and cut into carbon runs: maximal runs of consecutive orders of one ``grade(head slab)`` (the exact carbon content by default), the orders cast in a row of heats of one carbon content.
+    For each child, a random run of consecutive carbon runs of the donor parent (mom for the sister, dad for the brother) is copied unchanged; the other orders follow in the other parent's order.
+    The copied run is inserted between two orders of the rest where the grade matches on both sides if possible (inside a run of its own carbon content, so their heats merge), else on one side; ties go to the place where the width does not widen into or out of the run (the coffin body), then to the place nearest to the run's position in the donor.
+    Children are expanded to slabs with every order as one block (its slabs in file order), so they have no splits, unlike :func:`make_heat_crossover`.
+    """  # noqa: E501
+    heads = slab_orders.heads
+    grade_of = [grade(head) for head in heads]
+    width = [head["width"] for head in heads]
+
+    def child_of(donor, other):
+        runs = _grade_runs(donor, grade_of)
+        if len(runs) < 2:
+            return list(other)
+        c1, c2 = rand_randint(0, len(runs)), rand_randint(0, len(runs))
+        while c1 == c2:
+            c2 = rand_randint(0, len(runs))
+        c1, c2 = min(c1, c2), max(c1, c2)
+        segment = donor[runs[c1][0]:runs[c2 - 1][1]]
+        taken = set(segment)
+        rest = [order for order in other if order not in taken]
+        if not rest:
+            return segment
+        target = min(runs[c1][0], len(rest))
+        first, last = segment[0], segment[-1]
+
+        def preference(boundary):
+            before = rest[boundary - 1] if boundary > 0 else None
+            after = rest[boundary] if boundary < len(rest) else None
+            matches = ((before is not None and grade_of[before] == grade_of[first])
+                       + (after is not None and grade_of[after] == grade_of[last]))
+            narrowing = ((before is None or width[before] >= width[first])
+                         + (after is None or width[last] >= width[after]))
+            return (-matches, -narrowing, abs(boundary - target), boundary)
+
+        boundary = min(range(len(rest) + 1), key=preference)
+        return rest[:boundary] + segment + rest[boundary:]
+
+    def order_heat_crossover(genome, **args):
+        mom, dad = args["mom"], args["dad"]
+        mom_orders = order_sequence_of(slab_orders, mom.getInternalList())
+        dad_orders = order_sequence_of(slab_orders, dad.getInternalList())
+        children = []
+        for count, (parent, donor, other) in enumerate(((mom, mom_orders, dad_orders),
+                                                        (dad, dad_orders, mom_orders)), start=1):
+            if args["count"] < count:
+                children.append(None)
+                continue
+            child = parent.clone()
+            child.resetStats()
+            child.setInternalList(slab_orders.expand(child_of(donor, other)))
+            children.append(child)
+        return tuple(children)
+
+    return order_heat_crossover
 
 
 def _move_behind(sequence, moving, anchor):
