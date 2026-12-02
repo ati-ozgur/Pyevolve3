@@ -21,7 +21,8 @@ What's new on the release 0.8:
 > `run_tsp` computed the distances of `EUC_2D` instances (berlin52, eil51, st70, ...) from the coordinates
 > without the TSPLIB rounding to the nearest integer, so its tour lengths did not compare with the published
 > optima (the optimal pcb442 tour scored 50783.5 instead of 50778). It now uses the TSPLIB distances of every
-> bundled instance; random cities keep exact Euclidean distances. Scores of `EUC_2D` runs change.
+> bundled instance; random cities keep exact Euclidean distances. Example 06 builds its distances the same way
+> now. Scores of `EUC_2D` runs change.
 
 **`GSimpleGA`: the last child of an odd-sized population**
 

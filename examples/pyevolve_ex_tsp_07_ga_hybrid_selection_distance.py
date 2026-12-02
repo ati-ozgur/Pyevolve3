@@ -1,4 +1,4 @@
-from pyevolve.planning import crossover_methods, dict_crossoever_operators, load_tsp_problem
+from pyevolve.planning import crossover_methods, dict_crossoever_operators, get_distance_matrixes_from_tsp_problem
 from pyevolve.planning.selector_helper import run_experiment_series, run_selector_ga
 
 
@@ -7,17 +7,9 @@ STRATEGY = "deterministic"
 
 
 def main_run(crossover_operator_func, problemname, log_file):
-    problem = load_tsp_problem(problemname)
-    city_count = len(list(problem.get_nodes()))
-    distance_matrix = {
-        (i, j): problem.get_weight(i, j)
-        for i in range(city_count)
-        for j in range(city_count)
-    }
-    distance_matrix_list = [
-        [distance_matrix[i, j] for j in range(city_count)]
-        for i in range(city_count)
-    ]
+    # TSPLIB distances indexed 0..n-1, whether the instance numbers its nodes from 0 (br17) or from 1 (eil51)
+    distance_matrix, distance_matrix_list = get_distance_matrixes_from_tsp_problem(problemname)
+    city_count = len(distance_matrix_list)
     run_selector_ga(
         crossover_operator_func,
         distance_matrix,
