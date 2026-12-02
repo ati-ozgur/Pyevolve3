@@ -11,7 +11,6 @@ from pyevolve.planning.steel import (
     SYNTHETIC_DATASETS,
     SlabOrders,
     combined_penalty_transition_cost,
-    default_carbon_group,
     evenly_spaced_levels,
     generate_slabs,
     list_steel_datasets,
@@ -56,8 +55,6 @@ class SteelGeneratorTestCase(TestCase):
         self.assertEqual(max(self.orders.weights), 400)
         carbons = [order["carbon_content"] for order in self.orders.heads]
         self.assertTrue(all(0.03 <= carbon <= 0.27 and round(carbon, 2) == carbon for carbon in carbons))
-        for slab in self.slabs:
-            self.assertEqual(slab["carbon_group"], default_carbon_group(slab["carbon_content"]))
 
     def test_thickness_from_weight_width_and_csp_length(self):
         for order, weight in zip(self.orders.heads, self.orders.weights):
@@ -90,8 +87,6 @@ class SteelGeneratorTestCase(TestCase):
         slabs = generate_slabs(100, seed=2, width_modes=(1750,), width_range=(1500, 2000), carbon_levels=levels)
         self.assertTrue(all(1500 <= slab["width"] <= 2000 for slab in slabs))
         self.assertLessEqual({slab["carbon_content"] for slab in slabs}, set(levels))
-        self.assertEqual({slab["carbon_group"] for slab in slabs if slab["carbon_content"] <= 0.11}, {10})
-        self.assertEqual({slab["carbon_group"] for slab in slabs if slab["carbon_content"] >= 0.15}, {100})
 
     def test_truncated_bimodal_normal(self):
         rng = random.Random(3)
@@ -134,7 +129,6 @@ class SteelGeneratorTestCase(TestCase):
     def test_carbon_levels(self):
         levels = evenly_spaced_levels(10)
         self.assertEqual(levels, (0.03, 0.057, 0.083, 0.11, 0.137, 0.163, 0.19, 0.217, 0.243, 0.27))
-        self.assertEqual(sum(default_carbon_group(level) == 10 for level in levels), 4)  # 0.03-0.11
         self.assertEqual(evenly_spaced_levels(1), (0.15,))
         with self.assertRaises(ValueError):
             evenly_spaced_levels(0)

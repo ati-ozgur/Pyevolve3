@@ -1,6 +1,6 @@
 """Steel slab data: reading the CSV files, the bundled datasets and grouping slabs into orders.
 
-The bundled CSV files in ``pyevolve/planning/data/steel`` have one slab per row with the columns ``width, thickness_end, carbon_content, weight, piece_id, carbon_group, job_id``.
+The bundled CSV files in ``pyevolve/planning/data/steel`` have one slab per row with the columns ``width, thickness_end, carbon_content, weight, piece_id`` (the csp files also have ``job_id``).
 A slab is a dict of one CSV row with the numeric columns converted to numbers (:func:`read_slabs`).
 """  # noqa: E501
 
@@ -74,7 +74,7 @@ def load_steel_slabs(dataset):
 # ---------------------------------------------------------------------------------------------------------------
 
 #: Slab columns that must match for the pieces of an order to count as identical.
-ORDER_ATTRIBUTES = ("width", "thickness_end", "carbon_content", "carbon_group")
+ORDER_ATTRIBUTES = ("width", "thickness_end", "carbon_content")
 
 
 def order_id_of(slab):

@@ -74,11 +74,11 @@ from pyevolve.planning.tsp_helper import CROSSOVERS
 from pyevolve.planning.tsplib import parse_tsplib
 from pyevolve.representations import G1DList
 
-CSV = """width,thickness_end,carbon_content,weight,piece_id,carbon_group,job_id
-1500.0,4.0,0.05,27.5,1_1,10,1
-1500.0,4.0,0.05,27.5,1_2,10,2
-1600.0,3.5,0.15,30.0,2_3,100,3
-1550.0,5.0,0.05,28.0,3_4,10,4
+CSV = """width,thickness_end,carbon_content,weight,piece_id,job_id
+1500.0,4.0,0.05,27.5,1_1,1
+1500.0,4.0,0.05,27.5,1_2,2
+1600.0,3.5,0.15,30.0,2_3,3
+1550.0,5.0,0.05,28.0,3_4,4
 """
 
 
@@ -95,17 +95,17 @@ class SteelConversionTestCase(TestCase):
     def test_read_slabs_converts_numbers(self):
         first = slabs()[0]
         self.assertEqual(first["width"], 1500.0)
-        self.assertEqual(first["carbon_group"], 10)
+        self.assertEqual(first["carbon_content"], 0.05)
         self.assertEqual(first["piece_id"], "1_1")
 
     def test_simple_cost(self):
         a, _, b, c = slabs()
         self.assertEqual(simple_transition_cost(a, a), 0)
-        # 100 width + 100 * 0.5 thickness + 1000 * 0.1 carbon + 500 carbon group change
-        self.assertEqual(simple_transition_cost(a, b), 750)
+        # 100 width + 100 * 0.5 thickness + 1000 * 0.1 carbon
+        self.assertEqual(simple_transition_cost(a, b), 250)
         # 50 width + 100 * 1.0 thickness
         self.assertEqual(simple_transition_cost(a, c), 150)
-        self.assertEqual(make_simple_transition_cost(width=0, thickness=0, carbon_content=0)(a, b), 500)
+        self.assertEqual(make_simple_transition_cost(width=0, thickness=0)(a, b), 100)
 
     def test_symmetric_cost_round_trips_as_upper_row(self):
         data = slabs()
@@ -135,19 +135,19 @@ class SteelConversionTestCase(TestCase):
     def test_widening_cost(self):
         a, _, b, c = slabs()
         self.assertEqual(widening_transition_cost(a, a), 0)
-        # 1500 -> 1600 widens by 100: simple 750 plus 2 * 100 extra; narrowing back is the simple 750
-        self.assertEqual(widening_transition_cost(a, b), 950)
-        self.assertEqual(widening_transition_cost(b, a), 750)
+        # 1500 -> 1600 widens by 100: simple 250 plus 2 * 100 extra; narrowing back is the simple 250
+        self.assertEqual(widening_transition_cost(a, b), 450)
+        self.assertEqual(widening_transition_cost(b, a), 250)
         self.assertEqual(widening_transition_cost(a, c), 150 + 2 * 50)
         self.assertEqual(make_widening_transition_cost(widening_factor=1)(a, b), simple_transition_cost(a, b))
-        self.assertEqual(make_widening_transition_cost(widening_factor=2, width=2)(a, b), 750 + 100 + 2 * 100)
+        self.assertEqual(make_widening_transition_cost(widening_factor=2, width=2)(a, b), 250 + 100 + 2 * 100)
 
     def test_widening_cost_round_trips_as_atsp(self):
         problem = parse_tsplib(slabs_to_tsp(slabs(), cost="widening"))
         self.assertEqual(problem.type, "ATSP")
         self.assertEqual(problem.edge_weight_format, "FULL_MATRIX")
-        self.assertEqual(problem.get_weight(0, 2), 950)
-        self.assertEqual(problem.get_weight(2, 0), 750)
+        self.assertEqual(problem.get_weight(0, 2), 450)
+        self.assertEqual(problem.get_weight(2, 0), 250)
 
     def test_width_jump_penalty_table(self):
         self.assertEqual(width_jump_penalty(0), 0)
@@ -292,12 +292,12 @@ class SteelConversionTestCase(TestCase):
             self.assertIn("simple_transition_cost", problem.comment)
 
 
-ORDERS_CSV = """width,thickness_end,carbon_content,weight,piece_id,carbon_group,job_id
-1600.0,4.0,0.05,10.0,1_1,10,1
-1600.0,4.0,0.05,10.0,1_2,10,2
-1500.0,4.0,0.05,10.0,2_3,10,3
-1500.0,4.0,0.05,10.0,2_4,10,4
-1700.0,4.0,0.05,10.0,3_5,10,5
+ORDERS_CSV = """width,thickness_end,carbon_content,weight,piece_id,job_id
+1600.0,4.0,0.05,10.0,1_1,1
+1600.0,4.0,0.05,10.0,1_2,2
+1500.0,4.0,0.05,10.0,2_3,3
+1500.0,4.0,0.05,10.0,2_4,4
+1700.0,4.0,0.05,10.0,3_5,5
 """
 
 
@@ -473,17 +473,17 @@ class SteelOperatorsTestCase(TestCase):
 
     def test_sorted_initializator(self):
         slabs = read_slabs(io.StringIO(ORDERS_CSV))
-        slabs[4]["carbon_group"] = 100  # order 2 (1700) in its own carbon group
+        slabs[4]["carbon_content"] = 0.10  # order 2 (1700) has its own carbon content
         orders = SlabOrders(slabs)
         genome = FakeChromosome([])
         target = "pyevolve.planning.steel.sequencing"
-        # sorted: group order [100, 10]; inside group 10 descending width: order 0 (1600), order 1 (1500)
+        # sorted: group order [0.10, 0.05]; inside group 0.05 descending width: order 0 (1600), order 1 (1500)
         with patch(f"{target}.randomFlipCoin", return_value=True), \
-                patch(f"{target}.rand_sample", side_effect=[[100, 10], [2], [1, 0]]):
+                patch(f"{target}.rand_sample", side_effect=[[0.10, 0.05], [2], [1, 0]]):
             make_sorted_initializator(orders, sorted_share=1.0)(genome)
         self.assertEqual(genome.genomeList, [2, 0, 1])
         with patch(f"{target}.randomFlipCoin", return_value=True), \
-                patch(f"{target}.rand_sample", side_effect=[[10, 100], [1, 0], [2]]):
+                patch(f"{target}.rand_sample", side_effect=[[0.05, 0.10], [1, 0], [2]]):
             make_sorted_initializator(orders, unit="slab")(genome)
         self.assertEqual(genome.genomeList, [0, 1, 2, 3, 4])
         # not sorted: a random permutation of the orders
@@ -577,8 +577,7 @@ def heat_slabs():
                                                            (0.10, 50.0, 1700.0, 3)), start=1):
         for piece in range(count):
             rows.append({"width": width, "thickness_end": 4.0, "carbon_content": carbon, "weight": weight,
-                         "piece_id": f"{order}_{len(rows)}", "carbon_group": 10,
-                         "job_id": len(rows)})
+                         "piece_id": f"{order}_{len(rows)}", "job_id": len(rows)})
     return SlabOrders(rows)  # slabs 0-2 order 1, 3-4 order 2, 5-7 order 3
 
 

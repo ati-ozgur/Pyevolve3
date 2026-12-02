@@ -85,14 +85,13 @@ SIMPLE_COST_WEIGHTS = {
     "width": 1.0,
     "thickness": 100.0,
     "carbon_content": 1000.0,
-    "carbon_group_change": 500.0,
 }
 
 
 def make_simple_transition_cost(round=nint, **weights):
-    """Return a symmetric cost: weighted absolute differences plus a penalty for a carbon group change.
+    """Return a symmetric cost: weighted absolute differences of width, thickness and carbon content.
 
-    ``cost = width * |dw| + thickness * |dt| + carbon_content * |dc| + carbon_group_change * [carbon groups differ]``, rounded with ``round`` (TSPLIB's ``nint`` by default; pass ``round=None`` to keep floats).
+    ``cost = width * |dw| + thickness * |dt| + carbon_content * |dc|``, rounded with ``round`` (TSPLIB's ``nint`` by default; pass ``round=None`` to keep floats).
     ``weights`` override entries of :data:`SIMPLE_COST_WEIGHTS`.
     The default weights only bring the columns to a similar scale (width in mm ~ hundreds, thickness in mm ~ units, carbon in % ~ tenths); they are a starting point, not a calibrated plant model.
     """  # noqa: E501
@@ -106,7 +105,6 @@ def make_simple_transition_cost(round=nint, **weights):
             w["width"] * abs(from_slab["width"] - to_slab["width"])
             + w["thickness"] * abs(from_slab["thickness_end"] - to_slab["thickness_end"])
             + w["carbon_content"] * abs(from_slab["carbon_content"] - to_slab["carbon_content"])
-            + w["carbon_group_change"] * (from_slab["carbon_group"] != to_slab["carbon_group"])
         )
         return value if round is None else round(value)
 

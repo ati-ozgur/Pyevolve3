@@ -12,8 +12,6 @@ restricted to the columns the transition and campaign costs of :mod:`pyevolve.pl
                     "7.9 kg/m^3"; 7.9 t/m^3 = 7.9 g/cm^3 is the density of steel)
 ``carbon_content``  mass %, uniform in 0.03-0.27, or picked from a few carbon levels (``carbon_levels``) ``weight``          tonnes per slab, always 10 t: the order weight is a multiple of 10 t, uniform over 50, 60, ...,
                     400 t (so an order has 5-40 pieces); the paper uses 250-350 t split into ten 25-35 t pieces
-``carbon_group``    10 for low carbon (``carbon_content <= 0.13``), else 100, as in the bundled data (not in the
-                    paper); used by :func:`~pyevolve.planning.steel.costs.simple_transition_cost`
 ``piece_id``        ``"<order>_<piece>"``: orders numbered from 1, pieces numbered from 1 across the whole file;
                     groups the slabs into orders (:class:`~pyevolve.planning.steel.slabs.SlabOrders`)
 ==================  ===============================================================================================
@@ -46,13 +44,11 @@ import sys
 from pathlib import Path
 
 __all__ = [
-    "DEFAULT_CARBON_GROUP_LIMIT",
     "HEAT_SIZE",
     "HEATS_PER_DAY",
     "SLAB_COLUMNS",
     "STEEL_DENSITY",
     "SYNTHETIC_DATASETS",
-    "default_carbon_group",
     "evenly_spaced_levels",
     "generate_slabs",
     "production_weight",
@@ -62,26 +58,18 @@ __all__ = [
 ]
 
 #: Columns written by :func:`write_slabs_csv`, in the order of the bundled files.
-SLAB_COLUMNS = ("width", "thickness_end", "carbon_content", "weight", "piece_id", "carbon_group")
+SLAB_COLUMNS = ("width", "thickness_end", "carbon_content", "weight", "piece_id")
 
 #: Steel density in t/m^3 (= 7.9e-9 t/mm^3).
 STEEL_DENSITY = 7.9
 
 _MM3_PER_M3 = 1e9
 
-#: Largest carbon content (mass %) of carbon group 10; higher contents are group 100.
-DEFAULT_CARBON_GROUP_LIMIT = 0.13
-
 #: Heats a plant casts per day: the middle of a normal 20-30.
 HEATS_PER_DAY = 25
 
 #: Tonnes of liquid steel per heat (as the default ``CampaignRules.heat_size``).
 HEAT_SIZE = 200
-
-
-def default_carbon_group(carbon_content):
-    """Carbon group of the bundled data: 10 for ``carbon_content <= 0.13`` %, else 100."""
-    return 10 if carbon_content <= DEFAULT_CARBON_GROUP_LIMIT else 100
 
 
 def production_weight(days, heats_per_day=HEATS_PER_DAY, heat_size=HEAT_SIZE):
@@ -92,8 +80,8 @@ def production_weight(days, heats_per_day=HEATS_PER_DAY, heat_size=HEAT_SIZE):
 def evenly_spaced_levels(count, low=0.03, high=0.27, decimals=3):
     """Return ``count`` evenly spaced values from ``low`` to ``high`` (both included), rounded to ``decimals``.
 
-    ``evenly_spaced_levels(10)`` gives the carbon levels 0.03, 0.057, 0.083, 0.11, 0.137, ..., 0.27 %: four of carbon group 10 (up to 0.11 %) and six of group 100.
-    """  # noqa: E501
+    ``evenly_spaced_levels(10)`` gives the carbon levels 0.03, 0.057, 0.083, 0.11, 0.137, ..., 0.27 %.
+    """
     if count < 1:
         raise ValueError(f"need at least one level, got {count}")
     if count == 1:
@@ -148,7 +136,7 @@ def _piece_counts(piece_weight, order_weight_range, n_orders, total_weight):
 def generate_slabs(n_orders=None, seed=None, rng=None, *, total_weight=None, piece_weight=10,  # noqa: PLR0913
                    order_weight_range=(50, 400), width_modes=(1250, 1750), width_sigma=125,
                    width_range=(1000, 2000), csp_length_range=(3.5e6, 7.5e6), carbon_range=(0.03, 0.27),
-                   carbon_levels=None, carbon_decimals=2, density=STEEL_DENSITY, carbon_group=default_carbon_group):
+                   carbon_levels=None, carbon_decimals=2, density=STEEL_DENSITY):
     """Return the slab dicts (columns :data:`SLAB_COLUMNS`) of random orders, order by order.
 
     - ``n_orders`` or ``total_weight`` (exactly one): the number of orders, or the backlog's total weight in tonnes (a multiple of ``piece_weight``; e.g. :func:`production_weight` of some days): orders are drawn until the total is reached exactly; the last orders are drawn only from the weights that leave a rest that still makes an order, so every order stays in ``order_weight_range``
@@ -158,7 +146,6 @@ def generate_slabs(n_orders=None, seed=None, rng=None, *, total_weight=None, pie
     - ``csp_length_range`` (mm): uniform range of the CSP length
     - ``carbon_range``: uniform carbon content in mass %, rounded to ``carbon_decimals``; with ``carbon_levels`` the content is picked uniformly from those levels instead (a number ``n`` means ``n`` evenly spaced levels over ``carbon_range``, :func:`evenly_spaced_levels`)
     - ``density``: steel density in t/m^3, for the thickness
-    - ``carbon_group(carbon_content)``: the ``carbon_group`` column
     """  # noqa: E501
     min_pieces, max_pieces, remaining = _piece_counts(piece_weight, order_weight_range, n_orders, total_weight)
     if isinstance(carbon_levels, int):
@@ -191,7 +178,6 @@ def generate_slabs(n_orders=None, seed=None, rng=None, *, total_weight=None, pie
                 "carbon_content": carbon,
                 "weight": piece_weight,
                 "piece_id": f"{order}_{piece}",
-                "carbon_group": carbon_group(carbon),
             })
     return slabs
 

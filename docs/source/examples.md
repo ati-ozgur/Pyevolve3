@@ -454,7 +454,7 @@ Each slab is a city; the distance from slab `a` to slab `b` is the cost of proce
 
 Two transition costs are compared:
 
-- `simple`: weighted width/thickness/carbon differences plus a carbon group change penalty (a symmetric `TSP`)
+- `simple`: weighted width/thickness/carbon content differences (a symmetric `TSP`)
 - `widening`: the same, but moving to a wider slab costs 3x as much as moving to a narrower one (an `ATSP`)
 
 The `.tsp` files are written to `./steel_tsp` in the current working directory (the 2000-slab `ATSP` file is about 17 MB) and read back with the TSPLIB parser.
@@ -525,7 +525,7 @@ Builds on the order-level example (`pyevolve_ex_tsp_11_steel_orders.py`): the GA
 - **transition penalties** inside a campaign come from the Kosiba, Wright & Cobbs (1992) tables in `pyevolve.planning.steel`: width (looked up in both directions, the coffin rule takes care of widening), thickness and hardness
 
 The rules are a `CampaignRules` object.
-The campaign GA starts from `make_sorted_initializator`: a `SORTED_SHARE` of the individuals are sorted by carbon group (groups in a random order) and descending width inside a group, a coffin-friendly start; the rest are random.
+The campaign GA starts from `make_sorted_initializator`: a `SORTED_SHARE` of the individuals are sorted by carbon content (carbon contents in a random order) and descending width inside one carbon content, a coffin-friendly start; the rest are random.
 For comparison, the same GA is also run on the plain order-level objective (combined penalty, no campaigns, no coffin rule) and its best sequence is scored by the campaign rules: it ignores the coffin and pays for it.
 The pieces of an order are identical in the bundled data, so an order is represented by its first piece and its total weight; the model checks this.
 
@@ -551,7 +551,7 @@ The evaluator is `pyevolve.planning.steel.SlabCampaignModel`:
 
 Operators that keep orders mostly together, so the GA does not have to rediscover them:
 
-- `make_sorted_initializator(unit="slab")`: whole orders as blocks; a share of the individuals sorted by carbon group (groups in a random order) and descending width, the rest in a random order
+- `make_sorted_initializator(unit="slab")`: whole orders as blocks; a share of the individuals sorted by carbon content (carbon contents in a random order) and descending width, the rest in a random order
 - `make_order_crossover`: a permutation crossover applied to the parents' order sequences; children keep every order as one block, so splits come only from mutation
 - `make_block_move_mutator`: moves a run of slabs of one order to another position
 - the insertion mutator moves a single slab, which is how orders get split
@@ -631,7 +631,7 @@ The report can be printed again from the file at any time, even while the runs g
 **Coffin-shape figures.**
 Every CSV row also stores the best slab order of its run (column ``sequence``).
 ``--coffin-dir DIR`` draws, for every dataset and GA setup, the first campaign of the best run like the classic coffin figure (slab widths in rolling order between two roll changes, the warm-up and the body bracketed as the campaign model sees them), all campaigns of that run, and one campaign (the one with the most coffin violations) of the best run of every mode + crossover (`pyevolve.planning.steel.plot`).
-``--coffin-color`` sets the line color (``carbon``, the default, ``hardness``, ``thickness``, ``weight``, ``carbon_group``, ``heat``, ``order``, ``phase`` or ``none``) and ``--coffin-y tonnes`` makes the row height the slab weight; heat changes, carbon changes and violations are always marked.
+``--coffin-color`` sets the line color (``carbon``, the default, ``hardness``, ``thickness``, ``weight``, ``heat``, ``order``, ``phase`` or ``none``) and ``--coffin-y tonnes`` makes the row height the slab weight; heat changes, carbon changes and violations are always marked.
 It works with ``--report`` too::
 
     python examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py --report results/*.csv --coffin-dir coffins

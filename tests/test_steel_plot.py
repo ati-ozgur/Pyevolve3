@@ -128,7 +128,7 @@ class CoffinPlotTestCase(TestCase):
             other = shuffled_orders(self.orders, 2)[1]
             for campaign in (0, 99, "worst", "longest"):
                 self.draw_comparison(self.model, [("a", self.sequence), ("b", other)], filename=comparison,
-                                     campaign=campaign, color_by="carbon_group")
+                                     campaign=campaign, color_by="phase")
                 self.assertGreater(comparison.stat().st_size, 0)
 
     def test_invalid_options(self):

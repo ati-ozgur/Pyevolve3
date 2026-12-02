@@ -9,7 +9,7 @@ The phases are the campaign model's own (:func:`~pyevolve.planning.steel.sequenc
 
 Options shared by all three:
 
-- ``color_by``: what the line color shows, one of :data:`COLOR_OPTIONS`: ``carbon`` (carbon content, the default), ``hardness`` (as-cast Brinell hardness), ``thickness``, ``weight``, ``carbon_group``, ``heat`` (alternating colors per heat), ``order`` (alternating colors per order), ``phase`` (warm-up / body) or ``none``
+- ``color_by``: what the line color shows, one of :data:`COLOR_OPTIONS`: ``carbon`` (carbon content, the default), ``hardness`` (as-cast Brinell hardness), ``thickness``, ``weight``, ``heat`` (alternating colors per heat), ``order`` (alternating colors per order), ``phase`` (warm-up / body) or ``none``
 - ``y``: ``"slab"`` (one row per slab) or ``"tonnes"`` (row height = slab weight, the y axis is rolled tonnage)
 - ``mark_violations``: coffin violations get a red edge and a red marker on their left
 - ``heat_lines``: a dashed line between heats, a solid dark one where a heat starts because the carbon content changes
@@ -44,7 +44,6 @@ CONTINUOUS_COLORS = {
 }
 #: ``color_by`` -> (label, ProfileSlab attribute) of the categorical colorings
 CATEGORICAL_COLORS = {
-    "carbon_group": ("carbon group", "carbon_group"),
     "heat": ("heat", "heat"),
     "order": ("order", "order"),
     "phase": ("phase", "phase"),
@@ -76,12 +75,7 @@ class _Colors:
             self.categories = dict(PHASE_COLORS)
         elif color_by in CATEGORICAL_COLORS:
             self.label, self.attribute = CATEGORICAL_COLORS[color_by]
-            palette = colormaps["tab10"].colors
-            if color_by == "carbon_group":
-                keys = sorted({slab.carbon_group for slab in slabs}, key=str)
-                self.categories = {key: palette[index % len(palette)] for index, key in enumerate(keys)}
-            else:  # heat / order: neighbours differ, the numbers themselves mean nothing
-                self.palette = palette
+            self.palette = colormaps["tab10"].colors  # heat / order: neighbours differ, the numbers mean nothing
         else:
             self.label, self.attribute = None, None
 
@@ -102,8 +96,7 @@ class _Colors:
 
         if self.cmap is not None:
             fig.colorbar(ScalarMappable(self.norm, self.cmap), ax=axes, shrink=0.6, label=self.label)
-        handles = [Patch(color=color, label=f"{self.label} {key}" if self.color_by == "carbon_group" else key)
-                   for key, color in list(self.categories.items())[:20]]
+        handles = [Patch(color=color, label=key) for key, color in list(self.categories.items())[:20]]
         if self.color_by in ("heat", "order"):
             handles.append(Patch(color=self.palette[0], label=f"colors alternate per {self.color_by}"))
         if warmup_line:

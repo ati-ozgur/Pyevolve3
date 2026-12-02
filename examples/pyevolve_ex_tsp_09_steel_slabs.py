@@ -6,7 +6,7 @@ Each slab is a city; the distance from slab `a` to slab `b` is the cost of proce
 
 Two transition costs are compared:
 
-- `simple`: weighted width/thickness/carbon differences plus a carbon group change penalty (a symmetric `TSP`)
+- `simple`: weighted width/thickness/carbon content differences (a symmetric `TSP`)
 - `widening`: the same, but moving to a wider slab costs 3x as much as moving to a narrower one (an `ATSP`)
 
 The `.tsp` files are written to `./steel_tsp` in the current working directory (the 2000-slab `ATSP` file is about 17 MB) and read back with the TSPLIB parser.

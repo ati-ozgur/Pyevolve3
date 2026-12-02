@@ -8,7 +8,7 @@ Builds on the order-level example (`pyevolve_ex_tsp_11_steel_orders.py`): the GA
 - **transition penalties** inside a campaign come from the Kosiba, Wright & Cobbs (1992) tables in `pyevolve.planning.steel`: width (looked up in both directions, the coffin rule takes care of widening), thickness and hardness
 
 The rules are a `CampaignRules` object.
-The campaign GA starts from `make_sorted_initializator`: a `SORTED_SHARE` of the individuals are sorted by carbon group (groups in a random order) and descending width inside a group, a coffin-friendly start; the rest are random.
+The campaign GA starts from `make_sorted_initializator`: a `SORTED_SHARE` of the individuals are sorted by carbon content (carbon contents in a random order) and descending width inside one carbon content, a coffin-friendly start; the rest are random.
 For comparison, the same GA is also run on the plain order-level objective (combined penalty, no campaigns, no coffin rule) and its best sequence is scored by the campaign rules: it ignores the coffin and pays for it.
 The pieces of an order are identical in the bundled data, so an order is represented by its first piece and its total weight; the model checks this.
 """  # noqa: E501

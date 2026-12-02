@@ -5,7 +5,7 @@
 - operators for slab permutations that keep orders together: :func:`make_order_block_initializator`, :func:`make_block_move_mutator`
 - :func:`make_order_crossover`: any permutation crossover (OX by default) applied to the parents' order sequences; the children keep every order as one block
 - heats: :func:`split_into_heats` cuts a slab sequence into heats (one carbon content, at most ``heat_size`` tonnes); :func:`make_heat_crossover` recombines whole heats, :func:`make_heat_mutator` fills underfilled heats
-- :func:`make_sorted_initializator` seeds part of the population with coffin-friendly sorted sequences (carbon groups in a random order, descending width inside a group), for order or slab permutations
+- :func:`make_sorted_initializator` seeds part of the population with coffin-friendly sorted sequences (carbon contents in a random order, descending width inside one carbon content), for order or slab permutations
 """  # noqa: E501
 
 from collections import OrderedDict
@@ -44,7 +44,6 @@ __all__ = [
     "split_into_heats",
     "make_order_crossover",
     "order_sequence_of",
-    "carbon_group_of",
     "descending_width",
     "make_sorted_initializator",
     "BODY",
@@ -397,7 +396,6 @@ class ProfileSlab:
     width: float
     thickness: float
     carbon_content: float
-    carbon_group: object
     weight: float
     hardness: float
     heat: int
@@ -463,7 +461,7 @@ def campaign_profiles(model, sequence):
             data = slabs[slab]
             records.append(ProfileSlab(
                 slab=slab, position=position, order=current, width=data["width"], thickness=data["thickness_end"],
-                carbon_content=data["carbon_content"], carbon_group=data.get("carbon_group"), weight=data["weight"],
+                carbon_content=data["carbon_content"], weight=data["weight"],
                 hardness=brinell_hardness(data), heat=heat_of[at], phase=BODY if in_body else WARMUP,
                 violation=violation, heat_start=heat_start, carbon_change=carbon_change))
             previous = current
@@ -737,21 +735,16 @@ def make_heat_mutator(slab_orders, heat_size=200, grade=carbon_content_of, move_
     return heat_mutator
 
 
-def carbon_group_of(slab):
-    """Default sort group of :func:`make_sorted_initializator`: the slab's ``carbon_group``."""
-    return slab["carbon_group"]
-
-
 def descending_width(slab):
     """Default sort key inside a group of :func:`make_sorted_initializator`: wide slabs first."""
     return -slab["width"]
 
 
-def make_sorted_initializator(slab_orders, sorted_share=0.2, unit="order", group=carbon_group_of,
+def make_sorted_initializator(slab_orders, sorted_share=0.2, unit="order", group=carbon_content_of,
                               key=descending_width):
     """Return an initializator that seeds a share of the population with sorted sequences.
 
-    With probability ``sorted_share`` an individual is sorted: the orders are grouped by ``group(head slab)``, the groups are put in a random order (so sorted individuals differ), and inside a group the orders are sorted by ``key(head slab)`` (descending width by default, the coffin's body; ties keep a random order).
+    With probability ``sorted_share`` an individual is sorted: the orders are grouped by ``group(head slab)`` (by default the exact carbon content, the grade of the heats, so a sorted individual has few carbon changes), the groups are put in a random order (so sorted individuals differ), and inside a group the orders are sorted by ``key(head slab)`` (descending width by default, the coffin's body; ties keep a random order).
     Otherwise the orders are put in a random order.
 
     ``unit`` is the genome's alphabet: ``"order"`` for a permutation of order indexes (:class:`OrderCampaignModel`, :func:`make_order_sequence_cost`), ``"slab"`` for a permutation of slab indexes with every order as one block (:class:`SlabCampaignModel`).

@@ -10,7 +10,7 @@ The evaluator is `pyevolve.planning.steel.SlabCampaignModel`:
 
 Operators that keep orders mostly together, so the GA does not have to rediscover them:
 
-- `make_sorted_initializator(unit="slab")`: whole orders as blocks; a share of the individuals sorted by carbon group (groups in a random order) and descending width, the rest in a random order
+- `make_sorted_initializator(unit="slab")`: whole orders as blocks; a share of the individuals sorted by carbon content (carbon contents in a random order) and descending width, the rest in a random order
 - `make_order_crossover`: a permutation crossover applied to the parents' order sequences; children keep every order as one block, so splits come only from mutation
 - `make_block_move_mutator`: moves a run of slabs of one order to another position
 - the insertion mutator moves a single slab, which is how orders get split

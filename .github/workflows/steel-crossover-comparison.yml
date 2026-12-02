@@ -56,7 +56,7 @@ on:
         description: "Line color of the coffin figures"
         type: choice
         default: "carbon"
-        options: ["carbon", "hardness", "thickness", "weight", "carbon_group", "heat", "order", "phase", "none"]
+        options: ["carbon", "hardness", "thickness", "weight", "heat", "order", "phase", "none"]
 
 jobs:
   matrix:  # turns the datasets and crossovers inputs into the JSON lists of the run matrix
