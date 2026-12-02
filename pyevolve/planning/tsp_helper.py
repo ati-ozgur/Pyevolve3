@@ -40,6 +40,16 @@ from pyevolve.perturbations.CrossoverG1DListTspPermutations import (
     G1DListCrossoverGreedy,
     G1DListCrossoverIGX,
     G1DListCrossoverSequentialConstructive,
+    G1DListCrossoverCutCrossfill,
+)
+from pyevolve.perturbations.CrossoverG1DListTspPermutations2 import (
+    G1DListCrossoverOX6,
+    G1DListCrossoverHX,
+    G1DListCrossoverSRX,
+    G1DListCrossoverPropMC,
+    G1DListCrossoverTPX,
+    G1DListCrossoverUX,
+    G1DListCrossoverCSOX,
 )
 
 
@@ -98,10 +108,8 @@ tsp_file_list_euclid_2d = (
     "st70",
 )
 
-# TODO: add the other permutation crossovers (CutCrossfill, OX6, HX, SRX, PropMC, TPX, UX, CSOX; now only in
-#  benchmark.BENCHMARK_CROSSOVERS) so run_tsp accepts them, then drop that copy. Users of this dict to update:
-#  tests/data/tsp_crossover_golden.json (regenerate for the new names), the job matrix of
-#  .github/workflows/steel-crossover-comparison.yml (example 14), and the loops of examples 04-08 and 13 run longer.
+# Every permutation crossover of the package, by short name (run_tsp's crossover_method, the benchmark's
+# crossovers, the steel examples)
 dict_crossoever_operators = {
     "PMX": G1DListCrossoverPMX,
     "OX": G1DListCrossoverOX,
@@ -114,7 +122,18 @@ dict_crossoever_operators = {
     "GX": G1DListCrossoverGreedy,
     "IGX": G1DListCrossoverIGX,
     "SCX": G1DListCrossoverSequentialConstructive,
+    "CutCrossfill": G1DListCrossoverCutCrossfill,
+    "OX6": G1DListCrossoverOX6,
+    "HX": G1DListCrossoverHX,
+    "SRX": G1DListCrossoverSRX,
+    "PropMC": G1DListCrossoverPropMC,
+    "TPX": G1DListCrossoverTPX,
+    "UX": G1DListCrossoverUX,
+    "CSOX": G1DListCrossoverCSOX,
 }
+
+# The crossovers that need ``distance_matrix_list`` on the genome (they raise ValueError without it)
+DISTANCE_AWARE_CROSSOVERS = ("GX", "IGX", "SCX", "CSOX")
 
 crossover_methods = list(dict_crossoever_operators.keys())
 

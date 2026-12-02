@@ -33,8 +33,6 @@ from pathlib import Path
 
 from pyevolve import Consts, GSimpleGA, __version__ as pyevolve_version, cd_diagram
 from pyevolve.initializations.InitializationPermutations import G1DListTSPInitializatorRandom
-from pyevolve.perturbations import CrossoverG1DListTspPermutations as tsp
-from pyevolve.perturbations import CrossoverG1DListTspPermutations2 as tsp2
 from pyevolve.perturbations.MutatorG1DListPermutations import G1DListMutatorSwap
 from pyevolve.planning.datasets import load_tsp_problem
 from pyevolve.planning.parallel import run_parallel
@@ -71,20 +69,8 @@ TSPLIB_OPTIMA = {
 # explicit matrices (fri26, bayg29), ATT (att48) and EUC_2D (the rest).
 DEFAULT_INSTANCES = ("fri26", "bayg29", "att48", "eil51", "berlin52", "st70", "eil76", "pr76", "eil101", "lin105")
 
-# The run_tsp crossovers plus the other permutation crossovers of the package
-# TODO: once the 8 extra crossovers move into tsp_helper.dict_crossoever_operators (see the TODO there),
-#  replace this copy by that dict.
-BENCHMARK_CROSSOVERS = dict(dict_crossoever_operators)
-BENCHMARK_CROSSOVERS.update({
-    "CutCrossfill": tsp.G1DListCrossoverCutCrossfill,
-    "OX6": tsp2.G1DListCrossoverOX6,
-    "HX": tsp2.G1DListCrossoverHX,
-    "SRX": tsp2.G1DListCrossoverSRX,
-    "PropMC": tsp2.G1DListCrossoverPropMC,
-    "TPX": tsp2.G1DListCrossoverTPX,
-    "UX": tsp2.G1DListCrossoverUX,
-    "CSOX": tsp2.G1DListCrossoverCSOX,
-})
+# Every permutation crossover of the package (the run_tsp registry)
+BENCHMARK_CROSSOVERS = dict_crossoever_operators
 
 DEFAULT_CROSSOVERS = tuple(BENCHMARK_CROSSOVERS)
 

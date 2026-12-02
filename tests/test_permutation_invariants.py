@@ -13,7 +13,7 @@ from pyevolve.perturbations import CrossoverG1DListTspPermutations as tsp
 from pyevolve.perturbations import CrossoverG1DListTspPermutations2 as tsp2
 from pyevolve.perturbations import MutatorG1DListPermutations as mutators
 from pyevolve.perturbations.G1DListCrossoverSRX_Helper import connect_sub_tours, generate_genome
-from pyevolve.planning.tsp_helper import dict_crossoever_operators
+from pyevolve.planning.tsp_helper import DISTANCE_AWARE_CROSSOVERS, dict_crossoever_operators
 from pyevolve.representations.G1DList import G1DList
 
 PERMUTATION_CROSSOVERS = (
@@ -120,6 +120,25 @@ class PermutationCrossoverInvariantsTestCase(unittest.TestCase):
                         sister, brother = crossover(None, mom=mom, dad=dad, count=2)
                         self.assertEqual(sorted(sister.genomeList), list(range(size)))
                         self.assertEqual(sorted(brother.genomeList), list(range(size)))
+
+
+class CrossoverRegistryTestCase(unittest.TestCase):
+    def test_registry_has_every_permutation_crossover(self):
+        self.assertEqual(len(dict_crossoever_operators), len(PERMUTATION_CROSSOVERS))
+        self.assertEqual(set(dict_crossoever_operators.values()), set(PERMUTATION_CROSSOVERS))
+
+    def test_distance_aware_crossovers(self):
+        # exactly the crossovers of DISTANCE_AWARE_CROSSOVERS refuse to run without a distance matrix
+        for name, crossover in dict_crossoever_operators.items():
+            with self.subTest(crossover=name):
+                mom, dad = _random_parents(seed=3, min_size=8, max_size=8)
+                for parent in (mom, dad):
+                    parent.internalParams.pop("distance_matrix_list")
+                if name in DISTANCE_AWARE_CROSSOVERS:
+                    with self.assertRaises(ValueError):
+                        crossover(None, mom=mom, dad=dad, count=2)
+                else:
+                    crossover(None, mom=mom, dad=dad, count=2)
 
 
 class RunTspCrossoversInGATestCase(unittest.TestCase):

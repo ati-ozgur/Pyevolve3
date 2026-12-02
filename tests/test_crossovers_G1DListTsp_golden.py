@@ -1,8 +1,9 @@
 """Golden-output tests for the TSP permutation crossovers.
 
 ``tests/data/tsp_crossover_golden.json`` holds the children the crossovers produced for seeded random parents
-(5-30 cities) before they were rewritten for speed. Every case reseeds ``random`` before the call, so a faster
-implementation must give exactly the same children with exactly the same random draws.
+(5-30 cities): the first 12 crossovers before they were rewritten for speed, the other 7 as recorded in version 0.8.
+Every case reseeds ``random`` before the call, so a faster implementation must give exactly the same children with
+exactly the same random draws.
 """
 
 import json
@@ -10,12 +11,11 @@ import random
 from pathlib import Path
 from unittest import TestCase
 
-from pyevolve.perturbations.CrossoverG1DListTspPermutations import G1DListCrossoverCutCrossfill
 from pyevolve.planning.tsp_helper import dict_crossoever_operators
 from pyevolve.representations.G1DList import G1DList
 
 GOLDEN_FILE = Path(__file__).parent / "data" / "tsp_crossover_golden.json"
-CROSSOVERS = {**dict_crossoever_operators, "CutCrossfill": G1DListCrossoverCutCrossfill}
+CROSSOVERS = dict_crossoever_operators
 
 
 def distance_matrix(size):

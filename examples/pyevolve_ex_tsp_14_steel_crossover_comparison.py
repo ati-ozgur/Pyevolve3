@@ -16,8 +16,8 @@ Two text options set the problem, as space-separated ``key=value`` pairs (keys l
   (thinner-next penalty relative to thicker-next, ``THICKNESS_DOWN_FACTOR``)
 
 Every CSV row records both settings, and the report shows them.
-Every crossover of `dict_crossoever_operators` (PMX, OX, OX2, CX, POS, MPX, ERX, EPMX, GX, IGX, SCX) and the `none`
-baseline (children are copies of the parents) is run in two modes:
+Every crossover of `dict_crossoever_operators` (PMX, OX, OX2, CX, POS, MPX, ERX, EPMX, GX, IGX, SCX, CutCrossfill, OX6,
+HX, SRX, PropMC, TPX, UX, CSOX) and the `none` baseline (children are copies of the parents) is run in two modes:
 
 - **direct**: the standard TSP crossover on the slab permutation; it may split orders anywhere
 - **order**: the same crossover wrapped by `make_order_crossover`, recombining the parents' order sequences;
@@ -26,8 +26,8 @@ baseline (children are copies of the parents) is run in two modes:
 The heat-size aware crossover `heat` (`make_heat_crossover`: copies a run of complete heats from one parent and
 inserts them where the carbon content matches) works on the slab sequence itself, so it runs in direct mode only.
 
-The distance-aware crossovers (GX, IGX, SCX) get the campaign model's transition penalties: order-to-order in order
-mode, slab-to-slab (looked up through each slab's order) in direct mode.
+The distance-aware crossovers (`DISTANCE_AWARE_CROSSOVERS`: GX, IGX, SCX, CSOX) get the campaign model's transition
+penalties: order-to-order in order mode, slab-to-slab (looked up through each slab's order) in direct mode.
 Each combination runs for every seed and both GA setups of example 13 (`sorted start`: a share of sorted individuals,
 the GA's default linear ranking selection; `random start`: tournament selection); ``--ga`` sets the GA as
 ``key=value`` pairs: ``generations`` (1000), ``population_size`` (80), ``mutation_rate`` (0.5, both mutators),
@@ -37,12 +37,16 @@ Some library crossovers are very slow on 800-2000 slabs (one direct IGX or SCX c
 second), so every run stops after its generations or after `--max-minutes`, whichever comes first; the table reports
 the generations each run reached, so compare costs together with that column.
 
+`--crossover` (like `--dataset`) takes names or unique parts of names separated by spaces or commas, e.g.
+`--crossover "none PMX CSOX"`, or `all` (the default).
+
 The full comparison takes many hours.
 It is meant to run in the cloud: the GitHub Actions workflow `.github/workflows/steel-crossover-comparison.yml`
 runs one job per dataset, mode and crossover (`--dataset`, `--mode`, `--crossover`, writing `--csv`), and a final job
 prints the report (`--report`): a podium table with the three best crossovers and the no-crossover baselines per
 scenario (dataset and GA setup), one table of all results ranked within each scenario, and a critical difference
-(CD) comparison over all scenarios.
+(CD) comparison over all scenarios. Its `crossovers` input picks the crossovers (default: `none`, the 11 crossovers of
+version 0.7 and `heat`; `all` for every one).
 
 The CD comparison (`pyevolve.cd_diagram`, Demšar 2006) treats every mode + crossover (``direct ERX``, ``order ERX``,
 ``direct heat``, ...) as one algorithm and every dataset x GA setup x seed as one problem, ranks the algorithms by
@@ -94,6 +98,7 @@ cap is per run, so on a busy machine (more workers than free cores) runs reach f
 import argparse
 import contextlib
 import csv
+import json
 import os
 import random
 import re
@@ -127,7 +132,7 @@ from pyevolve.planning.steel import (
     make_width_penalty_cost,
     scale_penalty_table,
 )
-from pyevolve.planning.tsp_helper import dict_crossoever_operators
+from pyevolve.planning.tsp_helper import DISTANCE_AWARE_CROSSOVERS, dict_crossoever_operators
 from pyevolve.representations import G1DList
 from pyevolve.selections.Selectors import GTournamentSelectorAlternative
 
@@ -226,7 +231,7 @@ def evolve(model, crossover, mode, setup, budget):
     """Run one GA; return ``(CampaignResult, best slab sequence, generations reached, seconds)``.
 
     ``budget`` holds ``seed``, ``generations``, ``population_size``, ``mutation_rate``, ``max_seconds``,
-    ``slab_matrix`` (direct GX/IGX/SCX, else None) and ``db_adapter`` (a ``DBAdapters`` instance or None).
+    ``slab_matrix`` (direct GX/IGX/SCX/CSOX, else None) and ``db_adapter`` (a ``DBAdapters`` instance or None).
     """
     slab_orders = model.slab_orders
     slab_matrix = budget["slab_matrix"]
@@ -289,11 +294,21 @@ def select_datasets(text):
     return selected
 
 
+def select_crossovers(text):
+    """Return the crossovers of ``text``: ``"all"`` or names / unique parts of names, separated by spaces or commas."""
+    selected = []
+    for choice in text.replace(",", " ").split() or ["all"]:
+        for name in select(list(CROSSOVERS), choice, "crossover"):
+            if name not in selected:
+                selected.append(name)
+    return selected
+
+
 def combinations(args):
     """Yield the selected ``(dataset, setup, mode, crossover)`` combinations (the heat crossover: direct only)."""
     datasets = select_datasets(args.dataset)
     modes = select(MODES, args.mode, "mode")
-    crossovers = select(list(CROSSOVERS), args.crossover, "crossover")
+    crossovers = select_crossovers(args.crossover)
     setups = select(SETUPS, args.setup, "setup")
     for dataset in datasets:
         for setup_name in setups:
@@ -315,7 +330,7 @@ def run_task(task):
         _MODELS.clear()  # keep one dataset in memory per process
         _MODELS[key] = [make_model(task["dataset"], task["plant_rules"], task["costs"]), None]
     model, slab_matrix = _MODELS[key]
-    if task["mode"] == "direct" and task["crossover"] in ("GX", "IGX", "SCX") and slab_matrix is None:
+    if task["mode"] == "direct" and task["crossover"] in DISTANCE_AWARE_CROSSOVERS and slab_matrix is None:
         slab_matrix = _MODELS[key][1] = slab_distance_matrix(model)
     ga = task["ga"]
     identify = run_identify(task["mode"], task["crossover"], task["dataset"], task["setup"], task["seed"])
@@ -696,7 +711,12 @@ def main(argv=None):
                         help="dataset names or unique parts of them, separated by spaces or commas (e.g. \"80 200\"), "
                              "or all")
     parser.add_argument("--mode", default="all", help="direct, order or all")
-    parser.add_argument("--crossover", default="all", help=f"one of {list(CROSSOVERS)} or all")
+    parser.add_argument("--crossover", default="all",
+                        help=f"crossovers of {list(CROSSOVERS)} (or unique parts of the names), separated by spaces "
+                             "or commas, or all")
+    parser.add_argument("--list-crossovers", action="store_true",
+                        help="only print the crossovers selected by --crossover as a JSON list (used by the GitHub "
+                             "Actions workflow)")
     parser.add_argument("--setup", default="all", help=f"one of {SETUPS} or all")
     parser.add_argument("--seeds", type=int, nargs="+", default=[1, 2, 3])
     parser.add_argument("--max-minutes", type=float, default=50, help="time cap per run")
@@ -735,6 +755,10 @@ def main(argv=None):
         parser.error("--alpha must be between 0 and 1")
     if args.db_frequency < 1:
         parser.error("--db-frequency must be at least 1")
+
+    if args.list_crossovers:
+        print(json.dumps(select_crossovers(args.crossover)))
+        return
 
     if args.merge_db:
         if len(args.merge_db) < 2:

@@ -1,7 +1,9 @@
-# Runs examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py in the cloud: every permutation crossover, applied
-# directly and wrapped by make_order_crossover, plus the heat-size aware crossover (direct only), on the datasets of
-# the datasets input. The datasets job turns that input into the job matrix: one job per dataset x mode x crossover
-# (25 per dataset); each job runs every seed and both GA setups, every run capped at max_minutes.
+# Runs examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py in the cloud: the permutation crossovers of the
+# crossovers input (all 19 with "all"), applied directly and wrapped by make_order_crossover, plus the no-crossover
+# baseline none and the heat-size aware crossover heat (direct only), on the datasets of the datasets input. The matrix
+# job turns both inputs into the job matrix: one job per dataset x mode x crossover (25 per dataset with the default
+# crossovers, 41 with all; GitHub allows at most 256 jobs); each job runs every seed and both GA setups, every run
+# capped at max_minutes.
 # The report job collects all CSV files and writes the report to the run summary: the settings, a podium table (the
 # three best crossovers and the no-crossover baselines per dataset and GA setup), one table of all results ranked
 # within each scenario and a critical difference (CD) comparison: every mode + crossover ranked on every dataset x GA
@@ -22,6 +24,9 @@ on:
       datasets:
         description: "Datasets: names or unique parts of names, separated by spaces or commas (80 = 800 slabs, 200 = 2000 slabs)"
         default: "all"
+      crossovers:
+        description: "Crossovers: names separated by spaces or commas, or all (none = no-crossover baseline, heat = heat-size aware, direct only)"
+        default: "none PMX OX OX2 CX POS MPX ERX EPMX GX IGX SCX heat"
       max_minutes:
         description: "Time cap per run in minutes (a run also stops after its generations; a job runs seeds x 2 setups runs, keep the total under 5.5 h)"
         default: "50"
@@ -47,28 +52,52 @@ on:
         options: ["carbon", "hardness", "thickness", "weight", "carbon_group", "heat", "order", "phase", "none"]
 
 jobs:
-  datasets:  # turns the datasets input into the JSON list of the run matrix
+  matrix:  # turns the datasets and crossovers inputs into the JSON lists of the run matrix
     runs-on: ubuntu-24.04
     outputs:
-      list: ${{ steps.list.outputs.list }}
+      datasets: ${{ steps.list.outputs.datasets }}
+      crossovers: ${{ steps.list.outputs.crossovers }}
     steps:
-    - id: list
-      env:  # the free-text input reaches the shell as a variable, never pasted into the script
-        DATASETS: ${{ inputs.datasets }}
+    - uses: actions/checkout@v7
+    - name: Set up Python
+      uses: actions/setup-python@v6
+      with:
+        python-version: "3.13"
+    - name: Install dependencies
       run: |
-        python3 -c 'import json, os; print("list=" + json.dumps(os.environ["DATASETS"].replace(",", " ").split()))' >> "$GITHUB_OUTPUT"
+        python -m pip install --upgrade pip
+        python -m pip install -e ".[examples]"
+    - id: list
+      env:  # the free-text inputs reach the shell as variables, never pasted into the script
+        DATASETS: ${{ inputs.datasets }}
+        CROSSOVERS: ${{ inputs.crossovers }}
+      run: |
+        # the example checks the crossover names and expands "all"
+        crossovers=$(python examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py --crossover "$CROSSOVERS" --list-crossovers)
+        python - "$crossovers" >> "$GITHUB_OUTPUT" <<'PY'
+        import json, os, sys
+        datasets = os.environ["DATASETS"].replace(",", " ").split()
+        crossovers = json.loads(sys.argv[1])
+        jobs = len(datasets) * (2 * len(crossovers) - ("heat" in crossovers))  # heat: direct mode only
+        if jobs > 256:
+            sys.exit(f"{jobs} jobs ({len(datasets)} datasets x {len(crossovers)} crossovers x 2 modes): GitHub allows "
+                     "at most 256 per matrix; choose fewer datasets or crossovers")
+        print("datasets=" + json.dumps(datasets))
+        print("crossovers=" + json.dumps(crossovers))
+        print(f"{jobs} jobs", file=sys.stderr)
+        PY
         cat "$GITHUB_OUTPUT"
 
   run:
-    needs: datasets
+    needs: matrix
     runs-on: ubuntu-24.04
     timeout-minutes: 345  # GitHub-hosted jobs stop at 6 h
     strategy:
       fail-fast: false
       matrix:
-        dataset: ${{ fromJSON(needs.datasets.outputs.list) }}  # from the datasets input
+        dataset: ${{ fromJSON(needs.matrix.outputs.datasets) }}  # from the datasets input
         mode: ["direct", "order"]
-        crossover: ["none", "PMX", "OX", "OX2", "CX", "POS", "MPX", "ERX", "EPMX", "GX", "IGX", "SCX", "heat"]
+        crossover: ${{ fromJSON(needs.matrix.outputs.crossovers) }}  # from the crossovers input
         exclude:
           - mode: "order"  # the heat crossover recombines slab sequences; it has no order variant
             crossover: "heat"

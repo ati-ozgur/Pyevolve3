@@ -60,6 +60,16 @@ What's new on the release 0.8:
 > The Sequential Constructive Crossover (SCX) crashed for odd population sizes; HX and SRX crashed for one or two
 > children; TPX, UX and CSOX are rewritten so their children are valid tours.
 
+**All permutation crossovers in one registry**
+
+> `dict_crossoever_operators` (`pyevolve.planning`) now holds all 19 permutation crossovers: CutCrossfill, OX6, HX,
+> SRX, PropMC, TPX, UX and CSOX joined the 11 it had, so `run_tsp(crossover_method="CSOX")` and the like work. The
+> benchmark's `BENCHMARK_CROSSOVERS` is now the same dict. `DISTANCE_AWARE_CROSSOVERS` names the ones that need
+> `distance_matrix_list` (GX, IGX, SCX, CSOX). The examples that loop over the registry (04, 06, 07, 08, 13, 14 and
+> the CVRP example) now run every crossover, so they take longer. Example 14's `--crossover` takes a list of names, and
+> the steel comparison workflow has a `crossovers` input (default: the same jobs as before, the 11 older crossovers
+> with `none` and `heat`; `all` for every one).
+
 **TSP crossover benchmark**
 
 > `pyevolve.planning.benchmark` and example 16 run every permutation crossover on TSPLIB instances with known

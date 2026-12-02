@@ -490,7 +490,7 @@ distance matrix: the GA evolves a permutation of the slabs and the evaluator
 - the sequence is an **open path** (no cost from the last slab back to the first), as on a caster
 - memory is O(n) instead of O(n²), and any `cost(from_slab, to_slab)` function can be plugged in
 - only matrix-free crossovers can be used (OX, PMX, Edge, Cycle, POS, ...); the distance-aware ones
-  (Greedy, IGX, SCX) need `distance_matrix_list` on the genome
+  (Greedy, IGX, SCX, CSOX) need `distance_matrix_list` on the genome
 
 Both bundled transition costs are run: `simple` (symmetric) and `widening` (moving to a wider slab costs 3x).
 
@@ -592,9 +592,10 @@ Operators that keep orders mostly together, so the GA does not have to rediscove
 - `make_block_move_mutator`: moves a run of slabs of one order to another position
 - the insertion mutator moves a single slab, which is how orders get split
 
-The example compares the library's permutation crossovers (`CROSSOVERS`: PMX, OX, OX2, CX, POS, MPX, ERX, EPMX, GX,
-IGX, SCX from `dict_crossoever_operators`) wrapped by `make_order_crossover`; the distance-aware ones (GX, IGX, SCX)
-get the model's order-to-order transition matrix.
+The example compares the library's 19 permutation crossovers (`CROSSOVERS`: PMX, OX, OX2, CX, POS, MPX, ERX, EPMX,
+GX, IGX, SCX, CutCrossfill, OX6, HX, SRX, PropMC, TPX, UX, CSOX from `dict_crossoever_operators`) wrapped by
+`make_order_crossover`; the distance-aware ones (GX, IGX, SCX, CSOX) get the model's order-to-order transition
+matrix.
 The row `none` is a baseline without recombination (the children are copies of the parents): a crossover only helps
 if it beats `none`.
 Every crossover runs once per seed in `SEEDS` and the table shows the mean and best campaign cost.
@@ -641,8 +642,8 @@ Two text options set the problem, as space-separated ``key=value`` pairs (keys l
   (thinner-next penalty relative to thicker-next, ``THICKNESS_DOWN_FACTOR``)
 
 Every CSV row records both settings, and the report shows them.
-Every crossover of `dict_crossoever_operators` (PMX, OX, OX2, CX, POS, MPX, ERX, EPMX, GX, IGX, SCX) and the `none`
-baseline (children are copies of the parents) is run in two modes:
+Every crossover of `dict_crossoever_operators` (PMX, OX, OX2, CX, POS, MPX, ERX, EPMX, GX, IGX, SCX, CutCrossfill, OX6,
+HX, SRX, PropMC, TPX, UX, CSOX) and the `none` baseline (children are copies of the parents) is run in two modes:
 
 - **direct**: the standard TSP crossover on the slab permutation; it may split orders anywhere
 - **order**: the same crossover wrapped by `make_order_crossover`, recombining the parents' order sequences;
@@ -651,8 +652,8 @@ baseline (children are copies of the parents) is run in two modes:
 The heat-size aware crossover `heat` (`make_heat_crossover`: copies a run of complete heats from one parent and
 inserts them where the carbon content matches) works on the slab sequence itself, so it runs in direct mode only.
 
-The distance-aware crossovers (GX, IGX, SCX) get the campaign model's transition penalties: order-to-order in order
-mode, slab-to-slab (looked up through each slab's order) in direct mode.
+The distance-aware crossovers (`DISTANCE_AWARE_CROSSOVERS`: GX, IGX, SCX, CSOX) get the campaign model's transition
+penalties: order-to-order in order mode, slab-to-slab (looked up through each slab's order) in direct mode.
 Each combination runs for every seed and both GA setups of example 13 (`sorted start`: a share of sorted individuals,
 the GA's default linear ranking selection; `random start`: tournament selection); ``--ga`` sets the GA as
 ``key=value`` pairs: ``generations`` (1000), ``population_size`` (80), ``mutation_rate`` (0.5, both mutators),
@@ -662,12 +663,16 @@ Some library crossovers are very slow on 800-2000 slabs (one direct IGX or SCX c
 second), so every run stops after its generations or after `--max-minutes`, whichever comes first; the table reports
 the generations each run reached, so compare costs together with that column.
 
+`--crossover` (like `--dataset`) takes names or unique parts of names separated by spaces or commas, e.g.
+`--crossover "none PMX CSOX"`, or `all` (the default).
+
 The full comparison takes many hours.
 It is meant to run in the cloud: the GitHub Actions workflow `.github/workflows/steel-crossover-comparison.yml`
 runs one job per dataset, mode and crossover (`--dataset`, `--mode`, `--crossover`, writing `--csv`), and a final job
 prints the report (`--report`): a podium table with the three best crossovers and the no-crossover baselines per
 scenario (dataset and GA setup), one table of all results ranked within each scenario, and a critical difference
-(CD) comparison over all scenarios.
+(CD) comparison over all scenarios. Its `crossovers` input picks the crossovers (default: `none`, the 11 crossovers of
+version 0.7 and `heat`; `all` for every one).
 
 The CD comparison (`pyevolve.cd_diagram`, Demšar 2006) treats every mode + crossover (``direct ERX``, ``order ERX``,
 ``direct heat``, ...) as one algorithm and every dataset x GA setup x seed as one problem, ranks the algorithms by

@@ -22,9 +22,10 @@ Operators that keep orders mostly together, so the GA does not have to rediscove
 - `make_block_move_mutator`: moves a run of slabs of one order to another position
 - the insertion mutator moves a single slab, which is how orders get split
 
-The example compares the library's permutation crossovers (`CROSSOVERS`: PMX, OX, OX2, CX, POS, MPX, ERX, EPMX, GX,
-IGX, SCX from `dict_crossoever_operators`) wrapped by `make_order_crossover`; the distance-aware ones (GX, IGX, SCX)
-get the model's order-to-order transition matrix.
+The example compares the library's 19 permutation crossovers (`CROSSOVERS`: PMX, OX, OX2, CX, POS, MPX, ERX, EPMX,
+GX, IGX, SCX, CutCrossfill, OX6, HX, SRX, PropMC, TPX, UX, CSOX from `dict_crossoever_operators`) wrapped by
+`make_order_crossover`; the distance-aware ones (GX, IGX, SCX, CSOX) get the model's order-to-order transition
+matrix.
 The row `none` is a baseline without recombination (the children are copies of the parents): a crossover only helps
 if it beats `none`.
 Every crossover runs once per seed in `SEEDS` and the table shows the mean and best campaign cost.
