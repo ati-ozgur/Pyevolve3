@@ -144,8 +144,11 @@ def RankScaling(pop):
     .. versionadded: 0.7
        The `RankScaling` function.
     """
+    from . import Consts
 
-    pop.sort()
+    # rank by raw score; not with pop.sort(), which scales a population of the "scaled" sort type again
+    pop.internalPop.sort(key=lambda individual: individual.score,
+                         reverse=pop.minimax == Consts.minimaxType["maximize"])
 
     for i in range(len(pop)):
         n = i + 1

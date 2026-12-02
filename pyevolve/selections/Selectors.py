@@ -22,8 +22,10 @@ def GRankBestSelector(population, **args):
     :::
     """
 
-    # Build or retrieve cached list of indices that have the best value
-    if args["popID"] != GRankBestSelector.cachePopID:
+    # Build or retrieve the cached list of indices that have the best value, once per population and generation;
+    # the key also tells apart two GAs at the same generation
+    cache_key = (args.get("popID"), id(population), len(population))
+    if cache_key != GRankBestSelector.cacheKey:
         if population.sortType == Consts.sortType["scaled"]:
             best_val = population.bestFitness().fitness
             indices = [i for i in range(len(population)) if population[i].fitness == best_val]
@@ -31,7 +33,7 @@ def GRankBestSelector(population, **args):
             best_val = population.bestRaw().score
             indices = [i for i in range(len(population)) if population[i].score == best_val]
 
-        GRankBestSelector.cachePopID = args["popID"]
+        GRankBestSelector.cacheKey = cache_key
         GRankBestSelector.cacheIndices = indices
     else:
         indices = GRankBestSelector.cacheIndices
@@ -43,7 +45,7 @@ def GRankBestSelector(population, **args):
     return population[random.choice(indices)]
 
 
-GRankBestSelector.cachePopID = None
+GRankBestSelector.cacheKey = None
 GRankBestSelector.cacheIndices = None
 
 
@@ -117,8 +119,10 @@ def GRouletteWheel(population, **args):
         The Roulette Wheel selector
     """
     psum = None
-    if args["popID"] != GRouletteWheel.cachePopID:
-        GRouletteWheel.cachePopID = args["popID"]
+    # one wheel per population and generation; the key also tells apart two GAs at the same generation
+    cache_key = (args.get("popID"), id(population), len(population))
+    if cache_key != GRouletteWheel.cacheKey:
+        GRouletteWheel.cacheKey = cache_key
         psum = GRouletteWheel_PrepareWheel(population)
         GRouletteWheel.cacheWheel = psum
     else:
@@ -140,7 +144,7 @@ def GRouletteWheel(population, **args):
     return population.bestFitness(lower)
 
 
-GRouletteWheel.cachePopID = None
+GRouletteWheel.cacheKey = None
 GRouletteWheel.cacheWheel = None
 
 

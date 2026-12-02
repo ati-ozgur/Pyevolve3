@@ -43,7 +43,7 @@ def test_grankbestselector_scaled():
     from pyevolve import Consts
 
     # reset cache to avoid cross-test interference
-    GRankBestSelector.cachePopID = None
+    GRankBestSelector.cacheKey = None
     GRankBestSelector.cacheIndices = None
 
     inds = [Individual(10, 1), Individual(20, 2), Individual(20, 3)]
@@ -57,7 +57,7 @@ def test_grankbestselector_raw():
     from pyevolve import Consts
 
     # reset cache to avoid cross-test interference
-    GRankBestSelector.cachePopID = None
+    GRankBestSelector.cacheKey = None
     GRankBestSelector.cacheIndices = None
 
     inds = [Individual(5, 8), Individual(4, 9), Individual(3, 9)]
