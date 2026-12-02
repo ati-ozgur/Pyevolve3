@@ -115,68 +115,6 @@ def raiseException(message, expt=None):
         raise expt(message)
 
 
-def cmp_individual_raw(a, b):
-    """
-        Compares two individual raw scores
-
-        Example:
-        ```pycon
-        >>> GPopulation.cmp_individual_raw(a, b)
-        ```
-
-        ### Parameters
-
-        - `a`: the A individual instance
-        - `b`: the B individual instance
-
-        ### Returns
-
-        0 if the two individuals raw score are the same,
-                -1 if the B individual raw score is greater than A and
-                1 if the A individual raw score is greater than B.
-
-        ::: {.callout-note}
-        this function is used to sorte the population individuals
-        :::
-    """
-    if a.score < b.score:
-        return -1
-    if a.score > b.score:
-        return 1
-    return 0
-
-
-def cmp_individual_scaled(a, b):
-    """
-        Compares two individual fitness scores, used for sorting population
-
-        Example:
-        ```pycon
-        >>> GPopulation.cmp_individual_scaled(a, b)
-        ```
-
-        ### Parameters
-
-        - `a`: the A individual instance
-        - `b`: the B individual instance
-
-        ### Returns
-
-        0 if the two individuals fitness score are the same,
-                -1 if the B individual fitness score is greater than A and
-                1 if the A individual fitness score is greater than B.
-
-        ::: {.callout-note}
-        this function is used to sorte the population individuals
-        :::
-    """
-    if a.fitness < b.fitness:
-        return -1
-    if a.fitness > b.fitness:
-        return 1
-    return 0
-
-
 def importSpecial(name):
     """
         This function will import the *name* module, if fails,

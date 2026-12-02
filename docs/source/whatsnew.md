@@ -71,6 +71,13 @@ What's new on the release 0.8:
 > the steel comparison workflow has a `crossovers` input (default: the same jobs as before, the 11 older crossovers
 > with `none` and `heat`; `all` for every one).
 
+**Backward incompatible: population sorting uses key functions**
+
+> `GPopulation.sort()` sorts with the key functions `key_raw_score` / `key_fitness_score` instead of the old compare
+> functions, which is about 5 times faster and gives the same order. `Util.cmp_individual_raw` and
+> `Util.cmp_individual_scaled` are removed; use `GPopulation.key_raw_score` / `GPopulation.key_fitness_score`
+> (with `sort(key=...)`) instead.
+
 **TSP crossover benchmark**
 
 > `pyevolve.planning.benchmark` and example 16 run every permutation crossover on TSPLIB instances with known

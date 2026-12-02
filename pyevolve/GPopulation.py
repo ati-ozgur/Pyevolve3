@@ -31,10 +31,8 @@
     ### Class
 """
 
-from functools import cmp_to_key
 
 from . import Consts
-from . import Util
 from .FunctionSlot import FunctionSlot
 from .Statistics import Statistics
 from math import sqrt as math_sqrt
@@ -63,7 +61,7 @@ def key_raw_score(individual):
         the individual raw score
 
         ::: {.callout-note}
-        this function is used by the max()/min() python functions
+        this function is used by sort() and the max()/min() python functions
         :::
     """
     return individual.score
@@ -71,7 +69,7 @@ def key_raw_score(individual):
 
 def key_fitness_score(individual):
     """
-        A key function to return fitness score, used by max()/min()
+        A key function to return fitness score, used by sort() and max()/min()
 
         ### Parameters
 
@@ -377,14 +375,12 @@ class GPopulation(object):
         rev = (self.minimax == Consts.minimaxType["maximize"])
 
         if self.sortType == Consts.sortType["raw"]:
-            # TODO update to proper python3 sorting
-            # https://docs.python.org/3.3/howto/sorting.html
-            self.internalPop.sort(key=cmp_to_key(Util.cmp_individual_raw), reverse=rev)
+            self.internalPop.sort(key=key_raw_score, reverse=rev)
         else:
             self.scale()
-            self.internalPop.sort(key=cmp_to_key(Util.cmp_individual_scaled), reverse=rev)
+            self.internalPop.sort(key=key_fitness_score, reverse=rev)
             self.internalPopRaw = self.internalPop[:]
-            self.internalPopRaw.sort(key=cmp_to_key(Util.cmp_individual_raw), reverse=rev)
+            self.internalPopRaw.sort(key=key_raw_score, reverse=rev)
 
         self.sorted = True
 
