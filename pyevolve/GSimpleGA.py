@@ -219,7 +219,7 @@ class GSimpleGA(object):
         """
             Initializator of GSimpleGA
         """
-        if seed:
+        if seed is not None:
             random.seed(seed)
 
         if not isinstance(interactiveMode, bool):

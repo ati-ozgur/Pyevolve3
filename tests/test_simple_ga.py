@@ -1,3 +1,4 @@
+import random
 from unittest import TestCase
 
 from pyevolve import GSimpleGA
@@ -13,6 +14,14 @@ class GSimpleGATestCase(TestCase):
     def test_works_fine(self):
         self.ga.evolve(freq_stats=1)
         self.assertTrue(self.ga.bestIndividual())
+
+    def test_seed_zero_seeds_random(self):
+        draws = []
+        for _ in range(2):
+            random.random()  # disturb the state, so only the seed can make the draws equal
+            GSimpleGA.GSimpleGA(self.genome, seed=0)
+            draws.append(random.random())
+        self.assertEqual(draws[0], draws[1])
 
     def test_works_fine_with_elitism(self):
         self.ga.setElitismReplacement(2)
