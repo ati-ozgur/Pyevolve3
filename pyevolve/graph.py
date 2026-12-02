@@ -767,6 +767,9 @@ def main(argv=None):
         parser.error("You can't combine %s graphs in one call !" % (" and ".join(families),))
     if options.all and options.outfile:
         parser.error("You can't specify one file to all graphs, use --all-files !")
+    chosen = ["--" + name.replace("_", "-") for name in _GRAPH_TYPE_OPTIONS if getattr(options, name)]
+    if options.outfile and len(chosen) > 1:
+        parser.error("You can't write %s to one file (-o), choose one graph type !" % (" and ".join(chosen),))
 
     if (not options.identify) or (not options.dbfile):
         parser.print_help()

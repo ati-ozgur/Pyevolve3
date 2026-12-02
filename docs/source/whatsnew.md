@@ -45,10 +45,11 @@ What's new on the release 0.8:
 >
 > The image files named by the tool follow the new names too: `pyevolve_stats_raw.png` (was
 > `pyevolve_maxmin_raw.png`) when there is no display, `graphs_<identify>/<identify>_stats_raw.png` with
-> `--all-files`, and so on. The new `--all` shows the five graphs of one evolution that `--all-files` writes. Combining graphs that read
-> different data (one evolution, a comparison, a heat map) is now an error instead of a crash. The command line moved
-> from the deprecated `optparse` to `argparse`, so stray positional arguments, which were silently ignored, are now an
-> error too.
+> `--all-files`, and so on. The new `--all` shows the five graphs of one evolution that `--all-files` writes.
+> Combining graphs that read different data (one evolution, a comparison, a heat map) is now an error instead of a
+> crash. Writing two or more graphs to one file with `-o`, where each graph overwrote the previous one, is an error
+> as well. The command line moved from the deprecated `optparse` to `argparse`, so stray positional arguments,
+> which were silently ignored, are now an error too.
 
 **Permutation crossover fixes**
 

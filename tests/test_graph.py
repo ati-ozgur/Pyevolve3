@@ -62,6 +62,10 @@ class GraphCommandTestCase(TestCase):
         self._error("-i", "a", "-1")  # the digit options of version 0.7 are gone
         self._error("-i", "a")  # no graph type
         self._error("-i", "a", "--all", "-o", "out")
+        self._error("-i", "a", "--stats-raw", "--diff", "-o", "out")  # the second graph would overwrite the first
+        self._error("-i", "a", "--hm-raw", "--hm-fitness", "-o", "out")
+        self._main("-i", "a", "--stats-raw", "--diff")  # fine without -o: one file per graph
+        self.assertTrue(os.path.exists("pyevolve_stats_raw.png") and os.path.exists("pyevolve_diff.png"))
         self._error("-i", "a", "--stats-raw", "--hm-raw")
         self._error("-i", "a,b", "--diff", "--compare-raw")
         self._error("-i", "a", "--diff", "extra")
