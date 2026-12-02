@@ -85,7 +85,9 @@ class PlanningTspDistanceMatrixTestCase(TestCase):
     def test_random_cities_keep_exact_euclidean_distances(self):
         coordinates, _, matrix_list = _problem_distances("random", {"cities_count": 5, "random_seed": 3})
         (x1, y1), (x2, y2) = coordinates[0], coordinates[1]
-        self.assertEqual(matrix_list[0][1], math.hypot(x1 - x2, y1 - y2))
+        # almost equal: math.hypot (more accurate since Python 3.10) can differ from sqrt(dx*dx + dy*dy) in the last bit
+        self.assertAlmostEqual(matrix_list[0][1], math.hypot(x1 - x2, y1 - y2), places=9)
+        self.assertNotEqual(matrix_list[0][1], round(matrix_list[0][1]))  # not rounded like TSPLIB EUC_2D
 
 
 class PlanningCVRPTestCase(TestCase):
