@@ -72,6 +72,8 @@ TSPLIB_OPTIMA = {
 DEFAULT_INSTANCES = ("fri26", "bayg29", "att48", "eil51", "berlin52", "st70", "eil76", "pr76", "eil101", "lin105")
 
 # The run_tsp crossovers plus the other permutation crossovers of the package
+# TODO: once the 8 extra crossovers move into tsp_helper.dict_crossoever_operators (see the TODO there),
+#  replace this copy by that dict.
 BENCHMARK_CROSSOVERS = dict(dict_crossoever_operators)
 BENCHMARK_CROSSOVERS.update({
     "CutCrossfill": tsp.G1DListCrossoverCutCrossfill,

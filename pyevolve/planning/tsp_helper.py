@@ -98,6 +98,10 @@ tsp_file_list_euclid_2d = (
     "st70",
 )
 
+# TODO: add the other permutation crossovers (CutCrossfill, OX6, HX, SRX, PropMC, TPX, UX, CSOX; now only in
+#  benchmark.BENCHMARK_CROSSOVERS) so run_tsp accepts them, then drop that copy. Users of this dict to update:
+#  tests/data/tsp_crossover_golden.json (regenerate for the new names), the job matrix of
+#  .github/workflows/steel-crossover-comparison.yml (example 14), and the loops of examples 04-08 and 13 run longer.
 dict_crossoever_operators = {
     "PMX": G1DListCrossoverPMX,
     "OX": G1DListCrossoverOX,
