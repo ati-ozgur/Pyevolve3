@@ -53,7 +53,7 @@ examples = [
 test = [
     "pytest",
     "coverage",
-    "ruff",
+    "ruff>=0.17,<0.18",  # CI fails on any ruff finding: pinned so a new ruff release cannot break the build
 ]
 
 [project.urls]

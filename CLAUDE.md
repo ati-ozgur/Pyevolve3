@@ -16,9 +16,9 @@ pytest                                         # full test suite (what CI runs)
 pytest tests/test_crossovers_G1DListTsp.py     # single file
 pytest tests/test_mutators.py::G1DBinaryStringMutatorsTestCase::test_swap_mutator_small_pmut  # single test (Class::method)
 
-# Lint: CI fails only on syntax errors / undefined names, the rest is report-only
-ruff check . --select E9,F63,F7,F82            # the CI gate
-ruff check .                                   # full report; config in pyproject.toml (line-length 120, mccabe 10)
+# Lint: CI fails on any finding; config in pyproject.toml (line-length 120, mccabe 10, pylint design limits).
+# Functions with many keyword arguments or long branching opt out per function with `# noqa: PLR0913` / `C901, PLR0912`.
+ruff check .                                   # the CI gate
 
 # Examples (CI runs these via manual workflow_dispatch only)
 python examples/pyevolve_ex_tsp_01.py
