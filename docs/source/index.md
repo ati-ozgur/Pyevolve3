@@ -5,14 +5,11 @@
 !["Pyevolve screenshot 3"](.static/index_slide_3.jpg)
 !["Pyevolve screenshot 4"](.static/index_slide_4.jpg)
 
-"*We can allow satellites, planets, suns, universe, nay whole systems of universe, to
-be governed by laws, but the smallest insect, we wish to be created at once by special act.*"
+"*We can allow satellites, planets, suns, universe, nay whole systems of universe, to be governed by laws, but the smallest insect, we wish to be created at once by special act.*"
 
 \- **Charles R. Darwin, 1838**
 
-Pyevolve was developed to be a *complete genetic algorithm framework written in pure python*, but since the version 0.6,
-the framework also supports Genetic Programming, so in the near future, the framework will be more of an Evolutionary
-Computation framework than a simple GA framework.
+Pyevolve was developed to be a *complete genetic algorithm framework written in pure python*, but since the version 0.6, the framework also supports Genetic Programming, so in the near future, the framework will be more of an Evolutionary Computation framework than a simple GA framework.
 
 See the changes in the [whatsnew](whatsnew.md#whatsnew) section of this documentation.
 
@@ -30,11 +27,9 @@ You can download this manual also in other formats:
 
 ## Get Involved !
 
-Bug reports are in the [Github issues](https://github.com/ati-ozgur/Pyevolve3/issues),
-and please, feel free to create new issues with criticisms or suggestions.
+Bug reports are in the [Github issues](https://github.com/ati-ozgur/Pyevolve3/issues), and please, feel free to create new issues with criticisms or suggestions.
 
-Since 2016, the entire source code of the project is now hosted
-at [Github :: Pyevolve3](https://github.com/ati-ozgur/Pyevolve3).
+Since 2016, the entire source code of the project is now hosted at [Github :: Pyevolve3](https://github.com/ati-ozgur/Pyevolve3).
 
 
 ## Contents

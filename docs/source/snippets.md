@@ -144,8 +144,7 @@ Here are some snippets to help you.
 
 ## How to manually add non-terminal functions to Genetic Programming core {#snippet_gp_explicit}
 
-When you set Pyevolve to automatically catch non-terminal functions for your GP
-core you do something like this:
+When you set Pyevolve to automatically catch non-terminal functions for your GP core you do something like this:
 
 ```
 ga = GSimpleGA.GSimpleGA(genome)
@@ -153,9 +152,8 @@ ga.setParams(gp_terminals       = ['a', 'b'],
              gp_function_prefix = "gp")
 ```
 
-The "gp_function_prefix" parameter tells Pyevolve to catch any functions starting
-with "gp". But there are times that you want to add each function manually, so
-you just need to add a dictionary parameter called "gp_function_set", like this:
+The "gp_function_prefix" parameter tells Pyevolve to catch any functions starting with "gp".
+But there are times that you want to add each function manually, so you just need to add a dictionary parameter called "gp_function_set", like this:
 
 ```
 ga.setParams(gp_terminals       = ['a', 'b'],
@@ -164,16 +162,11 @@ ga.setParams(gp_terminals       = ['a', 'b'],
                                 "gp_sqrt":1})
 ```
 
-Note the "gp_function_set" dictionary parameter which holds as key the function
-name and for the value, the number of arguments from that function, in this case
-we have "gp_add" with 2 parameters, "gp_sub" with 2 and "gp_sqrt" with just one.
+Note the "gp_function_set" dictionary parameter which holds as key the function name and for the value, the number of arguments from that function, in this case we have "gp_add" with 2 parameters, "gp_sub" with 2 and "gp_sqrt" with just one.
 
 ## Passing extra parameters to the individual
 
-Sometimes we want to add extra parameters which we need the individuals must
-carry, in this case, we can use the method `GenomeBase.GenomeBase.setParams`
-to set internal parameters of the individual and the method `GenomeBase.GenomeBase.getParam`
-to get it's parameters back, see an example:
+Sometimes we want to add extra parameters which we need the individuals must carry, in this case, we can use the method `GenomeBase.GenomeBase.setParams` to set internal parameters of the individual and the method `GenomeBase.GenomeBase.getParam` to get it's parameters back, see an example:
 
 ```
 def evaluation_function(genome):
@@ -187,15 +180,12 @@ def main():
 ```
 
 ::: {.callout-note}
-Due to performance issues, Pyevolve doesn't copy the internal parameters
-into each new created individual, it simple references the original
-parameters, this reduces memory and increases speed.
+Due to performance issues, Pyevolve doesn't copy the internal parameters into each new created individual, it simple references the original parameters, this reduces memory and increases speed.
 :::
 
 ## Using ephemeral constants in Genetic Programming
 
-You can use an ephemeral constant in Pyevolve GP core by using the "ephemeral:"
-prefix in your GP terminals, like in:
+You can use an ephemeral constant in Pyevolve GP core by using the "ephemeral:" prefix in your GP terminals, like in:
 
 ```
 ga = GSimpleGA.GSimpleGA(genome)
@@ -203,5 +193,5 @@ ga.setParams(gp_terminals       = ['a', 'b', 'ephemeral:random.randint(1,10)'],
         gp_function_prefix = "gp")
 ```
 
-In this example, the ephemeral constant will be an integer value between 1 and 10. You
-can use any method of the Python `random` module to specify the ephemeral constant.
+In this example, the ephemeral constant will be an integer value between 1 and 10.
+You can use any method of the Python `random` module to specify the ephemeral constant.

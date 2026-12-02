@@ -1,7 +1,6 @@
 # Examples
 
-All the examples can be downloaded from the [download sec](intro.md#download_sec) section, **they are not**
-included in the installation package.
+All the examples can be downloaded from the [download sec](intro.md#download_sec) section, **they are not** included in the installation package.
 
 ## Example01 Simple
 

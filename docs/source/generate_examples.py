@@ -15,7 +15,7 @@ def main() -> None:
     sections = [
         "# Examples",
         "",
-        "All the examples can be downloaded from the [download sec](intro.md#download_sec) section, **they are not**",
+        "All the examples can be downloaded from the [download sec](intro.md#download_sec) section, **they are not** "
         "included in the installation package.",
         "",
     ]

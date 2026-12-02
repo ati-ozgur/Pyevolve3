@@ -35,7 +35,8 @@ For development, from a clone of the repository:
 
 ## Python support
 
-The minimum supported Python version is 3.9. The CI matrix targets Python 3.9 through 3.13.
+The minimum supported Python version is 3.9.
+The CI matrix targets Python 3.9 through 3.13.
 
 ## Python 3 Version of PyEvolve
 

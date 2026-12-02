@@ -1,15 +1,19 @@
 # Introduction
 
-This is the documentation for Pyevolve release 0.8. Since version 0.5, Pyevolve has changed in many aspects - many new features were added and **many** bugs were fixed. This documentation describes those changes, the new API and new features.
+This is the documentation for Pyevolve release 0.8.
+Since version 0.5, Pyevolve has changed in many aspects - many new features were added and **many** bugs were fixed.
+This documentation describes those changes, the new API and new features.
 
-Pyevolve was developed to be a *complete genetic algorithm framework written in pure python*. The main objectives of Pyevolve are:
+Pyevolve was developed to be a *complete genetic algorithm framework written in pure python*.
+The main objectives of Pyevolve are:
 
 - **written in pure python**, to maximize the cross-platform aspect;
 - **easy to use API**, the API must be simple to use to the end-user;
 - **see the evolution**, the user must be able to see and *interact* with the evolution statistics, *graphs* and etc;
 - **extensible**, the API must be extensible, the user must be able to create new representations, genetic operators like crossover, mutation and etc;
 - **fast**, the design must be optimized for performance;
-- **common features**, the framework must implement the most common features of GA: selectors like roulette wheel, tournament, ranking, uniform. Scaling schemes like linear scaling, etc;
+- **common features**, the framework must implement the most common features of GA: selectors like roulette wheel, tournament, ranking, uniform.
+  Scaling schemes like linear scaling, etc;
 - **default parameters**, There must be sensible defaults for all operators, settings, etc.
 - **open-source**, the source must be available to everyone.
 
@@ -18,17 +22,14 @@ Pyevolve was developed to be a *complete genetic algorithm framework written in 
 Pyevolve can be executed on **Windows**, **Linux** and **Mac** platforms.
 
 ::: {.callout-note}
-On the Mac platform, it was reported that *Pyevolve 0.5* can't enter in the
-Interactive Mode.
+On the Mac platform, it was reported that *Pyevolve 0.5* can't enter in the Interactive Mode.
 :::
 
 Pyevolve can be executed under [Jython 2.5b1+](http://www.jython.org), but with some restrictions:
-: - You can't use some features like the *SQLite3* adapter to dump statistics and *graphs*
-    (unless you install Matplotlib on Jython, but I think that still isn't possible).
+: - You can't use some features like the *SQLite3* adapter to dump statistics and *graphs* (unless you install Matplotlib on Jython, but I think that still isn't possible).
 
 Pyevolve can be executed under [IronPython 2.x](http://www.codeplex.com/IronPython), but with some restrictions:
-: - You can't use some features like the *SQLite3* adapter to dump statistics and *graphs*
-    (unless you install Matplotlib on Jython, but I think that still is not possible).
+: - You can't use some features like the *SQLite3* adapter to dump statistics and *graphs* (unless you install Matplotlib on Jython, but I think that still is not possible).
   - You must install a [zlib module](https://svn.sourceforge.net/svnroot/fepy/trunk/lib/zlib.py) for IronPython.
 
 Pyevolve requires the following modules:
@@ -123,7 +124,8 @@ This command will automatically search, download and install a suitable version 
 'v.0.6rc1'
 ```
 
-The *easy_install* utility is part of [setuptools](http://pypi.python.org/pypi/setuptools). Once you have installed setuptools, you will find the easy_install.exe program in your Python Scripts subdirectory.
+The *easy_install* utility is part of [setuptools](http://pypi.python.org/pypi/setuptools).
+Once you have installed setuptools, you will find the easy_install.exe program in your Python Scripts subdirectory.
 
 ## Genetic Algorithm Features
 
@@ -262,7 +264,8 @@ In this section, you will find study material to learn more about Genetic Algori
 
 **Goldberg, David E (2002)**, *The Design of Innovation: Lessons from and for Competent Genetic Algorithms*, Addison-Wesley, Reading, MA.
 
-**Fogel, David B (2006)**, *Evolutionary Computation: Toward a New Philosophy of Machine Intelligence*, IEEE Press, Piscataway, NJ. Third Edition
+**Fogel, David B (2006)**, *Evolutionary Computation: Toward a New Philosophy of Machine Intelligence*, IEEE Press, Piscataway, NJ.
+Third Edition
 
 **Holland, John H (1975)**, *Adaptation in Natural and Artificial Systems*, University of Michigan Press, Ann Arbor
 
@@ -294,8 +297,7 @@ In this section, you will find study material to learn more about Genetic Progra
 
 ### Books
 
-**Poli, Riccardo; Langdon, William B.; McPhee, Nicholas F.**, *A Field Guide to Genetic Programming*,
-this book is also available online (a GREAT initiative from authors) in [Book Site](http://www.gp-field-guide.org.uk/)
+**Poli, Riccardo; Langdon, William B.; McPhee, Nicholas F.**, *A Field Guide to Genetic Programming*, this book is also available online (a GREAT initiative from authors) in [Book Site](http://www.gp-field-guide.org.uk/)
 
 **Koza, John R.**, *Genetic Programming: On the Programming of Computers by Means of Natural Selection*, MIT Press, 1992.
 
@@ -324,60 +326,53 @@ this book is also available online (a GREAT initiative from authors) in [Book Si
 
 
 Raw score
-: The raw score represents the score returned by the `Evaluation function`. This score
-  is not scaled.
+: The raw score represents the score returned by the `Evaluation function`.
+  This score is not scaled.
 
 Fitness score
-: The fitness score is the scaled raw score. For example, if you use Linear Scaling (`Scaling.LinearScaling`),
-  the fitness score will be the raw score scaled with the Linear Scaling method. The fitness score represents
-  how good the individual is relative to our population.
+: The fitness score is the scaled raw score.
+  For example, if you use Linear Scaling (`Scaling.LinearScaling`), the fitness score will be the raw score scaled with the Linear Scaling method.
+  The fitness score represents how good the individual is relative to our population.
 
 Evaluation function
-: Also called *Fitness Function* or *Objective Function*, the evaluation function is the function which
-  evaluates the genome, giving it a raw score. The objective of this function is to quantify the
-  solutions (individuals, chromosomes)
+: Also called *Fitness Function* or *Objective Function*, the evaluation function is the function which evaluates the genome, giving it a raw score.
+  The objective of this function is to quantify the solutions (individuals, chromosomes)
 
   **See also:** [Wikipedia: Fitness Function](http://en.wikipedia.org/wiki/Fitness_function) An article talking about the Evaluation function, or the "Fitness Function".
 
 Sample genome
-: The sample genome is the genome which is used as a configuration base for all the new replicated
-  genomes.
+: The sample genome is the genome which is used as a configuration base for all the new replicated genomes.
 
 Interactive mode
-: Pyevolve has an interactive mode. You can enter in this mode by pressing ESC key before the end of
-  the evolution. When you press ESC, a python environment will load. In this environment, you
-  are provided with some analysis functions and you can interact with the population of individuals at the
-  specific generation.
+: Pyevolve has an interactive mode.
+  You can enter in this mode by pressing ESC key before the end of the evolution.
+  When you press ESC, a python environment will load.
+  In this environment, you are provided with some analysis functions and you can interact with the population of individuals at the specific generation.
 
   **See also:** Module `Interaction` The Interaction module.
 
 Step callback function
-: This function, when attached to the GA Engine (`GSimpleGA.GSimpleGA`), will be called
-  every generation. It receives one parameter, the GA Engine by itself.
+: This function, when attached to the GA Engine (`GSimpleGA.GSimpleGA`), will be called every generation.
+  It receives one parameter, the GA Engine by itself.
 
 Data Type Independent
-: When a genetic operator is data type idependent, it will operate on different
-  data types but not with different chromosome representations. For example, the
-  `Mutators.G1DListMutatorSwap` mutator will operate on Real, Allele or
-  Integer `G1DList.G1DList` chromosome, but not on `G2DList.G2DList`
-  chromosome.
+: When a genetic operator is data type idependent, it will operate on different data types but not with different chromosome representations.
+  For example, the `Mutators.G1DListMutatorSwap` mutator will operate on Real, Allele or Integer `G1DList.G1DList` chromosome, but not on `G2DList.G2DList` chromosome.
 
 Standardized Fitness
-: The standardized fitness restates the raw score so that a lower numerical value is
-  always a better value.
+: The standardized fitness restates the raw score so that a lower numerical value is always a better value.
 
   **See also:** [Genetic Programming: On the Programming of Computers by Means of Natural Selection](http://www.amazon.com/Genetic-Programming-Computers-Selection-Adaptive/dp/0262111705) A book from John R. Koza about Genetic Programming.
 
 Adjusted Fitness
-: The adjusted fitness is a measure computed from the Standardized Fitness. The Adjusted Fitness is always
-  between 0 and 1 and it's always larger for better individuals.
+: The adjusted fitness is a measure computed from the Standardized Fitness.
+  The Adjusted Fitness is always between 0 and 1 and it's always larger for better individuals.
 
   **See also:** [Genetic Programming: On the Programming of Computers by Means of Natural Selection](http://www.amazon.com/Genetic-Programming-Computers-Selection-Adaptive/dp/0262111705) A book from John R. Koza about Genetic Programming.
 
 Non-terminal node
-: The non-terminal node or non-terminal function is a function in a parse tree which is either a root
-  or a branch in that tree. In GP, we call non-terminal nodes as "functions", the opposite of
-  terminal nodes, which are the variables of the GP.
+: The non-terminal node or non-terminal function is a function in a parse tree which is either a root or a branch in that tree.
+  In GP, we call non-terminal nodes as "functions", the opposite of terminal nodes, which are the variables of the GP.
 
 
 ::: {.callout-tip}
@@ -394,20 +389,14 @@ Non-terminal node
 
 ## Running Pyevolve on Symbian OS (PyS60)
 
-Pyevolve is compatible with PyS60 2.0 (but older versions of the 1.9.x trunk should work fine too); PyS60
-2.0 is a port of Python 2.5.4 core to the S60 smartphones, it was made by Nokia and it's Open Source.
-All smartphones based on the [S60 2nd and 3rd editions](http://en.wikipedia.org/wiki/Nokia_S60_and_Symbian_OS#S60_editions)
-should run PyS60, you can download it from the [Maemo garage project home](https://garage.maemo.org/projects/pys60/).
+Pyevolve is compatible with PyS60 2.0 (but older versions of the 1.9.x trunk should work fine too); PyS60 2.0 is a port of Python 2.5.4 core to the S60 smartphones, it was made by Nokia and it's Open Source.
+All smartphones based on the [S60 2nd and 3rd editions](http://en.wikipedia.org/wiki/Nokia_S60_and_Symbian_OS#S60_editions) should run PyS60, you can download it from the [Maemo garage project home](https://garage.maemo.org/projects/pys60/).
 
-To install Pyevolve in PyS60 you simple need to copy the "pyevolve" package (you can use the sources of Pyevolve
-or even the "pyevolve" of your Python installation to the smartphone in a place that PyS60 can find it, usually
-in `c:\\resource\\Python25`, for more information read the PyS60 documentation. The Genetic Algorithms and the
-Genetic Programming cores of Pyevolve was tested with PyS60 2.0, but to use Genetic Programming, you must
-explicitly define the funtions of the GP, like in [snippet gp explicit](snippets.md#snippet_gp_explicit).
+To install Pyevolve in PyS60 you simple need to copy the "pyevolve" package (you can use the sources of Pyevolve or even the "pyevolve" of your Python installation to the smartphone in a place that PyS60 can find it, usually in `c:\\resource\\Python25`, for more information read the PyS60 documentation.
+The Genetic Algorithms and the Genetic Programming cores of Pyevolve was tested with PyS60 2.0, but to use Genetic Programming, you must explicitly define the funtions of the GP, like in [snippet gp explicit](snippets.md#snippet_gp_explicit).
 
-Of course not all features of Pyevolve are supported in PyS60, for example some DBAdapters and the graphical
-plotting tool, since no matplotlib port is available to PyS60 at the moment. Pyevolve was tested with PyS60 2.0
-in a Nokia N78 and in a Nokia N73 smartphones.
+Of course not all features of Pyevolve are supported in PyS60, for example some DBAdapters and the graphical plotting tool, since no matplotlib port is available to PyS60 at the moment.
+Pyevolve was tested with PyS60 2.0 in a Nokia N78 and in a Nokia N73 smartphones.
 
 ::: {.callout-tip}
 [Croozeus.com - home to PyS60 developers](http://croozeus.com/)
@@ -421,20 +410,13 @@ in a Nokia N78 and in a Nokia N73 smartphones.
 
 ## Running Pyevolve on Jython
 
-Jython is an implementation of Python language and its modules (not all unfortunatelly) which
-is designed to run over the Java platform.
-Pyevolve was tested against Jython 2.5.x and worked well, except for the Genetic Programming
-core which is taking a lot of memory, maybe a Jython issue with the Java JVM.
+Jython is an implementation of Python language and its modules (not all unfortunatelly) which is designed to run over the Java platform.
+Pyevolve was tested against Jython 2.5.x and worked well, except for the Genetic Programming core which is taking a lot of memory, maybe a Jython issue with the Java JVM.
 
-You're highly encouraged to run Jython with the JVM "-server" option; this option will enable
-another VM JIT which is optimal for applications where the fast startup times isn't important,
-and the overall performance is what matters. This JIT of the "Server mode" has different
-policies to compile your code into native code, and it's well designed for long running
-applications, where the VM can profile and optimize better than the JIT of "Client mode".
+You're highly encouraged to run Jython with the JVM "-server" option; this option will enable another VM JIT which is optimal for applications where the fast startup times isn't important, and the overall performance is what matters.
+This JIT of the "Server mode" has different policies to compile your code into native code, and it's well designed for long running applications, where the VM can profile and optimize better than the JIT of "Client mode".
 
-Pyevolve was tested against Jython 2.5.1 in Java v.1.6.0_18
-Java(TM) SE Runtime Environment (build 1.6.0_18-b07)
-Java HotSpot(TM) Client VM (build 16.0-b13, mixed mode, sharing)
+Pyevolve was tested against Jython 2.5.1 in Java v.1.6.0_18 Java(TM) SE Runtime Environment (build 1.6.0_18-b07) Java HotSpot(TM) Client VM (build 16.0-b13, mixed mode, sharing)
 
 ::: {.callout-tip}
 [Jython](http://www.jython.org/)
@@ -448,12 +430,10 @@ Java HotSpot(TM) Client VM (build 16.0-b13, mixed mode, sharing)
 
 ## Running Pyevolve on IronPython
 
-IronPython is an open-source implementation of the Python programming language targeting
-the .NET Framework and Mono, written entirely in C# and created by Jim Hugunin.
+IronPython is an open-source implementation of the Python programming language targeting the .NET Framework and Mono, written entirely in C# and created by Jim Hugunin.
 IronPython is currently language-compatible with Python 2.6.
 
-Pyevolve was tested against the IronPython 2.6 (2.6.10920.0) in a Windows XP SP3
-with .NET 2.0.50727.3603.
+Pyevolve was tested against the IronPython 2.6 (2.6.10920.0) in a Windows XP SP3 with .NET 2.0.50727.3603.
 
 ::: {.callout-tip}
 [Official IronPython project home](http://www.ironpython.net)
@@ -471,11 +451,9 @@ with .NET 2.0.50727.3603.
 
 ## Running Pyevolve on iPod/iPhone
 
-The Genetic Algorithm core of Pyevolve was tested on iPod Touch 2G with the
-firmware v.3.1.2. To use it, you first must install the port of Python 2.5+ to the
-OS of iPod. You just need to put the Pyevolve package inside the directory where
-you'll call your application or just put it inside another place where the Python
-from iPod/iPhone can found in path.
+The Genetic Algorithm core of Pyevolve was tested on iPod Touch 2G with the firmware v.3.1.2.
+To use it, you first must install the port of Python 2.5+ to the OS of iPod.
+You just need to put the Pyevolve package inside the directory where you'll call your application or just put it inside another place where the Python from iPod/iPhone can found in path.
 
 ::: {.callout-tip}
 [Miniguide to install Python on iPhone](http://coding.derkeiler.com/Archive/Python/comp.lang.python/2008-11/msg00252.html)
@@ -485,9 +463,8 @@ from iPod/iPhone can found in path.
 
 ## Improving Pyevolve performance
 
-Pyevolve, at least for versions \<= 0.6, has all modules written in pure Python, which enables some
-very useful features and portability, but sometimes at a cost to performance. Here are some
-ways users and developers uses to increase the performance of Pyevolve:
+Pyevolve, at least for versions \<= 0.6, has all modules written in pure Python, which enables some very useful features and portability, but sometimes at a cost to performance.
+Here are some ways users and developers uses to increase the performance of Pyevolve:
 
 > **Psyco**
 >
@@ -517,8 +494,8 @@ ways users and developers uses to increase the performance of Pyevolve:
 
 [Psyco 2.0 binaries for Windows](http://www.voidspace.org.uk/python/modules.shtml#psyco)
 
-: Development of psyco was recently done by Christian Tismer. Here you'll find the
-  binaries of Psyco 2.0 (Python 2.4, 2.5 and 2.6) for Windows.
+: Development of psyco was recently done by Christian Tismer.
+  Here you'll find the binaries of Psyco 2.0 (Python 2.4, 2.5 and 2.6) for Windows.
 
 [Cython - C-Extensions for Python](http://www.cython.org/)
 

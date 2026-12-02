@@ -4,9 +4,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Pyevolve3 is a Python 3 port of the Pyevolve genetic algorithm framework (forked from BubaVV/Pyevolve, originally perone/Pyevolve). Current development focus is on additional GA operators, especially permutation operators for the Traveling Salesperson Problem (TSP) and related routing problems (CVRP). Minimum Python is 3.9; CI tests 3.9–3.13 (`mise.toml` pins 3.13 locally).
+Pyevolve3 is a Python 3 port of the Pyevolve genetic algorithm framework (forked from BubaVV/Pyevolve, originally perone/Pyevolve).
+Current development focus is on additional GA operators, especially permutation operators for the Traveling Salesperson Problem (TSP) and related routing problems (CVRP).
+Minimum Python is 3.9; CI tests 3.9–3.13 (`mise.toml` pins 3.13 locally).
 
-Workflow: no pull request merges; changes are committed directly to `master`. The tests workflow running only on pushes to `master` (no `pull_request` trigger) is intentional.
+Workflow: no pull request merges; changes are committed directly to `master`.
+The tests workflow running only on pushes to `master` (no `pull_request` trigger) is intentional.
 
 ## Commands
 
@@ -32,57 +35,81 @@ python docs/source/generate_examples.py        # regenerates docs/source/example
 docs/build_docs.sh                             # quartodoc build && quarto render
 ```
 
-Dependencies: the core library has no third-party dependencies (keep it that way; e.g. use `random`, not numpy, in operators). Extras in `pyproject.toml`: `graph` (matplotlib), `planning` (numpy, Pillow, scikit-fuzzy plus scipy, networkx, packaging, which scikit-fuzzy imports without declaring — needed by `pyevolve.planning`), `examples` (`graph` + `planning`), `test`. The package version comes from `pyevolve.__version__`.
+Dependencies: the core library has no third-party dependencies (keep it that way; e.g. use `random`, not numpy, in operators).
+Extras in `pyproject.toml`: `graph` (matplotlib), `planning` (numpy, Pillow, scikit-fuzzy plus scipy, networkx, packaging, which scikit-fuzzy imports without declaring — needed by `pyevolve.planning`), `examples` (`graph` + `planning`), `test`.
+The package version comes from `pyevolve.__version__`.
 
 ## Architecture
 
 ### Engine / population / genome, wired together by FunctionSlots
 
-- `pyevolve/GSimpleGA.py` — `GSimpleGA` engine. `evolve()` loops `step()`; each step clones the population, selects pairs, applies crossover (always if `pCrossover >= 1.0`, else by coin flip), mutates, evaluates, applies elitism (respecting `minimax`), and sorts. Termination is via `nGenerations`, `setMaxTime`, or the `terminationCriteria` slot (e.g. `RawScoreCriteria`, `ConvergenceCriteria`). `stepCallback` slot runs every generation.
+- `pyevolve/GSimpleGA.py` — `GSimpleGA` engine.
+  `evolve()` loops `step()`; each step clones the population, selects pairs, applies crossover (always if `pCrossover >= 1.0`, else by coin flip), mutates, evaluates, applies elitism (respecting `minimax`), and sorts.
+  Termination is via `nGenerations`, `setMaxTime`, or the `terminationCriteria` slot (e.g. `RawScoreCriteria`, `ConvergenceCriteria`).
+  `stepCallback` slot runs every generation.
 - `pyevolve/GPopulation.py` — holds individuals, evaluation (optional multiprocessing), scaling, sorting, statistics.
-- `pyevolve/representations/GenomeBase.py` — every genome has four `FunctionSlot`s: `evaluator`, `initializator`, `mutator`, `crossover`. Genome types: `G1DList`, `G1DBinaryString`, `G2DList`, `G2DBinaryString`, `GTree` (incl. GP trees), plus `GAllele` for per-position allele sets.
-- `pyevolve/FunctionSlot.py` — the plugin mechanism. Operators are **plain functions** assigned with `slot.set(fn)` / `slot += fn`, not subclasses. Signatures:
+- `pyevolve/representations/GenomeBase.py` — every genome has four `FunctionSlot`s: `evaluator`, `initializator`, `mutator`, `crossover`.
+  Genome types: `G1DList`, `G1DBinaryString`, `G2DList`, `G2DBinaryString`, `GTree` (incl. GP trees), plus `GAllele` for per-position allele sets.
+- `pyevolve/FunctionSlot.py` — the plugin mechanism.
+  Operators are **plain functions** assigned with `slot.set(fn)` / `slot += fn`, not subclasses.
+  Signatures:
   - initializator: `fn(genome, **args)`
   - mutator: `fn(genome, **args)` → returns number of mutations (`args["pmut"]`, `args["ga_engine"]`)
   - crossover: `fn(genome, **args)` → `(sister, brother)`; uses `args["mom"]`, `args["dad"]`, `args["count"]` (1 or 2; `None` for a child not requested)
   - selector: `fn(population, **args)` → individual
   - evaluator: `fn(genome)` → score
-- `pyevolve/Consts.py` — all defaults (`CDefGA*`, default operators per genome type, `minimaxType`, `CDefRangeMin/Max`, etc.). Defaults for a new operator/genome usually belong here.
+- `pyevolve/Consts.py` — all defaults (`CDefGA*`, default operators per genome type, `minimaxType`, `CDefRangeMin/Max`, etc.).
+  Defaults for a new operator/genome usually belong here.
 
 ### Operator packages
 
-- `perturbations/` — crossovers and mutators, one module per genome type. TSP/permutation work lives in `CrossoverG1DListTspPermutations.py` (OX, OX2, PMX, EPMX, Cycle, POS, MPX, Edge, CutCrossfill, Greedy, IGX, Sequential Constructive, …), `CrossoverG1DListTspPermutations2.py`, `MutatorG1DListPermutations.py`, with helper `G1DListCrossoverSRX_Helper.py`. Permutation crossovers must produce valid tours (`checkTspListIntegrity`). `tests/test_crossovers_G1DListTsp_golden.py` replays recorded outputs (`tests/data/tsp_crossover_golden.json`): a speed-up of a crossover must keep its children and its random draws identical. Add every new permutation crossover to `CROSSOVERS` in `planning/tsp_helper.py` (and to `DISTANCE_AWARE_CROSSOVERS` if it needs distances) and to the golden file, and every new permutation crossover / mutator to `PERMUTATION_CROSSOVERS` / `PERMUTATION_MUTATORS` in `tests/test_permutation_invariants.py` (seeded sweep: valid tours, parents unchanged, `count=1` works; GSimpleGA uses `count=1` for the last child of an odd-sized population).
+- `perturbations/` — crossovers and mutators, one module per genome type.
+  TSP/permutation work lives in `CrossoverG1DListTspPermutations.py` (OX, OX2, PMX, EPMX, Cycle, POS, MPX, Edge, CutCrossfill, Greedy, IGX, Sequential Constructive, …), `CrossoverG1DListTspPermutations2.py`, `MutatorG1DListPermutations.py`, with helper `G1DListCrossoverSRX_Helper.py`.
+  Permutation crossovers must produce valid tours (`checkTspListIntegrity`).
+  `tests/test_crossovers_G1DListTsp_golden.py` replays recorded outputs (`tests/data/tsp_crossover_golden.json`): a speed-up of a crossover must keep its children and its random draws identical.
+  Add every new permutation crossover to `CROSSOVERS` in `planning/tsp_helper.py` (and to `DISTANCE_AWARE_CROSSOVERS` if it needs distances) and to the golden file, and every new permutation crossover / mutator to `PERMUTATION_CROSSOVERS` / `PERMUTATION_MUTATORS` in `tests/test_permutation_invariants.py` (seeded sweep: valid tours, parents unchanged, `count=1` works; GSimpleGA uses `count=1` for the last child of an odd-sized population).
 - `selections/` — `Selectors.py` (roulette, tournament, rank, uniform, …) and `SelectionRank.py`.
 - `initializations/` — per-genome initializers; `InitializationPermutations.py` for TSP random tours.
 
 ### Passing problem data to operators
 
 Operators receive data through parameter dicts, not globals:
-- `genome.setParams(...)` → read in operators via `genome.getParam(key, default)` or `genome.internalParams`. Distance-aware TSP crossovers (`DISTANCE_AWARE_CROSSOVERS`: Greedy/GX, IGX, SCX, CSOX) require `distance_matrix_list` / `distance_matrix_dict` set on the genome and raise `ValueError` otherwise. Params are copied on `clone()`, so every individual sees them.
+- `genome.setParams(...)` → read in operators via `genome.getParam(key, default)` or `genome.internalParams`.
+  Distance-aware TSP crossovers (`DISTANCE_AWARE_CROSSOVERS`: Greedy/GX, IGX, SCX, CSOX) require `distance_matrix_list` / `distance_matrix_dict` set on the genome and raise `ValueError` otherwise.
+  Params are copied on `clone()`, so every individual sees them.
 - `ga.setParams(...)` → read from `ga_engine.getParam(...)` in callbacks/termination criteria.
 
 ### Planning package (TSP/CVRP harness and datasets)
 
 - `pyevolve/planning/` holds the TSP/CVRP experiment code and data that ships with the package (extra `planning`: numpy, Pillow, scikit-fuzzy and its undeclared deps; core `pyevolve` never imports `pyevolve.planning`, so it stays dependency-free).
-- `planning/datasets.py` loads the bundled instances via `importlib.resources`: `data/tsp/*.tsp` (`load_tsp_problem`), `data/vrp/{small,big}/*.vrp` (`load_vrp_problem`). Non-standard CVRP files (Golden_*, Li_*: depot given as coordinates, `EDGE_WEIGHT_TYPE: FUNCTION`) are normalized while parsing (depot → node 0, exact Euclidean distances).
+- `planning/datasets.py` loads the bundled instances via `importlib.resources`: `data/tsp/*.tsp` (`load_tsp_problem`), `data/vrp/{small,big}/*.vrp` (`load_vrp_problem`).
+  Non-standard CVRP files (Golden_*, Li_*: depot given as coordinates, `EDGE_WEIGHT_TYPE: FUNCTION`) are normalized while parsing (depot → node 0, exact Euclidean distances).
 - `planning/tsplib.py` is the in-house TSPLIB/CVRPLIB parser (`parse_tsplib` → `TsplibProblem` with `get_nodes()`, `get_weight(i, j)`, `node_coords`, `demands`, `depots`, `capacity`, `vehicles`, …); it replaced the `tsplib95` dependency and must keep giving the same weights (EUC_2D/ATT/GEO/XRAY rounding per the TSPLIB spec).
-- `planning/tsp_helper.py` → `run_tsp(problem_name, crossover_method, mutation_method, selection_method, ...)` is the shared driver for the `pyevolve_ex_tsp_*` experiments: it loads a bundled TSPLIB instance (or generates random cities when `problem_name` contains "random"), sets distance matrices on the genome, minimizes tour length, logs results to `./experiments` and (with Pillow) writes tour images to `./tsp_img` — both relative to the current working directory. `crossover_method` may be a string key into `CROSSOVERS` (all 19 permutation crossovers; the benchmark's `BENCHMARK_CROSSOVERS` is the same dict) or a function.
-- `planning/steel/` is the steel slab sequencing package (data in `data/steel/*.csv`, one slab per row, orders by `piece_id` prefix): `slabs.py` (CSV reading, bundled datasets, `SlabOrders`), `generator.py` (synthetic backlog per the paper's Table 1: `generate_slabs`, `write_slabs_csv`, the `pyevolve_steel_generate` console script in `pyproject.toml`; the bundled `slab_data_synthetic_{1,2,7}day_seed{1,2}.csv` are 1/2/7 days of production at 25 heats x 200 t, regenerated with `--synthetic-datasets pyevolve/planning/data/steel` and checked by a test), `costs.py` (transition costs `cost(from_slab, to_slab)` incl. the Kosiba et al. 1992 width/thickness/hardness penalty tables, registry `TRANSITION_COSTS`; the penalty constants and the one definition of the full sequence cost, `cost_components` / `campaign_cost`: the campaign models only measure a `CostBreakdown`), `tsp.py` (TSPLIB conversion, `python -m pyevolve.planning.steel`), `sequencing.py` (GA evaluators, rolling campaign/coffin models, order-preserving operators; `campaign_profiles` lists every campaign slab by slab with the model's own warm-up/body phases, violations and heats — a test keeps it in step with `SlabCampaignModel`/`OrderCampaignModel`), `plot.py` (coffin-shape figures `draw_campaign` / `draw_schedule` / `draw_comparison`, colored by carbon etc.; matplotlib imported inside the functions; example 14 keeps each run's best slab order in the CSV `sequence` column and draws them with `--coffin-dir`). Everything is re-exported from `pyevolve.planning.steel`; tests patch the `rand_*` names in `pyevolve.planning.steel.sequencing`.
-- `planning/benchmark.py` is the reproducible TSP crossover benchmark (example 16): a `Protocol` (instances with known optima in `TSPLIB_OPTIMA`, crossovers from `BENCHMARK_CROSSOVERS`, seeds, GA budget), a resumable `runs.csv` (long format, also read by `pyevolve_graph --cd`) and `write_report` (`report.md`, booktabs `table.tex`, CD diagram). Like `run_tsp` (since 0.8), it scores tours with TSPLIB distances (EUC_2D rounded; only random cities use exact Euclidean distances), and it uses tournament selection. The `GSimpleGA` default selector is linear ranking (`SelectionRank.SelectorLinearRanking`, `Consts.CDefGASelector`); up to version 0.7 it was `Selectors.GRankSelector`, renamed in 0.8 to `GRankBestSelector` (the old name is gone, a backward incompatible change), which always returns the best individual, so both parents are the same and crossover barely matters.
+- `planning/tsp_helper.py` → `run_tsp(problem_name, crossover_method, mutation_method, selection_method, ...)` is the shared driver for the `pyevolve_ex_tsp_*` experiments: it loads a bundled TSPLIB instance (or generates random cities when `problem_name` contains "random"), sets distance matrices on the genome, minimizes tour length, logs results to `./experiments` and (with Pillow) writes tour images to `./tsp_img` — both relative to the current working directory.
+  `crossover_method` may be a string key into `CROSSOVERS` (all 19 permutation crossovers; the benchmark's `BENCHMARK_CROSSOVERS` is the same dict) or a function.
+- `planning/steel/` is the steel slab sequencing package (data in `data/steel/*.csv`, one slab per row, orders by `piece_id` prefix): `slabs.py` (CSV reading, bundled datasets, `SlabOrders`), `generator.py` (synthetic backlog per the paper's Table 1: `generate_slabs`, `write_slabs_csv`, the `pyevolve_steel_generate` console script in `pyproject.toml`; the bundled `slab_data_synthetic_{1,2,7}day_seed{1,2}.csv` are 1/2/7 days of production at 25 heats x 200 t, regenerated with `--synthetic-datasets pyevolve/planning/data/steel` and checked by a test), `costs.py` (transition costs `cost(from_slab, to_slab)` incl. the Kosiba et al. 1992 width/thickness/hardness penalty tables, registry `TRANSITION_COSTS`; the penalty constants and the one definition of the full sequence cost, `cost_components` / `campaign_cost`: the campaign models only measure a `CostBreakdown`), `tsp.py` (TSPLIB conversion, `python -m pyevolve.planning.steel`), `sequencing.py` (GA evaluators, rolling campaign/coffin models, order-preserving operators; `campaign_profiles` lists every campaign slab by slab with the model's own warm-up/body phases, violations and heats — a test keeps it in step with `SlabCampaignModel`/`OrderCampaignModel`), `plot.py` (coffin-shape figures `draw_campaign` / `draw_schedule` / `draw_comparison`, colored by carbon etc.; matplotlib imported inside the functions; example 14 keeps each run's best slab order in the CSV `sequence` column and draws them with `--coffin-dir`).
+  Everything is re-exported from `pyevolve.planning.steel`; tests patch the `rand_*` names in `pyevolve.planning.steel.sequencing`.
+- `planning/benchmark.py` is the reproducible TSP crossover benchmark (example 16): a `Protocol` (instances with known optima in `TSPLIB_OPTIMA`, crossovers from `BENCHMARK_CROSSOVERS`, seeds, GA budget), a resumable `runs.csv` (long format, also read by `pyevolve_graph --cd`) and `write_report` (`report.md`, booktabs `table.tex`, CD diagram).
+  Like `run_tsp` (since 0.8), it scores tours with TSPLIB distances (EUC_2D rounded; only random cities use exact Euclidean distances), and it uses tournament selection.
+  The `GSimpleGA` default selector is linear ranking (`SelectionRank.SelectorLinearRanking`, `Consts.CDefGASelector`); up to version 0.7 it was `Selectors.GRankSelector`, renamed in 0.8 to `GRankBestSelector` (the old name is gone, a backward incompatible change), which always returns the best individual, so both parents are the same and crossover barely matters.
 - `planning/selector_helper.py` is the analogous harness for adaptive-selector experiments (`run_selector_ga`, `run_experiment_series`); `planning/cvrp.py` has `load_cvrp_instance` / `make_cvrp_fitness`.
 - `planning/parallel.py` → `run_parallel(function, tasks, workers=None)` runs independent experiment runs in worker processes (results in task order, identical to a sequential run when every task seeds `random` itself); examples 13-15 use it (`WORKERS` / `--workers`).
 - Public names are re-exported from `pyevolve.planning` (e.g. `from pyevolve.planning import run_tsp`).
 
 ### Examples
 
-- `examples/pyevolve_ex*.py` are the demos; their module docstrings are rendered into the docs by `docs/source/generate_examples.py`. TSP/CVRP examples import from `pyevolve.planning`.
+- `examples/pyevolve_ex*.py` are the demos; their module docstrings are rendered into the docs by `docs/source/generate_examples.py`.
+  TSP/CVRP examples import from `pyevolve.planning`.
 
 ### Other
 
 - `DBAdapters.py` — stats output adapters (CSV, SQLite → `pyevolve.db`, URL post, VPython, MySQL); `pyevolve/graph.py` (installed as the `pyevolve_graph` command) plots from the SQLite DB.
-- `cd_diagram.py` — critical difference diagram statistics (Friedman, Nemenyi CD, rank groups; pure Python, no scipy) and loaders for the SQLite DB, `DBFileCSV` files (identify = `algorithm@problem[#run]`) and long-format CSV (`problem,algorithm,score`); drawn by `graph_cd_diagram` / `pyevolve_graph --cd`. `run_tsp` appends every run to `<results_directory>/results.csv` in that long format.
+- `cd_diagram.py` — critical difference diagram statistics (Friedman, Nemenyi CD, rank groups; pure Python, no scipy) and loaders for the SQLite DB, `DBFileCSV` files (identify = `algorithm@problem[#run]`) and long-format CSV (`problem,algorithm,score`); drawn by `graph_cd_diagram` / `pyevolve_graph --cd`.
+  `run_tsp` appends every run to `<results_directory>/results.csv` in that long format.
 - `Interaction.py` — interactive mode hooks; `Scaling.py` — fitness scaling functions; `Statistics.py`; `Util.py` — random helpers (`randomFlipCoin`, etc.) and `raiseException`.
 
 ## Tests
 
-Tests are `unittest.TestCase` classes run with pytest. Operator tests patch the module-level random functions imported into the operator module (e.g. `@patch('pyevolve.perturbations.CrossoverG1DList.rand_randint')`) and feed deterministic `side_effect` sequences, so when adding an operator keep `from random import randint as rand_randint`-style module-level imports to stay mockable. Crossover tests subclass `CrossoverTestCase` from `tests/test_crossovers.py` (`assertCrossoverResultsEqual`).
+Tests are `unittest.TestCase` classes run with pytest.
+Operator tests patch the module-level random functions imported into the operator module (e.g. `@patch('pyevolve.perturbations.CrossoverG1DList.rand_randint')`) and feed deterministic `side_effect` sequences, so when adding an operator keep `from random import randint as rand_randint`-style module-level imports to stay mockable.
+Crossover tests subclass `CrossoverTestCase` from `tests/test_crossovers.py` (`assertCrossoverResultsEqual`).

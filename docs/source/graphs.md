@@ -1,30 +1,28 @@
 # Graphical Analysis - Plots
 
-Pyevolve comes with an Graphical Plotting Tool. This utility uses the great
-python plotting library called Matplotlib.
+Pyevolve comes with an Graphical Plotting Tool.
+This utility uses the great python plotting library called Matplotlib.
 
 ::: {.callout-tip}
 [requirements](intro.md#requirements) section.
 :::
 
-The plotting tool is installed as the **pyevolve_graph** command. It needs
-Matplotlib, which you can install with `pip install "Pyevolve3[graph]"`.
+The plotting tool is installed as the **pyevolve_graph** command.
+It needs Matplotlib, which you can install with `pip install "Pyevolve3[graph]"`.
 You can also run it as `python -m pyevolve.graph`.
 
 ### Google Colab / Jupyter
 
-In a notebook you can call the tool from Python, so the graph shows inline
-below the cell:
+In a notebook you can call the tool from Python, so the graph shows inline below the cell:
 
 ```python
 from pyevolve.graph import main as pyevolve_graph
 pyevolve_graph(["-i", "ex1", "--errorbars-raw"])
 ```
 
-If you run it as a shell command (`!pyevolve_graph -i ex1 --errorbars-raw`), it runs without
-a display. In that case the graph is saved to a file instead of shown: `pyevolve_<graph>.png`
-named after the graph type (`pyevolve_stats_raw.png` for `--stats-raw`), or the name given with `-o`. You can view the file with
-`from IPython.display import Image; Image("pyevolve_errorbars_raw.png")`.
+If you run it as a shell command (`!pyevolve_graph -i ex1 --errorbars-raw`), it runs without a display.
+In that case the graph is saved to a file instead of shown: `pyevolve_<graph>.png` named after the graph type (`pyevolve_stats_raw.png` for `--stats-raw`), or the name given with `-o`.
+You can view the file with `from IPython.display import Image; Image("pyevolve_errorbars_raw.png")`.
 
 ## Graphical Plotting Tool Options
 
@@ -129,9 +127,9 @@ CD diagram options:
 
 ## Usage
 
-To use this graphical plotting tool, you need to use the `DBAdapters.DBSQLite`
-adapter and create the database file. Pyevolve uses the "identify" concept. The value
-of this parameter means the same value used in the "identify" parameter of the DB Adapter.
+To use this graphical plotting tool, you need to use the `DBAdapters.DBSQLite` adapter and create the database file.
+Pyevolve uses the "identify" concept.
+The value of this parameter means the same value used in the "identify" parameter of the DB Adapter.
 
 See this example:
 
@@ -145,21 +143,18 @@ This DB Adapter attached to the GA Engine will create the database file named "p
 ::: {.callout-tip}
 [Sqliteman, a tool for sqlite3 databases](http://sqliteman.com/)
 
-: I recommend the Sqliteman tool to open the database and see the contents or structure, if
-  you are interested.
+: I recommend the Sqliteman tool to open the database and see the contents or structure, if you are interested.
 :::
 
-When you run your GA, all the statistics will be dumped to this database, and you will have an ID
-for this run, which is the identify parameter. So when you use the graph tool, it will read
-the statistics from this database file. The "identify" parameter is passed to the tool using
-the "-i" option, like this:
+When you run your GA, all the statistics will be dumped to this database, and you will have an ID for this run, which is the identify parameter.
+So when you use the graph tool, it will read the statistics from this database file.
+The "identify" parameter is passed to the tool using the "-i" option, like this:
 
 ```
 pyevolve_graph -i ex1 --errorbars-raw
 ```
 
-By default, this tool will use the database file named *pyevolve.db*, but you can change that
-using the "-f" option like this:
+By default, this tool will use the database file named *pyevolve.db*, but you can change that using the "-f" option like this:
 
 ```
 pyevolve_graph -i ex1 --errorbars-raw -f another_db.db
@@ -210,8 +205,7 @@ pyevolve_graph -i ex1 --all
 pyevolve_graph -i ex1 --all-files -e pdf
 ```
 
-Graphs of one evolution, comparisons (`--compare-raw`, `--compare-fitness`) and heat maps
-(`--hm-raw`, `--hm-fitness`) read different data, so one call draws graphs of only one of these kinds.
+Graphs of one evolution, comparisons (`--compare-raw`, `--compare-fitness`) and heat maps (`--hm-raw`, `--hm-fitness`) read different data, so one call draws graphs of only one of these kinds.
 
 ## Graph Types and Screenshots {#graphs_screens}
 
@@ -219,10 +213,9 @@ Here are described all the graph types and some screenshots.
 
 ### Error bars graph (raw scores) / "--errorbars-raw" option
 
-In this graph, you will find the generations on the x-axis and the raw scores on
-the y-axis. The green vertical bars represent the **maximum and the minimum raw
-scores** of the current population at generation indicated in the x-axis. The blue
-line between them is the **average raw score** of the population.
+In this graph, you will find the generations on the x-axis and the raw scores on the y-axis.
+The green vertical bars represent the **maximum and the minimum raw scores** of the current population at generation indicated in the x-axis.
+The blue line between them is the **average raw score** of the population.
 
 This graph was generated using:
 
@@ -234,8 +227,7 @@ pyevolve_graph -i ex1 --errorbars-raw
 
 ### Error bars graph (fitness scores) / "--errorbars-fitness" option
 
-The difference between this graph option and the "--errorbars-raw" option is that we
-use the **fitness scores** instead of the raw scores.
+The difference between this graph option and the "--errorbars-raw" option is that we use the **fitness scores** instead of the raw scores.
 
 This graph was generated using:
 
@@ -246,19 +238,15 @@ pyevolve_graph -i ex1 --errorbars-fitness
 ![](imgs/graph_2_ex1.png){fig-align="center"}
 
 ::: {.callout-note}
-This graph is from a GA using the **Linear Scaling** scheme and the **Roulette
-Wheel** selection method.
+This graph is from a GA using the **Linear Scaling** scheme and the **Roulette Wheel** selection method.
 :::
 
 ### Max/min/avg/std. dev. graph (raw scores) / "--stats-raw" option
 
-In this graph we have the green line showing the maximum raw score at the
-generation in the x-axis, the red line shows the minimum raw score, and the
-blue line shows the average raw scores. The green shaded region represents
-the difference between our max. and min. raw scores. The black line shows the
-standard deviation of the average raw scores.
-We also have some annotations like the maximum raw score, maximum std. dev.
-and the min std. dev.
+In this graph we have the green line showing the maximum raw score at the generation in the x-axis, the red line shows the minimum raw score, and the blue line shows the average raw scores.
+The green shaded region represents the difference between our max. and min. raw scores.
+The black line shows the standard deviation of the average raw scores.
+We also have some annotations like the maximum raw score, maximum std. dev. and the min std. dev.
 
 This graph was generated using:
 
@@ -269,18 +257,15 @@ pyevolve_graph -i ex1 --stats-raw
 ![](imgs/graph_3_ex1.png){fig-align="center"}
 
 ::: {.callout-note}
-We can see in this graph the minimum standard deviation at the
-convergence point. The GA Engine stopped the evolution
-using these criteria.
+We can see in this graph the minimum standard deviation at the convergence point.
+The GA Engine stopped the evolution using these criteria.
 :::
 
 ### Max/min/avg graph (fitness scores) / "--stats-fitness" option
 
-This graph shows the maximum fitness score from the population at the
-x-axis generation using the green line. The red line shows the minimum
-fitness score and the blue line shows the average fitness score from
-the population. The green shaded region between the green and red line
-shows the difference between the best and worst individual of population.
+This graph shows the maximum fitness score from the population at the x-axis generation using the green line.
+The red line shows the minimum fitness score and the blue line shows the average fitness score from the population.
+The green shaded region between the green and red line shows the difference between the best and worst individual of population.
 
 This graph was generated using:
 
@@ -291,18 +276,14 @@ pyevolve_graph -i ex1 --stats-fitness
 ![](imgs/graph_4_ex1.png){fig-align="center"}
 
 ::: {.callout-note}
-This graph is from a GA using the **Linear Scaling** scheme and the **Roulette
-Wheel** selection method.
+This graph is from a GA using the **Linear Scaling** scheme and the **Roulette Wheel** selection method.
 :::
 
 ### Min/max difference graph, raw and fitness scores / "--diff" option
 
-In this graph, we have two subplots, the first is the difference between
-the best individual raw score and the worst individual raw score. The
-second graph shows the difference between the best individual fitness score
-and the worst individual fitness score
-Both subplots show the generation on the x-axis and the score difference
-in the y-axis.
+In this graph, we have two subplots, the first is the difference between the best individual raw score and the worst individual raw score.
+The second graph shows the difference between the best individual fitness score and the worst individual fitness score.
+Both subplots show the generation on the x-axis and the score difference in the y-axis.
 
 This graph was generated using:
 
@@ -314,15 +295,11 @@ pyevolve_graph -i ex1 --diff
 
 ### Compare best raw score of two or more evolutions / "--compare-raw" option
 
-This graph is used to compare two or more evolutions (the max is 6 evolutions)
-of the same or different GA.
+This graph is used to compare two or more evolutions (the max is 6 evolutions) of the same or different GA.
 
-It uses a different color for each identify you use, in the example, you can
-see the three evolutions (green, blue and red lines) of the same GA.
+It uses a different color for each identify you use, in the example, you can see the three evolutions (green, blue and red lines) of the same GA.
 
-All the lines have a shaded transparent region of the same line color, they
-represent the difference between the maximum and the minimum raw scores of
-the evolution.
+All the lines have a shaded transparent region of the same line color, they represent the difference between the maximum and the minimum raw scores of the evolution.
 
 This graph was generated using:
 
@@ -333,15 +310,12 @@ pyevolve_graph -i ex1_run1,ex1_run2,ex1_run3 --compare-raw
 ![](imgs/graph_6_ex1.png){fig-align="center"}
 
 ::: {.callout-note}
-The evolution identified by "ex1_run3" (red color) is the
-evolution in which the best raw score (20) was got first at the
-generation 80, compared to the other runs.
+The evolution identified by "ex1_run3" (red color) is the evolution in which the best raw score (20) was got first at the generation 80, compared to the other runs.
 :::
 
 ### Compare best fitness score of two or more evolutions / "--compare-fitness" option
 
-The difference between this graph option and the "--compare-raw" option is that we are
-using the **fitness scores** instead of the raw scores.
+The difference between this graph option and the "--compare-raw" option is that we are using the **fitness scores** instead of the raw scores.
 
 This graph was generated using:
 
@@ -353,12 +327,10 @@ pyevolve_graph -i ex1_run1,ex1_run2,ex1_run3 --compare-fitness
 
 ### Heat map of population raw score distribution / "--hm-raw" option
 
-The heat map graph is a plot with the population individual plotted as the
-x-axis and the generation plotted in the y-axis. On the right side we have
-a legend with the color/score relation. As you can see, on the initial
-populations, the last individals scores are the worst (represented in this
-colormap with the dark blue). To create this graph, we use the Gaussian
-interpolation method.
+The heat map graph is a plot with the population individual plotted as the x-axis and the generation plotted in the y-axis.
+On the right side we have a legend with the color/score relation.
+As you can see, on the initial populations, the last individals scores are the worst (represented in this colormap with the dark blue).
+To create this graph, we use the Gaussian interpolation method.
 
 This graph was generated using:
 
@@ -368,8 +340,7 @@ pyevolve_graph -i ex1 --hm-raw
 
 ![](imgs/graph_8_ex1.png){fig-align="center"}
 
-Using another colormap like the "spectral", we can see more interesting
-patterns:
+Using another colormap like the "spectral", we can see more interesting patterns:
 
 This graph was generated using:
 
@@ -386,8 +357,7 @@ You can use the "-g" option to limit your generations.
 
 ### Heat map of population fitness score distribution / "--hm-fitness" option
 
-The difference between this graph option and the "--hm-raw" option is that we are
-using the **fitness scores** instead of the raw scores.
+The difference between this graph option and the "--hm-raw" option is that we are using the **fitness scores** instead of the raw scores.
 
 This graph was generated using:
 
@@ -398,9 +368,7 @@ pyevolve_graph -i ex1 --hm-fitness
 ![](imgs/graph_9_ex1.png){fig-align="center"}
 
 ::: {.callout-note}
-Here you can note some interesting things, in this graph of the scaled
-score, the individual's fitnesses seem almost equaly distributed in the
-population.
+Here you can note some interesting things, in this graph of the scaled score, the individual's fitnesses seem almost equaly distributed in the population.
 :::
 
 Now, the same plot using the "hot" colormap.
@@ -430,8 +398,7 @@ The thick bars join such groups of algorithms.
 
 The tool reads the scores from the file given with `-f`:
 
-- **SQLite database** (`DBAdapters.DBSQLite`) or **CSV file** of `DBAdapters.DBFileCSV`:
-  every identify is one run, named `algorithm@problem` with an optional `#run` suffix, e.g. `PMX@eil51#3`.
+- **SQLite database** (`DBAdapters.DBSQLite`) or **CSV file** of `DBAdapters.DBFileCSV`: every identify is one run, named `algorithm@problem` with an optional `#run` suffix, e.g. `PMX@eil51#3`.
   The score of a run is its best raw score at the last recorded generation (`rawMin` with `-m`, else `rawMax`).
 - **CSV file with a header** containing the columns `problem`, `algorithm` and `score` (other columns are ignored).
   `run_tsp` from `pyevolve.planning` appends a row to `experiments/results.csv` after every run, in this format.
