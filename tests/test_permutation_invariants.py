@@ -1,0 +1,229 @@
+"""Seeded sweeps checking that every permutation operator keeps tours valid.
+
+Each crossover and mutator for TSP-style permutations runs over many random tours of random size. The children
+must be permutations of the parents' cities, the parents must stay unchanged, and ``count=1`` (used by
+``GSimpleGA`` for the last child of an odd-sized population) must work.
+"""
+import random
+import unittest
+
+from pyevolve import Consts, GSimpleGA
+from pyevolve.initializations.InitializationPermutations import G1DListTSPInitializatorRandom
+from pyevolve.perturbations import CrossoverG1DListTspPermutations as tsp
+from pyevolve.perturbations import CrossoverG1DListTspPermutations2 as tsp2
+from pyevolve.perturbations import MutatorG1DListPermutations as mutators
+from pyevolve.perturbations.G1DListCrossoverSRX_Helper import connect_sub_tours, generate_genome
+from pyevolve.planning.tsp_helper import dict_crossoever_operators
+from pyevolve.representations.G1DList import G1DList
+
+PERMUTATION_CROSSOVERS = (
+    tsp.G1DListCrossoverOX,
+    tsp.G1DListCrossoverEdge,
+    tsp.G1DListCrossoverCutCrossfill,
+    tsp.G1DListCrossoverPMX,
+    tsp.G1DListCrossoverCycle,
+    tsp.G1DListCrossoverOX2,
+    tsp.G1DListCrossoverPOS,
+    tsp.G1DListCrossoverMPX,
+    tsp.G1DListCrossoverEPMX,
+    tsp.G1DListCrossoverGreedy,
+    tsp.G1DListCrossoverIGX,
+    tsp.G1DListCrossoverSequentialConstructive,
+    tsp2.G1DListCrossoverOX6,
+    tsp2.G1DListCrossoverHX,
+    tsp2.G1DListCrossoverSRX,
+    tsp2.G1DListCrossoverPropMC,
+    tsp2.G1DListCrossoverTPX,
+    tsp2.G1DListCrossoverUX,
+    tsp2.G1DListCrossoverCSOX,
+)
+
+# These return a brother even for count=1. GSimpleGA ignores it; returning None instead would skip the brother's
+# random draws and change the random stream of recorded experiments, so it is only required to be a valid tour.
+EXTRA_BROTHER_FOR_COUNT_1 = (tsp.G1DListCrossoverEdge, tsp.G1DListCrossoverEPMX)
+
+PERMUTATION_MUTATORS = (
+    mutators.G1DListMutatorSwap,
+    mutators.G1DListMutatorSimpleInversion,
+    mutators.G1DListMutatorScramble,
+    mutators.G1DListMutatorDisplacement,
+    mutators.G1DListMutatorInversion,
+    mutators.G1DListMutatorInsertion,
+)
+
+
+def _distances(points):
+    return [[((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** 0.5 for b in points] for a in points]
+
+
+def _random_parents(seed, min_size=4, max_size=30):
+    """Two random tours over the same cities, with a Euclidean distance matrix for the distance-aware crossovers."""
+    rng = random.Random(seed)
+    size = rng.randint(min_size, max_size)
+    distances = _distances([(rng.random(), rng.random()) for _ in range(size)])
+    parents = []
+    for _ in range(2):
+        cities = list(range(size))
+        rng.shuffle(cities)
+        genome = G1DList(size)
+        genome.genomeList = cities
+        genome.setParams(distance_matrix_list=distances)
+        parents.append(genome)
+    return parents
+
+
+class PermutationCrossoverInvariantsTestCase(unittest.TestCase):
+    SEEDS = range(150)
+
+    def test_children_are_tours_and_parents_unchanged(self):
+        for crossover in PERMUTATION_CROSSOVERS:
+            for seed in self.SEEDS:
+                with self.subTest(crossover=crossover.__name__, seed=seed):
+                    mom, dad = _random_parents(seed)
+                    mom_list, dad_list = list(mom.genomeList), list(dad.genomeList)
+                    cities = sorted(mom_list)
+
+                    random.seed(seed)
+                    sister, brother = crossover(None, mom=mom, dad=dad, count=2)
+
+                    self.assertEqual(sorted(sister.genomeList), cities)
+                    self.assertEqual(sorted(brother.genomeList), cities)
+                    self.assertIsNot(sister, mom)
+                    self.assertIsNot(brother, dad)
+                    self.assertEqual(mom.genomeList, mom_list)
+                    self.assertEqual(dad.genomeList, dad_list)
+
+    def test_count_one_gives_the_sister_of_count_two(self):
+        for crossover in PERMUTATION_CROSSOVERS:
+            for seed in self.SEEDS:
+                with self.subTest(crossover=crossover.__name__, seed=seed):
+                    mom, dad = _random_parents(seed)
+                    random.seed(seed)
+                    sister, _ = crossover(None, mom=mom, dad=dad, count=2)
+                    random.seed(seed)
+                    only_sister, brother = crossover(None, mom=mom, dad=dad, count=1)
+
+                    self.assertEqual(only_sister.genomeList, sister.genomeList)
+                    if crossover in EXTRA_BROTHER_FOR_COUNT_1:
+                        self.assertEqual(sorted(brother.genomeList), sorted(mom.genomeList))
+                    else:
+                        self.assertIsNone(brother)
+
+    def test_smallest_tours(self):
+        # The size-dependent operators (cut points, sqrt(N) sub-tours, half tours) at their lower edge
+        for crossover in PERMUTATION_CROSSOVERS:
+            for size in (4, 5):
+                for seed in range(30):
+                    with self.subTest(crossover=crossover.__name__, size=size, seed=seed):
+                        mom, dad = _random_parents(seed, min_size=size, max_size=size)
+                        random.seed(seed)
+                        sister, brother = crossover(None, mom=mom, dad=dad, count=2)
+                        self.assertEqual(sorted(sister.genomeList), list(range(size)))
+                        self.assertEqual(sorted(brother.genomeList), list(range(size)))
+
+
+class RunTspCrossoversInGATestCase(unittest.TestCase):
+    """Every ``run_tsp`` crossover key through ``GSimpleGA`` with an odd population, i.e. also with ``count=1``."""
+
+    def test_odd_population(self):
+        mom, _ = _random_parents(seed=0, min_size=12, max_size=12)
+        distances = mom.getParam("distance_matrix_list")
+
+        def tour_length(chromosome):
+            tour = chromosome.genomeList
+            return sum(distances[tour[i - 1]][tour[i]] for i in range(len(tour)))
+
+        for name, crossover in dict_crossoever_operators.items():
+            with self.subTest(crossover=name):
+                random.seed(1)
+                genome = G1DList(len(distances))
+                genome.setParams(distance_matrix_list=distances)
+                genome.evaluator.set(tour_length)
+                genome.initializator.set(G1DListTSPInitializatorRandom)
+                genome.mutator.set(mutators.G1DListMutatorSwap)
+                genome.crossover.set(crossover)
+
+                ga = GSimpleGA.GSimpleGA(genome)
+                ga.setMinimax(Consts.minimaxType["minimize"])
+                ga.setPopulationSize(11)
+                ga.setGenerations(3)
+                ga.setCrossoverRate(1.0)
+                ga.evolve()
+
+                for individual in ga.getPopulation():
+                    self.assertEqual(sorted(individual.genomeList), list(range(len(distances))))
+
+
+class PermutationMutatorInvariantsTestCase(unittest.TestCase):
+    SEEDS = range(200)
+
+    def test_mutated_tours_stay_tours(self):
+        for mutator in PERMUTATION_MUTATORS:
+            for seed in self.SEEDS:
+                with self.subTest(mutator=mutator.__name__, seed=seed):
+                    genome, _ = _random_parents(seed, min_size=2)
+                    before = list(genome.genomeList)
+
+                    random.seed(seed)
+                    mutations = mutator(genome, pmut=1.0)
+
+                    self.assertEqual(sorted(genome.genomeList), sorted(before))
+                    self.assertIn(mutations, (0, 1))
+                    if mutations == 0:
+                        self.assertEqual(genome.genomeList, before)
+
+    def test_zero_rate_leaves_tour_unchanged(self):
+        for mutator in PERMUTATION_MUTATORS:
+            with self.subTest(mutator=mutator.__name__):
+                genome, _ = _random_parents(seed=3)
+                before = list(genome.genomeList)
+                self.assertEqual(mutator(genome, pmut=0.0), 0)
+                self.assertEqual(genome.genomeList, before)
+
+    def test_swap_and_insertion_always_change_the_tour(self):
+        for mutator in (mutators.G1DListMutatorSwap, mutators.G1DListMutatorInsertion):
+            for seed in self.SEEDS:
+                with self.subTest(mutator=mutator.__name__, seed=seed):
+                    genome, _ = _random_parents(seed, min_size=2)
+                    before = list(genome.genomeList)
+                    random.seed(seed)
+                    self.assertEqual(mutator(genome, pmut=1.0), 1)
+                    self.assertNotEqual(genome.genomeList, before)
+
+
+class SRXHelperTestCase(unittest.TestCase):
+    def test_generate_genome_splits_the_cities_into_short_sub_tours(self):
+        for seed in range(100):
+            with self.subTest(seed=seed):
+                mom, dad = _random_parents(seed)
+                mom_list, dad_list = list(mom.genomeList), list(dad.genomeList)
+                length = int(len(mom_list) ** 0.5)
+
+                random.seed(seed)
+                sub_tours = generate_genome([], mom_list, dad_list, length)
+
+                self.assertEqual(sorted(city for sub_tour in sub_tours for city in sub_tour), sorted(mom.genomeList))
+                self.assertTrue(all(0 < len(sub_tour) <= length for sub_tour in sub_tours))
+                # the parent lists are consumed
+                self.assertEqual((mom_list, dad_list), ([], []))
+
+    def test_connect_sub_tours_joins_the_closest_ends(self):
+        # each case: the nearest end pair and how the second sub-tour is attached
+        cases = (
+            ([[5, 9], [4, 1]], [1, 4, 5, 9]),   # heads 5/4: reversed second before the first
+            ([[5, 9], [1, 6]], [1, 6, 5, 9]),   # head 5 / tail 6: second before the first
+            ([[5, 9], [8, 1]], [5, 9, 8, 1]),   # tail 9 / head 8: first then second
+            ([[5, 9], [1, 10]], [5, 9, 10, 1]),  # tails 9/10: first then reversed second
+        )
+        for sub_tours, expected in cases:
+            with self.subTest(sub_tours=sub_tours):
+                self.assertEqual(connect_sub_tours([list(sub_tour) for sub_tour in sub_tours]), expected)
+
+    def test_connect_sub_tours_keeps_every_city(self):
+        sub_tours = [[3, 7, 2], [0, 8], [6, 1, 4], [5]]
+        result = connect_sub_tours([list(sub_tour) for sub_tour in sub_tours])
+        self.assertEqual(sorted(result), list(range(9)))
+
+
+if __name__ == "__main__":
+    unittest.main()

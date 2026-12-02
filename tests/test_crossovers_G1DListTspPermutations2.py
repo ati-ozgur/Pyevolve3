@@ -1,6 +1,11 @@
 from unittest.mock import patch
 
-from pyevolve.perturbations.CrossoverG1DListTspPermutations2 import G1DListCrossoverOX6
+from pyevolve.perturbations.CrossoverG1DListTspPermutations2 import (
+    G1DListCrossoverCSOX,
+    G1DListCrossoverOX6,
+    G1DListCrossoverTPX,
+    G1DListCrossoverUX,
+)
 from pyevolve.representations.G1DList import G1DList
 
 from .test_crossovers import CrossoverTestCase
@@ -50,3 +55,55 @@ class G1DListCrossoverOX6TestCase(CrossoverTestCase):
             self.assertEqual(sorted(sister.genomeList), [1, 2, 3, 4, 5, 6])
             self.assertEqual(sorted(brother.genomeList), [1, 2, 3, 4, 5, 6])
             self.assertIsNot(brother, self.dad)
+
+
+class PermutationCrossoversTestCase(CrossoverTestCase):
+    """Hand-worked examples for the TPX, UX and CSOX permutation crossovers."""
+
+    def setUp(self):
+        self.mom = G1DList(6)
+        self.mom.genomeList = [1, 2, 3, 4, 5, 6]
+        self.dad = G1DList(6)
+        self.dad.genomeList = [3, 6, 1, 5, 2, 4]
+
+    @patch('pyevolve.perturbations.CrossoverG1DListTspPermutations2.rand_randint')
+    def test_tpx_reorders_the_middle_segment(self, rand_mock):
+        # cut points 1 and 4: the sister keeps mom's 1 | . . . | 5 6 and puts 2 3 4 in dad's order (3 2 4)
+        rand_mock.side_effect = [4, 1]
+        self.assertCrossoverResultsEqual(
+            G1DListCrossoverTPX,
+            [1, 3, 2, 4, 5, 6],
+            [3, 1, 5, 6, 2, 4],
+            crossover_extra_kwargs={'count': 2}
+        )
+
+    @patch('pyevolve.perturbations.CrossoverG1DListTspPermutations2.rand_randint')
+    def test_ux_keeps_the_masked_cities(self, rand_mock):
+        # mask 0 1 1 0 1 0: the sister keeps mom's 1, 4, 6 and fills 3 5 2 in dad's order
+        rand_mock.side_effect = [0, 1, 1, 0, 1, 0]
+        self.assertCrossoverResultsEqual(
+            G1DListCrossoverUX,
+            [1, 3, 5, 4, 2, 6],
+            [3, 1, 2, 5, 6, 4],
+            crossover_extra_kwargs={'count': 2}
+        )
+
+    @patch('pyevolve.perturbations.CrossoverG1DListTspPermutations2.rand_randint')
+    def test_csox_returns_the_two_shortest_of_six(self, rand_mock):
+        # Cities on a line at their own number. Cut points 2 and 3 give the sub-tours [0, 1], [2, 3], [4, 5]
+        # and the six OX children (tour length): [1, 5, 3, 4, 2, 6] (18), [3, 4, 1, 5, 6, 2] (14),
+        # [1, 2, 5, 4, 3, 6] (14), [3, 6, 4, 5, 1, 2] (12), [3, 1, 2, 4, 5, 6] (10), [1, 3, 5, 6, 2, 4] (14)
+        distances = [[abs(a - b) for b in range(7)] for a in range(7)]
+        self.mom.setParams(distance_matrix_list=distances)
+        self.dad.setParams(distance_matrix_list=distances)
+        rand_mock.side_effect = [3, 2]
+        self.assertCrossoverResultsEqual(
+            G1DListCrossoverCSOX,
+            [3, 1, 2, 4, 5, 6],
+            [3, 6, 4, 5, 1, 2],
+            crossover_extra_kwargs={'count': 2}
+        )
+
+    def test_csox_needs_a_distance_matrix(self):
+        with self.assertRaises(ValueError):
+            G1DListCrossoverCSOX(None, mom=self.mom, dad=self.dad, count=2)

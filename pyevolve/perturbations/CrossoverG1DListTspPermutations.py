@@ -648,9 +648,9 @@ def G1DListCrossoverSequentialConstructive(genome, **args):
         brother = gDad.clone()
         brother.resetStats()
         brother.genomeList = _scx_child(gDad.genomeList[0], gMom.genomeList, gDad.genomeList, distance_matrix_list)
+        assert listSize == len(brother)
 
     assert listSize == len(sister)
-    assert listSize == len(brother)
     checkTspListIntegrity(gMom, gDad, sister, brother)
 
     return (sister, brother)

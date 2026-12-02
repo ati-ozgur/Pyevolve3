@@ -85,16 +85,26 @@ def G1DListCrossoverHX(genome, **kwargs):
         brother.resetStats()
         p1 = [c for c in g_mom if c not in g_dad[:half_size]]
         brother.genomeList = g_dad[:half_size] + p1
+        assert list_size == len(brother)
 
     assert list_size == len(sister)
-    assert list_size == len(brother)
 
     return sister, brother
 
 
-# Doesn't respect overlap.
+def _tpx_child(outer, order, c1, c2):
+    """Keep ``outer`` outside ``[c1, c2)`` and put the cities of that segment in the order they have in ``order``."""
+    segment = set(outer[c1:c2])
+    return outer[:c1] + [city for city in order if city in segment] + outer[c2:]
+
+
 def G1DListCrossoverTPX(genome, **kwargs):
-    """ The TPX Crossover for G1DList  (two-point crossover)
+    """ The TPX Crossover for G1DList  (two-point crossover for permutations)
+
+    The cities outside two random cut points stay where they are in one parent; the cities between the cut points
+    are placed in the order they have in the other parent, so every child is a valid tour. This is the two-point
+    crossover for permutations of Murata, Ishibuchi and Tanaka, "Genetic algorithms for flowshop scheduling
+    problems", Computers & Industrial Engineering 30(4), 1996.
 
     See more information in the
     <https://scholar.google.com/scholar?output=instlink&q=info:7d_ZB2LqT3QJ:scholar.google.com/&hl=tr&as_sdt=0,5&scillfp=480710777611443790&oi=lle>
@@ -118,17 +128,12 @@ def G1DListCrossoverTPX(genome, **kwargs):
     if kwargs["count"] >= 1:
         sister = g_mom.clone()
         sister.resetStats()
-        p1 = [c for c in g_mom[c1:c2]]
-        sister.genomeList = g_dad[:c1] + p1 + g_dad[c2:]
+        sister.genomeList = _tpx_child(g_mom.genomeList, g_dad.genomeList, c1, c2)
 
     if kwargs["count"] == 2:
         brother = g_dad.clone()
         brother.resetStats()
-        p1 = [c for c in g_dad[c1:c2]]
-        sister.genomeList = g_mom[:c1] + p1 + g_mom[c2:]
-
-    assert list_size == len(sister)
-    assert list_size == len(brother)
+        brother.genomeList = _tpx_child(g_dad.genomeList, g_mom.genomeList, c1, c2)
 
     return sister, brother
 
@@ -144,68 +149,88 @@ def G1DListCrossoverSRX(genome, **kwargs):
     Preliminary experiments revealed that the appropriate length of sub-tours
     is around sqrt(N), where N is the number of cities.
     """
-    g_mom, sister_genome_list = kwargs["mom"], []
-    g_dad, brother_genome_list = kwargs["dad"], []
-    g_mom_genome_list, g_dad_genome_list = g_mom.genomeList[:], g_dad.genomeList[:]
+    g_mom, g_dad = kwargs["mom"], kwargs["dad"]
+    sub_tour_length = int(len(g_mom) ** 0.5)
+    sister, brother = None, None
 
-    genome_length = len(g_mom)
-    sub_tour_length = int(genome_length ** 0.5)
-
-    sister, brother = g_mom.clone(), g_dad.clone()
-    sister.resetStats()
-    brother.resetStats()
-
+    # generate_genome consumes the parent lists it is given, so every child gets fresh copies
     if kwargs["count"] >= 1:
-        sister_genome_list = generate_genome(sister_genome_list, g_mom_genome_list, g_dad_genome_list, sub_tour_length)
-        sister_genome_list = connect_sub_tours(sister_genome_list)
+        sister = g_mom.clone()
+        sister.resetStats()
+        sub_tours = generate_genome([], g_mom.genomeList[:], g_dad.genomeList[:], sub_tour_length)
+        sister.genomeList = connect_sub_tours(sub_tours)
 
     if kwargs["count"] == 2:
-        brother_genome_list = generate_genome(sister_genome_list, g_mom_genome_list, g_dad_genome_list, sub_tour_length)
-        brother_genome_list = connect_sub_tours(brother_genome_list) if kwargs["count"] == 2 else g_dad.genomeList
-
-    sister.genomeList = sister_genome_list
-    brother.genomeList = brother_genome_list
+        brother = g_dad.clone()
+        brother.resetStats()
+        sub_tours = generate_genome([], g_dad.genomeList[:], g_mom.genomeList[:], sub_tour_length)
+        brother.genomeList = connect_sub_tours(sub_tours)
 
     return sister, brother
+
+
+def _ox_child(segment_parent, order_parent, pos1, pos2):
+    """OX child: ``segment_parent[pos1:pos2 + 1]`` stays in place, the other cities follow ``order_parent``.
+
+    The other cities are taken from ``order_parent`` starting after the segment (wrapping around) and placed
+    from ``pos2 + 1`` on, wrapping around to the start of the tour.
+    """
+    size = len(segment_parent)
+    segment = segment_parent[pos1:pos2 + 1]
+    in_segment = set(segment)
+    rotated = order_parent[pos2 + 1:] + order_parent[:pos2 + 1]
+    fill = [city for city in rotated if city not in in_segment]
+    right = size - 1 - pos2
+    return fill[right:] + segment + fill[:right]
+
+
+def _tour_length(tour, distance_matrix_list):
+    return sum(distance_matrix_list[tour[i - 1]][tour[i]] for i in range(len(tour)))
 
 
 def G1DListCrossoverCSOX(genome, **kwargs):
     """
         The Complete Sub tour Order Crossover for Traveling Salesman Problem Solving
 
-        <https://ieeexplore.ieee.org/abstract/document/9895081>
+        Toathom, T. and Champrasert, P., ITC-CSCC 2022, pp. 904-907, <https://ieeexplore.ieee.org/abstract/document/9895081>
+
+        Two random cut points ``r1 <= r2`` (``1 <= r1``, ``r2 <= N - 2``) split the tour into three sub-tours:
+        ``[0, r1 - 1]``, ``[r1, r2]`` and ``[r2 + 1, N - 1]``. Each sub-tour gives two OX children (mom's sub-tour
+        filled in dad's order and the other way round), six children in all. The two shortest are returned,
+        so the genome needs ``distance_matrix_list`` (``genome.setParams``). Choosing the two shortest of the six
+        is this implementation's choice; the paper's abstract only states that one operation yields six solutions.
     """
     g_mom, g_dad = kwargs["mom"], kwargs["dad"]
-    OX_List = [None] * 6
     g_mom_len = len(g_mom)
 
+    distance_matrix_list = g_mom.internalParams.get("distance_matrix_list", None)
+    if distance_matrix_list is None:
+        raise ValueError("Distance matrix list is required for Complete Subtour Order Crossover CSOX")
+
     r1, r2 = rand_randint(1, g_mom_len - 2), rand_randint(1, g_mom_len - 2)
+    if r1 > r2:
+        r1, r2 = r2, r1
 
-    for i in range(3):
-        if i == 0:
-            pos1, pos2 = r1, r2
-            p1 = [c for c in g_mom[pos2 + 1:] + g_mom[:pos2 + 1] if c not in g_dad[pos1:pos2 + 1]]
-            p2 = [c for c in g_dad[pos2 + 1:] + g_dad[:pos2 + 1] if c not in g_mom[pos1:pos2 + 1]]
-        elif i == 1:
-            pos1, pos2 = 0, r1 - 1
+    mom_list, dad_list = g_mom.genomeList, g_dad.genomeList
+    children = []
+    for pos1, pos2 in ((r1, r2), (0, r1 - 1), (r2 + 1, g_mom_len - 1)):
+        children.append(_ox_child(mom_list, dad_list, pos1, pos2))
+        children.append(_ox_child(dad_list, mom_list, pos1, pos2))
+    # stable sort: among equally short children the earlier one wins
+    children.sort(key=lambda child: _tour_length(child, distance_matrix_list))
 
-            p1 = [c for c in g_mom[pos2 + 1:] + g_mom[:pos2 + 1] if c not in g_dad[pos1:pos2 + 1]]
-            p2 = [c for c in g_dad[pos2 + 1:] + g_dad[:pos2 + 1] if c not in g_mom[pos1:pos2 + 1]]
-        elif i == 2:
-            pos1, pos2 = r2 + 1, g_mom_len - 1
+    sister, brother = None, None
+    if kwargs["count"] >= 1:
+        sister = g_mom.clone()
+        sister.resetStats()
+        sister.genomeList = children[0]
 
-            p1 = [c for c in g_mom if c not in g_dad[pos1:pos2 + 1]]
-            p2 = [c for c in g_dad if c not in g_mom[pos1:pos2 + 1]]
+    if kwargs["count"] == 2:
+        brother = g_dad.clone()
+        brother.resetStats()
+        brother.genomeList = children[1]
 
-        OX_List[2 * i], OX_List[2 * i + 1] = [None] * g_mom_len, [None] * g_mom_len
-
-        if pos1 == 0:
-            OX_List[2 * i] = g_mom[pos1:pos2 + 1] + p2[:g_mom_len - 1 - pos2]
-            OX_List[2 * i + 1] = g_dad[pos1:pos2 + 1] + p1[:g_mom_len - 1 - pos2]
-
-        else:
-            OX_List[2 * i] = p2[-pos1:] + g_mom[pos1:pos2 + 1] + p2[:g_mom_len - 1 - pos2]
-            OX_List[2 * i + 1] = p1[-pos1:] + g_dad[pos1:pos2 + 1] + p1[:g_mom_len - 1 - pos2]
+    return sister, brother
 
 
 def G1DListCrossoverPropMC(genome, **kwargs):
@@ -219,8 +244,22 @@ def G1DListCrossoverPropMC(genome, **kwargs):
     return sister1, brother2
 
 
+def _uniform_order_child(keep_parent, order_parent, mask):
+    """Keep ``keep_parent``'s cities where ``mask`` is 0; fill the other positions in ``order_parent``'s order."""
+    kept = {city for city, bit in zip(keep_parent, mask) if bit == 0}
+    fill = iter([city for city in order_parent if city not in kept])
+    return [city if bit == 0 else next(fill) for city, bit in zip(keep_parent, mask)]
+
+
 def G1DListCrossoverUX(genome, **kwargs):
     """
+        The UX Crossover for G1DList  (uniform order-based crossover for permutations)
+
+        A random 0/1 mask keeps one parent's cities at the positions where it is 0; the remaining cities fill the
+        other positions in the order they have in the other parent, so every child is a valid tour. This is the
+        order-based uniform crossover of Syswerda, "Schedule optimization using genetic algorithms", Handbook of
+        Genetic Algorithms, 1991.
+
         Uniform crossover in genetic algorithms
         <https://www.researchgate.net/profile/Gilbert-Syswerda-3/publication/201976488_Uniform_Crossover_in_Genetic_Algorithms/links/5f84cf27299bf1b53e22ee7c/Uniform-Crossover-in-Genetic-Algorithms.pdf>
 
@@ -237,13 +276,11 @@ def G1DListCrossoverUX(genome, **kwargs):
     if kwargs["count"] >= 1:
         sister = g_mom.clone()
         sister.resetStats()
-
-        sister.genomeList = [g_mom[index] if element == 0 else g_dad[index] for index, element in enumerate(mask)]
+        sister.genomeList = _uniform_order_child(g_mom.genomeList, g_dad.genomeList, mask)
 
     if kwargs["count"] == 2:
         brother = g_dad.clone()
-        sister.resetStats()
-
-        brother.gnomeList = [g_dad[index] if element == 0 else g_mom[index] for index, element in enumerate(mask)]
+        brother.resetStats()
+        brother.genomeList = _uniform_order_child(g_dad.genomeList, g_mom.genomeList, mask)
 
     return sister, brother
