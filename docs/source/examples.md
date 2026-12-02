@@ -685,6 +685,17 @@ Run it locally with a selection, e.g.::
 
 Without arguments it runs everything and prints the table at the end.
 
+**Coffin-shape figures.** Every CSV row also stores the best slab order of its run (column ``sequence``).
+``--coffin-dir DIR`` draws, for every dataset and GA setup, the first campaign of the best run like the classic coffin
+figure (slab widths in rolling order between two roll changes, the warm-up and the body bracketed as the campaign model
+sees them), all campaigns of that run, and one campaign (the one with the most coffin violations) of the best run of
+every mode + crossover (`pyevolve.planning.steel.plot`). ``--coffin-color`` sets the line color (``carbon``, the
+default, ``hardness``, ``thickness``, ``weight``, ``carbon_group``, ``heat``, ``order``, ``phase`` or ``none``) and
+``--coffin-y tonnes`` makes the row height the slab weight; heat changes, carbon changes and violations are always
+marked. It works with ``--report`` too::
+
+    python examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py --report results/*.csv --coffin-dir coffins
+
 **GA graphs with pyevolve_graph.** ``--db FILE`` records every run with ``DBAdapters.DBSQLite`` (statistics and
 population every ``--db-frequency`` generations, default 10) into one SQLite file, which the ``pyevolve_graph`` tool
 plots. A run's identify is ``<mode>_<crossover>@<dataset>_<setup>_seed<seed>``, with the dataset's short name
@@ -747,5 +758,36 @@ Filename: `examples/pyevolve_ex_tsp_15_steel_heats.py`
 ```python
 
 {{< include ../../examples/pyevolve_ex_tsp_15_steel_heats.py >}}
+
+```
+
+## Example Traveling Sales Person 16 Crossover Benchmark
+
+
+TSP crossover benchmark with a fixed protocol, for results that can go into a paper.
+
+Every crossover runs on every instance with every seed under one GA budget; the tour lengths are TSPLIB lengths,
+so the gaps compare with the published optima. The default protocol: all 19 permutation crossovers of the
+package (the 11 ``run_tsp`` ones plus CutCrossfill, OX6, HX, SRX, PropMC, TPX, UX and CSOX) on ten TSPLIB
+instances of 26-105 cities, seeds 1-10, 1000 generations of 100 tours, with tournament selection and swap
+mutation (1900 runs, about 4-5 CPU-hours: roughly 35-40 minutes on 8 cores).
+
+Runs are appended to ``<results-dir>/runs.csv`` as they finish and a rerun skips the finished ones, so an
+interrupted benchmark resumes where it stopped. At the end ``report.md``, ``table.tex`` (booktabs) and the
+critical difference diagram ``cd_diagram.pdf`` / ``.png`` are written (Friedman test and Nemenyi post-hoc test
+over the instances, Demšar 2006).
+
+Usage::
+
+    python examples/pyevolve_ex_tsp_16_crossover_benchmark.py                    # the full protocol
+    python examples/pyevolve_ex_tsp_16_crossover_benchmark.py --quick            # a two-minute smoke run
+    python examples/pyevolve_ex_tsp_16_crossover_benchmark.py --crossovers OX ERX IGX --workers 4
+    python examples/pyevolve_ex_tsp_16_crossover_benchmark.py --report-only      # rewrite the report
+
+Filename: `examples/pyevolve_ex_tsp_16_crossover_benchmark.py`
+
+```python
+
+{{< include ../../examples/pyevolve_ex_tsp_16_crossover_benchmark.py >}}
 
 ```
