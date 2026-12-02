@@ -16,6 +16,16 @@ What's new on the release 0.8:
 > selection pressure below the stated 1.5; individuals with equal scores now share their average rank, and its
 > cache no longer mixes up two GAs at the same generation.
 
+**Backward incompatible: split ranking selection follows its formula**
+
+> `SelectionRank.SelectorSplitRanking` multiplied by *mu (mu + 2)* and *mu (3 mu + 2)* where its formula divides,
+> which gave the better half of the population about 7 times the weight of the worse half at their border
+> (*mu* = 10). The better half now gets 0.7 and the worse half 0.3 of the selection probability. Results of GAs
+> using split ranking change. (The new tournament selector had the same slip, which only scaled its weights, so
+> its selection is unchanged.) Both formulas are still to be checked against the paper. The ranking selectors
+> `SelectorFitnessProportional`, `SelectorExponentialRanking`, `SelectorSplitRanking` and `SelectorNewTournament`
+> no longer mix up the cached weights of two GAs at the same generation and no longer need `popID`.
+
 **Backward incompatible: `run_tsp` scores EUC_2D instances with TSPLIB distances**
 
 > `run_tsp` computed the distances of `EUC_2D` instances (berlin52, eil51, st70, ...) from the coordinates

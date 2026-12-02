@@ -145,9 +145,14 @@ def SelectorSplitRanking(population: GPopulation, **args):
     lamda1 = 0.3
     lamda2 = 0.7
 
+    # TODO: check the formula against the paper. Before version 0.8 the code multiplied instead of dividing,
+    #  (8 * i) / mu * (mu + 2), which gave the better half about 7 times the weight of the worse half at their border
+    #  (mu = 10). Dividing, the weights sum to 1 with lamda2 for the better half and lamda1 for the worse half, which
+    #  suggests it is the intended formula; but for mu >= 30 the last of the better half then gets less than the first
+    #  of the worse half.
     def weights(counts, pop_size):
-        return [lamda1 * ((8 * count) / pop_size * (pop_size + 2)) if count <= pop_size / 2
-                else lamda2 * ((8 * count) / pop_size * (3 * pop_size + 2))
+        return [lamda1 * 8 * count / (pop_size * (pop_size + 2)) if count <= pop_size / 2
+                else lamda2 * 8 * count / (pop_size * (3 * pop_size + 2))
                 for count in counts]
 
     return _select_by_rank_weights(SelectorSplitRanking, population, args, weights)
@@ -164,8 +169,10 @@ def SelectorNewTournament(population: GPopulation, **args):
         See more information in the [NTS Selection Operator](https://www.tandfonline.com/doi/full/10.1080/00949655.2023.2217463?casa_token=-Bl8otfKRMUAAAAA%3AvnyhGaBQku8ComC-8InY2ig3uWKd0XAaJvW0-3A1lz2531_rBRh8W3TjUim2hGfY0NCaYeTLKVlH)
     """
 
+    # TODO: check the formula against the paper. Before version 0.8 the code multiplied by (3 * mu + 1) instead of
+    #  dividing; that only scaled every weight, so the selection probabilities are the same. Dividing, they sum to 1.
     def weights(counts, pop_size):
-        return [2 * ((3 * count) - 1) / pop_size * ((3 * pop_size) + 1) for count in counts]
+        return [2 * (3 * count - 1) / (pop_size * (3 * pop_size + 1)) for count in counts]
 
     return _select_by_rank_weights(SelectorNewTournament, population, args, weights)
 

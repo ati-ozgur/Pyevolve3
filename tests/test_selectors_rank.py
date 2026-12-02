@@ -159,6 +159,20 @@ def test_new_tournament_weights_are_proportional_to_3_rank_minus_1():
     assert [weight / weights[-1] for weight in weights] == pytest.approx([(3 * i - 1) / 2 for i in range(10, 0, -1)])
 
 
+def test_new_tournament_weights_sum_to_one():
+    assert sum(_weights(SelectionRank.SelectorNewTournament, _ga("maximize", "raw"))) == pytest.approx(1.0)
+
+
+def test_split_ranking_gives_lamda2_to_the_better_half_and_lamda1_to_the_worse_half():
+    weights = _weights(SelectionRank.SelectorSplitRanking, _ga("maximize", "raw"))
+    assert sum(weights[:5]) == pytest.approx(0.7)
+    assert sum(weights[5:]) == pytest.approx(0.3)
+    # linear in the count within each half: 0.7 * 8 * i / (10 * 32) for i = 10..6, 0.3 * 8 * i / (10 * 12) for 5..1
+    better = [0.7 * 8 * i / 320 for i in range(10, 5, -1)]
+    worse = [0.3 * 8 * i / 120 for i in range(5, 0, -1)]
+    assert weights == pytest.approx(better + worse)
+
+
 @pytest.mark.parametrize("selector", RANK_SELECTORS, ids=lambda selector: selector.__name__)
 @pytest.mark.parametrize("minimax", ["maximize", "minimize"])
 def test_rank_selectors_weigh_the_best_most(selector, minimax):
