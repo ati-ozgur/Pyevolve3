@@ -5,6 +5,7 @@ import pytest
 
 from pyevolve import Consts, GSimpleGA, Scaling
 from pyevolve.representations.G1DList import G1DList
+from pyevolve.selections import Selectors
 
 
 def _population(scores, minimax="maximize", sort_type="raw", scaling=None):
@@ -187,6 +188,26 @@ def test_saturated_scaling():
     fitnesses = _fitness_by_score(population)
     assert fitnesses == pytest.approx({-1: 1 - math.e, 0: 0.0, 2: 1 - math.exp(-2), 50: 1.0})
     assert fitnesses[-1] < fitnesses[0] < fitnesses[2] < fitnesses[50] <= 1.0
+
+
+def test_saturated_scaling_scales_scores_below_minus_690_as_minus_690():
+    # e^(-score) overflowed for scores below about -709.78
+    population = _population([-1000, -800, -690, -100, 0])
+    Scaling.SaturatedScaling(population)
+    fitnesses = _fitness_by_score(population)
+    assert Scaling.SATURATED_MIN_SCORE == -690.0
+    assert fitnesses[-1000] == fitnesses[-800] == fitnesses[-690] == pytest.approx(1 - math.exp(690))
+    assert fitnesses[-690] < fitnesses[-100] == pytest.approx(1 - math.exp(100))
+    assert fitnesses[0] == 0.0
+
+
+def test_saturated_scaling_of_very_low_scores_keeps_the_average_and_the_roulette_wheel_finite():
+    # with the bound at -709 the fitness was about -8e307: a few of them summed to -inf, and the wheel was NaN
+    population = _population([-1000] * 3 + list(range(1, 101)), sort_type="scaled", scaling=Scaling.SaturatedScaling)
+    assert math.isfinite(population.stats["fitAve"])
+    wheel = Selectors.GRouletteWheel_PrepareWheel(population)
+    assert all(math.isfinite(cumulative) for cumulative in wheel)
+    assert wheel[-1] == pytest.approx(1.0)
 
 
 # RankScaling: the n-th best gets 1 / sqrt(n)

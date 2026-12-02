@@ -7,6 +7,11 @@
 import math
 import logging
 
+# The lowest score SaturatedScaling scales as it is. e^(-score) overflows below about -709.78, and fitness values
+# near the float limit overflow when summed (population average, roulette wheel); at -690 the fitness is about
+# -1e299, which leaves room for sums over populations of up to about 1e8 individuals.
+SATURATED_MIN_SCORE = -690.0
+
 
 def LinearScaling(pop):
     """ Linear Scaling scheme
@@ -145,10 +150,15 @@ def SaturatedScaling(pop):
     ::: {.callout-warning title="Changed in version 0.8 (backward incompatible)"}
     It computed 1.0-(e^score), which falls as the score rises and is negative for every positive score.
     :::
+
+    Scores below -690 (`SATURATED_MIN_SCORE`) are scaled as -690, so they all get the same, very negative, fitness
+    of about -1e299: e^(-score) overflows below about -709.78, and sums of fitness values near the float limit
+    (population average, roulette wheel) overflow too.
     """
     for i in range(len(pop)):
-        score = pop[i].score
+        score = max(pop[i].score, SATURATED_MIN_SCORE)
         pop[i].fitness = -math.expm1(-score)  # 1 - e^(-score), exact also for scores near 0
+
 
 
 def RankScaling(pop):

@@ -41,7 +41,8 @@ What's new on the release 0.8:
 >   `boltz_temperature`, so the temperature never fell below its start minus one `boltz_factor`. It now falls by
 >   `boltz_factor` every time the population is scaled (about once per generation) down to `boltz_min`.
 > - `Scaling.SaturatedScaling` computed `1 - e^score`, which falls as the score rises and is negative for every
->   positive score; it is now `1 - e^(-score)`, rising with the score and saturating at 1.
+>   positive score; it is now `1 - e^(-score)`, rising with the score and saturating at 1. Scores below
+>   -690 (`Scaling.SATURATED_MIN_SCORE`) are scaled as -690, so `e^(-score)` cannot overflow.
 > - `Scaling.BoltzmannScaling` no longer overflows for scores above about `700 * T` (e.g. TSP tour lengths).
 > - `Scaling.RankScaling` no longer recurses forever with the `scaled` sort type, and `GRouletteWheel` /
 >   `GRankBestSelector` no longer share their cache between two GAs at the same generation.
