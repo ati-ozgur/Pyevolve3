@@ -20,3 +20,6 @@
    ```
 
 4. Now you can find report in `htmlcov/index.html`
+
+The coverage settings are in `pyproject.toml` (`[tool.coverage.*]`). `coverage report` fails when the total is
+below `fail_under`; CI runs it after the tests.

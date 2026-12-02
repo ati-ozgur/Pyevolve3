@@ -52,7 +52,7 @@ examples = [
 ]
 test = [
     "pytest",
-    "coverage",
+    "coverage[toml]",  # reads [tool.coverage] from pyproject.toml on Python < 3.11
     "ruff>=0.17,<0.18",  # CI fails on any ruff finding: pinned so a new ruff release cannot break the build
 ]
 
@@ -99,3 +99,13 @@ max-returns = 6
 max-branches = 12
 max-statements = 50
 max-locals = 15  # used by PLR0914, which is preview-only (needs --preview)
+
+[tool.coverage.run]
+branch = true
+source = ["pyevolve"]
+
+[tool.coverage.report]
+# CI fails below this; CI installs the test, graph and planning extras (65.8% on Python 3.9, 65.9% on 3.13).
+# Without matplotlib the plot tests are skipped and coverage drops to about 60%. Raise it as coverage grows.
+fail_under = 65
+precision = 1

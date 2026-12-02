@@ -12,7 +12,8 @@ Pyevolve3 is a Python 3 port of the Pyevolve genetic algorithm framework (forked
 pip install -e ".[test,examples]"              # packaging is pyproject.toml only (setuptools backend)
 python -m build                                # sdist + wheel (needs `pip install build`)
 
-pytest                                         # full test suite (what CI runs)
+pytest                                         # full test suite
+coverage run -m pytest && coverage report     # what CI runs; fails below fail_under (pyproject.toml)
 pytest tests/test_crossovers_G1DListTsp.py     # single file
 pytest tests/test_mutators.py::G1DBinaryStringMutatorsTestCase::test_swap_mutator_small_pmut  # single test (Class::method)
 
