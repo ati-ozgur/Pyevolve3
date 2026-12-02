@@ -1,3 +1,4 @@
+examples/run*
 experiments/*
 .vscode/*
 Pyevolve3.egg-info/*
