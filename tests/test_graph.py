@@ -69,3 +69,11 @@ class GraphCommandTestCase(TestCase):
         self._error("-i", "a", "--stats-raw", "--hm-raw")
         self._error("-i", "a,b", "--diff", "--compare-raw")
         self._error("-i", "a", "--diff", "extra")
+
+    def test_plot_function_names(self):
+        from pyevolve import graph
+        for name in ("graph_errorbars_raw", "graph_errorbars_fitness", "graph_stats_raw", "graph_stats_fitness",
+                     "graph_diff", "graph_compare_raw", "graph_compare_fitness", "graph_hm_raw", "graph_hm_fitness"):
+            self.assertTrue(callable(getattr(graph, name)), name)
+        for name in ("graph_maxmin_raw", "graph_diff_raw", "graph_pop_heatmap_raw"):  # removed in 0.8
+            self.assertFalse(hasattr(graph, name), name)

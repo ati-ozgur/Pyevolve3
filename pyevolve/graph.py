@@ -36,7 +36,7 @@ def _show_or_save(filesave, default_name):
     pylab.close()
 
 
-def graph_pop_heatmap_raw(pop, minimize, colormap="jet", filesave=None):
+def graph_hm_raw(pop, minimize, colormap="jet", filesave=None):
     pylab.imshow(pop, aspect="auto", interpolation="gaussian", cmap=matplotlib.colormaps[colormap])
     pylab.title("Plot of pop. raw scores along the generations")
     pylab.xlabel('Population')
@@ -47,7 +47,7 @@ def graph_pop_heatmap_raw(pop, minimize, colormap="jet", filesave=None):
     _show_or_save(filesave, "hm_raw")
 
 
-def graph_pop_heatmap_fitness(pop, minimize, colormap="jet", filesave=None):
+def graph_hm_fitness(pop, minimize, colormap="jet", filesave=None):
     pylab.imshow(pop, aspect="equal", interpolation="gaussian", cmap=matplotlib.colormaps[colormap])
     pylab.title("Plot of pop. fitness scores along the generations")
     pylab.xlabel('Population')
@@ -58,7 +58,7 @@ def graph_pop_heatmap_fitness(pop, minimize, colormap="jet", filesave=None):
     _show_or_save(filesave, "hm_fitness")
 
 
-def graph_diff_raw(pop, minimize, filesave=None):
+def graph_diff(pop, minimize, filesave=None):
     x = []
 
     diff_raw_y = []
@@ -110,7 +110,7 @@ def graph_diff_raw(pop, minimize, filesave=None):
     _show_or_save(filesave, "diff")
 
 
-def graph_maxmin_raw(pop, minimize, filesave=None):
+def graph_stats_raw(pop, minimize, filesave=None):
     x = []
     max_y = []
     min_y = []
@@ -176,7 +176,7 @@ def graph_maxmin_raw(pop, minimize, filesave=None):
     _show_or_save(filesave, "stats_raw")
 
 
-def graph_maxmin_fitness(pop, minimize, filesave=None):
+def graph_stats_fitness(pop, minimize, filesave=None):
     x = []
     max_y = []
     min_y = []
@@ -593,7 +593,7 @@ def _build_parser():
 
 # Graph types of one evolution drawn by --all / --all-files, by option name (also the name of their files)
 _SINGLE_GRAPHS = (("errorbars_raw", graph_errorbars_raw), ("errorbars_fitness", graph_errorbars_fitness),
-                  ("stats_raw", graph_maxmin_raw), ("stats_fitness", graph_maxmin_fitness), ("diff", graph_diff_raw))
+                  ("stats_raw", graph_stats_raw), ("stats_fitness", graph_stats_fitness), ("diff", graph_diff))
 
 # Graph types by the data they read: statistics of one evolution, of several, or the population
 _GRAPH_FAMILIES = {
@@ -735,9 +735,9 @@ def _draw_graphs(parser, options, pop, identify_list):
     if options.compare_fitness:
         graph_compare_fitness(pop, options.minimize, identify_list, filesave)
     if options.hm_raw:
-        graph_pop_heatmap_raw(pop, options.minimize, options.colormap, filesave)
+        graph_hm_raw(pop, options.minimize, options.colormap, filesave)
     if options.hm_fitness:
-        graph_pop_heatmap_fitness(pop, options.minimize, options.colormap, filesave)
+        graph_hm_fitness(pop, options.minimize, options.colormap, filesave)
 
 
 def main(argv=None):

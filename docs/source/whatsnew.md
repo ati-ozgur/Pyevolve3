@@ -50,6 +50,10 @@ What's new on the release 0.8:
 > crash. Writing two or more graphs to one file with `-o`, where each graph overwrote the previous one, is an error
 > as well. The command line moved from the deprecated `optparse` to `argparse`, so stray positional arguments,
 > which were silently ignored, are now an error too.
+>
+> The plotting functions in `pyevolve.graph` are renamed the same way: `graph_maxmin_raw` / `graph_maxmin_fitness`
+> are now `graph_stats_raw` / `graph_stats_fitness`, `graph_diff_raw` is `graph_diff`, and `graph_pop_heatmap_raw` /
+> `graph_pop_heatmap_fitness` are `graph_hm_raw` / `graph_hm_fitness`; the old names are removed.
 
 **Permutation crossover fixes**
 
