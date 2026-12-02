@@ -3,9 +3,11 @@ from types import SimpleNamespace
 import collections
 import random
 
+import pytest
+
 from pyevolve import Consts, GSimpleGA
 from pyevolve.representations.G1DList import G1DList
-from pyevolve.selections import Selectors
+from pyevolve.selections import SelectionRank, Selectors
 from pyevolve.selections.SelectionRank import SelectorLinearRanking, _linear_ranking_weights
 from pyevolve.selections.Selectors import GRankBestSelector
 
@@ -125,3 +127,122 @@ def test_linear_ranking_cache_is_per_population():
     for _ in range(50):
         assert SelectorLinearRanking(small, popID=0) in small.internalPop
         assert SelectorLinearRanking(large, popID=0) in large.internalPop
+
+
+RANK_SELECTORS = [
+    SelectionRank.SelectorFitnessProportional,
+    SelectionRank.SelectorExponentialRanking,
+    SelectionRank.SelectorSplitRanking,
+    SelectionRank.SelectorNewTournament,
+]
+
+
+def _weights(selector, population, popID="weights"):
+    selector(population, popID=popID)
+    return selector.probabilityWeights
+
+
+def test_fitness_proportional_weights_fall_linearly_with_rank():
+    weights = _weights(SelectionRank.SelectorFitnessProportional, _ga("maximize", "raw"))
+    assert weights == pytest.approx([count / 55 for count in range(10, 0, -1)])
+
+
+def test_exponential_ranking_weights_are_geometric():
+    c, size = 0.99, 10
+    weights = _weights(SelectionRank.SelectorExponentialRanking, _ga("maximize", "raw"))
+    assert weights == pytest.approx([(c - 1) / (c ** size - 1) * c ** k for k in range(size)])
+    assert sum(weights) == pytest.approx(1.0)
+
+
+def test_new_tournament_weights_are_proportional_to_3_rank_minus_1():
+    weights = _weights(SelectionRank.SelectorNewTournament, _ga("maximize", "raw"))
+    assert [weight / weights[-1] for weight in weights] == pytest.approx([(3 * i - 1) / 2 for i in range(10, 0, -1)])
+
+
+@pytest.mark.parametrize("selector", RANK_SELECTORS, ids=lambda selector: selector.__name__)
+@pytest.mark.parametrize("minimax", ["maximize", "minimize"])
+def test_rank_selectors_weigh_the_best_most(selector, minimax):
+    population = _ga(minimax, "raw")
+    weights = _weights(selector, population, popID=minimax)
+    assert population[0].score == (10.0 if minimax == "maximize" else 1.0)
+    assert all(weight > 0 for weight in weights)
+    assert all(better >= worse for better, worse in zip(weights, weights[1:])), weights
+    assert weights[0] > weights[-1]
+
+
+@pytest.mark.parametrize("selector", RANK_SELECTORS, ids=lambda selector: selector.__name__)
+def test_rank_selectors_give_tied_best_individuals_the_same_weight(selector):
+    population = _ga("maximize", "raw")
+    population[1].score = population[0].score
+    weights = _weights(selector, population, popID="ties")
+    assert weights[0] == weights[1] > weights[2]
+
+
+@pytest.mark.parametrize("selector", RANK_SELECTORS + [SelectorLinearRanking], ids=lambda selector: selector.__name__)
+def test_rank_selectors_sort_an_unsorted_population(selector):
+    population = _ga("maximize", "raw")
+    population.internalPop.reverse()
+    population.sorted = False
+    selector(population, popID="unsorted")
+    assert population.sorted
+    assert population[0].score == 10.0
+
+
+@pytest.mark.parametrize("selector", RANK_SELECTORS, ids=lambda selector: selector.__name__)
+def test_rank_selectors_pick_by_their_weights(selector):
+    random.seed(1)
+    population = _ga("maximize", "raw")
+    weights = _weights(selector, population, popID="picks")
+    counts = collections.Counter(selector(population, popID="picks").score for _ in range(20000))
+    for individual, weight in zip(population, weights):
+        expected = 20000 * weight / sum(weights)
+        assert abs(counts[individual.score] - expected) < 5 * expected ** 0.5 + 5, (individual.score, counts)
+
+
+@pytest.mark.parametrize("selector", RANK_SELECTORS, ids=lambda selector: selector.__name__)
+def test_rank_selectors_cache_is_per_population(selector):
+    # two GAs at the same generation must not share the cached weights (different sizes used to raise)
+    small, large = _ga("maximize", "raw", size=4), _ga("maximize", "raw", size=12)
+    for _ in range(50):
+        assert selector(small, popID=0) in small.internalPop
+        assert selector(large, popID=0) in large.internalPop
+
+
+@pytest.mark.parametrize("selector", RANK_SELECTORS, ids=lambda selector: selector.__name__)
+def test_rank_selectors_work_without_popID(selector):
+    population = _ga("maximize", "raw")
+    assert selector(population) in population.internalPop
+
+
+@pytest.fixture
+def eebs_weights(monkeypatch):
+    # the selector adapts module-level weights on every call, so every test starts from the initial ones
+    monkeypatch.setattr(SelectionRank, "exploration_weight", 0.8)
+    monkeypatch.setattr(SelectionRank, "exploitation_weight", 0.2)
+
+
+def test_eebs_first_pick_is_from_the_exploration_part(eebs_weights):
+    population = _ga("maximize", "raw")
+    for _ in range(20):
+        SelectionRank.exploration_weight, SelectionRank.exploitation_weight = 0.8, 0.2
+        assert SelectionRank.SelectorExplorationExploitationBalance(population) in population.internalPop[:8]
+    assert SelectionRank.exploration_weight == pytest.approx(0.72)
+    assert SelectionRank.exploitation_weight == pytest.approx(0.22)
+
+
+def test_eebs_weights_stay_in_bounds_and_both_parts_get_picked(eebs_weights):
+    random.seed(2)
+    population = _ga("maximize", "raw")
+    picked = set()
+    for _ in range(500):
+        picked.add(SelectionRank.SelectorExplorationExploitationBalance(population).score)
+        assert 0.1 <= SelectionRank.exploration_weight <= 1.0
+        assert 0.1 <= SelectionRank.exploitation_weight <= 1.0
+    assert picked == {float(score) for score in range(1, 11)}
+
+
+@pytest.mark.parametrize("size", [2, 3])
+def test_eebs_works_with_tiny_populations(eebs_weights, size):
+    population = _ga("maximize", "raw", size=size)
+    for _ in range(50):
+        assert SelectionRank.SelectorExplorationExploitationBalance(population) in population.internalPop

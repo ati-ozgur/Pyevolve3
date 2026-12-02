@@ -10,6 +10,35 @@ exploration_weight = 0.8
 exploitation_weight = 0.2
 
 
+def _rank_counts(population):
+    """``len(population)`` for the individuals tied with the best raw score, then one less for every next one."""
+    count = len(population)
+    counts = [0] * count
+    best_score = population.bestRaw().score
+    for index in range(len(population)):
+        if population[index].score != best_score:
+            count -= 1
+        counts[index] = count
+    return counts
+
+
+def _select_by_rank_weights(selector, population, args, weights_from_counts):
+    """Sort the population, compute (or reuse) the selector's weights from ``_rank_counts`` and pick one individual.
+
+    The weights are cached on the selector once per population and generation; the key also tells apart two GAs at
+    the same generation.
+    """
+    if not population.sorted:
+        population.sort()
+    pop_size = len(population)
+    cache_key = (args.get("popID"), id(population), pop_size)
+    if cache_key != selector.cacheKey:
+        selector.cacheKey = cache_key
+        selector.probabilityWeights = weights_from_counts(_rank_counts(population), pop_size)
+    selected = random.choices(list(range(pop_size)), weights=selector.probabilityWeights)[0]
+    return population[selected]
+
+
 def SelectorFitnessProportional(population: GPopulation, **args):
     """
         The Fitness Proportional Selector
@@ -17,36 +46,15 @@ def SelectorFitnessProportional(population: GPopulation, **args):
         See more information in the [SRS Selection Operator](https://www.tandfonline.com/doi/full/10.1080/00949655.2023.2217463?casa_token=-Bl8otfKRMUAAAAA%3AvnyhGaBQku8ComC-8InY2ig3uWKd0XAaJvW0-3A1lz2531_rBRh8W3TjUim2hGfY0NCaYeTLKVlH)
     """
 
-    popSize = len(population)
-    if not population.sorted:
-        population.sort()
+    def weights(counts, pop_size):
+        total = sum(counts)
+        return [count / total for count in counts]
 
-    if args["popID"] != SelectorFitnessProportional.cachePopID:
-
-        start = popSize
-        prob_counts = [0] * popSize
-        current_score = population.bestRaw().score
-        for index in range(popSize):
-            if population[index].score != current_score:
-                start = start - 1
-            prob_counts[index] = start
-
-        total = sum(prob_counts)
-        prob_weights = [a / total for a in prob_counts]
-        SelectorFitnessProportional.cachePopID = args["popID"]
-        SelectorFitnessProportional.probabilityWeights = prob_weights
-
-    else:
-        prob_weights = SelectorFitnessProportional.probabilityWeights
-
-    selected = random.choices(list(range(popSize)), weights=prob_weights)[0]
-
-    x = population[selected]
-    return x
+    return _select_by_rank_weights(SelectorFitnessProportional, population, args, weights)
 
 
-SelectorFitnessProportional.cachePopID = None
 SelectorFitnessProportional.probabilityWeights = None
+SelectorFitnessProportional.cacheKey = None
 
 
 def _linear_ranking_weights(population, selection_pressure):
@@ -116,36 +124,15 @@ def SelectorExponentialRanking(population: GPopulation, **args):
     """
 
     c = 0.99
-    popSize = len(population)
-    if not population.sorted:
-        population.sort()
 
-    if args["popID"] != SelectorExponentialRanking.cachePopID:
+    def weights(counts, pop_size):
+        return [(c - 1) / (pow(c, pop_size) - 1) * pow(c, pop_size - count) for count in counts]
 
-        start = popSize
-        prob_counts = [0] * popSize
-        current_score = population.bestRaw().score
-        for index in range(popSize):
-            if population[index].score != current_score:
-                start = start - 1
-            prob_counts[index] = start
-
-        prob_weights = []
-        for i in prob_counts:
-            prob_weights.append(((c - 1) / ((pow(c, popSize)) - 1) * (pow(c, (popSize - i)))))
-        SelectorExponentialRanking.cachePopID = args["popID"]
-        SelectorExponentialRanking.probabilityWeights = prob_weights
-
-    else:
-        prob_weights = SelectorExponentialRanking.probabilityWeights
-
-    selected = random.choices(list(range(popSize)), weights=prob_weights)[0]
-
-    return population[selected]
+    return _select_by_rank_weights(SelectorExponentialRanking, population, args, weights)
 
 
 SelectorExponentialRanking.probabilityWeights = None
-SelectorExponentialRanking.cachePopID = None
+SelectorExponentialRanking.cacheKey = None
 
 
 def SelectorSplitRanking(population: GPopulation, **args):
@@ -157,39 +144,17 @@ def SelectorSplitRanking(population: GPopulation, **args):
 
     lamda1 = 0.3
     lamda2 = 0.7
-    popSize = len(population)
-    if not population.sorted:
-        population.sort()
 
-    if args["popID"] != SelectorSplitRanking.cachePopID:
+    def weights(counts, pop_size):
+        return [lamda1 * ((8 * count) / pop_size * (pop_size + 2)) if count <= pop_size / 2
+                else lamda2 * ((8 * count) / pop_size * (3 * pop_size + 2))
+                for count in counts]
 
-        start = popSize
-        prob_counts = [0] * popSize
-        current_score = population.bestRaw().score
-        for index in range(popSize):
-            if population[index].score != current_score:
-                start = start - 1
-            prob_counts[index] = start
-
-        prob_weights = []
-        for i in prob_counts:
-            if (i <= popSize / 2):
-                prob_weights.append(lamda1 * ((8 * i) / popSize * (popSize + 2)))
-            else:
-                prob_weights.append(lamda2 * ((8 * i) / popSize * (3 * popSize + 2)))
-        SelectorSplitRanking.cachePopID = args["popID"]
-        SelectorSplitRanking.probabilityWeights = prob_weights
-
-    else:
-        prob_weights = SelectorSplitRanking.probabilityWeights
-
-    selected = random.choices(list(range(popSize)), weights=prob_weights)[0]
-
-    return population[selected]
+    return _select_by_rank_weights(SelectorSplitRanking, population, args, weights)
 
 
 SelectorSplitRanking.probabilityWeights = None
-SelectorSplitRanking.cachePopID = None
+SelectorSplitRanking.cacheKey = None
 
 
 def SelectorNewTournament(population: GPopulation, **args):
@@ -199,36 +164,14 @@ def SelectorNewTournament(population: GPopulation, **args):
         See more information in the [NTS Selection Operator](https://www.tandfonline.com/doi/full/10.1080/00949655.2023.2217463?casa_token=-Bl8otfKRMUAAAAA%3AvnyhGaBQku8ComC-8InY2ig3uWKd0XAaJvW0-3A1lz2531_rBRh8W3TjUim2hGfY0NCaYeTLKVlH)
     """
 
-    popSize = len(population)
-    if not population.sorted:
-        population.sort()
+    def weights(counts, pop_size):
+        return [2 * ((3 * count) - 1) / pop_size * ((3 * pop_size) + 1) for count in counts]
 
-    if args["popID"] != SelectorNewTournament.cachePopID:
-
-        start = popSize
-        prob_counts = [0] * popSize
-        current_score = population.bestRaw().score
-        for index in range(popSize):
-            if population[index].score != current_score:
-                start = start - 1
-            prob_counts[index] = start
-
-        prob_weights = []
-        for i in prob_counts:
-            prob_weights.append(2 * ((3 * i) - 1) / popSize * ((3 * popSize) + 1))
-        SelectorNewTournament.cachePopID = args["popID"]
-        SelectorNewTournament.probabilityWeights = prob_weights
-
-    else:
-        prob_weights = SelectorNewTournament.probabilityWeights
-
-    selected = random.choices(list(range(popSize)), weights=prob_weights)[0]
-
-    return population[selected]
+    return _select_by_rank_weights(SelectorNewTournament, population, args, weights)
 
 
 SelectorNewTournament.probabilityWeights = None
-SelectorNewTournament.cachePopID = None
+SelectorNewTournament.cacheKey = None
 
 
 def SelectorExplorationExploitationBalance(population: GPopulation, **args):
@@ -255,11 +198,12 @@ def SelectorExplorationExploitationBalance(population: GPopulation, **args):
     if exploitation_ratio < exploration_ratio:
         exploration_weight = max(0.1, exploration_weight * 0.9)
         exploitation_weight = min(1.0, exploitation_weight * 1.1)
-        selected_individual = random.choice(exploration_candidates)
+        # a small population can leave a part empty: then pick from the whole population
+        selected_individual = random.choice(exploration_candidates or population[:])
     elif exploitation_ratio > exploration_ratio:
         exploration_weight = min(1.0, exploration_weight * 1.1)
         exploitation_weight = max(0.1, exploitation_weight * 0.9)
-        selected_individual = random.choice(exploitation_candidates)
+        selected_individual = random.choice(exploitation_candidates or population[:])
     else:
         selected_individual = random.choice(population)
     return selected_individual
