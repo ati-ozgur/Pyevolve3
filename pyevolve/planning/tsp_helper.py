@@ -243,8 +243,9 @@ def write_tour_to_img(coords, tour, image_file, max_generation_count):
     )
 
 
-# This is to make a video of best individuals along the evolution
-# see create_video_from_images.bash for example ffmpeg commands.
+# This is to make a video of best individuals along the evolution, e.g. with ffmpeg in the image directory:
+# ffmpeg -framerate 24 -pattern_type glob -i 'tsp_result_*.png' -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2"
+#        -c:v libx264 -pix_fmt yuv420p -crf 18 -tune stillimage output.mp4
 
 
 def evolve_callback_xy(ga_engine):
