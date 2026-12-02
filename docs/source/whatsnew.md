@@ -16,6 +16,13 @@ What's new on the release 0.8:
 > selection pressure below the stated 1.5; individuals with equal scores now share their average rank, and its
 > cache no longer mixes up two GAs at the same generation.
 
+**Backward incompatible: `run_tsp` scores EUC_2D instances with TSPLIB distances**
+
+> `run_tsp` computed the distances of `EUC_2D` instances (berlin52, eil51, st70, ...) from the coordinates
+> without the TSPLIB rounding to the nearest integer, so its tour lengths did not compare with the published
+> optima (the optimal pcb442 tour scored 50783.5 instead of 50778). It now uses the TSPLIB distances of every
+> bundled instance; random cities keep exact Euclidean distances. Scores of `EUC_2D` runs change.
+
 **Permutation crossover fixes**
 
 > The Sequential Constructive Crossover (SCX) crashed for odd population sizes; HX and SRX crashed for one or two

@@ -338,7 +338,9 @@ def _experiment_name(run_args, signature, problem_name, random_seed):
 def _problem_distances(problem_name, random_cities_info):
     """``(coordinates, distance_matrix_dict, distance_matrix_list)`` of a ``run_tsp`` problem.
 
-    ``coordinates`` is ``None`` for a TSPLIB instance that is not ``EUC_2D``.
+    TSPLIB instances use the TSPLIB distances (``EUC_2D`` rounded to the nearest integer), so tour lengths compare
+    with the published optima; random cities use exact Euclidean distances. ``coordinates`` (for the tour images)
+    is ``None`` for a TSPLIB instance that is not ``EUC_2D``.
     """
     coordinates = None
     if "random" in problem_name.lower():
@@ -354,10 +356,7 @@ def _problem_distances(problem_name, random_cities_info):
 
     if problem_name in tsp_file_list_euclid_2d:
         coordinates = get_coordinates_for_tsp_problem(problem_name)
-        distance_matrix_dict, distance_matrix_list = (
-            get_distance_matrixes_from_coordinates(coordinates)
-        )
-    elif problem_name in tsp_file_list_all:
+    if problem_name in tsp_file_list_all:
         distance_matrix_dict, distance_matrix_list = (
             get_distance_matrixes_from_tsp_problem(problem_name)
         )
