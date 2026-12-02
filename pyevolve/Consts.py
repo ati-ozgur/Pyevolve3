@@ -250,7 +250,9 @@
 
     #### `CDefGASelector`
 
-    Default selector method.
+    Default selector method: linear ranking (`SelectionRank.SelectorLinearRanking`). Changed in version 0.8
+    (backward incompatible): up to 0.7 it was `Selectors.GRankSelector` (removed, now `Selectors.GRankBestSelector`),
+    which always picks the best individual.
 
     ### DB Adapters constants (`DBAdapters`)
 
@@ -333,7 +335,7 @@
 import logging
 
 from . import Scaling
-from .selections import Selectors
+from .selections import SelectionRank
 from .initializations import InitializationBinary, InitializationG1DList, InitializationG2DList
 from .perturbations import MutatorBinary, MutatorG1DList, MutatorG2DList
 
@@ -397,7 +399,7 @@ CDefGAGenerations = 100
 CDefGAMutationRate = 0.02
 CDefGACrossoverRate = 0.9
 CDefGAPopulationSize = 80
-CDefGASelector = Selectors.GRankSelector
+CDefGASelector = SelectionRank.SelectorLinearRanking
 CDefGAElitismReplacement = 1
 
 # - This is general used by integer/real ranges defaults

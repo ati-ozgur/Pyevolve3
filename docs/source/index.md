@@ -16,7 +16,7 @@ Computation framework than a simple GA framework.
 
 See the changes in the [whatsnew](whatsnew.md#whatsnew) section of this documentation.
 
-This is the documentation for the release v.0.7.
+This is the documentation for the release v.0.8.
 
 See some plot screenshots on the [graphs screens](graphs.md#graphs_screens) section.
 

@@ -1,5 +1,31 @@
 # What's new ? {#whatsnew}
 
+What's new on the release 0.8:
+
+**Backward incompatible: new default selector, `GRankSelector` renamed**
+
+> The default selector of `GSimpleGA` (`Consts.CDefGASelector`) is now linear ranking,
+> `SelectionRank.SelectorLinearRanking`. The old default, `Selectors.GRankSelector`, always picked the best
+> individual, so both parents of every crossover were the same individual and crossover barely mattered. It is
+> renamed to `Selectors.GRankBestSelector`; the name `GRankSelector` is removed, so code that uses it must
+> switch to `GRankBestSelector`. Every GA that relies on the default selector now gives different results.
+
+**Backward incompatible: linear ranking follows its formula**
+
+> `SelectionRank.SelectorLinearRanking` used ranks 1 to *mu* instead of 0 to *mu - 1*, which lowered the
+> selection pressure below the stated 1.5; individuals with equal scores now share their average rank, and its
+> cache no longer mixes up two GAs at the same generation.
+
+**Permutation crossover fixes**
+
+> The Sequential Constructive Crossover (SCX) crashed for odd population sizes; HX and SRX crashed for one or two
+> children; TPX, UX and CSOX are rewritten so their children are valid tours.
+
+**TSP crossover benchmark**
+
+> `pyevolve.planning.benchmark` and example 16 run every permutation crossover on TSPLIB instances with known
+> optima under a fixed protocol and write a report, a LaTeX table and a critical difference diagram.
+
 What's new on the release 0.7:
 
 **Optimizations and bug-fixes**

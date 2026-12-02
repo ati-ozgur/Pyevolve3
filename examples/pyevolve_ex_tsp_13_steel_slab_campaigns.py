@@ -31,9 +31,8 @@ Every crossover runs once per seed in `SEEDS` and the table shows the mean and b
 
 Two GA setups (`SETUPS`) are compared:
 
-- **sorted start**: 20% sorted individuals, rank selection, crossover rate 0.5; the best schedules, but the
-  recombination hardly matters because the sorted individuals dominate and the best sequence is built by mutation
-  (crossovers that draw the same random numbers, PMX and OX, OX2 and POS, then give identical results)
+- **sorted start**: 20% sorted individuals, the GA's default selection (linear ranking,
+  `SelectionRank.SelectorLinearRanking`), crossover rate 0.5
 - **random start**: no sorted individuals, tournament selection (pool of 3), crossover rate 0.9; worse schedules,
   but a setup where the crossover shapes the result, so it measures the crossovers
 
@@ -64,7 +63,7 @@ from pyevolve.planning.steel import (
 )
 from pyevolve.planning.tsp_helper import dict_crossoever_operators
 from pyevolve.representations import G1DList
-from pyevolve.selections.Selectors import GRankSelector, GTournamentSelectorAlternative
+from pyevolve.selections.Selectors import GTournamentSelectorAlternative
 
 DATASETS = [
     "slab_data_csp_final_number_of_orders_80_piece_count_per_order_10",
@@ -78,7 +77,7 @@ MUTATION_RATE = 0.5  # both mutators run, each with this probability
 SEEDS = [1, 2, 3]
 WORKERS = None  # parallel processes: None = all CPU cores, 1 = run one after another
 SETUPS = {
-    "sorted start": {"sorted_share": 0.2, "selector": GRankSelector, "tournament_pool": None,
+    "sorted start": {"sorted_share": 0.2, "selector": None, "tournament_pool": None,  # None: the GA default
                      "crossover_rate": 0.5},
     "random start": {"sorted_share": 0.0, "selector": GTournamentSelectorAlternative, "tournament_pool": 3,
                      "crossover_rate": 0.9},
@@ -112,7 +111,8 @@ def evolve(model, crossover, setup, seed, generations=GENERATIONS):
     ga.setPopulationSize(POPULATION_SIZE)
     ga.setCrossoverRate(setup["crossover_rate"])
     ga.setMutationRate(MUTATION_RATE)
-    ga.selector.set(setup["selector"])
+    if setup["selector"] is not None:
+        ga.selector.set(setup["selector"])
     if setup["tournament_pool"] is not None:
         ga.setSortType(Consts.sortType["raw"])  # the tournament then picks the lowest raw cost
         ga.getPopulation().setParams(tournamentPool=setup["tournament_pool"])

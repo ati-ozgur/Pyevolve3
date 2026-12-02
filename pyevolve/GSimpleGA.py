@@ -50,9 +50,9 @@ Default Parameters
 
 *Selector (Selection Method)*
 
-   :func:`Selectors.GRankSelector`
+   :func:`SelectionRank.SelectorLinearRanking`
 
-   The Rank Selection method
+   The Linear Ranking Selection method
 
 Class
 -------------------------------------------------------------

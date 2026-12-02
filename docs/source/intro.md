@@ -1,6 +1,6 @@
 # Introduction
 
-This is the documentation for Pyevolve release 0.7. Since version 0.5, Pyevolve has changed in many aspects - many new features were added and **many** bugs were fixed. This documentation describes those changes, the new API and new features.
+This is the documentation for Pyevolve release 0.8. Since version 0.5, Pyevolve has changed in many aspects - many new features were added and **many** bugs were fixed. This documentation describes those changes, the new API and new features.
 
 Pyevolve was developed to be a *complete genetic algorithm framework written in pure python*. The main objectives of Pyevolve are:
 

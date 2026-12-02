@@ -601,9 +601,8 @@ Every crossover runs once per seed in `SEEDS` and the table shows the mean and b
 
 Two GA setups (`SETUPS`) are compared:
 
-- **sorted start**: 20% sorted individuals, rank selection, crossover rate 0.5; the best schedules, but the
-  recombination hardly matters because the sorted individuals dominate and the best sequence is built by mutation
-  (crossovers that draw the same random numbers, PMX and OX, OX2 and POS, then give identical results)
+- **sorted start**: 20% sorted individuals, the GA's default selection (linear ranking,
+  `SelectionRank.SelectorLinearRanking`), crossover rate 0.5
 - **random start**: no sorted individuals, tournament selection (pool of 3), crossover rate 0.9; worse schedules,
   but a setup where the crossover shapes the result, so it measures the crossovers
 
@@ -655,9 +654,9 @@ inserts them where the carbon content matches) works on the slab sequence itself
 The distance-aware crossovers (GX, IGX, SCX) get the campaign model's transition penalties: order-to-order in order
 mode, slab-to-slab (looked up through each slab's order) in direct mode.
 Each combination runs for every seed and both GA setups of example 13 (`sorted start`: a share of sorted individuals,
-rank selection; `random start`: tournament selection); ``--ga`` sets the GA as ``key=value`` pairs: ``generations``
-(1000), ``population_size`` (80), ``mutation_rate`` (0.5, both mutators), ``sorted_share`` (0.2),
-``sorted_crossover_rate`` (0.5), ``random_crossover_rate`` (0.9) and ``tournament_pool`` (3).
+the GA's default linear ranking selection; `random start`: tournament selection); ``--ga`` sets the GA as
+``key=value`` pairs: ``generations`` (1000), ``population_size`` (80), ``mutation_rate`` (0.5, both mutators),
+``sorted_share`` (0.2), ``sorted_crossover_rate`` (0.5), ``random_crossover_rate`` (0.9) and ``tournament_pool`` (3).
 
 Some library crossovers are very slow on 800-2000 slabs (one direct IGX or SCX call on 800 slabs takes over a
 second), so every run stops after its generations or after `--max-minutes`, whichever comes first; the table reports

@@ -166,6 +166,6 @@ class PlanningRunTspTestCase(TestCase):
         self.assertEqual(list(rows[0]), list(RESULTS_CSV_COLUMNS))
         self.assertEqual([row["random_seed"] for row in rows], ["1", "2"])
         self.assertEqual(rows[0]["crossover_method"], "G1DListCrossoverPMX")
-        self.assertEqual(rows[0]["algorithm"], "G1DListCrossoverPMX+G1DListMutatorSwap+GRankSelector")
+        self.assertEqual(rows[0]["algorithm"], "G1DListCrossoverPMX+G1DListMutatorSwap+SelectorLinearRanking")
         self.assertEqual([record.problem for record in records], ["br17", "br17"])
         self.assertTrue(all(record.score > 0 for record in records))

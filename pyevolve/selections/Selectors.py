@@ -8,14 +8,22 @@ import random
 from .. import Consts
 
 
-# TODO Check this one, why it seems to be always same individual being selected
-def GRankSelector(population, **args):
-    """ The Rank Selector - This selector will pick the best individual of
-    the population every time.
+def GRankBestSelector(population, **args):
+    """ The Best Selector - picks the best individual of the population every time
+    (one of them at random when several share the best score).
+
+    This is not rank selection in the usual sense (see ``SelectionRank.SelectorLinearRanking``, the default
+    selector): both parents of every crossover are the same best individual, and a crossover of an individual
+    with itself mostly returns it unchanged, so the GA behaves like an elitist mutation-only search.
+
+    ::: {.callout-warning title="Changed in version 0.8 (backward incompatible)"}
+    Renamed from `GRankSelector`, which is removed, and no longer the default selector (now
+    `SelectionRank.SelectorLinearRanking`).
+    :::
     """
 
     # Build or retrieve cached list of indices that have the best value
-    if args["popID"] != GRankSelector.cachePopID:
+    if args["popID"] != GRankBestSelector.cachePopID:
         if population.sortType == Consts.sortType["scaled"]:
             best_val = population.bestFitness().fitness
             indices = [i for i in range(len(population)) if population[i].fitness == best_val]
@@ -23,10 +31,10 @@ def GRankSelector(population, **args):
             best_val = population.bestRaw().score
             indices = [i for i in range(len(population)) if population[i].score == best_val]
 
-        GRankSelector.cachePopID = args["popID"]
-        GRankSelector.cacheIndices = indices
+        GRankBestSelector.cachePopID = args["popID"]
+        GRankBestSelector.cacheIndices = indices
     else:
-        indices = GRankSelector.cacheIndices
+        indices = GRankBestSelector.cacheIndices
 
     # If for some reason we found no best indices, fall back to uniform selection
     if not indices:
@@ -35,8 +43,8 @@ def GRankSelector(population, **args):
     return population[random.choice(indices)]
 
 
-GRankSelector.cachePopID = None
-GRankSelector.cacheIndices = None
+GRankBestSelector.cachePopID = None
+GRankBestSelector.cacheIndices = None
 
 
 def GUniformSelector(population, **args):

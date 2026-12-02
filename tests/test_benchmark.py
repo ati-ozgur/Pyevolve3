@@ -62,8 +62,8 @@ class RunOneTestCase(unittest.TestCase):
         self.assertAlmostEqual(first["gap"], 100.0 * (first["score"] - 2085) / 2085, places=3)
 
     def test_crossovers_make_a_difference(self):
-        # With GSimpleGA's default GRankSelector both parents are always the best tour, so PMX and OX (two
-        # random draws each, identity on equal parents) gave identical runs; the tournament must prevent that.
+        # With GRankBestSelector (GSimpleGA's default up to 0.7) both parents are always the best tour, so PMX and
+        # OX (two random draws each, identity on equal parents) gave identical runs; the tournament must prevent that.
         pmx = [run_one("fri26", "PMX", seed, 30, 30, 1.0, 0.02, 3, True)["score"] for seed in (1, 2, 3)]
         ox = [run_one("fri26", "OX", seed, 30, 30, 1.0, 0.02, 3, True)["score"] for seed in (1, 2, 3)]
         self.assertNotEqual(pmx, ox)

@@ -103,8 +103,8 @@ class Protocol:
     (``GTournamentSelectorAlternative``: the shortest of ``tournament_pool`` tours drawn uniformly), the crossover
     under test, swap mutation (``pmut`` per individual) and one elite.
 
-    Not the ``GSimpleGA`` default selector: ``GRankSelector`` always returns the best tour, so both parents are
-    the same tour and a permutation crossover mostly returns it unchanged; the crossovers would hardly matter.
+    Not ``GRankBestSelector`` (the ``GSimpleGA`` default up to 0.7, then named ``GRankSelector``): it always
+    returns the best tour, so both parents are the same tour and a permutation crossover mostly returns it unchanged.
     """
     instances: tuple = DEFAULT_INSTANCES
     crossovers: tuple = DEFAULT_CROSSOVERS

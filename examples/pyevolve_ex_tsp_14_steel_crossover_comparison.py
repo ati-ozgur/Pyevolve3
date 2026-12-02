@@ -29,9 +29,9 @@ inserts them where the carbon content matches) works on the slab sequence itself
 The distance-aware crossovers (GX, IGX, SCX) get the campaign model's transition penalties: order-to-order in order
 mode, slab-to-slab (looked up through each slab's order) in direct mode.
 Each combination runs for every seed and both GA setups of example 13 (`sorted start`: a share of sorted individuals,
-rank selection; `random start`: tournament selection); ``--ga`` sets the GA as ``key=value`` pairs: ``generations``
-(1000), ``population_size`` (80), ``mutation_rate`` (0.5, both mutators), ``sorted_share`` (0.2),
-``sorted_crossover_rate`` (0.5), ``random_crossover_rate`` (0.9) and ``tournament_pool`` (3).
+the GA's default linear ranking selection; `random start`: tournament selection); ``--ga`` sets the GA as
+``key=value`` pairs: ``generations`` (1000), ``population_size`` (80), ``mutation_rate`` (0.5, both mutators),
+``sorted_share`` (0.2), ``sorted_crossover_rate`` (0.5), ``random_crossover_rate`` (0.9) and ``tournament_pool`` (3).
 
 Some library crossovers are very slow on 800-2000 slabs (one direct IGX or SCX call on 800 slabs takes over a
 second), so every run stops after its generations or after `--max-minutes`, whichever comes first; the table reports
@@ -129,7 +129,7 @@ from pyevolve.planning.steel import (
 )
 from pyevolve.planning.tsp_helper import dict_crossoever_operators
 from pyevolve.representations import G1DList
-from pyevolve.selections.Selectors import GRankSelector, GTournamentSelectorAlternative
+from pyevolve.selections.Selectors import GTournamentSelectorAlternative
 
 #: ``--plant-rules`` keys and defaults (the problem: campaigns, heats, warm-up)
 PLANT_RULE_DEFAULTS = {"max_weight": 2000, "heat_size": 200, "warmup_length": 5}
@@ -150,7 +150,8 @@ SETUPS = ["sorted start", "random start"]
 def make_setup(name, ga):
     """Return the GA setup ``name`` (initial population, selection, crossover rate) for the ``--ga`` settings."""
     if name == "sorted start":
-        return {"sorted_share": ga["sorted_share"], "selector": GRankSelector, "tournament_pool": None,
+        # selector None: the GA default (linear ranking)
+        return {"sorted_share": ga["sorted_share"], "selector": None, "tournament_pool": None,
                 "crossover_rate": ga["sorted_crossover_rate"]}
     return {"sorted_share": 0.0, "selector": GTournamentSelectorAlternative, "tournament_pool": ga["tournament_pool"],
             "crossover_rate": ga["random_crossover_rate"]}
@@ -251,7 +252,8 @@ def evolve(model, crossover, mode, setup, budget):
     ga.setPopulationSize(budget["population_size"])
     ga.setCrossoverRate(setup["crossover_rate"])
     ga.setMutationRate(budget["mutation_rate"])
-    ga.selector.set(setup["selector"])
+    if setup["selector"] is not None:
+        ga.selector.set(setup["selector"])
     if setup["tournament_pool"] is not None:
         ga.setSortType(Consts.sortType["raw"])  # the tournament then picks the lowest raw cost
         ga.getPopulation().setParams(tournamentPool=setup["tournament_pool"])

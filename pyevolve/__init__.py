@@ -13,7 +13,7 @@ __all__ = ["Consts", "DBAdapters", "FunctionSlot",
            "GSimpleGA", "Scaling"
            "Statistics", "Util"]
 
-__version__ = '0.7'
+__version__ = '0.8'
 __author__ = 'Christian S. Perone'
 
 from . import Consts
