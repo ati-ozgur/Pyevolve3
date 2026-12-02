@@ -6,6 +6,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Pyevolve3 is a Python 3 port of the Pyevolve genetic algorithm framework (forked from BubaVV/Pyevolve, originally perone/Pyevolve). Current development focus is on additional GA operators, especially permutation operators for the Traveling Salesperson Problem (TSP) and related routing problems (CVRP). Minimum Python is 3.9; CI tests 3.9–3.13 (`mise.toml` pins 3.13 locally).
 
+Workflow: no pull request merges; changes are committed directly to `master`. The tests workflow running only on pushes to `master` (no `pull_request` trigger) is intentional.
+
 ## Commands
 
 ```bash
