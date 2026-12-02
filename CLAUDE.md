@@ -98,7 +98,7 @@ Operators receive data through parameter dicts, not globals:
   Like `run_tsp` (since 0.8), it scores tours with TSPLIB distances (EUC_2D rounded; only random cities use exact Euclidean distances), and it uses tournament selection.
   The `GSimpleGA` default selector is linear ranking (`SelectionRank.SelectorLinearRanking`, `Consts.CDefGASelector`); up to version 0.7 it was `Selectors.GRankSelector`, renamed in 0.8 to `GRankBestSelector` (the old name is gone, a backward incompatible change), which always returns the best individual, so both parents are the same and crossover barely matters.
 - `planning/selector_helper.py` is the analogous harness for adaptive-selector experiments (`run_selector_ga`, `run_experiment_series`); `planning/cvrp.py` has `load_cvrp_instance` / `make_cvrp_fitness`.
-- `planning/parallel.py` → `run_parallel(function, tasks, workers=None)` runs independent experiment runs in worker processes (results in task order, identical to a sequential run when every task seeds `random` itself); examples 13-15 use it (`WORKERS` / `--workers`).
+- `planning/parallel.py` → `run_parallel(function, tasks, workers=None)` runs independent experiment runs in worker processes (results in task order, identical to a sequential run when every task seeds `random` itself); examples 13 and 15 use it (`WORKERS`); example 14 uses `run_parallel_as_completed` (results as they finish), appending every run at once to its resumable results CSV (`--csv`, default `steel_crossover_comparison.csv`; `--fresh` starts over).
 - Public names are re-exported from `pyevolve.planning` (e.g. `from pyevolve.planning import run_tsp`).
 
 ### Examples

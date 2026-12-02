@@ -15,9 +15,9 @@ The calling script needs the usual ``if __name__ == "__main__":`` guard (worker 
 """  # noqa: E501
 
 import os
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, as_completed
 
-__all__ = ["default_workers", "run_parallel"]
+__all__ = ["default_workers", "run_parallel", "run_parallel_as_completed"]
 
 
 def default_workers():
@@ -43,3 +43,27 @@ def run_parallel(function, tasks, workers=None):
         futures = [executor.submit(function, *task) for task in tasks]
         for future in futures:
             yield future.result()
+
+
+def run_parallel_as_completed(function, tasks, workers=None):
+    """Yield ``(task, function(*task))`` for every task as soon as it is done, computed in up to ``workers`` processes.
+
+    Unlike :func:`run_parallel`, a finished result is not held back by an earlier, slower task, so a caller that saves every result at once (e.g. to resume after an interruption) loses no finished work.
+    ``workers=None`` uses :func:`default_workers`; ``workers=1`` (or a single task) runs in the calling process, in task order.
+    """  # noqa: E501
+    tasks = [tuple(task) for task in tasks]
+    workers = min(workers or default_workers(), len(tasks))
+    if workers <= 1:
+        for task in tasks:
+            yield task, function(*task)
+        return
+    executor = ProcessPoolExecutor(max_workers=workers)
+    try:
+        futures = {executor.submit(function, *task): task for task in tasks}
+        for future in as_completed(futures):
+            yield futures[future], future.result()
+    except BaseException:
+        # interrupted (Ctrl+C) or a task failed: drop the queued tasks instead of running them all first
+        executor.shutdown(wait=False, cancel_futures=True)
+        raise
+    executor.shutdown()

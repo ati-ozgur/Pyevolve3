@@ -620,6 +620,14 @@ Run it locally with a selection, e.g.::
 
 Without arguments it runs everything and prints the table at the end.
 
+**Results file, resuming and progress.**
+Every finished run is appended at once to ``--csv`` (default ``steel_crossover_comparison.csv`` in the current directory).
+Started again with the same file, the example skips the runs already in it, so an interrupted comparison (Ctrl+C, a crash, a reboot) resumes where it stopped; the report at the end covers every run in the file.
+A resume must use the same ``--plant-rules``, ``--costs``, ``--ga`` and ``--max-minutes`` as the runs in the file (otherwise the example stops), and ``--fresh`` starts over.
+Each finished run prints a line like ``[137/1968] ... 1h12m elapsed, ~9h40m left``: the runs done out of all selected ones, and an estimate of the time left from the average time per run so far.
+The ``stop_reason`` column says whether a run reached its generations (``generations``) or was stopped by ``--max-minutes`` (``time limit``).
+The report can be printed again from the file at any time, even while the runs go on, with ``--report steel_crossover_comparison.csv``.
+
 **Coffin-shape figures.**
 Every CSV row also stores the best slab order of its run (column ``sequence``).
 ``--coffin-dir DIR`` draws, for every dataset and GA setup, the first campaign of the best run like the classic coffin figure (slab widths in rolling order between two roll changes, the warm-up and the body bracketed as the campaign model sees them), all campaigns of that run, and one campaign (the one with the most coffin violations) of the best run of every mode + crossover (`pyevolve.planning.steel.plot`).

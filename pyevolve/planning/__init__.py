@@ -15,7 +15,7 @@ from pyevolve.planning.datasets import (
     load_tsp_problem,
     load_vrp_problem,
 )
-from pyevolve.planning.parallel import default_workers, run_parallel
+from pyevolve.planning.parallel import default_workers, run_parallel, run_parallel_as_completed
 from pyevolve.planning.steel import (
     COFFIN_VIOLATION_PENALTY,
     HEAT_WASTE_PENALTY,
@@ -82,6 +82,7 @@ from pyevolve.planning.tsp_helper import (
 __all__ = [
     "default_workers",
     "run_parallel",
+    "run_parallel_as_completed",
     "COFFIN_VIOLATION_PENALTY",
     "HEAT_WASTE_PENALTY",
     "ROLL_CHANGE_COST",

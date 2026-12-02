@@ -38,6 +38,14 @@ Run it locally with a selection, e.g.::
 
 Without arguments it runs everything and prints the table at the end.
 
+**Results file, resuming and progress.**
+Every finished run is appended at once to ``--csv`` (default ``steel_crossover_comparison.csv`` in the current directory).
+Started again with the same file, the example skips the runs already in it, so an interrupted comparison (Ctrl+C, a crash, a reboot) resumes where it stopped; the report at the end covers every run in the file.
+A resume must use the same ``--plant-rules``, ``--costs``, ``--ga`` and ``--max-minutes`` as the runs in the file (otherwise the example stops), and ``--fresh`` starts over.
+Each finished run prints a line like ``[137/1968] ... 1h12m elapsed, ~9h40m left``: the runs done out of all selected ones, and an estimate of the time left from the average time per run so far.
+The ``stop_reason`` column says whether a run reached its generations (``generations``) or was stopped by ``--max-minutes`` (``time limit``).
+The report can be printed again from the file at any time, even while the runs go on, with ``--report steel_crossover_comparison.csv``.
+
 **Coffin-shape figures.**
 Every CSV row also stores the best slab order of its run (column ``sequence``).
 ``--coffin-dir DIR`` draws, for every dataset and GA setup, the first campaign of the best run like the classic coffin figure (slab widths in rolling order between two roll changes, the warm-up and the body bracketed as the campaign model sees them), all campaigns of that run, and one campaign (the one with the most coffin violations) of the best run of every mode + crossover (`pyevolve.planning.steel.plot`).
@@ -67,6 +75,7 @@ The time cap is per run, so on a busy machine (more workers than free cores) run
 import argparse
 import contextlib
 import csv
+import io
 import json
 import os
 import random
@@ -80,7 +89,7 @@ from statistics import mean
 
 from pyevolve import Consts, DBAdapters, GSimpleGA, cd_diagram
 from pyevolve.perturbations.MutatorG1DListPermutations import G1DListMutatorInsertion
-from pyevolve.planning.parallel import run_parallel
+from pyevolve.planning.parallel import run_parallel_as_completed
 from pyevolve.planning.steel import (
     COFFIN_VIOLATION_PENALTY,
     HEAT_WASTE_PENALTY,
@@ -133,8 +142,11 @@ def make_setup(name, ga):
 
 MODES = ["direct", "order"]
 CSV_FIELDS = ["dataset", "slabs", "setup", "mode", "crossover", "seed", "cost", "violations", "splits", "campaigns",
-              "heats", "heat_waste", "carbon_changes", "generations", "target_generations", "seconds", "plant_rules",
-              "costs", "ga", "identify", "sequence"]
+              "heats", "heat_waste", "carbon_changes", "generations", "target_generations", "seconds", "max_minutes",
+              "stop_reason", "plant_rules", "costs", "ga", "identify", "sequence"]
+#: columns that must be equal in every row of a results file (a resumed run must use the same settings)
+SETTING_FIELDS = ["plant_rules", "costs", "ga", "max_minutes"]
+DEFAULT_CSV = "steel_crossover_comparison.csv"
 HEAT = "heat"  # the heat crossover is built per dataset by make_heat_crossover; direct mode only
 
 
@@ -317,7 +329,10 @@ def run_task(task):
         "violations": result.violations, "splits": result.splits, "campaigns": len(result.campaigns),
         "heats": result.heats, "heat_waste": round(result.heat_waste, 1), "carbon_changes": result.carbon_changes,
         "generations": reached,
-        "target_generations": ga["generations"], "seconds": round(seconds, 1), "plant_rules": plant_rules,
+        "target_generations": ga["generations"], "seconds": round(seconds, 1), "max_minutes": task["max_minutes"],
+        # the only other way a run stops early: the GA checks --max-minutes after every generation
+        "stop_reason": "generations" if reached >= ga["generations"] else "time limit",
+        "plant_rules": plant_rules,
         "costs": costs, "ga": format_settings(ga), "identify": identify,
         "sequence": " ".join(map(str, sequence)),  # the best slab order, for the coffin figures (--coffin-dir)
     }
@@ -366,23 +381,29 @@ def merge_databases(target, sources, delete_sources=False):
 
 
 def run(args):
-    """Run every selected combination and seed (in parallel, ``--workers``); return the CSV rows in task order.
+    """Run every selected combination and seed that is not yet in ``--csv`` (in parallel, ``--workers``); return all rows of ``--csv``.
 
-    With ``--db`` every run writes its own database file in a temporary directory next to the target, merged into the target (which is replaced) as soon as the run's result arrives.
+    Every finished run is appended to ``--csv`` at once, so an interrupted comparison resumes where it stopped when started again with the same file (``--fresh`` starts over).
+    With ``--db`` every run writes its own database file in a temporary directory next to the target, merged into the target as soon as the run's result arrives (a fresh start replaces the target).
     """  # noqa: E501
+    finished = [] if args.fresh else read_finished_rows(args.csv)
+    check_settings(finished, args)
+    write_csv(args.csv, finished)  # also drops a line cut off by an interruption
     parts = None
     if args.db:
-        if os.path.exists(args.db):
+        if not finished and os.path.exists(args.db):
             os.remove(args.db)
         parts = tempfile.TemporaryDirectory(prefix=".steel-db-", dir=os.path.dirname(os.path.abspath(args.db)))
     try:
-        return _run_tasks(args, parts.name if parts else None)
+        _run_tasks(args, {row["identify"] for row in finished}, parts.name if parts else None)
     finally:
         if parts:
             parts.cleanup()
+    return read_csv_rows([args.csv])
 
 
-def _run_tasks(args, parts_directory):
+def make_tasks(args, parts_directory=None):
+    """Return the tasks of every selected combination and seed (a tuple holding one dict of plain values each)."""
     tasks = []
     for dataset, setup_name, mode, name in combinations(args):
         for seed in args.seeds:
@@ -390,31 +411,98 @@ def _run_tasks(args, parts_directory):
             if parts_directory:
                 db_part = os.path.join(parts_directory, f"run{len(tasks)}.db")
             tasks.append(({"dataset": dataset, "setup": setup_name, "mode": mode, "crossover": name, "seed": seed,
-                           "max_seconds": args.max_minutes * 60, "plant_rules": args.plant_rules,
-                           "costs": args.costs, "ga": args.ga, "db_part": db_part,
+                           "max_seconds": args.max_minutes * 60, "max_minutes": format_minutes(args.max_minutes),
+                           "plant_rules": args.plant_rules, "costs": args.costs, "ga": args.ga, "db_part": db_part,
                            "db_frequency": args.db_frequency},))
-    rows = []
-    writer = None
-    csv_file = open(args.csv, "w", newline="") if args.csv else None
-    if csv_file:
+    return tasks
+
+
+def _run_tasks(args, finished, parts_directory):
+    tasks = make_tasks(args, parts_directory)
+    todo = [task for task in tasks
+            if run_identify(task[0]["mode"], task[0]["crossover"], task[0]["dataset"], task[0]["setup"],
+                            task[0]["seed"]) not in finished]
+    done_before = len(tasks) - len(todo)
+    print(f"{len(tasks)} runs selected, {done_before} already in {args.csv}, {len(todo)} to run", flush=True)
+    start = time.time()
+    with open(args.csv, "a", newline="") as csv_file:
         writer = csv.DictWriter(csv_file, fieldnames=CSV_FIELDS)
-        writer.writeheader()
-    try:
-        for (task,), row in zip(tasks, run_parallel(run_task, tasks, args.workers)):
-            rows.append(row)
+        for count, ((task,), row) in enumerate(run_parallel_as_completed(run_task, todo, args.workers), 1):
+            writer.writerow(row)
+            csv_file.flush()
             if task["db_part"]:
                 merge_databases(args.db, [task["db_part"]], delete_sources=True)
-            if writer:
-                writer.writerow(row)
-                csv_file.flush()
-            print(f"{dataset_label(row['dataset'])} ({row['slabs']} slabs), {row['setup']}, "
-                  f"{row['mode']} {row['crossover']}, seed {row['seed']}: "
+            stopped = " (stopped by the time limit)" if row["stop_reason"] == "time limit" else ""
+            elapsed = time.time() - start
+            left = elapsed / count * (len(todo) - count)
+            print(f"[{done_before + count}/{len(tasks)}] {dataset_label(row['dataset'])} ({row['slabs']} slabs), "
+                  f"{row['setup']}, {row['mode']} {row['crossover']}, seed {row['seed']}: "
                   f"cost {row['cost']:.0f}, {row['heats']} heats, {row['generations']} generations, "
-                  f"{row['seconds']:.0f}s", flush=True)
-    finally:
-        if csv_file:
-            csv_file.close()
+                  f"{row['seconds']:.0f}s{stopped}; {format_duration(elapsed)} elapsed, ~{format_duration(left)} left",
+                  flush=True)
+
+
+def format_minutes(minutes):
+    """``50.0`` -> ``"50"``: the ``--max-minutes`` value as stored in the CSV."""
+    return f"{minutes:g}"
+
+
+def format_duration(seconds):
+    """``4000`` -> ``"1h06m"``, ``250`` -> ``"4m10s"``, ``12`` -> ``"12s"``."""
+    seconds = round(seconds)
+    hours, rest = divmod(seconds, 3600)
+    minutes, seconds = divmod(rest, 60)
+    if hours:
+        return f"{hours}h{minutes:02d}m"
+    return f"{minutes}m{seconds:02d}s" if minutes else f"{seconds}s"
+
+
+def read_finished_rows(path):
+    """Return the complete rows of the results file ``path`` (``[]`` if it does not exist), one per run.
+
+    A row cut off by an interruption is dropped, so that run is done again; a file with other columns (written by another version of this example) is an error.
+    """  # noqa: E501
+    if not os.path.exists(path) or os.path.getsize(path) == 0:
+        return []
+    with open(path, newline="") as csv_file:
+        text = csv_file.read()
+    if not text.endswith("\n"):
+        text = text[:text.rfind("\n") + 1]  # the last line was cut off by an interruption
+    reader = csv.DictReader(io.StringIO(text, newline=""))
+    if reader.fieldnames is None:
+        return []
+    if reader.fieldnames != CSV_FIELDS:
+        raise SystemExit(f"{path} has other columns than this version of the example writes, so the runs "
+                         "cannot be resumed; use --fresh to start over or another --csv file")
+    rows, seen = [], set()
+    for row in reader:
+        if None in row or None in row.values() or row["identify"] in seen:
+            continue  # malformed or a duplicate
+        seen.add(row["identify"])
+        rows.append(row)
     return rows
+
+
+def check_settings(rows, args):
+    """Stop if the rows of the results file were run with other settings than ``args`` (they are not comparable)."""
+    current = {"plant_rules": format_settings(args.plant_rules), "costs": format_settings(args.costs),
+               "ga": format_settings(args.ga), "max_minutes": format_minutes(args.max_minutes)}
+    differences = [f"{field}: {value!r} in the file, {current[field]!r} now"
+                   for field in SETTING_FIELDS for value in sorted({row[field] for row in rows})
+                   if value != current[field]]
+    if differences:
+        raise SystemExit(f"{args.csv} holds runs with other settings ({'; '.join(differences)}); run with the same "
+                         "settings to resume, --fresh to start over or another --csv file")
+
+
+def write_csv(path, rows):
+    """Write ``rows`` (with the header) to ``path``, replacing it in one step."""
+    temporary = f"{path}.tmp"
+    with open(temporary, "w", newline="") as csv_file:
+        writer = csv.DictWriter(csv_file, fieldnames=CSV_FIELDS)
+        writer.writeheader()
+        writer.writerows(rows)
+    os.replace(temporary, path)
 
 
 def read_csv_rows(paths):
@@ -685,7 +773,10 @@ def main(argv=None):
     parser.add_argument("--costs", default="", help=f"key=value pairs, defaults: {format_settings(COST_DEFAULTS)}")
     parser.add_argument("--ga", default="", help=f"key=value pairs, defaults: {format_settings(GA_DEFAULTS)}")
     parser.add_argument("--workers", type=int, help="parallel processes (default: all CPU cores; 1 = sequential)")
-    parser.add_argument("--csv", help="write one row per run to this CSV file")
+    parser.add_argument("--csv", default=DEFAULT_CSV,
+                        help=f"results file, one row per run (default {DEFAULT_CSV}); runs already in it are "
+                             "skipped, so an interrupted comparison resumes")
+    parser.add_argument("--fresh", action="store_true", help="start over: replace --csv (and --db) instead of resuming")
     parser.add_argument("--report", nargs="+", metavar="CSV", help="only print the table of these result files")
     parser.add_argument("--cd-diagram", metavar="FILE",
                         help="also draw the critical difference diagram to this image file, e.g. cd.png or cd.svg "
