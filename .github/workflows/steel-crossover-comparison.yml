@@ -15,12 +15,19 @@
 # With db_frequency > 0 every run is also recorded with DBAdapters.DBSQLite (one database per job, merged by the report
 # job into steel.db, artifact steel-crossover-comparison-db) for the pyevolve_graph tool, e.g.
 #   pyevolve_graph -f steel.db -m -i direct_heat@800_sorted_start_seed1 --stats-raw
+# The runner input sends every job to GitHub-hosted runners (github) or to the self-hosted runner with that label
+# (MainAtillaUbuntu): one job at a time per registered runner, every job using all its CPU cores (--workers default).
 
 name: Steel crossover comparison
 
 on:
   workflow_dispatch:
     inputs:
+      runner:
+        description: "Where the jobs run: GitHub-hosted (github) or a self-hosted runner with this label"
+        type: choice
+        default: "github"
+        options: ["github", "MainAtillaUbuntu"]
       datasets:
         description: "Datasets: names or unique parts of names, separated by spaces or commas (80 = 800 slabs, 200 = 2000 slabs)"
         default: "all"
@@ -28,7 +35,7 @@ on:
         description: "Crossovers: names separated by spaces or commas, or all (none = no-crossover baseline, heat = heat-size aware, direct only)"
         default: "none PMX OX OX2 CX POS MPX ERX EPMX GX IGX SCX heat"
       max_minutes:
-        description: "Time cap per run in minutes (a run also stops after its generations; a job runs seeds x 2 setups runs, keep the total under 5.5 h)"
+        description: "Time cap per run in minutes (a run also stops after its generations; a job runs seeds x 2 setups runs, keep the total under 5.5 h on GitHub-hosted runners, 3 days self-hosted)"
         default: "50"
       seeds:
         description: "Random seeds, space separated"
@@ -53,7 +60,7 @@ on:
 
 jobs:
   matrix:  # turns the datasets and crossovers inputs into the JSON lists of the run matrix
-    runs-on: ubuntu-24.04
+    runs-on: ${{ inputs.runner == 'github' && 'ubuntu-24.04' || fromJSON(format('["self-hosted", "{0}"]', inputs.runner)) }}
     outputs:
       datasets: ${{ steps.list.outputs.datasets }}
       crossovers: ${{ steps.list.outputs.crossovers }}
@@ -90,8 +97,9 @@ jobs:
 
   run:
     needs: matrix
-    runs-on: ubuntu-24.04
-    timeout-minutes: 345  # GitHub-hosted jobs stop at 6 h
+    runs-on: ${{ inputs.runner == 'github' && 'ubuntu-24.04' || fromJSON(format('["self-hosted", "{0}"]', inputs.runner)) }}
+    # GitHub-hosted jobs stop at 6 h; self-hosted ones may run up to 5 days, here at most 3
+    timeout-minutes: ${{ inputs.runner == 'github' && 345 || 4320 }}
     strategy:
       fail-fast: false
       matrix:
@@ -143,7 +151,7 @@ jobs:
   report:
     needs: run
     if: always()
-    runs-on: ubuntu-24.04
+    runs-on: ${{ inputs.runner == 'github' && 'ubuntu-24.04' || fromJSON(format('["self-hosted", "{0}"]', inputs.runner)) }}
     steps:
     - uses: actions/checkout@v7
     - name: Set up Python

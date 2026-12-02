@@ -8,10 +8,16 @@ on:
 #    branches: [ "master" ]
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
+    inputs:
+      runner:
+        description: "Where the jobs run: GitHub-hosted (github) or a self-hosted runner with this label"
+        type: choice
+        default: "github"
+        options: ["github", "MainAtillaUbuntu"]
 jobs:
   build:
 
-    runs-on: ubuntu-24.04
+    runs-on: ${{ inputs.runner == 'github' && 'ubuntu-24.04' || fromJSON(format('["self-hosted", "{0}"]', inputs.runner)) }}
     strategy:
       fail-fast: false
       matrix:
