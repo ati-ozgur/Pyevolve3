@@ -30,3 +30,5 @@ build/
 *tspimg*
 benchmark/
 benchmark_quick/
+nohup.out
+steel_crossover_comparison.csv
