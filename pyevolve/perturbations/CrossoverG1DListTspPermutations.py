@@ -483,9 +483,12 @@ def _greedy_child(mom_list, dad_list, c1, distance_matrix_list):
 def G1DListCrossoverGreedy(genome, **args):
     """
         The Greedy Crossover(GX) for G1DList  (Greedy Crossover)
-
-        See more information in the [Greedy Crossover (GX) Crossover Operator](https://polen.itu.edu.tr/bitstream/11527/413/1/13612.pdf)
-        <https://arxiv.org/ftp/arxiv/papers/1209/1209.5339.pdf>[_](https://www.researchgate.net/publication/260973230_Study_of_Some_Recent_Crossovers_Effects_on_Speed_and_Accuracy_of_Genetic_Algorithm_Using_Symmetric_Travelling_Salesman_Problem)
+        See more information in the following papers:
+        J. Grefenstette et al., "Genetic algorithms for the traveling salesman problem", ICGA 1985; see also 
+        - [Greedy crossover](https://polen.itu.edu.tr/bitstream/11527/413/1/13612.pdf) 
+        - [Developing Improved Greedy Crossover to Solve Symmetric Traveling Salesman Problem
+        ](https://arxiv.org/abs/1209.5339)
+        - [Study of Some Recent Crossovers Effects on Speed and Accuracy of Genetic Algorithm, using Symmetric Travelling Salesman Problem](https://www.researchgate.net/publication/260973230_Study_of_Some_Recent_Crossovers_Effects_on_Speed_and_Accuracy_of_Genetic_Algorithm_Using_Symmetric_Travelling_Salesman_Problem)
     """
 
     sister = None
