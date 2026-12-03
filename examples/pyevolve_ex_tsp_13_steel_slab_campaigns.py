@@ -15,7 +15,7 @@ Operators that keep orders mostly together, so the GA does not have to rediscove
 - `make_block_move_mutator`: moves a run of slabs of one order to another position
 - the insertion mutator moves a single slab, which is how orders get split
 
-The example compares the library's 19 permutation crossovers (`CROSSOVERS`: PMX, OX, OX2, CX, POS, MPX, ERX, EPMX, GX, IGX, SCX, CutCrossfill, OX6, HX, SRX, PropMC, TPX, UX, CSOX from `pyevolve.planning.CROSSOVERS`) wrapped by `make_order_crossover`; the distance-aware ones (GX, IGX, SCX, CSOX) get the model's order-to-order transition matrix.
+The example compares the library's 19 permutation crossovers (`CROSSOVERS`: PMX, OX, OX2, CX, POS, MPX, ERX, EPMX, GX, IGX, SCX, CutCrossfill, OX6, HX, SRX, PropMC, TPX, UX, CSOX from `pyevolve.planning.CROSSOVERS`) wrapped by `make_order_crossover`; the distance-aware ones (GX, IGX, SCX, CSOX) get the model's order-to-order `distance_matrix` (the transition penalties plus the carbon change penalty when heats are scored).
 The row `none` is a baseline without recombination (the children are copies of the parents): a crossover only helps if it beats `none`.
 Every crossover runs once per seed in `SEEDS` and the table shows the mean and best campaign cost.
 
@@ -87,7 +87,7 @@ def evolve(model, crossover, setup, seed, generations=GENERATIONS):
     genome = G1DList.G1DList(len(slab_orders.slabs))
     genome.evaluator.set(model.evaluator)
     genome.initializator.set(make_sorted_initializator(slab_orders, sorted_share=setup["sorted_share"], unit="slab"))
-    genome.crossover.set(make_order_crossover(slab_orders, crossover, distance_matrix=model.transition))
+    genome.crossover.set(make_order_crossover(slab_orders, crossover, distance_matrix=model.distance_matrix()))
     genome.mutator.set(make_block_move_mutator(slab_orders))
     genome.mutator.add(G1DListMutatorInsertion)
 

@@ -637,6 +637,23 @@ class SteelHeatTestCase(TestCase):
         no_heats = SlabCampaignModel(orders, free)
         self.assertEqual(only_carbon.walk([0, 5, 1, 6]), no_heats.walk([0, 5, 1, 6]) + 3 * 70)
 
+    def test_distance_matrix(self):
+        orders = heat_slabs()  # carbon: order 0 and 1 0.05, order 2 0.10
+        unscored = SlabCampaignModel(orders, free_rules(max_weight=1000))  # heats not scored: no carbon penalty
+        self.assertEqual(unscored.distance_matrix(), unscored.transition)
+        model = SlabCampaignModel(orders, CampaignRules(max_weight=1000))  # a carbon change = one heat of waste
+        matrix = model.distance_matrix()
+        penalty = 200 * HEAT_WASTE_PENALTY
+        for a in range(3):
+            for b in range(3):
+                extra = penalty if (a == 2) != (b == 2) else 0
+                self.assertEqual(matrix[a][b], model.transition[a][b] + extra)
+        self.assertEqual(model.distance_matrix(carbon_aware=False), model.transition)
+        self.assertIsNot(model.distance_matrix(carbon_aware=False), model.transition)  # a copy
+        explicit = OrderCampaignModel(orders, CampaignRules(max_weight=1000, carbon_change_penalty=70))
+        self.assertEqual(explicit.distance_matrix()[0][2], explicit.transition[0][2] + 70)
+        self.assertEqual(explicit.distance_matrix()[0][1], explicit.transition[0][1])
+
     def test_slab_model_heat_waste(self):
         orders = heat_slabs()
         sequence = list(range(8))

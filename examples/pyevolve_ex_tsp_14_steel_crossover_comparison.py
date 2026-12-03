@@ -19,8 +19,8 @@ The heat-aware crossover `heat` runs in both modes too:
 - **direct heat** (`make_heat_crossover` with the campaign tonnage): copies a run of complete heats (cut at roll changes like the evaluator) from one parent and inserts it where the carbon content matches; it splits orders
 - **order heat** (`make_order_heat_crossover`): copies a run of whole carbon runs (consecutive orders of one carbon content) of one parent's order sequence and inserts it where the carbon content matches, preferring places where the width does not widen; orders stay whole
 
-The distance-aware crossovers (`DISTANCE_AWARE_CROSSOVERS`: GX, IGX, SCX, CSOX) get the campaign model's transition penalties: order-to-order in order mode, slab-to-slab (looked up through each slab's order) in direct mode.
-Each combination runs for every seed and both GA setups of example 13 (`sorted start`: a share of sorted individuals, the GA's default linear ranking selection; `random start`: tournament selection); ``--ga`` sets the GA as ``key=value`` pairs: ``generations`` (1000), ``population_size`` (80), ``mutation_rate`` (0.5, every mutator), ``heat_mutator`` (1: use the campaign-aware `make_heat_mutator`, which tops up underfilled heats and moves heats next to a heat of the same carbon content; 0: off), ``insertion_mutator`` (0: off; 1: also `G1DListMutatorInsertion`, which moves single slabs and so splits orders; up to version 0.8 the only mutators were the block move and this one), ``sorted_share`` (0.2), ``sorted_crossover_rate`` (0.5), ``random_crossover_rate`` (0.9) and ``tournament_pool`` (3).
+The distance-aware crossovers (`DISTANCE_AWARE_CROSSOVERS`: GX, IGX, SCX, CSOX) get the campaign model's `distance_matrix`: its transition penalties plus the carbon change penalty between orders of different carbon content (``--ga carbon_aware_distances=0`` leaves the carbon penalty out, as up to version 0.8), order-to-order in order mode, slab-to-slab (looked up through each slab's order) in direct mode.
+Each combination runs for every seed and both GA setups of example 13 (`sorted start`: a share of sorted individuals, the GA's default linear ranking selection; `random start`: tournament selection); ``--ga`` sets the GA as ``key=value`` pairs: ``generations`` (1000), ``population_size`` (80), ``mutation_rate`` (0.5, every mutator), ``heat_mutator`` (1: use the campaign-aware `make_heat_mutator`, which tops up underfilled heats and moves heats next to a heat of the same carbon content; 0: off), ``carbon_aware_distances`` (1, see above), ``insertion_mutator`` (0: off; 1: also `G1DListMutatorInsertion`, which moves single slabs and so splits orders; up to version 0.8 the only mutators were the block move and this one), ``sorted_share`` (0.2), ``sorted_crossover_rate`` (0.5), ``random_crossover_rate`` (0.9) and ``tournament_pool`` (3).
 
 Some library crossovers are very slow on 800-2000 slabs (one direct IGX or SCX call on 800 slabs takes over a second), so every run stops after its generations or after `--max-minutes`, whichever comes first; the table reports the generations each run reached, so compare costs together with that column.
 
@@ -130,10 +130,10 @@ OPTIONAL_SETTINGS = {"warmup_length", "carbon_change_penalty"}
 #: ``--ga`` keys and defaults (the search: run length, population, operator rates, the two setups)
 GA_DEFAULTS = {"generations": 1000, "population_size": 80, "mutation_rate": 0.5, "sorted_share": 0.2,
                "sorted_crossover_rate": 0.5, "random_crossover_rate": 0.9, "tournament_pool": 3, "heat_mutator": 1,
-               "insertion_mutator": 0}
+               "insertion_mutator": 0, "carbon_aware_distances": 1}
 #: settings that must be whole numbers
 INTEGER_SETTINGS = {"generations", "population_size", "tournament_pool", "warmup_length", "heat_mutator",
-                    "insertion_mutator"}
+                    "insertion_mutator", "carbon_aware_distances"}
 SETUPS = ["sorted start", "random start"]
 
 
@@ -208,17 +208,17 @@ def no_recombination(genome, **args):
 CROSSOVERS = {"none": no_recombination, **LIBRARY_CROSSOVERS, HEAT: make_heat_crossover}
 
 
-def slab_distance_matrix(model):
-    """Slab-to-slab transition penalties for the direct distance-aware crossovers (rows shared per order)."""
+def slab_distance_matrix(model, order_matrix):
+    """Slab-to-slab distances for the direct distance-aware crossovers from the order-to-order ``order_matrix`` (rows shared per order)."""  # noqa: E501
     order_of = model.slab_orders.order_of_slab
-    order_rows = [[row[order_of[slab]] for slab in range(len(order_of))] for row in model.transition]
+    order_rows = [[row[order_of[slab]] for slab in range(len(order_of))] for row in order_matrix]
     return [order_rows[order] for order in order_of]
 
 
 def evolve(model, crossover, mode, setup, budget):
     """Run one GA; return ``(CampaignResult, best slab sequence, generations reached, seconds)``.
 
-    ``budget`` holds ``seed``, ``generations``, ``population_size``, ``mutation_rate``, ``max_seconds``, ``heat_mutator`` / ``insertion_mutator`` (0 or 1), ``slab_matrix`` (direct GX/IGX/SCX/CSOX, else None) and ``db_adapter`` (a ``DBAdapters`` instance or None).
+    ``budget`` holds ``seed``, ``generations``, ``population_size``, ``mutation_rate``, ``max_seconds``, ``heat_mutator`` / ``insertion_mutator`` (0 or 1), ``order_matrix`` (order-to-order distances for the order-mode distance-aware crossovers), ``slab_matrix`` (direct GX/IGX/SCX/CSOX, else None) and ``db_adapter`` (a ``DBAdapters`` instance or None).
     """  # noqa: E501
     slab_orders = model.slab_orders
     slab_matrix = budget["slab_matrix"]
@@ -232,7 +232,7 @@ def evolve(model, crossover, mode, setup, budget):
         genome.crossover.set(make_heat_crossover(slab_orders, heat_size=model.rules.heat_size,
                                                  max_weight=model.rules.max_weight))
     elif mode == "order":
-        genome.crossover.set(make_order_crossover(slab_orders, crossover, distance_matrix=model.transition))
+        genome.crossover.set(make_order_crossover(slab_orders, crossover, distance_matrix=budget["order_matrix"]))
     else:
         genome.crossover.set(crossover)
         if slab_matrix is not None:
@@ -310,20 +310,23 @@ def combinations(args):
                     yield dataset, setup_name, mode, name
 
 
-_MODELS = {}  # (dataset, plant rules, costs) -> [campaign model, slab matrix or None], per worker process
+#: (dataset, plant rules, costs, carbon-aware distances) -> [campaign model, order matrix, slab matrix or None], per
+#: worker process
+_MODELS = {}
 
 
 def run_task(task):
     """One run (a parallel task, a dict of plain values); returns its CSV row."""
     plant_rules, costs = format_settings(task["plant_rules"]), format_settings(task["costs"])
-    key = (task["dataset"], plant_rules, costs)
+    ga = task["ga"]
+    key = (task["dataset"], plant_rules, costs, ga["carbon_aware_distances"])
     if key not in _MODELS:
         _MODELS.clear()  # keep one dataset in memory per process
-        _MODELS[key] = [make_model(task["dataset"], task["plant_rules"], task["costs"]), None]
-    model, slab_matrix = _MODELS[key]
+        model = make_model(task["dataset"], task["plant_rules"], task["costs"])
+        _MODELS[key] = [model, model.distance_matrix(carbon_aware=bool(ga["carbon_aware_distances"])), None]
+    model, order_matrix, slab_matrix = _MODELS[key]
     if task["mode"] == "direct" and task["crossover"] in DISTANCE_AWARE_CROSSOVERS and slab_matrix is None:
-        slab_matrix = _MODELS[key][1] = slab_distance_matrix(model)
-    ga = task["ga"]
+        slab_matrix = _MODELS[key][2] = slab_distance_matrix(model, order_matrix)
     identify = run_identify(task["mode"], task["crossover"], task["dataset"], task["setup"], task["seed"])
     db_adapter = None
     if task["db_part"]:
@@ -332,7 +335,7 @@ def run_task(task):
     budget = {"seed": task["seed"], "generations": ga["generations"], "population_size": ga["population_size"],
               "mutation_rate": ga["mutation_rate"], "heat_mutator": ga["heat_mutator"],
               "insertion_mutator": ga["insertion_mutator"], "max_seconds": task["max_seconds"],
-              "slab_matrix": slab_matrix, "db_adapter": db_adapter}
+              "order_matrix": order_matrix, "slab_matrix": slab_matrix, "db_adapter": db_adapter}
     result, sequence, reached, seconds = evolve(model, CROSSOVERS[task["crossover"]], task["mode"],
                                                 make_setup(task["setup"], ga), budget)
     return {

@@ -237,6 +237,20 @@ class _CampaignModel:
         self._warmup = self.rules.warmup_length if self.rules.warmup_length is not None else float("inf")
         self.score_cache = ScoreCache(cache_size)
 
+    def distance_matrix(self, carbon_aware=True):
+        """Return order-to-order distances for the distance-aware crossovers (GX, IGX, SCX, CSOX) as a list of rows.
+
+        The distances are the ``transition`` penalties, plus with ``carbon_aware`` the carbon change penalty of the rules (:func:`~pyevolve.planning.steel.costs.carbon_change_penalty`) between orders of different carbon content.
+        The transition costs see carbon only through the hardness penalty (at most 90 points, nothing for a change of up to 0.03 % C), while every carbon change starts a new heat; without the penalty these crossovers chain orders of similar width and thickness and mostly ignore carbon, which is often the larger part of the cost.
+        A roll change between the two orders would make the carbon change free, but a crossover cannot know where the campaigns end.
+        """  # noqa: E501
+        if not carbon_aware:
+            return [list(row) for row in self.transition]
+        penalty = carbon_change_penalty(self.rules)
+        grades = [carbon_content_of(head) for head in self.slab_orders.heads]
+        return [[cost + (penalty if grades[a] != grades[b] else 0) for b, cost in enumerate(row)]
+                for a, row in enumerate(self.transition)]
+
     def walk(self, sequence):
         """Return the total cost of ``sequence``."""
         return self._walk(sequence, details=False)
