@@ -24,6 +24,7 @@ from pyevolve.planning.steel.costs import (
     CostBreakdown,
     brinell_hardness,
     campaign_cost,
+    carbon_change_pair_cost,
     carbon_change_penalty,
     coffin_transition_cost,
     combined_penalty_transition_cost,
@@ -240,13 +241,14 @@ class _CampaignModel:
     def distance_matrix(self, carbon_aware=True):
         """Return order-to-order distances for the distance-aware crossovers (GX, IGX, SCX, CSOX) as a list of rows.
 
-        The distances are the ``transition`` penalties, plus with ``carbon_aware`` the carbon change penalty of the rules (:func:`~pyevolve.planning.steel.costs.carbon_change_penalty`) between orders of different carbon content.
+        The distances are the pairwise part of the evaluator's cost: the ``transition`` penalties, plus with ``carbon_aware`` the expected cost of a carbon change under the rules (:func:`~pyevolve.planning.steel.costs.carbon_change_pair_cost`: the carbon change penalty and half a heat of waste) between orders of different carbon content.
+        Roll changes and coffin violations depend on the position in the sequence, so they are left out.
         The transition costs see carbon only through the hardness penalty (at most 90 points, nothing for a change of up to 0.03 % C), while every carbon change starts a new heat; without the penalty these crossovers chain orders of similar width and thickness and mostly ignore carbon, which is often the larger part of the cost.
         A roll change between the two orders would make the carbon change free, but a crossover cannot know where the campaigns end.
         """  # noqa: E501
         if not carbon_aware:
             return [list(row) for row in self.transition]
-        penalty = carbon_change_penalty(self.rules)
+        penalty = carbon_change_pair_cost(self.rules)
         grades = [carbon_content_of(head) for head in self.slab_orders.heads]
         return [[cost + (penalty if grades[a] != grades[b] else 0) for b, cost in enumerate(row)]
                 for a, row in enumerate(self.transition)]

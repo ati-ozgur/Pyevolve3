@@ -30,6 +30,7 @@ from pyevolve.planning.steel import (
     SlabOrders,
     brinell_hardness,
     campaign_cost,
+    carbon_change_pair_cost,
     carbon_change_penalty,
     carbon_points,
     campaign_starts,
@@ -617,6 +618,15 @@ class SteelHeatTestCase(TestCase):
         self.assertEqual(carbon_change_penalty(CampaignRules(carbon_change_penalty=75)), 75)
         self.assertEqual(carbon_change_penalty(CampaignRules(heat_waste_penalty=0, carbon_change_penalty=75)), 75)
 
+    def test_carbon_change_pair_cost(self):
+        # the penalty plus half a heat of waste, following the rules like the evaluator
+        self.assertEqual(carbon_change_pair_cost(CampaignRules()), 200 * HEAT_WASTE_PENALTY + 100 * HEAT_WASTE_PENALTY)
+        self.assertEqual(carbon_change_pair_cost(CampaignRules(heat_size=150, heat_waste_penalty=2)), 300 + 150)
+        explicit = CampaignRules(carbon_change_penalty=70)
+        self.assertEqual(carbon_change_pair_cost(explicit), 70 + 100 * HEAT_WASTE_PENALTY)
+        self.assertEqual(carbon_change_pair_cost(free_rules()), 0)  # heats not scored
+        self.assertEqual(carbon_change_pair_cost(free_rules(carbon_change_penalty=70)), 70)
+
     def test_slab_model_carbon_changes(self):
         orders = heat_slabs()  # slabs 0-4 carbon 0.05 (60 t), 5-7 carbon 0.10 (50 t)
         free = free_rules(max_weight=1000, warmup_length=None)
@@ -641,9 +651,9 @@ class SteelHeatTestCase(TestCase):
         orders = heat_slabs()  # carbon: order 0 and 1 0.05, order 2 0.10
         unscored = SlabCampaignModel(orders, free_rules(max_weight=1000))  # heats not scored: no carbon penalty
         self.assertEqual(unscored.distance_matrix(), unscored.transition)
-        model = SlabCampaignModel(orders, CampaignRules(max_weight=1000))  # a carbon change = one heat of waste
+        model = SlabCampaignModel(orders, CampaignRules(max_weight=1000))
         matrix = model.distance_matrix()
-        penalty = 200 * HEAT_WASTE_PENALTY
+        penalty = carbon_change_pair_cost(model.rules)  # one heat of waste plus half a heat of expected waste
         for a in range(3):
             for b in range(3):
                 extra = penalty if (a == 2) != (b == 2) else 0
@@ -651,8 +661,25 @@ class SteelHeatTestCase(TestCase):
         self.assertEqual(model.distance_matrix(carbon_aware=False), model.transition)
         self.assertIsNot(model.distance_matrix(carbon_aware=False), model.transition)  # a copy
         explicit = OrderCampaignModel(orders, CampaignRules(max_weight=1000, carbon_change_penalty=70))
-        self.assertEqual(explicit.distance_matrix()[0][2], explicit.transition[0][2] + 70)
+        self.assertEqual(explicit.distance_matrix()[0][2], explicit.transition[0][2] + 70 + 100 * HEAT_WASTE_PENALTY)
         self.assertEqual(explicit.distance_matrix()[0][1], explicit.transition[0][1])
+
+    def test_distance_matrix_follows_the_evaluator(self):
+        # summed along a sequence, the distances should stay close to the evaluator's total (they are its pairwise
+        # part); without the carbon cost they came to 0.2-0.5 of it
+        orders = load_steel_orders("slab_data_synthetic_1day_seed1")
+        model = OrderCampaignModel(orders, CampaignRules())
+        aware, plain = model.distance_matrix(), model.distance_matrix(carbon_aware=False)
+        random.seed(3)
+        for share in (1.0, 0.0):  # sorted by carbon content, then random
+            initializator = make_sorted_initializator(orders, sorted_share=share)
+            for _ in range(5):
+                genome = FakeChromosome([])
+                initializator(genome)
+                sequence, total = genome.genomeList, model.walk(genome.genomeList)
+                pairs = list(zip(sequence, sequence[1:]))
+                self.assertTrue(0.8 < sum(aware[a][b] for a, b in pairs) / total < 1.25)
+                self.assertLess(sum(plain[a][b] for a, b in pairs) / total, 0.6)
 
     def test_slab_model_heat_waste(self):
         orders = heat_slabs()
