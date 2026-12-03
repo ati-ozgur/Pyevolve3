@@ -1,0 +1,176 @@
+---
+title: Permutation crossovers
+---
+
+This page and its 19 sub-pages, one per crossover, explain how the permutation crossovers of Pyevolve3 work, for the Traveling Salesperson Problem (TSP) and other problems whose genome is a permutation (a tour, a schedule, a slab sequence).
+Every description follows the code, including where it differs from the textbook version, and every example was produced by running the code.
+
+The crossovers live in `pyevolve.perturbations.CrossoverG1DListTspPermutations` and `pyevolve.perturbations.CrossoverG1DListTspPermutations2`.
+`pyevolve.planning.CROSSOVERS` (from `pyevolve.planning.tsp_helper`) maps their short names (`"PMX"`, `"OX"`, ...) to the functions, and the experiments use those names.
+
+## How a crossover is called
+
+A crossover is a plain function assigned to the genome's crossover slot:
+
+```python
+from pyevolve.perturbations.CrossoverG1DListTspPermutations import G1DListCrossoverOX
+
+genome.crossover.set(G1DListCrossoverOX)
+```
+
+`GSimpleGA` calls it as `crossover(genome, mom=..., dad=..., count=...)` and gets back `(sister, brother)`.
+The sister starts as a copy of mom and the brother as a copy of dad, but what each child takes from which parent depends on the crossover.
+`count` is 1 or 2: with 1 only the sister is made and the brother is `None` (the GA asks for one child for the last place of an odd-sized population).
+The parents are never changed.
+Every child is a valid permutation of the parents' cities.
+
+The **distance-aware** crossovers (`DISTANCE_AWARE_CROSSOVERS`: GX, IGX, SCX, CSOX) also need the distances between cities, set on the genome before the GA starts; they raise `ValueError` without them:
+
+```python
+genome.setParams(distance_matrix_list=matrix)  # matrix[a][b] = distance from city a to city b
+```
+
+The other 15 are **blind**: they only look at the order of the cities in the parents.
+
+## The running example
+
+The example on every crossover page crosses the same two parents of 8 cities:
+
+| | tour | length |
+|---|---|---:|
+| mom | `1 2 3 4 5 6 7 8` | 176 |
+| dad | `3 7 5 1 6 8 2 4` | 274 |
+
+The cities lie at (x, y) = 1: (0, 0), 2: (2, 0), 3: (4, 1), 4: (5, 3), 5: (3, 4), 6: (1, 4), 7: (0, 2), 8: (2, 2), and a distance is 10 times the Euclidean distance, rounded.
+Mom is a good tour, dad a poor one; the shortest tour of these cities is 168 long (`1 2 3 4 5 6 8 7`).
+The length of a tour is the closed tour (back to the first city).
+
+Positions are counted from 0.
+A cut point `c` lies before position `c`, so the cut points 3 and 6 select positions 3, 4 and 5, the "segment".
+Where a crossover draws random numbers, the example fixes them (as the tests do) and says which they are.
+
+## Overview
+
+| name | function | what a child keeps | random draws | distances | ms per call |
+|---|---|---|---|---|---:|
+| [OX](crossovers/ox.md) | `G1DListCrossoverOX` | a segment of one parent in place, the rest in the other's cyclic order | 2 cut points | no | 1.3 |
+| [OX6](crossovers/ox6.md) | `G1DListCrossoverOX6` | a segment of one parent in place, the rest in the other's order | 2 cut points | no | 8.4 |
+| [PMX](crossovers/pmx.md) | `G1DListCrossoverPMX` | a segment of one parent in place, most other cities at the other's positions | 2 cut points | no | 2.0 |
+| [EPMX](crossovers/epmx.md) | `G1DListCrossoverEPMX` | the start of one parent, the end of the other, repaired | 1 cut point | no | 1.5 |
+| [CutCrossfill](crossovers/cutcrossfill.md) | `G1DListCrossoverCutCrossfill` | the start of one parent, the rest in the other's order | 1 cut point | no | 1.4 |
+| [HX](crossovers/hx.md) | `G1DListCrossoverHX` | the first half of one parent, the rest in the other's order | none | no | 114 |
+| [TPX](crossovers/tpx.md) | `G1DListCrossoverTPX` | one parent outside a segment, the segment in the other's order | 2 cut points | no | 0.3 |
+| [MPX](crossovers/mpx.md) | `G1DListCrossoverMPX` | a short segment (at most 9 cities) of one parent moved to the front, the rest in the other's order | 2 cut points | no | 1.4 |
+| [CX](crossovers/cx.md) | `G1DListCrossoverCycle` | every city at a position it has in one of the parents | none | no | 3.3 |
+| [POS](crossovers/pos.md) | `G1DListCrossoverPOS` | random positions of one parent, the rest in the other's order | random positions | no | 6.2 |
+| [OX2](crossovers/ox2.md) | `G1DListCrossoverOX2` | one parent, with the cities at random positions of the other put in that one's order | random positions | no | 4.5 |
+| [UX](crossovers/ux.md) | `G1DListCrossoverUX` | one parent where a random mask is 0, the rest in the other's order | a 0/1 mask | no | 2.3 |
+| [PropMC](crossovers/propmc.md) | `G1DListCrossoverPropMC` | sister from PMX, brother from OX | 4 cut points | no | 3.3 |
+| [CSOX](crossovers/csox.md) | `G1DListCrossoverCSOX` | the two shortest of six OX children | 2 cut points | yes | 6.0 |
+| [ERX](crossovers/erx.md) | `G1DListCrossoverEdge` | the parents' edges (which city follows which) | random choices | no | 30 |
+| [SRX](crossovers/srx.md) | `G1DListCrossoverSRX` | short sub-tours of both parents, joined | random choices | no | 141 |
+| [GX](crossovers/gx.md) | `G1DListCrossoverGreedy` | the shorter of the parents' next edges | 1 start | yes | 23 |
+| [IGX](crossovers/igx.md) | `G1DListCrossoverIGX` | the nearest neighbour among the parents' neighbours | 1 start | yes | 13 |
+| [SCX](crossovers/scx.md) | `G1DListCrossoverSequentialConstructive` | the cheaper of the parents' next unvisited cities | none | yes | 86 |
+
+"ms per call" is the time of one call making both children of two random 3500-city parents (one machine, best of three).
+A GA makes about one call per two individuals per generation, so a crossover that takes 100 ms adds hours to a 1000-generation run on large instances.
+
+The crossovers fall into five families:
+
+- **segment-based** (OX, OX6, PMX, EPMX, CutCrossfill, HX, TPX, MPX): cut the tour and keep a piece of one parent
+- **position-based** (CX, POS, OX2, UX): keep cities at chosen positions
+- **combined** (PropMC, CSOX): run another crossover several times
+- **edge-based** (ERX, SRX): keep which cities are next to each other
+- **distance-aware greedy** (GX, IGX, SCX): build the tour city by city, preferring the shorter edge
+
+## Segment-based crossovers
+
+- [OX: order crossover](crossovers/ox.md): a segment of one parent in place, the rest in the other's cyclic order
+- [OX6](crossovers/ox6.md): a segment of one parent in place, the rest in the other's order
+- [PMX: partially mapped crossover](crossovers/pmx.md): a segment of one parent in place, most other cities at the other's positions
+- [EPMX: extended PMX](crossovers/epmx.md): the start of one parent, the end of the other, repaired
+- [CutCrossfill: cut and crossfill](crossovers/cutcrossfill.md): the start of one parent, the rest in the other's order
+- [HX: half crossover](crossovers/hx.md): the first half of one parent, the rest in the other's order
+- [TPX: two-point crossover for permutations](crossovers/tpx.md): one parent outside a segment, the segment in the other's order
+- [MPX: maximal preservative crossover](crossovers/mpx.md): a short segment (at most 9 cities) of one parent moved to the front, the rest in the other's order
+
+## Position-based crossovers
+
+- [CX: cycle crossover](crossovers/cx.md): every city at a position it has in one of the parents
+- [POS: position-based crossover](crossovers/pos.md): random positions of one parent, the rest in the other's order
+- [OX2: order-based crossover](crossovers/ox2.md): one parent, with the cities at random positions of the other put in that one's order
+- [UX: uniform order-based crossover](crossovers/ux.md): one parent where a random mask is 0, the rest in the other's order
+
+## Combined crossovers
+
+- [PropMC](crossovers/propmc.md): sister from PMX, brother from OX
+- [CSOX: complete sub-tour order crossover](crossovers/csox.md): the two shortest of six OX children
+
+## Edge-based crossovers
+
+- [ERX: edge recombination](crossovers/erx.md): the parents' edges (which city follows which)
+- [SRX: sub-tour recombination](crossovers/srx.md): short sub-tours of both parents, joined
+
+## Distance-aware greedy crossovers
+
+These three build a child city by city, and at every step prefer the shorter edge that one of the parents offers.
+They use `distance_matrix_list` (see [How a crossover is called](#how-a-crossover-is-called)), and they usually give the shortest children: on the example, both GX children and SCX's sister are at least as short as mom (176), where most blind crossovers give 200 to 300.
+
+- [GX: greedy crossover](crossovers/gx.md): the shorter of the parents' next edges
+- [IGX: improved greedy crossover](crossovers/igx.md): the nearest neighbour among the parents' neighbours
+- [SCX: sequential constructive crossover](crossovers/scx.md): the cheaper of the parents' next unvisited cities
+
+## Things to know
+
+- **Deterministic crossovers.**
+  CX, HX and SCX draw no random numbers, so the same parents always give the same children; in a converged population they add nothing new.
+- **Which child gets what.**
+  The sister starts as a copy of mom, but OX and POS put dad's segment or positions into her and OX2 builds her from dad, while PMX, OX6, TPX and most others keep mom's part.
+- **Position 0.**
+  POS and OX2 draw their positions from 1 to n - 1, so the city at position 0 is never chosen.
+- **Speed.**
+  HX, SRX and SCX take about 100 ms per call on 3500 cities, against 0.3 to 2 ms for TPX, OX, CutCrossfill, MPX, EPMX and PMX.
+- **Quirks.**
+  ERX sees only one neighbour per city per parent and follows an edge to city 0 only by chance, and SRX takes every second city into a sub-tour and joins the sub-tours by city number.
+  Both are documented on their pages; changing them would change the recorded results that the golden test (`tests/test_crossovers_G1DListTsp_golden.py`) checks.
+
+## Steel slab sequencing: direct and order mode
+
+In the steel experiments (`pyevolve.planning.steel`, examples 13 to 15) the genome is a sequence of **slabs**, and the slabs belong to customer orders whose pieces are identical.
+A library crossover can be used in two modes.
+
+- **Direct**: the crossover works on the slab sequence itself, as if every slab were a city.
+  It may separate the slabs of one order (a "split"), which costs extra transitions and coffin violations, and it works on long lists (500 to 3500 slabs), so the slower crossovers become very slow.
+- **Order**: `make_order_crossover(slab_orders, crossover)` reduces each parent to its sequence of orders (each order where its first slab is), runs the crossover on those, and expands the children back to slabs with every order as one block.
+  Children never split an order, and the order sequences are short (20 to 200 orders).
+
+For example, with order A = slabs `a1 a2 a3` and order B = slabs `b1 b2`, a direct crossover may produce `a1 b1 a2 b2 a3`, while order mode can only produce `a1 a2 a3 b1 b2` or `b1 b2 a1 a2 a3`.
+
+The distance-aware crossovers get the campaign model's `distance_matrix()`: the transition penalties between orders (width, thickness and hardness tables) plus, between orders of different carbon content, the expected cost of a carbon change (`carbon_change_pair_cost`: the carbon change penalty plus half a heat of waste).
+In direct mode each slab-to-slab distance is looked up through the slabs' orders.
+
+Two crossovers are written for the steel problem:
+
+- `make_heat_crossover` (direct): copies a run of complete heats (consecutive slabs of one carbon content, at most `heat_size` tonnes, cut at roll changes when given `max_weight`) from one parent, and inserts it into the other parent's remaining slabs where the carbon content matches; it splits orders.
+- `make_order_heat_crossover` (order): copies a run of whole carbon runs (consecutive orders of one carbon content) of one parent's order sequence, and inserts it where the carbon content matches, preferring places where the width does not widen; it never splits orders.
+
+## What the steel comparison found
+
+`examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py` compares all crossovers in both modes on eight datasets (500 to 3500 slabs), two GA setups and three seeds.
+The run of December 2026 used the code before the carbon-aware distances, the order-mode heat crossover and the carbon-content sorted start; its main results:
+
+- Order mode beat direct mode almost everywhere: the 13 best combinations were all order mode, and most direct crossovers ranked below the order mode without any crossover.
+- The distance-aware crossovers won: order CSOX had the best average rank, order GX the second, and GX won every scenario of the csp datasets by a wide margin.
+  Their lead grew with the instance size.
+- Many blind crossovers barely beat no crossover at all (order "none" ranked 9th of 41).
+- Direct mode took 85% of the computing time, most of it in HX, SRX, OX6, SCX, OX2 and POS.
+
+The report of a run (`--report`) ranks every mode and crossover per scenario and compares them over all scenarios with a critical difference diagram.
+
+## Choosing a crossover
+
+- With distances available, start with the distance-aware crossovers, CSOX and GX.
+- Among the blind ones, TPX, CutCrossfill, PMX, CX and EPMX did best in the steel comparison and are fast.
+- On large tours avoid HX, SRX and SCX unless their quality pays for their time, and measure against the GA without crossover (the `none` baseline of example 14): a crossover that does not beat it is not helping.
+- For sequences made of blocks that must stay together (orders, batches), recombine the blocks, as order mode does.

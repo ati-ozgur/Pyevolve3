@@ -1,5 +1,7 @@
 # Crossovers
 
+How the permutation (TSP) crossovers work, with a worked example for each: [Permutation crossovers](permutation_crossovers.qmd).
+
 API references:
 
 - [pyevolve.perturbations.CrossoverBinary](reference/perturbations.CrossoverBinary.qmd)

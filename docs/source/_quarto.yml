@@ -3,6 +3,8 @@ project:
   output-dir: _site
   render:
     - "*.md"
+    - "*.qmd"
+    - "crossovers/*.md"
     - "reference/**/*.qmd"
 
 website:
@@ -57,6 +59,28 @@ website:
           - reference/index.qmd
       - section: Guides
         contents:
+          - section: Permutation crossovers
+            href: permutation_crossovers.qmd
+            contents:
+              - crossovers/ox.md
+              - crossovers/ox6.md
+              - crossovers/pmx.md
+              - crossovers/epmx.md
+              - crossovers/cutcrossfill.md
+              - crossovers/hx.md
+              - crossovers/tpx.md
+              - crossovers/mpx.md
+              - crossovers/cx.md
+              - crossovers/pos.md
+              - crossovers/ox2.md
+              - crossovers/ux.md
+              - crossovers/propmc.md
+              - crossovers/csox.md
+              - crossovers/erx.md
+              - crossovers/srx.md
+              - crossovers/gx.md
+              - crossovers/igx.md
+              - crossovers/scx.md
           - graphs.md
           - examples.md
           - testing.md

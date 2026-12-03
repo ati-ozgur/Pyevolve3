@@ -71,6 +71,7 @@ The package version comes from `pyevolve.__version__`.
 - `perturbations/` — crossovers and mutators, one module per genome type.
   TSP/permutation work lives in `CrossoverG1DListTspPermutations.py` (OX, OX2, PMX, EPMX, Cycle, POS, MPX, Edge, CutCrossfill, Greedy, IGX, Sequential Constructive, …), `CrossoverG1DListTspPermutations2.py`, `MutatorG1DListPermutations.py`, with helper `G1DListCrossoverSRX_Helper.py`.
   Permutation crossovers must produce valid tours (`checkTspListIntegrity`).
+  `docs/source/permutation_crossovers.qmd` is the overview and `docs/source/crossovers/<name>.md` explains each one with a worked example (produced by running the code); update them when a crossover's behaviour changes, and add a page for a new one.
   `tests/test_crossovers_G1DListTsp_golden.py` replays recorded outputs (`tests/data/tsp_crossover_golden.json`): a speed-up of a crossover must keep its children and its random draws identical.
   Add every new permutation crossover to `CROSSOVERS` in `planning/tsp_helper.py` (and to `DISTANCE_AWARE_CROSSOVERS` if it needs distances) and to the golden file, and every new permutation crossover / mutator to `PERMUTATION_CROSSOVERS` / `PERMUTATION_MUTATORS` in `tests/test_permutation_invariants.py` (seeded sweep: valid tours, parents unchanged, `count=1` works; GSimpleGA uses `count=1` for the last child of an odd-sized population).
 - `selections/` — `Selectors.py` (roulette, tournament, rank, uniform, …) and `SelectionRank.py`.
