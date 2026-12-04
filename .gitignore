@@ -32,3 +32,5 @@ benchmark/
 benchmark_quick/
 nohup.out
 steel_crossover_comparison.csv
+/steel_*.csv
+/steel_*.log
