@@ -17,7 +17,7 @@ One cut point `c` is drawn from 1 to n - 1.
 The sister is mom's first `c` cities followed by the other cities in dad's order.
 
 This is the original order crossover: @davis1985 called it MODIFIED-CROSSOVER and used it for bin packing and graph coloring, where the start of a list decodes to a partial solution worth keeping.
-The two-point [OX](ox.md) came later.
+The two-point [OX](ox.qmd) came later.
 The code reproduces Davis's example: `3 1 2 6 4 5` cut after its second city and crossed with `4 1 6 5 2 3` gives `3 1 4 6 5 2`.
 
 ## Example

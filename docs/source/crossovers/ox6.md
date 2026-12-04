@@ -16,7 +16,7 @@ Part of [Permutation crossovers](../permutation_crossovers.qmd), segment-based f
 A variant of OX: cut points `c1 < c2` are drawn from 0 to n - 1, the sister keeps **mom's** segment `c1..c2-1` in place, and the other cities fill the free positions from left to right in dad's order (not starting after the segment).
 
 This is the non-wrapping order crossover (NWOX) of @cicirello2006, and the version of OX that Gen and Cheng and Wikipedia ("OX1") describe.
-Unlike [OX](ox.md) it does not wrap around, so every pair of cities in a child keeps the precedence (which comes first) it has in one of the parents.
+Unlike [OX](ox.qmd) it does not wrap around, so every pair of cities in a child keeps the precedence (which comes first) it has in one of the parents.
 The code reproduces the NWOX example of @cicirello2023: parents `0 1 2 3 4 5 6 7` and `1 2 0 5 6 7 4 3` with the segment at positions 2 to 4 give `1 0 2 3 4 5 6 7` and `1 2 0 5 6 3 4 7`.
 
 ## Example

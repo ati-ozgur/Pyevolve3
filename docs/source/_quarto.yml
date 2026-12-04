@@ -5,6 +5,7 @@ project:
     - "*.md"
     - "*.qmd"
     - "crossovers/*.md"
+    - "crossovers/*.qmd"
     - "reference/**/*.qmd"
 
 website:
@@ -62,7 +63,7 @@ website:
           - section: Permutation crossovers
             href: permutation_crossovers.qmd
             contents:
-              - crossovers/ox.md
+              - crossovers/ox.qmd
               - crossovers/ox6.md
               - crossovers/pmx.md
               - crossovers/epmx.md
@@ -94,7 +95,6 @@ format:
   html:
     theme: cosmo
     css: crossovers.css
-    bibliography: references.bib
     toc: true
     number-sections: false
 

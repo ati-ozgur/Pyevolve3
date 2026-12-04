@@ -1,0 +1,3 @@
+# The crossover pages cite references.bib with [@key]; only this directory uses it,
+# so @handles elsewhere (contributors.md) are not read as citations.
+bibliography: ../references.bib
