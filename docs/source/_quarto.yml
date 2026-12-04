@@ -93,6 +93,7 @@ website:
 format:
   html:
     theme: cosmo
+    css: crossovers.css
     toc: true
     number-sections: false
 

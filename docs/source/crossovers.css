@@ -1,0 +1,15 @@
+/* Colour coding of the tour tables on the crossover pages (docs/source/crossovers/*.md). */
+
+/* A city a child keeps from the parent that donates the segment (or positions). */
+.seg {
+  background-color: #cfe2ff;
+  padding: 0 0.3em;
+  border-radius: 3px;
+}
+
+/* A city a child gets from the other parent. */
+.fill {
+  background-color: #ffe5b4;
+  padding: 0 0.3em;
+  border-radius: 3px;
+}
