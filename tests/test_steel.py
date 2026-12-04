@@ -805,9 +805,35 @@ class SteelHeatTestCase(TestCase):
             sister, brother = crossover(None, mom=mom, dad=dad, count=1)
         self.assertIsNone(brother)
 
+    def test_order_heat_crossover_distance_matrix(self):
+        carbons = (0.05, 0.05, 0.10, 0.10, 0.10, 0.10)
+        rows = [{"width": 1500.0, "thickness_end": 4.0, "carbon_content": carbon, "weight": 50.0,
+                 "piece_id": f"{order + 1}_{order}"} for order, carbon in enumerate(carbons)]
+        orders = SlabOrders(rows)  # one slab per order, so slab and order indexes are equal
+        mom, dad = G1DList.G1DList(6), G1DList.G1DList(6)
+        mom.setInternalList([0, 1, 2, 3, 4, 5])  # carbon runs [0 1] (0.05) [2 3 4 5] (0.10)
+        dad.setInternalList([5, 3, 0, 4, 2, 1])
+        distances = [[10] * 6 for _ in range(6)]
+        distances[5][4] = distances[4][3] = 1  # cheap chain 5 -> 4 -> 3
+        distances[2][0] = 1  # the copied run [0 1] fits best after order 2
+        target = "pyevolve.planning.steel.sequencing.rand_randint"
+        # sister: mom's run 0 = [0 1]; rest of dad [5 3 4 2] keeps dad's order without a matrix
+        with patch(target, side_effect=[0, 1]):
+            plain = make_order_heat_crossover(orders)(None, mom=mom, dad=dad, count=1)[0]
+        self.assertEqual([order for order in plain.getInternalList() if order > 1], [5, 3, 4, 2])
+        # with the matrix the rest is chained IGX-like from 5 (5 -> 4 -> 3 -> 2) and the run goes after 2
+        with patch(target, side_effect=[0, 1]):
+            aware = make_order_heat_crossover(orders, distance_matrix=distances)(None, mom=mom, dad=dad, count=1)[0]
+        self.assertEqual(aware.getInternalList(), [5, 4, 3, 2, 0, 1])
+
     def test_order_heat_crossover_random_parents(self):
         orders = load_steel_orders(list_steel_datasets()[1])
-        crossover = make_order_heat_crossover(orders)
+        distances = [[random.Random(a * 1000 + b).random() for b in range(len(orders))] for a in range(len(orders))]
+        for matrix in (None, distances):
+            crossover = make_order_heat_crossover(orders, distance_matrix=matrix)
+            self.check_order_heat_crossover(orders, crossover)
+
+    def check_order_heat_crossover(self, orders, crossover):
         size = len(orders.slabs)
         random.seed(7)
         for _ in range(10):

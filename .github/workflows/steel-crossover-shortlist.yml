@@ -4,7 +4,7 @@
 # no-crossover baseline in the full comparison and took most of its time, so here only the crossovers of the
 # direct_crossovers input (default: the no-crossover baseline none and the heat-aware crossover heat) run directly.
 # The matrix job turns the inputs into the job matrix: one job per dataset x (mode, crossover) pair (with the defaults
-# 8 datasets x (10 order + 2 direct) = 96 jobs; GitHub allows at most 256); each job runs every seed and both GA setups,
+# 8 datasets x (11 order + 2 direct) = 104 jobs; GitHub allows at most 256); each job runs every seed and both GA setups,
 # every run capped at max_minutes.
 # The report job is the same as in steel-crossover-comparison.yml: podium table, all results ranked within each
 # scenario, the critical difference (CD) comparison and coffin-shape figures, uploaded as an artifact, plus the merged
@@ -27,7 +27,7 @@ on:
         default: "all"
       order_crossovers:
         description: "Crossovers run in order mode (wrapped by make_order_crossover), separated by spaces or commas, or all"
-        default: "none heat GX IGX SCX CSOX OX6 CutCrossfill TPX PMX"
+        default: "none heat heatIGX GX IGX SCX CSOX OX6 CutCrossfill TPX PMX"
       direct_crossovers:
         description: "Crossovers run in direct mode (baselines), separated by spaces or commas; empty for none"
         default: "none heat"

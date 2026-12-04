@@ -16,7 +16,7 @@ from random import randrange as rand_randrange
 from random import sample as rand_sample
 from typing import Optional
 
-from pyevolve.perturbations.CrossoverG1DListTspPermutations import G1DListCrossoverOX
+from pyevolve.perturbations.CrossoverG1DListTspPermutations import G1DListCrossoverOX, _igx_child
 from pyevolve.planning.steel.costs import (
     COFFIN_VIOLATION_PENALTY,
     HEAT_WASTE_PENALTY,
@@ -639,13 +639,34 @@ def _grade_runs(order_sequence, grade_of_order):
     return runs
 
 
-def make_order_heat_crossover(slab_orders, grade=carbon_content_of):
+def _added_distance(distance_matrix, before, first, last, after):
+    """Return the distance added by putting the run ``first`` ...
+    ``last`` between ``before`` and ``after`` (``None`` = sequence end; 0 without a matrix).
+    """
+    if distance_matrix is None:
+        return 0
+    added = 0
+    if before is not None:
+        added += distance_matrix[before][first]
+    if after is not None:
+        added += distance_matrix[last][after]
+    if before is not None and after is not None:
+        added -= distance_matrix[before][after]
+    return added
+
+
+def make_order_heat_crossover(slab_orders, grade=carbon_content_of, distance_matrix=None):
     """Return a heat-aware crossover for slab permutations that never splits an order.
 
     Each parent is reduced to its order sequence (:func:`order_sequence_of`) and cut into carbon runs: maximal runs of consecutive orders of one ``grade(head slab)`` (the exact carbon content by default), the orders cast in a row of heats of one carbon content.
     For each child, a random run of consecutive carbon runs of the donor parent (mom for the sister, dad for the brother) is copied unchanged; the other orders follow in the other parent's order.
     The copied run is inserted between two orders of the rest where the grade matches on both sides if possible (inside a run of its own carbon content, so their heats merge), else on one side; ties go to the place where the width does not widen into or out of the run (the coffin body), then to the place nearest to the run's position in the donor.
     Children are expanded to slabs with every order as one block (its slabs in file order), so they have no splits, unlike :func:`make_heat_crossover`.
+
+    With an order-to-order ``distance_matrix`` (list of rows, e.g. :meth:`OrderCampaignModel.distance_matrix`) the crossover also uses the costs (the "heatIGX" crossover of example 14).
+    The other orders are chained like IGX (``G1DListCrossoverIGX``): starting from the first of them in the other parent, always go to the nearest of the current order's neighbours in either parent (copied run left out).
+    The copied run goes where it adds the least distance (``d(before, first) + d(last, after) - d(before, after)``); ties as above.
+    Without the matrix the rest keeps the other parent's order and the grade match decides, so the costs of the links are never looked at.
     """  # noqa: E501
     heads = slab_orders.heads
     grade_of = [grade(head) for head in heads]
@@ -664,6 +685,8 @@ def make_order_heat_crossover(slab_orders, grade=carbon_content_of):
         rest = [order for order in other if order not in taken]
         if not rest:
             return segment
+        if distance_matrix is not None and len(rest) > 1:
+            rest = _igx_child(rest[0], [order for order in donor if order not in taken], rest, distance_matrix)
         target = min(runs[c1][0], len(rest))
         first, last = segment[0], segment[-1]
 
@@ -674,7 +697,8 @@ def make_order_heat_crossover(slab_orders, grade=carbon_content_of):
                        + (after is not None and grade_of[after] == grade_of[last]))
             narrowing = ((before is None or width[before] >= width[first])
                          + (after is None or width[last] >= width[after]))
-            return (-matches, -narrowing, abs(boundary - target), boundary)
+            added = _added_distance(distance_matrix, before, first, last, after)
+            return (added, -matches, -narrowing, abs(boundary - target), boundary)
 
         boundary = min(range(len(rest) + 1), key=preference)
         return rest[:boundary] + segment + rest[boundary:]

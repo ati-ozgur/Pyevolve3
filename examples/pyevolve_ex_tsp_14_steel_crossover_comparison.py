@@ -19,6 +19,8 @@ The heat-aware crossover `heat` runs in both modes too:
 - **direct heat** (`make_heat_crossover` with the campaign tonnage): copies a run of complete heats (cut at roll changes like the evaluator) from one parent and inserts it where the carbon content matches; it splits orders
 - **order heat** (`make_order_heat_crossover`): copies a run of whole carbon runs (consecutive orders of one carbon content) of one parent's order sequence and inserts it where the carbon content matches, preferring places where the width does not widen; orders stay whole
 
+`heatIGX` (order mode only) is the order heat crossover with the distance matrix below (`make_order_heat_crossover(..., distance_matrix=...)`): it copies a run of carbon runs the same way, but chains the other orders like IGX (nearest neighbour in either parent) and inserts the run where it adds the least distance, instead of keeping the other parent's order.
+
 The distance-aware crossovers (`DISTANCE_AWARE_CROSSOVERS`: GX, IGX, SCX, CSOX) get the campaign model's `distance_matrix`: its transition penalties plus the expected cost of a carbon change (`carbon_change_pair_cost`: the carbon change penalty plus half a heat of waste, 1500 with the defaults) between orders of different carbon content (``--ga carbon_aware_distances=0`` leaves the carbon penalty out, as up to version 0.8), order-to-order in order mode, slab-to-slab (looked up through each slab's order) in direct mode.
 Each combination runs for every seed and both GA setups of example 13 (`sorted start`: a share of sorted individuals, the GA's default linear ranking selection; `random start`: tournament selection); ``--ga`` sets the GA as ``key=value`` pairs: ``generations`` (1000), ``population_size`` (80), ``mutation_rate`` (0.5, every mutator), ``heat_mutator`` (1: use the campaign-aware `make_heat_mutator`, which tops up underfilled heats and moves heats next to a heat of the same carbon content; 0: off), ``carbon_aware_distances`` (1, see above), ``insertion_mutator`` (0: off; 1: also `G1DListMutatorInsertion`, which moves single slabs and so splits orders; up to version 0.8 the only mutators were the block move and this one), ``sorted_share`` (0.2), ``sorted_crossover_rate`` (0.5), ``random_crossover_rate`` (0.9) and ``tournament_pool`` (3).
 
@@ -29,7 +31,7 @@ Some library crossovers are very slow on 800-2000 slabs (one direct IGX or SCX c
 The full comparison takes many hours.
 It is meant to run in the cloud: the GitHub Actions workflow `.github/workflows/steel-crossover-comparison.yml` runs one job per dataset, mode and crossover (`--dataset`, `--mode`, `--crossover`, writing `--csv`), and a final job prints the report (`--report`): a podium table with the three best crossovers and the no-crossover baselines per scenario (dataset and GA setup), one table of all results ranked within each scenario, and a critical difference (CD) comparison over all scenarios.
 Its `crossovers` input picks the crossovers (default: `none`, the 11 crossovers of version 0.7 and `heat`; `all` for every one).
-The smaller workflow `.github/workflows/steel-crossover-shortlist.yml` runs a shortlist of crossovers in order mode only (`order_crossovers` input, default `none heat GX IGX SCX CSOX OX6 CutCrossfill TPX PMX`) plus direct-mode baselines (`direct_crossovers`, default `none heat`), one job per dataset and mode + crossover, with the same report.
+The smaller workflow `.github/workflows/steel-crossover-shortlist.yml` runs a shortlist of crossovers in order mode only (`order_crossovers` input, default `none heat heatIGX GX IGX SCX CSOX OX6 CutCrossfill TPX PMX`) plus direct-mode baselines (`direct_crossovers`, default `none heat`), one job per dataset and mode + crossover, with the same report.
 
 The CD comparison (`pyevolve.cd_diagram`, Demšar 2006) treats every mode + crossover (``direct ERX``, ``order ERX``, ``direct heat``, ...) as one algorithm and every dataset x GA setup x seed as one problem, ranks the algorithms by cost within each problem and tests the average ranks (Friedman test, Nemenyi critical difference).
 Its table lists the average ranks with letters for the groups that are not significantly different; ``--cd-diagram FILE`` also draws the diagram (needs matplotlib; the file extension sets the format, e.g. ``cd.png`` or ``cd.svg``) and ``--alpha`` sets the significance level (0.05).
@@ -156,6 +158,9 @@ CSV_FIELDS = ["dataset", "slabs", "setup", "mode", "crossover", "seed", "cost", 
 SETTING_FIELDS = ["plant_rules", "costs", "ga", "max_minutes"]
 DEFAULT_CSV = "steel_crossover_comparison.csv"
 HEAT = "heat"  # built per dataset: make_heat_crossover (direct) or make_order_heat_crossover (order)
+HEAT_IGX = "heatIGX"  # built per dataset: make_order_heat_crossover with the order distance matrix (order mode only)
+#: crossovers that have no direct mode
+ORDER_ONLY_CROSSOVERS = {HEAT_IGX}
 
 
 def _number(text, key):
@@ -206,7 +211,8 @@ def no_recombination(genome, **args):
     return sister, brother
 
 
-CROSSOVERS = {"none": no_recombination, **LIBRARY_CROSSOVERS, HEAT: make_heat_crossover}
+CROSSOVERS = {"none": no_recombination, **LIBRARY_CROSSOVERS, HEAT: make_heat_crossover,
+              HEAT_IGX: make_order_heat_crossover}
 
 
 def slab_distance_matrix(model, order_matrix):
@@ -216,18 +222,12 @@ def slab_distance_matrix(model, order_matrix):
     return [order_rows[order] for order in order_of]
 
 
-def evolve(model, crossover, mode, setup, budget):
-    """Run one GA; return ``(CampaignResult, best slab sequence, generations reached, seconds)``.
-
-    ``budget`` holds ``seed``, ``generations``, ``population_size``, ``mutation_rate``, ``max_seconds``, ``heat_mutator`` / ``insertion_mutator`` (0 or 1), ``order_matrix`` (order-to-order distances for the order-mode distance-aware crossovers), ``slab_matrix`` (direct GX/IGX/SCX/CSOX, else None) and ``db_adapter`` (a ``DBAdapters`` instance or None).
-    """  # noqa: E501
+def set_crossover(genome, model, crossover, mode, budget):
+    """Set the crossover of ``genome`` for ``mode``: heat crossovers are built for the dataset, the others wrapped by make_order_crossover (order) or used as they are (direct, with the slab distances when distance-aware)."""  # noqa: E501
     slab_orders = model.slab_orders
-    slab_matrix = budget["slab_matrix"]
-    random.seed(budget["seed"])
-    genome = G1DList.G1DList(len(slab_orders.slabs))
-    genome.evaluator.set(model.evaluator)
-    genome.initializator.set(make_sorted_initializator(slab_orders, sorted_share=setup["sorted_share"], unit="slab"))
-    if crossover is make_heat_crossover and mode == "order":
+    if crossover is make_order_heat_crossover:
+        genome.crossover.set(make_order_heat_crossover(slab_orders, distance_matrix=budget["order_matrix"]))
+    elif crossover is make_heat_crossover and mode == "order":
         genome.crossover.set(make_order_heat_crossover(slab_orders))
     elif crossover is make_heat_crossover:
         genome.crossover.set(make_heat_crossover(slab_orders, heat_size=model.rules.heat_size,
@@ -236,8 +236,21 @@ def evolve(model, crossover, mode, setup, budget):
         genome.crossover.set(make_order_crossover(slab_orders, crossover, distance_matrix=budget["order_matrix"]))
     else:
         genome.crossover.set(crossover)
-        if slab_matrix is not None:
-            genome.setParams(distance_matrix_list=slab_matrix)
+        if budget["slab_matrix"] is not None:
+            genome.setParams(distance_matrix_list=budget["slab_matrix"])
+
+
+def evolve(model, crossover, mode, setup, budget):
+    """Run one GA; return ``(CampaignResult, best slab sequence, generations reached, seconds)``.
+
+    ``budget`` holds ``seed``, ``generations``, ``population_size``, ``mutation_rate``, ``max_seconds``, ``heat_mutator`` / ``insertion_mutator`` (0 or 1), ``order_matrix`` (order-to-order distances for the order-mode distance-aware crossovers), ``slab_matrix`` (direct GX/IGX/SCX/CSOX, else None) and ``db_adapter`` (a ``DBAdapters`` instance or None).
+    """  # noqa: E501
+    slab_orders = model.slab_orders
+    random.seed(budget["seed"])
+    genome = G1DList.G1DList(len(slab_orders.slabs))
+    genome.evaluator.set(model.evaluator)
+    genome.initializator.set(make_sorted_initializator(slab_orders, sorted_share=setup["sorted_share"], unit="slab"))
+    set_crossover(genome, model, crossover, mode, budget)
     genome.mutator.set(make_block_move_mutator(slab_orders))
     if budget["heat_mutator"]:
         genome.mutator.add(make_heat_mutator(slab_orders, campaign_rules=model.rules))
@@ -308,6 +321,8 @@ def combinations(args):
         for setup_name in setups:
             for mode in modes:
                 for name in crossovers:
+                    if mode == "direct" and name in ORDER_ONLY_CROSSOVERS:
+                        continue
                     yield dataset, setup_name, mode, name
 
 
