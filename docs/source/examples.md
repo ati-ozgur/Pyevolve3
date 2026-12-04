@@ -612,7 +612,7 @@ Some library crossovers are very slow on 800-2000 slabs (one direct IGX or SCX c
 
 The full comparison takes many hours.
 It is meant to run in the cloud: the GitHub Actions workflow `.github/workflows/steel-crossover-comparison.yml` runs one job per dataset, mode and crossover (`--dataset`, `--mode`, `--crossover`, writing `--csv`), and a final job prints the report (`--report`): a podium table with the three best crossovers and the no-crossover baselines per scenario (dataset and GA setup), one table of all results ranked within each scenario, and a critical difference (CD) comparison over all scenarios.
-Its `crossovers` input picks the crossovers (default: `none`, the 11 crossovers of version 0.7 and `heat`; `all` for every one).
+Its `crossovers` input picks the crossovers (default: `none`, the 11 crossovers of version 0.7, `heat` and `heatIGX`, the latter in order mode only; `all` for every one).
 The smaller workflow `.github/workflows/steel-crossover-shortlist.yml` runs a shortlist of crossovers in order mode only (`order_crossovers` input, default `none heat heatIGX GX IGX SCX CSOX OX6 CutCrossfill TPX PMX`) plus direct-mode baselines (`direct_crossovers`, default `none heat`), one job per dataset and mode + crossover, with the same report.
 
 The CD comparison (`pyevolve.cd_diagram`, Demšar 2006) treats every mode + crossover (``direct ERX``, ``order ERX``, ``direct heat``, ...) as one algorithm and every dataset x GA setup x seed as one problem, ranks the algorithms by cost within each problem and tests the average ranks (Friedman test, Nemenyi critical difference).

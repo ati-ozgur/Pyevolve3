@@ -1,9 +1,9 @@
 # Runs examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py in the cloud: the permutation crossovers of the
 # crossovers input (all 19 with "all"), applied directly and wrapped by make_order_crossover, plus the no-crossover
-# baseline none and the heat-aware crossover heat (in both modes), on the datasets of the datasets input. The matrix
-# job turns both inputs into the job matrix: one job per dataset x mode x crossover (26 per dataset with the default
-# crossovers, 42 with all; GitHub allows at most 256 jobs); each job runs every seed and both GA setups, every run
-# capped at max_minutes.
+# baseline none, the heat-aware crossover heat (in both modes) and its cost-aware version heatIGX (order mode only), on
+# the datasets of the datasets input. The matrix job turns both inputs into the job matrix: one job per dataset x mode x
+# crossover, without direct heatIGX (27 per dataset with the default crossovers, 43 with all; GitHub allows at most 256
+# jobs); each job runs every seed and both GA setups, every run capped at max_minutes.
 # The report job collects all CSV files and writes the report to the run summary: the settings, a podium table (the
 # three best crossovers and the no-crossover baselines per dataset and GA setup), one table of all results ranked
 # within each scenario and a critical difference (CD) comparison: every mode + crossover ranked on every dataset x GA
@@ -32,8 +32,8 @@ on:
         description: "Datasets: names or unique parts of names, separated by spaces or commas (80 = 800 slabs, 200 = 2000 slabs)"
         default: "all"
       crossovers:
-        description: "Crossovers: names separated by spaces or commas, or all (none = no-crossover baseline, heat = heat-aware, both modes)"
-        default: "none PMX OX OX2 CX POS MPX ERX EPMX GX IGX SCX heat"
+        description: "Crossovers: names separated by spaces or commas, or all (none = no-crossover baseline, heat = heat-aware, both modes; heatIGX = cost-aware heat, order mode only)"
+        default: "none PMX OX OX2 CX POS MPX ERX EPMX GX IGX SCX heat heatIGX"
       max_minutes:
         description: "Time cap per run in minutes (a run also stops after its generations; a job runs seeds x 2 setups runs, keep the total under 5.5 h on GitHub-hosted runners, 3 days self-hosted)"
         default: "50"
@@ -85,7 +85,8 @@ jobs:
         import json, os, sys
         datasets = os.environ["DATASETS"].replace(",", " ").split()
         crossovers = json.loads(sys.argv[1])
-        jobs = len(datasets) * 2 * len(crossovers)
+        order_only = ["heatIGX"]  # ORDER_ONLY_CROSSOVERS of the example: no direct job (excluded in the run matrix)
+        jobs = len(datasets) * (2 * len(crossovers) - sum(name in order_only for name in crossovers))
         if jobs > 256:
             sys.exit(f"{jobs} jobs ({len(datasets)} datasets x {len(crossovers)} crossovers x 2 modes): GitHub allows "
                      "at most 256 per matrix; choose fewer datasets or crossovers")
@@ -106,6 +107,9 @@ jobs:
         dataset: ${{ fromJSON(needs.matrix.outputs.datasets) }}  # from the datasets input
         mode: ["direct", "order"]
         crossover: ${{ fromJSON(needs.matrix.outputs.crossovers) }}  # from the crossovers input
+        exclude:  # order-only crossovers (ORDER_ONLY_CROSSOVERS of the example)
+        - mode: "direct"
+          crossover: "heatIGX"
 
     steps:
     - uses: actions/checkout@v7

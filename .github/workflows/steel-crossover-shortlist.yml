@@ -86,10 +86,13 @@ jobs:
         python - "$order" "$direct" >> "$GITHUB_OUTPUT" <<'PY'
         import json, os, sys
         sys.path.insert(0, "examples")
-        from pyevolve_ex_tsp_14_steel_crossover_comparison import select_datasets
+        from pyevolve_ex_tsp_14_steel_crossover_comparison import ORDER_ONLY_CROSSOVERS, select_datasets
         datasets = select_datasets(os.environ["DATASETS"])  # "all" -> one job per dataset
         runs = [{"mode": "order", "crossover": name} for name in json.loads(sys.argv[1])]
-        runs += [{"mode": "direct", "crossover": name} for name in json.loads(sys.argv[2])]
+        skipped = [name for name in json.loads(sys.argv[2]) if name in ORDER_ONLY_CROSSOVERS]
+        if skipped:
+            print(f"no direct mode for {skipped} (order only), skipped", file=sys.stderr)
+        runs += [{"mode": "direct", "crossover": name} for name in json.loads(sys.argv[2]) if name not in skipped]
         if not runs:
             sys.exit("no crossovers: give order_crossovers or direct_crossovers")
         jobs = len(datasets) * len(runs)
