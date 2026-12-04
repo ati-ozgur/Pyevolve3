@@ -63,9 +63,9 @@ Mom read from position 6 and wrapping around is `7 8 1 2 3 4 5 6`; without 1, 6 
 ## What it is good for
 
 The segment keeps its edges (which city follows which), and the other cities keep the cyclic order of the other parent, so most of its edges survive as well, whether the edges are undirected (TSP) or directed (asymmetric TSP).
-In the landscape analysis of Cicirello (2023), OX was one of three of the 13 crossovers that beat mutation alone on undirected edges, and the only one that clearly beat it on directed edges.
+In the landscape analysis of @cicirello2023, OX was one of three of the 13 crossovers that beat mutation alone on undirected edges, and the only one that clearly beat it on directed edges.
 It is poor at passing on absolute positions, and the wrap-around reverses the precedence (which city comes first) of many pairs of cities, so it suits problems where a city's neighbours matter more than its place in the list.
-On a 30-city TSP, Starkweather et al. (1991) found the optimum in 25 of 30 runs with OX against 1 of 30 with PMX.
+On a 30-city TSP, @starkweather1991 found the optimum in 25 of 30 runs with OX against 1 of 30 with PMX.
 
 ## Other versions
 
@@ -73,22 +73,21 @@ Tutorials and libraries describe slightly different operators under the name OX,
 
 | version | other parent read | free positions filled | in Pyevolve3 |
 |---|---|---|---|
-| Starkweather et al. (1991), Apache Commons Math `OrderedCrossover` | from the second cut point, wrapping | from the second cut point, wrapping | **OX** (this page) |
-| Cicirello (2023) | from the start | from the second cut point, wrapping | none |
-| Gen and Cheng; Wikipedia "OX1"; NWOX of Cicirello (2006) | from the start | left to right, around the segment | [OX6](ox6.md) |
-| Davis (1985), the original | from the start | after a single cut point, the start of the parent kept | [CutCrossfill](cutcrossfill.md) |
+| @starkweather1991, Apache Commons Math `OrderedCrossover` | from the second cut point, wrapping | from the second cut point, wrapping | **OX** (this page) |
+| @cicirello2023 | from the start | from the second cut point, wrapping | none |
+| Gen and Cheng; Wikipedia "OX1"; NWOX of @cicirello2006 | from the start | left to right, around the segment | [OX6](ox6.md) |
+| @davis1985, the original | from the start | after a single cut point, the start of the parent kept | [CutCrossfill](cutcrossfill.md) |
 
 For example, with parents `0 1 2 3 4 5 6 7` and `1 2 0 5 6 7 4 3` and the segment at positions 2 to 4, Cicirello's child keeping `0 5 6` is `4 7 0 5 6 1 2 3`, while this OX gives `3 4 0 5 6 7 1 2`.
 Wikipedia's "OX1" also allows more than one segment.
 
-The code reproduces the order crossover example of Starkweather et al. (1991, figure 2: `f g a j h d i b c e`) and the first child of the Apache Commons Math example.
+The code reproduces the order crossover example of @starkweather1991 [figure 2: `f g a j h d i b c e`] and the first child of the Apache Commons Math example.
 
 ## References
 
-- T. Starkweather, S. McDaniel, K. Mathias, D. Whitley, C. Whitley, "A comparison of genetic sequencing operators", ICGA 1991, pages 69-76, [PDF](https://mat.uab.cat/~alseda/MasterOpt/A_Comparison_of_Genetic_Sequencing_Operators.pdf).
-  The definition followed here, with a worked example; it credits Davis (1985) and Oliver et al. (1987).
-- L. Davis, "Applying adaptive algorithms to epistatic domains", IJCAI 1985, pages 162-164, [PDF](https://www.ijcai.org/Proceedings/85-1/Papers/029.pdf).
-  The origin of the order crossover, there called MODIFIED-CROSSOVER and used for bin packing and graph coloring: it has a single cut point, which is [CutCrossfill](cutcrossfill.md), not the two-point version above.
-- I. M. Oliver, D. J. Smith, J. R. C. Holland, "A study of permutation crossover operators on the traveling salesman problem", ICGA 1987, pages 224-230.
-- V. A. Cicirello, "A survey and analysis of evolutionary operators for permutations", ECTA 2023, pages 288-299, [arXiv 2311.14595](https://arxiv.org/abs/2311.14595).
-  Compares the crossovers on landscapes where positions, edges or precedences matter.
+The definition followed here, with a worked example, is that of @starkweather1991; it credits @davis1985 and @oliver1987.
+@davis1985 is the origin of the order crossover, there called MODIFIED-CROSSOVER and used for bin packing and graph coloring: it has a single cut point, which is [CutCrossfill](cutcrossfill.md), not the two-point version above.
+@cicirello2023 compares the crossovers on landscapes where positions, edges or precedences matter.
+
+::: {#refs}
+:::

@@ -37,6 +37,9 @@ With cut points 2 and 5 (mom's segment `3 4 5`):
 
 The segment is at most 9 cities long, so on large tours a child is mostly the other parent's order.
 
-## Reference
+## References
 
-H. Mühlenbein, M. Gorges-Schleuter, O. Krämer, "Evolution algorithms in combinatorial optimization", Parallel Computing 7, 1988.
+The maximal preservative crossover was proposed by @muhlenbein1988.
+
+::: {#refs}
+:::

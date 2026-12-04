@@ -34,6 +34,9 @@ With cut points 3 and 6 for both:
 | sister (PMX) | `3 7 8 4 5 6 2 1` | 237 |
 | brother (OX) | `7 1 8 4 5 6 2 3` | 226 |
 
-## Reference
+## References
 
-[Novel crossover operator for genetic algorithm for permutation problems](https://citeseerx.ist.psu.edu/document?repid=rep1&type=pdf&doi=a3cba4955512230e4a8314d4bbd8b3aa5bf85b53).
+The crossover is described in @propmc.
+
+::: {#refs}
+:::

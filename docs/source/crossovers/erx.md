@@ -41,6 +41,9 @@ The edge table comes from `Util.G1DListGetEdges`, which keeps only one neighbour
 ERX therefore sees about half of each parent's edges, unlike the textbook version.
 A city numbered 0 is treated as "no city": when an edge leads to it, ERX jumps to a random unvisited city instead (possibly 0 itself), so an edge to city 0 is followed only by chance (the TSP examples number their cities from 0).
 
-## Reference
+## References
 
-D. Whitley, T. Starkweather, D. Fuquay, "Scheduling problems and traveling salesmen: the genetic edge recombination operator", ICGA 1989.
+The edge recombination crossover was proposed by @whitley1989.
+
+::: {#refs}
+:::

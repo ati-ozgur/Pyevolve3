@@ -39,6 +39,9 @@ Dad visits 3, 4, 5 and 6 in the order `3 5 6 4`.
 TPX changes a child less than most crossovers: only the segment is reordered.
 It is also the fastest crossover here.
 
-## Reference
+## References
 
-T. Murata, H. Ishibuchi, H. Tanaka, "Genetic algorithms for flowshop scheduling problems", Computers & Industrial Engineering 30(4), 1996.
+The two-point crossover for permutations is described by @murata1996.
+
+::: {#refs}
+:::

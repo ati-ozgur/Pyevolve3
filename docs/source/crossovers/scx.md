@@ -35,6 +35,9 @@ Where the crossover draws random numbers, the example fixes them.
 | sister | `1 2 3 4 5 6 8 7` | 168 |
 | brother | `3 4 5 6 8 2 7 1` | 195 |
 
-## Reference
+## References
 
-Z. H. Ahmed, "Genetic algorithm for the traveling salesman problem using sequential constructive crossover operator", International Journal of Biometrics & Bioinformatics 3(6), 2010, [IJBB-41](https://www.cscjournals.org/manuscript/Journals/IJBB/Volume3/Issue6/IJBB-41.pdf).
+The sequential constructive crossover was proposed by @ahmed2010.
+
+::: {#refs}
+:::

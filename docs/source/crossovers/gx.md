@@ -39,15 +39,10 @@ With start position 0:
 
 The sister is the shortest tour of these cities.
 
-## Reference
+## References
 
-        J. Grefenstette et al., "Genetic algorithms for the traveling salesman problem", ICGA 1985; see also 
-        - [Greedy crossover](https://polen.itu.edu.tr/bitstream/11527/413/1/13612.pdf) 
-        - [Developing Improved Greedy Crossover to Solve Symmetric Traveling Salesman Problem
-        ](https://arxiv.org/abs/1209.5339)
-        - [Study of Some Recent Crossovers Effects on Speed and Accuracy of Genetic Algorithm, using Symmetric Travelling Salesman Problem](https://www.researchgate.net/publication/260973230_Study_of_Some_Recent_Crossovers_Effects_on_Speed_and_Accuracy_of_Genetic_Algorithm_Using_Symmetric_Travelling_Salesman_Problem)
-                - 
+The greedy crossover was proposed by @grefenstette1985.
+It is also described by @er2013 (section 3.4.6), improved by @ismkhan2012 ([IGX](igx.md)) and compared with other crossovers in @recentcrossovers.
 
-
-
-
+::: {#refs}
+:::

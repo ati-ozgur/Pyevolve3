@@ -35,6 +35,9 @@ Where the crossover draws random numbers, the example fixes them.
 
 HX checks membership in a list instead of a set, so a call takes time proportional to n squared (114 ms on 3500 cities).
 
-## Reference
+## References
 
-E. Osaba et al., "Analysis of the suitability of using blind crossover operators in genetic algorithms for solving routing problems", [IEEE 6608960](https://ieeexplore.ieee.org/abstract/document/6608960), 2013.
+The half crossover is analysed by @osaba2013.
+
+::: {#refs}
+:::

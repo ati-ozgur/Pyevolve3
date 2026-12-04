@@ -38,6 +38,9 @@ The first cycle visits positions 0, 2, 4, 5, 7 and 3 (cities 1, 3, 5, 6, 8, 4 fr
 Every city of a child is at a position it has in one of the parents.
 When the parents are very different, the first cycle may cover almost the whole tour and the child is almost a copy of mom.
 
-## Reference
+## References
 
-I. M. Oliver, D. J. Smith, J. R. C. Holland, "A study of permutation crossover operators on the traveling salesman problem", ICGA 1987.
+The cycle crossover was proposed by @oliver1987.
+
+::: {#refs}
+:::

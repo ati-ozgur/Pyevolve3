@@ -41,6 +41,9 @@ City 1 (dad, position 3) maps to mom's 4 there, and 4 is at dad's position 7, so
 City 8 (position 5) maps to 6, which dad has at position 4 inside the segment, where mom has 5, which dad has at position 2: 8 goes to position 2.
 PMX keeps the absolute positions of many cities of both parents.
 
-## Reference
+## References
 
-D. E. Goldberg, R. Lingle, "Alleles, loci, and the traveling salesman problem", ICGA 1985.
+The partially mapped crossover was proposed by @goldberg1985.
+
+::: {#refs}
+:::

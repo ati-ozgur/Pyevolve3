@@ -42,6 +42,9 @@ In the steel slab data the slabs of one order have consecutive numbers, so there
 Since its sub-tours skip cities and are joined by number, SRX keeps few of the parents' edges.
 SRX is also the slowest crossover here (141 ms per call on 3500 cities): removing cities from lists and searching all sub-tours for the nearest takes time proportional to n squared.
 
-## Reference
+## References
 
-[Artificial Life and Robotics, 2010](https://link.springer.com/article/10.1007/s10015-010-0866-8).
+Sub-tour recombination is from @kuroda2010.
+
+::: {#refs}
+:::

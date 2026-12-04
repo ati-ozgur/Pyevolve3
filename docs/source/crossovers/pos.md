@@ -35,6 +35,9 @@ With positions 2, 4 and 6 (dad has 5, 6 and 2 there):
 | sister | `1 3 [5] 4 [6] 7 [2] 8` | 234 |
 | brother | `1 6 [3] 8 [5] 2 [7] 4` | 305 |
 
-## Reference
+## References
 
-G. Syswerda, "Schedule optimization using genetic algorithms", Handbook of Genetic Algorithms, 1991.
+The position-based crossover was proposed by @syswerda1991.
+
+::: {#refs}
+:::

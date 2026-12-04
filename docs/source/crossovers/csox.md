@@ -37,6 +37,9 @@ With `r1 = 2`, `r2 = 5`:
 | sister | `1 8 3 4 5 6 2 7` | 203 |
 | brother | `1 2 5 6 8 4 3 7` | 218 |
 
-## Reference
+## References
 
-T. Toathom, P. Champrasert, "The complete sub-tour order crossover for traveling salesman problem solving", ITC-CSCC 2022, [IEEE 9895081](https://ieeexplore.ieee.org/abstract/document/9895081).
+The complete subtour order crossover was proposed by @toathom2022.
+
+::: {#refs}
+:::

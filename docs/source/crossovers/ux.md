@@ -38,6 +38,9 @@ With mask `0 1 1 0 1 0 0 1`:
 
 Mom keeps 1, 4, 6 and 7; the other cities in dad's order are `3 5 8 2`.
 
-## Reference
+## References
 
-G. Syswerda, "Uniform crossover in genetic algorithms", ICGA 1989; the order-based version in "Schedule optimization using genetic algorithms", 1991.
+The uniform crossover is from @syswerda1989; the order-based version for permutations is from @syswerda1991.
+
+::: {#refs}
+:::

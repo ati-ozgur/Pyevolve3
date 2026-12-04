@@ -38,6 +38,9 @@ With cut point 3:
 
 Mom's prefix `1 2 3` has 1 and 2, which dad's prefix `3 7 5` lacks, and dad's prefix has 7 and 5, which mom's lacks, so 1 maps to 7 and 2 to 5: dad's suffix `1 6 8 2 4` becomes `7 6 8 5 4`.
 
-## Reference
+## References
 
-[IEEE 4666932](https://ieeexplore.ieee.org/stamp/stamp.jsp?arnumber=4666932); compared in [Study of some recent crossovers](https://www.researchgate.net/publication/260973230_Study_of_Some_Recent_Crossovers_Effects_on_Speed_and_Accuracy_of_Genetic_Algorithm_Using_Symmetric_Travelling_Salesman_Problem).
+The extended PMX is from IEEE Xplore document 4666932 [@epmx_ieee4666932]; it is compared with other crossovers in @recentcrossovers.
+
+::: {#refs}
+:::

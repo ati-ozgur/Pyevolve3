@@ -35,6 +35,9 @@ With `random.seed(2)`:
 | sister | `1 2 8 7 6 5 4 3` | 187 |
 | brother | `7 8 2 1 6 5 4 3` | 206 |
 
-## Reference
+## References
 
-[arXiv 1209.5339](https://arxiv.org/ftp/arxiv/papers/1209/1209.5339.pdf).
+The improved greedy crossover was proposed by @ismkhan2012.
+
+::: {#refs}
+:::

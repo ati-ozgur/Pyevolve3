@@ -38,6 +38,9 @@ With positions 2, 4 and 6 (mom has 3, 5 and 7 there):
 Dad has 3, 7 and 5 at positions 0, 1 and 2; they are put in mom's order `3 5 7`.
 For the brother, mom has dad's 5, 6 and 2 at positions 4, 5 and 1, and they are put in dad's order.
 
-## Reference
+## References
 
-G. Syswerda, "Schedule optimization using genetic algorithms", Handbook of Genetic Algorithms, 1991.
+The order-based crossover was proposed by @syswerda1991.
+
+::: {#refs}
+:::
