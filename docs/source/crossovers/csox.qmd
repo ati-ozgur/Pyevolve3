@@ -1,0 +1,98 @@
+# CSOX: complete sub-tour order crossover
+
+Part of [Permutation crossovers](../permutation_crossovers.qmd), combined family.
+
+| | |
+|---|---|
+| name in `pyevolve.planning.CROSSOVERS` | `"CSOX"` |
+| function | `G1DListCrossoverCSOX` |
+| what a child keeps | the two shortest of six OX children |
+| random draws | 2 cut points |
+| needs distances | yes |
+| time per call (two 3500-city parents) | 6.0 ms |
+
+## How it works
+
+CSOX runs [OX](ox.qmd) once for each part of the tour and keeps the best results:
+
+1. Two different cut points are drawn from 1 to n - 2 and sorted, `r1 < r2`.
+   They split the tour into three sub-tours: positions `0` to `r1 - 1`, `r1` to `r2 - 1`, and `r2` to `n - 1`; none is empty, and the last has at least two cities.
+2. For each sub-tour, two OX children are made: one keeps mom's sub-tour in place and fills the other positions in dad's order, the other keeps dad's sub-tour and fills in mom's order.
+   As in OX, the fill starts after the sub-tour and wraps around, in the order of the other parent read from the same point.
+3. Of the six children, the shortest is the sister and the second shortest the brother (on a tie, the earlier one in the paper's order: the middle sub-tour first, then the first and the last, mom's child before dad's).
+
+Ranking the children needs their lengths, so CSOX needs the distances between the cities: `distance_matrix_list` on the genome (see [How a crossover is called](../permutation_crossovers.qmd#how-a-crossover-is-called)); it raises `ValueError` without it.
+A tour of fewer than four cities has no two different cut points from 1 to n - 2; its children are copies of the parents.
+
+```{mermaid}
+flowchart TD
+  P["mom and dad"] --> C["cut points r1 < r2:<br>three sub-tours"]
+  C --> S1["sub-tour 0 .. r1-1"]
+  C --> S2["sub-tour r1 .. r2-1"]
+  C --> S3["sub-tour r2 .. n-1"]
+  S1 --> O1["OX: mom's part, dad's order<br>OX: dad's part, mom's order"]
+  S2 --> O2["OX: mom's part, dad's order<br>OX: dad's part, mom's order"]
+  S3 --> O3["OX: mom's part, dad's order<br>OX: dad's part, mom's order"]
+  O1 --> K["six children:<br>the shortest is the sister,<br>the second shortest the brother"]
+  O2 --> K
+  O3 --> K
+```
+
+## Example
+
+The example crosses the two parents of the [running example](../permutation_crossovers.qmd#the-running-example), with the distances of the running example (10 times the Euclidean distance, rounded):
+
+| | tour | length |
+|---|---|---:|
+| mom | `1 2 3 4 5 6 7 8` | 176 |
+| dad | `3 7 5 1 6 8 2 4` | 274 |
+
+Positions are counted from 0.
+With `r1 = 2` and `r2 = 6`, the sub-tours are positions 0 to 1, 2 to 5 and 6 to 7.
+In the table, [blue]{.seg} cities are the kept sub-tour and [orange]{.fill} cities are filled in the other parent's order:
+
+| sub-tour | kept from | child | length |
+|---|---|---|---:|
+| 2 to 5 | mom | [1 8]{.fill} [3 4 5 6]{.seg} [2 7]{.fill} | **203** |
+| 2 to 5 | dad | [3 4]{.fill} [5 1 6 8]{.seg} [7 2]{.fill} | 227 |
+| 0 to 1 | mom | [1 2]{.seg} [5 6 8 4 3 7]{.fill} | **218** |
+| 0 to 1 | dad | [3 7]{.seg} [4 5 6 8 1 2]{.fill} | 226 |
+| 6 to 7 | mom | [3 5 1 6 2 4]{.fill} [7 8]{.seg} | 299 |
+| 6 to 7 | dad | [1 3 5 6 7 8]{.fill} [2 4]{.seg} | 255 |
+
+For the first child, mom keeps `3 4 5 6`; dad read from position 6 is `2 4 3 7 5 1 6 8`, and without the kept cities `2 7 1 8`, which fills positions 6, 7, 0 and 1.
+
+| | tour | length |
+|---|---|---:|
+| sister | `1 8 3 4 5 6 2 7` | 203 |
+| brother | `1 2 5 6 8 4 3 7` | 218 |
+
+## What it is good for
+
+Each call tries six OX children and keeps the two best, so the children are better on average than OX's, at about five times OX's cost (6.0 ms against 1.3 ms on 3500 cities): on random tours of 100 cities the children of random parents were 96 % of their parents' length, against 100 % with OX (99 % against 100 % on 1000 cities, where one cut changes little).
+In the steel comparison of example 14, CSOX in order mode had the best average rank of all crossovers (with the earlier cut points, see below).
+
+Unlike [GX](gx.qmd), [IGX](igx.qmd) and [SCX](scx.qmd), CSOX does not build the child from short edges; it only uses the distances to choose among OX children, which keep a segment of one parent and the order of the other.
+As it always keeps the best children, both children may come from the same sub-tour, and two equal parents still give two copies of themselves.
+
+## Other versions
+
+@toathom2022 add all six children to the population, which then keeps its best individuals; the crossover interface of Pyevolve3 returns two children, so CSOX returns the two shortest.
+
+Up to December 2026, CSOX cut the tour into positions `0` to `r1 - 1`, `r1` to `r2` and `r2 + 1` to `n - 1` with `r1 <= r2`, one position later than the paper for the second cut, so the last sub-tour could be a single city; it also failed on tours of two cities.
+Results recorded before then, such as the steel comparison, used that version.
+
+The code reproduces the example of @toathom2022 (figure 2: P1 `3 5 8 2 1 9 4 6 7`, P2 `8 1 5 7 3 4 6 2 9`, cut points 2 and 5, the six offspring O1 to O6); `tests/test_crossovers_literature.py` checks it.
+The pseudocode of the paper (algorithm 1) gives the last sub-tour as `r2` to `length(P1) - 1` in slice notation, which would leave out the last city; figure 2 includes it, as the code does.
+The paper draws `r1` and `r2` independently, which allows `r1 = r2` and an empty middle sub-tour, whose two children are rotations of the parents; the code draws two different cut points.
+
+In their experiments (TSPLIB instances from eil51 to lin318, population 500 or 100, crossover rate 1, 30 runs), CSOX gave shorter tours than the best-order crossover (BOX) and OX, than PMX and the improved PMX (IPMX), and than the multi-parent MPPMX; it took about as long as OX, less than PMX and more than IPMX.
+Most of those runs used no mutation, so the comparison is between crossovers alone, but CSOX gets six children per call where the others get one or two.
+
+## References
+
+The complete sub-tour order crossover was proposed by @toathom2022.
+It builds on OX, proposed by @davis1985.
+
+::: {#refs}
+:::

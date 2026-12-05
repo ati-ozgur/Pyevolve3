@@ -78,19 +78,36 @@ class PermutationCrossoversTestCase(CrossoverTestCase):
 
     @patch('pyevolve.perturbations.CrossoverG1DListTspPermutations2.rand_randint')
     def test_csox_returns_the_two_shortest_of_six(self, rand_mock):
-        # Cities on a line at their own number. Cut points 2 and 3 give the sub-tours [0, 1], [2, 3], [4, 5]
+        # Cities on a line at their own number. Cut points 2 and 4 give the sub-tours [0, 2), [2, 4), [4, 6)
         # and the six OX children (tour length): [1, 5, 3, 4, 2, 6] (18), [3, 4, 1, 5, 6, 2] (14),
         # [1, 2, 5, 4, 3, 6] (14), [3, 6, 4, 5, 1, 2] (12), [3, 1, 2, 4, 5, 6] (10), [1, 3, 5, 6, 2, 4] (14)
         distances = [[abs(a - b) for b in range(7)] for a in range(7)]
         self.mom.setParams(distance_matrix_list=distances)
         self.dad.setParams(distance_matrix_list=distances)
-        rand_mock.side_effect = [3, 2]
+        rand_mock.side_effect = [4, 2]
         self.assertCrossoverResultsEqual(
             G1DListCrossoverCSOX,
             [3, 1, 2, 4, 5, 6],
             [3, 6, 4, 5, 1, 2],
             crossover_extra_kwargs={'count': 2}
         )
+
+    @patch('pyevolve.perturbations.CrossoverG1DListTspPermutations2.rand_randint')
+    def test_csox_draws_two_different_cut_points(self, rand_mock):
+        distances = [[abs(a - b) for b in range(7)] for a in range(7)]
+        self.mom.setParams(distance_matrix_list=distances)
+        rand_mock.side_effect = [2, 2, 4]  # the second draw equals the first, so it is drawn again
+        sister, brother = G1DListCrossoverCSOX(None, mom=self.mom, dad=self.dad, count=2)
+        self.assertEqual((sister.genomeList, brother.genomeList), ([3, 1, 2, 4, 5, 6], [3, 6, 4, 5, 1, 2]))
+        self.assertEqual(rand_mock.call_count, 3)
+
+    def test_csox_copies_tours_too_short_for_three_sub_tours(self):
+        for mom_list, dad_list in (([0], [0]), ([0, 1], [1, 0]), ([0, 1, 2], [2, 0, 1])):
+            mom, dad = G1DList(len(mom_list)), G1DList(len(dad_list))
+            mom.genomeList, dad.genomeList = mom_list, dad_list
+            mom.setParams(distance_matrix_list=[[0, 1, 1], [1, 0, 1], [1, 1, 0]])
+            sister, brother = G1DListCrossoverCSOX(None, mom=mom, dad=dad, count=2)
+            self.assertEqual((sister.genomeList, brother.genomeList), (mom_list, dad_list))
 
     def test_csox_needs_a_distance_matrix(self):
         with self.assertRaises(ValueError):

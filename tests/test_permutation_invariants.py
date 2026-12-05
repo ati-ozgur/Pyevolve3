@@ -278,3 +278,34 @@ class SRXHelperTestCase(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class SCXLowestCityInvariantsTestCase(unittest.TestCase):
+    """SCX with ``scx_lowest_city`` (Ahmed 2010) is not in the registry: valid tours, and the rule of the paper."""
+
+    @staticmethod
+    def _reference_child(start, mom_list, dad_list, distances):
+        # The 2010 rule written out plainly: the first unplaced city after the current one, else the lowest unplaced.
+        child, placed = [start], {start}
+
+        def offer(parent, city):
+            after = [c for c in parent[parent.index(city) + 1:] if c not in placed]
+            return after[0] if after else min(c for c in parent if c not in placed)
+
+        while len(child) < len(mom_list):
+            city = child[-1]
+            alfa, beta = offer(mom_list, city), offer(dad_list, city)
+            child.append(alfa if distances[city][alfa] < distances[city][beta] else beta)
+            placed.add(child[-1])
+        return child
+
+    def test_children_are_tours_and_follow_the_2010_rule(self):
+        for seed in range(150):
+            with self.subTest(seed=seed):
+                mom, dad = _random_parents(seed)
+                mom.setParams(scx_lowest_city=True)  # the parents share their params dict
+                mom_list, dad_list = list(mom.genomeList), list(dad.genomeList)
+                distances = mom.getParam("distance_matrix_list")
+                sister, brother = tsp.G1DListCrossoverSequentialConstructive(None, mom=mom, dad=dad, count=2)
+                self.assertEqual(sister.genomeList, self._reference_child(mom_list[0], mom_list, dad_list, distances))
+                self.assertEqual(brother.genomeList, self._reference_child(dad_list[0], mom_list, dad_list, distances))
+                self.assertEqual((mom.genomeList, dad.genomeList), (mom_list, dad_list))

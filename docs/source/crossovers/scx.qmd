@@ -73,28 +73,45 @@ The sister is the shortest tour of these cities, the same as GX's.
 On random tours of 100 and 1000 cities, the children of random parents were on average 77 % of their parents' length: greedier than [GX](gx.qmd) (89 %), less so than [VGX](gx.qmd#vgx-very-greedy-crossover) (68 to 74 %) and [IGX](igx.qmd) (55 to 57 %).
 As it draws no random numbers, two equal parents give two copies of themselves, and in a converged population SCX adds nothing new; the diversity has to come from mutation.
 
-@ahmed2010 compared SCX with edge recombination ([ERX](erx.qmd)) and the generalized N-point crossover (GNX) on symmetric and asymmetric TSPLIB instances and found SCX better than both.
+@ahmed2010 compared SCX with edge recombination ([ERX](erx.qmd)) and the generalized N-point crossover (GNX) on fifteen asymmetric TSPLIB instances (17 to 171 cities) and on symmetric ones (population 200, mutation 1 %, 10,000 generations, 10 runs, the best of parents and children surviving): SCX gave the best tours and converged fastest, but it "gets stuck in local minimums quickly".
 In the later comparison of @ahmed2020 on twelve TSPLIB instances (nine asymmetric, from ftv33 to rbg443, and gr21, fri26, dantzig42; population 50, 1000 generations), the distance-aware crossovers beat the blind ones (PMX, OX, AEX, CX), SCX and its bidirectional version BCSCX were second, and Ahmed's adaptive version ASCX was best.
 
 ## Other versions
 
 | version | when nothing follows the current city | in Pyevolve3 |
 |---|---|---|
-| @ahmed2010 | not checked: we could not read the paper | |
-| modified by Ahmed (2014), as @ahmed2020 describes it | the first unvisited city from the start of the parent | **SCX** (this page) |
+| @ahmed2010 | the lowest-numbered unvisited city | [SCX with `scx_lowest_city`](#the-2010-rule-scx_lowest_city) |
+| modified by Ahmed (2014), as @ahmed2020 describes it | the first unvisited city from the start of the parent | **SCX** (the default) |
 | bidirectional circular SCX (BCSCX, Kang et al.), as @ahmed2020 describes it | the parents read as circles in both directions: four offers | none |
 | adaptive SCX (ASCX), @ahmed2020 | the child grows from both ends, four offers at each, whichever step is cheaper | none |
 
 Ahmed starts every tour at city 1 (the "headquarters"), so both parents start there and the paper builds one child.
 Pyevolve3 does not fix the first city: it builds two children, the sister from mom's first city and the brother from dad's.
 
-The code reproduces the example of @ahmed2020 (table I, an asymmetric 9-city problem: P1 `1 2 3 4 6 9 5 7 8`, P2 `1 3 5 7 8 9 4 2 6`, offspring `1 2 6 9 4 5 7 8 3` with cost 72); `tests/test_crossovers_literature.py` checks it.
+The code reproduces the example of @ahmed2020 (table I, an asymmetric 9-city problem: P1 `1 2 3 4 6 9 5 7 8`, P2 `1 3 5 7 8 9 4 2 6`, offspring `1 2 6 9 4 5 7 8 3` with cost 72) and, with `scx_lowest_city`, the example of @ahmed2010 (table 1: P1 `1 5 7 3 6 4 2`, P2 `1 6 2 4 3 5 7`, offspring `1 5 7 2 4 3 6` with value 266); `tests/test_crossovers_literature.py` checks both.
 
 Up to December 2026, SCX found the next unvisited city by scanning the parent from the current city, which took about 86 ms per call on 3500 cities; it now skips the visited cities with pointers and gives the same children in about 10 ms.
 
+## The 2010 rule: `scx_lowest_city`
+
+In the original SCX of @ahmed2010, a parent with no unvisited city after the current one offers the lowest-numbered unvisited city ("search sequentially the nodes {2, 3, …, n}"), not its own first unvisited city.
+Ahmed changed that in 2014 to read the parent from its start, which is the default here; the 2010 rule is the genome parameter `scx_lowest_city`:
+
+```python
+genome.crossover.set(G1DListCrossoverSequentialConstructive)
+genome.setParams(distance_matrix_list=distances, scx_lowest_city=True)
+```
+
+The two rules differ only when a parent has nothing unvisited after the current city.
+On the example of @ahmed2010, at city 7 the second parent `1 6 2 4 3 5 7` has nothing after 7: the 2010 rule offers city 2 (31), which beats the first parent's 3 (43), and the child `1 5 7 2 4 3 6` (266) is shorter than both parents (312 and 331); the default rule offers that parent's 6 (60) instead, the first parent's 3 wins, and the child is a copy of the first parent (312).
+On the running example the sister is the same; the brother differs at city 2, where dad has nothing unvisited after 2: the 2010 rule offers city 1 (20), which beats mom's 7 (28), and the brother is `3 4 5 6 8 2 1 7` (187) instead of `3 4 5 6 8 2 7 1` (195).
+
+The lowest number is a property of how the cities are labelled, not of the parents or the distances; with the cities of a TSPLIB instance it is an arbitrary city.
+The 2014 rule takes the fallback city from the parent, so the child inherits a little more of the parents' order.
+
 ## References
 
-The sequential constructive crossover was proposed by @ahmed2010.
+The sequential constructive crossover was proposed by @ahmed2010, with a worked example and a comparison with ERX and GNX.
 @ahmed2020 describes it with a worked example and compares it with seven other crossovers.
 
 ::: {#refs}

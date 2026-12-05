@@ -751,30 +751,38 @@ def _first_free_position(skip, position):
     return position
 
 
-def _next_legitimate_city(parent, positions, skip, city):
-    """Return the first city after ``city`` in ``parent`` not yet placed, else the first city not yet placed."""
-    end = len(parent)
+def _next_legitimate_city(parent, positions, skip, city, fallback):
+    """Return the first city after ``city`` in ``parent`` not yet placed, else ``fallback()``."""
     position = _first_free_position(skip, positions[city] + 1)
-    if position == end:
-        position = _first_free_position(skip, 0)
-    return parent[position]
+    return parent[position] if position < len(parent) else fallback()
 
 
-def _scx_child(start, mom_list, dad_list, distance_matrix_list):
-    """Build one SCX child from ``start``: take the cheaper of the next legitimate cities in mom and dad."""
-    mom_positions, dad_positions = _positions(mom_list), _positions(dad_list)
-    mom_skip, dad_skip = list(range(len(mom_list) + 1)), list(range(len(dad_list) + 1))
+def _scx_child(start, mom_list, dad_list, distance_matrix_list, lowest_city=False):
+    """Build one SCX child from ``start``: take the cheaper of the next legitimate cities in mom and dad.
+
+    A parent with no unplaced city after the current one offers its first unplaced city (Ahmed 2014, 2020), or, with ``lowest_city``, the lowest-numbered unplaced city (Ahmed 2010).
+    """  # noqa: E501
+    lists = [mom_list, dad_list]
+    if lowest_city:
+        lists.append(sorted(mom_list))
+    positions = [_positions(cities) for cities in lists]
+    skips = [list(range(len(cities) + 1)) for cities in lists]
 
     def place(city):
-        mom_skip[mom_positions[city]] = mom_positions[city] + 1
-        dad_skip[dad_positions[city]] = dad_positions[city] + 1
+        for city_positions, skip in zip(positions, skips):
+            skip[city_positions[city]] = city_positions[city] + 1
 
+    def first_unplaced(index):
+        return lambda: lists[index][_first_free_position(skips[index], 0)]
+
+    mom_fallback = first_unplaced(2 if lowest_city else 0)
+    dad_fallback = first_unplaced(2 if lowest_city else 1)
     child = [start]
     place(start)
     city = start
     while len(child) < len(mom_list):
-        alfa = _next_legitimate_city(mom_list, mom_positions, mom_skip, city)
-        beta = _next_legitimate_city(dad_list, dad_positions, dad_skip, city)
+        alfa = _next_legitimate_city(mom_list, positions[0], skips[0], city, mom_fallback)
+        beta = _next_legitimate_city(dad_list, positions[1], skips[1], city, dad_fallback)
         city = (beta, alfa)[distance_matrix_list[city][alfa] < distance_matrix_list[city][beta]]
         child.append(city)
         place(city)
@@ -784,7 +792,8 @@ def _scx_child(start, mom_list, dad_list, distance_matrix_list):
 def G1DListCrossoverSequentialConstructive(genome, **args):
     """The sequential constructive crossover (SCX) for G1DList.
 
-    From the current city, each parent offers its first unplaced city after the current one (or, if there is none, its first unplaced city from the start); the child takes the cheaper of the two, dad's on a tie.
+    From the current city, each parent offers its first unplaced city after the current one (or, if there is none, its first unplaced city from the start, as in Ahmed 2014 and 2020); the child takes the cheaper of the two, dad's on a tie.
+    With the genome parameter ``scx_lowest_city`` set (``genome.setParams(scx_lowest_city=True)``), a parent with no unplaced city after the current one offers the lowest-numbered unplaced city instead, as in Ahmed (2010).
     The sister starts at mom's first city, the brother at dad's; no random numbers are drawn.
     Ahmed, Z. H. (2010), Genetic algorithm for the traveling salesman problem using sequential constructive crossover operator, International Journal of Biometrics and Bioinformatics 3(6), 96-105.
     """  # noqa: E501
@@ -797,16 +806,19 @@ def G1DListCrossoverSequentialConstructive(genome, **args):
     distance_matrix_list = gMom.internalParams.get("distance_matrix_list", None)
     if distance_matrix_list is None:
         raise ValueError("Distance matrix list is required for Sequential Constructive Crossover SCX")
+    lowest_city = gMom.getParam("scx_lowest_city", False)
 
     if args["count"] >= 1:
         sister = gMom.clone()
         sister.resetStats()
-        sister.genomeList = _scx_child(gMom.genomeList[0], gMom.genomeList, gDad.genomeList, distance_matrix_list)
+        sister.genomeList = _scx_child(gMom.genomeList[0], gMom.genomeList, gDad.genomeList, distance_matrix_list,
+                                       lowest_city)
 
     if args["count"] == 2:
         brother = gDad.clone()
         brother.resetStats()
-        brother.genomeList = _scx_child(gDad.genomeList[0], gMom.genomeList, gDad.genomeList, distance_matrix_list)
+        brother.genomeList = _scx_child(gDad.genomeList[0], gMom.genomeList, gDad.genomeList, distance_matrix_list,
+                                        lowest_city)
         assert listSize == len(brother)
 
     assert listSize == len(sister)

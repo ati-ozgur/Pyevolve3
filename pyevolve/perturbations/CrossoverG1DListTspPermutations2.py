@@ -185,18 +185,27 @@ def _tour_length(tour, distance_matrix_list):
     return sum(distance_matrix_list[tour[i - 1]][tour[i]] for i in range(len(tour)))
 
 
+def _csox_children(mom_list, dad_list, r1, r2):
+    """The six CSOX children of the cut points ``0 < r1 < r2 < n``, in the order O1 to O6 of Toathom and Champrasert.
+
+    The cuts split the tour into the sub-tours ``[r1, r2)``, ``[0, r1)`` and ``[r2, n)``; each gives two OX children, mom's sub-tour filled in dad's order and dad's sub-tour filled in mom's order.
+    """  # noqa: E501
+    children = []
+    for pos1, pos2 in ((r1, r2 - 1), (0, r1 - 1), (r2, len(mom_list) - 1)):
+        children.append(_ox_child(mom_list, dad_list, pos1, pos2))
+        children.append(_ox_child(dad_list, mom_list, pos1, pos2))
+    return children
+
+
 def G1DListCrossoverCSOX(genome, **kwargs):
-    """
-        The Complete Sub tour Order Crossover for Traveling Salesman Problem Solving
+    """The complete sub-tour order crossover (CSOX) for G1DList.
 
-        Toathom, T. and Champrasert, P., ITC-CSCC 2022, pp. 904-907, <https://ieeexplore.ieee.org/abstract/document/9895081>
-
-        Two random cut points ``r1 <= r2`` (``1 <= r1``, ``r2 <= N - 2``) split the tour into three sub-tours:
-        ``[0, r1 - 1]``, ``[r1, r2]`` and ``[r2 + 1, N - 1]``. Each sub-tour gives two OX children (mom's sub-tour
-        filled in dad's order and the other way round), six children in all. The two shortest are returned,
-        so the genome needs ``distance_matrix_list`` (``genome.setParams``). Choosing the two shortest of the six
-        is this implementation's choice; the paper's abstract only states that one operation yields six solutions.
-    """
+    Two different cut points ``r1 < r2`` are drawn from 1 to N - 2; they split the tour into three sub-tours, ``[0, r1)``, ``[r1, r2)`` and ``[r2, N)``.
+    Each sub-tour gives two OX children (mom's sub-tour filled in dad's order and the other way round), six children in all.
+    The paper adds all six to the population; here the shortest is the sister and the second shortest the brother, so the genome needs ``distance_matrix_list`` (``genome.setParams``).
+    Tours of fewer than four cities cannot be cut this way; their children are copies of the parents.
+    Toathom, T. and Champrasert, P. (2022), The complete subtour order crossover in genetic algorithms for traveling salesman problem solving, ITC-CSCC 2022, pp. 904-907.
+    """  # noqa: E501
     g_mom, g_dad = kwargs["mom"], kwargs["dad"]
     g_mom_len = len(g_mom)
 
@@ -204,17 +213,19 @@ def G1DListCrossoverCSOX(genome, **kwargs):
     if distance_matrix_list is None:
         raise ValueError("Distance matrix list is required for Complete Subtour Order Crossover CSOX")
 
-    r1, r2 = rand_randint(1, g_mom_len - 2), rand_randint(1, g_mom_len - 2)
-    if r1 > r2:
-        r1, r2 = r2, r1
-
     mom_list, dad_list = g_mom.genomeList, g_dad.genomeList
-    children = []
-    for pos1, pos2 in ((r1, r2), (0, r1 - 1), (r2 + 1, g_mom_len - 1)):
-        children.append(_ox_child(mom_list, dad_list, pos1, pos2))
-        children.append(_ox_child(dad_list, mom_list, pos1, pos2))
-    # stable sort: among equally short children the earlier one wins
-    children.sort(key=lambda child: _tour_length(child, distance_matrix_list))
+    if g_mom_len < 4:  # no two different cut points in 1 .. N - 2: the children are copies of the parents
+        children = [mom_list[:], dad_list[:]]
+    else:
+        r1 = rand_randint(1, g_mom_len - 2)
+        r2 = rand_randint(1, g_mom_len - 2)
+        while r2 == r1:
+            r2 = rand_randint(1, g_mom_len - 2)
+        if r1 > r2:
+            r1, r2 = r2, r1
+        children = _csox_children(mom_list, dad_list, r1, r2)
+        # stable sort: among equally short children the earlier one wins
+        children.sort(key=lambda child: _tour_length(child, distance_matrix_list))
 
     sister, brother = None, None
     if kwargs["count"] >= 1:

@@ -66,7 +66,7 @@ Where a crossover draws random numbers, the example fixes them (as the tests do)
 | [POS](crossovers/pos.qmd) | `G1DListCrossoverPOS` | random positions of one parent, the rest in the other's order | one coin per position | no | 3.0 |
 | [OX2](crossovers/ox2.qmd) | `G1DListCrossoverOX2` | one parent, with the cities at random positions of the other put in that one's order | one coin per position | no | 3.4 |
 | [PropMC](crossovers/propmc.md) | `G1DListCrossoverPropMC` | sister from PMX, brother from OX | 4 cut points | no | 3.3 |
-| [CSOX](crossovers/csox.md) | `G1DListCrossoverCSOX` | the two shortest of six OX children | 2 cut points | yes | 6.0 |
+| [CSOX](crossovers/csox.qmd) | `G1DListCrossoverCSOX` | the two shortest of six OX children | 2 cut points | yes | 6.0 |
 | [ERX](crossovers/erx.qmd) | `G1DListCrossoverEdge` | the parents' edges (which city is next to which) | ties | no | 20 |
 | [SRX](crossovers/srx.md) | `G1DListCrossoverSRX` | short sub-tours of both parents, joined | random choices | no | 141 |
 | [GX](crossovers/gx.qmd) | `G1DListCrossoverGreedy` | the shorter of the parents' next edges | 1 start, random cities | yes | 9 |
@@ -106,7 +106,7 @@ The crossovers fall into five families:
 ## Combined crossovers
 
 - [PropMC](crossovers/propmc.md): sister from PMX, brother from OX
-- [CSOX: complete sub-tour order crossover](crossovers/csox.md): the two shortest of six OX children
+- [CSOX: complete sub-tour order crossover](crossovers/csox.qmd): the two shortest of six OX children
 
 ## Edge-based crossovers
 
@@ -165,7 +165,7 @@ The run of December 2026 used the code before the carbon-aware distances, the or
   Their lead grew with the instance size.
 - Many blind crossovers barely beat no crossover at all (order "none" ranked 9th of 41).
 - Direct mode took 85% of the computing time, most of it in HX, SRX, OX6, SCX, OX2 and POS.
-- Since that run ERX, OX2, POS and GX have been corrected to follow the literature and UX (the same operator as POS) has been removed, so their rows came from earlier versions (SCX has become about nine times faster, with the same children); ERX in particular kept only one neighbour per city and parent, so its rows do not show what edge recombination can do.
+- Since that run ERX, OX2, POS, GX and CSOX have been corrected to follow the literature and UX (the same operator as POS) has been removed, so their rows came from earlier versions (SCX has become about nine times faster, with the same children); ERX in particular kept only one neighbour per city and parent, so its rows do not show what edge recombination can do.
 
 The report of a run (`--report`) ranks every mode and crossover per scenario and compares them over all scenarios with a critical difference diagram.
 

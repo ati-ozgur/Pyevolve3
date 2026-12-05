@@ -223,3 +223,53 @@ class SCXLiteratureTestCase(TestCase):
         sister, brother = tsp.G1DListCrossoverSequentialConstructive(None, mom=mom, dad=dad, count=2)
         self.assertEqual(sister.genomeList, [1, 2, 6, 9, 4, 5, 7, 8, 3])  # cost 72
         self.assertEqual(brother.genomeList, sister.genomeList)
+
+    # Ahmed (2010), table 1: an asymmetric cost matrix, cities 1 to 7 (row and column 0 unused; row = from)
+    COSTS_2010 = [
+        [0] * 8,
+        [0, 999, 75, 99, 9, 35, 63, 8],
+        [0, 51, 999, 86, 46, 88, 29, 20],
+        [0, 100, 5, 999, 16, 28, 35, 28],
+        [0, 20, 45, 11, 999, 59, 53, 49],
+        [0, 86, 63, 33, 65, 999, 76, 72],
+        [0, 36, 53, 89, 31, 21, 999, 52],
+        [0, 58, 31, 43, 67, 52, 60, 999],
+    ]
+
+    def _cross_2010(self, **params):
+        mom, dad = _genome([1, 5, 7, 3, 6, 4, 2]), _genome([1, 6, 2, 4, 3, 5, 7])
+        mom.setParams(distance_matrix_list=self.COSTS_2010, **params)
+        sister, _ = tsp.G1DListCrossoverSequentialConstructive(None, mom=mom, dad=dad, count=2)
+        return sister.genomeList
+
+    def test_ahmed_2010_example_with_scx_lowest_city(self):
+        # A parent with no unvisited city after the current one offers the lowest-numbered unvisited city.
+        self.assertEqual(self._cross_2010(scx_lowest_city=True), [1, 5, 7, 2, 4, 3, 6])  # value 266
+
+    def test_ahmed_2010_example_with_the_default_rule(self):
+        # From 7, P2 offers its first unvisited city, 6 (60), instead of 2, so P1's 3 (43) wins: the child is P1 (312).
+        self.assertEqual(self._cross_2010(), [1, 5, 7, 3, 6, 4, 2])
+
+
+class CSOXLiteratureTestCase(TestCase):
+    """CSOX: two OX children for each of the three sub-tours [0, r1), [r1, r2), [r2, n)."""
+
+    def test_toathom_champrasert_2022_figure_2(self):
+        # Cut points 2 and 5: sub-tours (a) [2, 5), (b) [0, 2), (c) [5, 9); offspring O1 to O6 of figure 2.
+        children = tsp2._csox_children([3, 5, 8, 2, 1, 9, 4, 6, 7], [8, 1, 5, 7, 3, 4, 6, 2, 9], 2, 5)
+        self.assertEqual(children, [
+            [7, 3, 8, 2, 1, 4, 6, 9, 5], [2, 1, 5, 7, 3, 9, 4, 6, 8],
+            [3, 5, 7, 4, 6, 2, 9, 8, 1], [8, 1, 2, 9, 4, 6, 7, 3, 5],
+            [8, 1, 5, 3, 2, 9, 4, 6, 7], [3, 5, 8, 1, 7, 4, 6, 2, 9],
+        ])
+
+    def test_the_crossover_keeps_the_two_shortest(self):
+        # Unit costs except a free edge 7-3: O1, O2 and O4 have it and tie, and a tie keeps the paper's order.
+        mom, dad = _genome([3, 5, 8, 2, 1, 9, 4, 6, 7]), _genome([8, 1, 5, 7, 3, 4, 6, 2, 9])
+        costs = [[0 if a == b else 1 for b in range(10)] for a in range(10)]
+        costs[7][3] = costs[3][7] = 0
+        mom.setParams(distance_matrix_list=costs)
+        with patch.object(tsp2, "rand_randint", side_effect=[5, 2]):
+            sister, brother = tsp2.G1DListCrossoverCSOX(None, mom=mom, dad=dad, count=2)
+        self.assertEqual(sister.genomeList, [7, 3, 8, 2, 1, 4, 6, 9, 5])
+        self.assertEqual(brother.genomeList, [2, 1, 5, 7, 3, 9, 4, 6, 8])
