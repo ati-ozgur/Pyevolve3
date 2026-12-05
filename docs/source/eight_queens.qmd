@@ -1,0 +1,81 @@
+---
+title: "Eight queens: every crossover compared"
+execute:
+  echo: false
+---
+
+The example `examples/pyevolve_ex21_8queens.py` solves the eight-queens problem with every [permutation crossover](permutation_crossovers.qmd).
+This page runs it while the docs are built, so the table, the figure and the numbers below are computed afresh by every build.
+
+```{python}
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path("../../examples").resolve()))
+import pyevolve_ex21_8queens as queens  # noqa: E402
+
+rows = queens.run_all()
+by_name = {row["algorithm"]: row for row in rows}
+runs = len(queens.SEEDS)
+blind = [row for row in rows if row["algorithm"] not in ("GX", "IGX", "SCX", "CSOX", "SRX", "CSRX", queens.NO_CROSSOVER)]
+none = by_name[queens.NO_CROSSOVER]
+fewer_than_none = sum(row["median"] < none["median"] for row in rows if row is not none)
+all_solved = all(row["solved"] == row["runs"] for row in rows)
+
+
+def median(name):
+    return "%g" % by_name[name]["median"]
+```
+
+## The problem and the GA
+
+Place eight queens on a chessboard so that no two attack each other.
+As in the eight-queens example of Eiben and Smith, a board is a permutation of the rows 0-7: the queen of column `i` stands in row `board[i]`, so no two queens share a row or a column, and only diagonal attacks are left.
+The penalty of a queen is the number of queens it attacks, the penalty of a board the sum over its queens, and the GA minimizes it; a board with penalty 0 is a solution (92 of the 40320 boards are).
+
+Every crossover of `pyevolve.planning.CROSSOVERS` is run `{python} runs` times (seeds `{python} min(queens.SEEDS)` to `{python} max(queens.SEEDS)`), together with CutCrossfill as Eiben and Smith fill it (`cutcrossfill_after_cut=True`, "CutCrossfill (E&S)") and a GA without crossover ("none", children are copies of their parents):
+
+| | |
+|---|---|
+| population | `{python} queens.POPULATION_SIZE` |
+| crossover rate | 1.0 |
+| mutation | swap, probability `{python} queens.MUTATION_RATE` per child |
+| selection | linear ranking (the `GSimpleGA` default), with elitism |
+| stop | at the first board with penalty 0, at most `{python} queens.GENERATIONS` generations |
+
+The distance-aware crossovers (GX, IGX, SCX, CSOX, SRX, CSRX) need distances between "cities", here rows: the distance from row `a` to row `b` is 1 when queens in rows `a` and `b` of neighbouring columns attack each other (`|a - b| == 1`) and 0 otherwise.
+
+With Eiben and Smith's population of 100, a random first population often already holds a solution, and every crossover needs only a few generations; the small population makes the differences visible.
+
+## Results
+
+```{python}
+#| output: asis
+queens.print_table(rows)
+```
+
+"generations" counts the generations run until the best board had penalty 0; the times are those of the machine that built these docs.
+The runs are seeded, so the generations are the same on every machine; the time column is not.
+
+```{python}
+#| fig-cap: "Eight queens: the share of solved runs and the generations every solved run needed, per crossover (each dot a run, the bar its median; log scale)"
+figure = queens.make_figure(rows)
+```
+
+## What it shows
+
+- `{python} "Every crossover solved the board in all %d runs" % runs if all_solved else "Not every crossover solved the board in every run (see the solved column)"`, and `{python} "every crossover" if fewer_than_none == len(rows) - 1 else "%d of the %d crossovers" % (fewer_than_none, len(rows) - 1)` needed fewer generations (median) than the GA without crossover (median `{python} median(queens.NO_CROSSOVER)`, slowest run `{python} "%g" % none["max"]`).
+- The fastest crossovers by median were `{python} ", ".join("%s (%s)" % (row["algorithm"], median(row["algorithm"])) for row in rows[:5])`.
+  The distance-aware ones (GX, IGX, SCX, CSOX, SRX, CSRX) get an advantage: their "distances" are part of the penalty, so they are given knowledge of the problem that the blind crossovers do not have.
+- Among the blind crossovers, the fastest were `{python} " and ".join("%s (%s)" % (row["algorithm"], median(row["algorithm"])) for row in blind[:2])`, the slowest `{python} " and ".join("%s (%s)" % (row["algorithm"], median(row["algorithm"])) for row in blind[-2:])`.
+- Eiben and Smith's CutCrossfill, which fills from after the cut point, had median `{python} median(queens.ES_CUTCROSSFILL)` against `{python} median("CutCrossfill")` for Davis's.
+- With `{python} runs` runs, a difference of a few generations between neighbouring rows of the table is within the noise; the spread of each crossover is in the figure.
+
+## Running it
+
+```bash
+python examples/pyevolve_ex21_8queens.py
+```
+
+It prints the table and writes `eight_queens_crossovers.png` to the current directory (the figure needs matplotlib, the `graph` extra); it takes a few seconds.
+`SEEDS`, `POPULATION_SIZE`, `MUTATION_RATE`, `GENERATIONS` and `WORKERS` at the top of the example change the setup.

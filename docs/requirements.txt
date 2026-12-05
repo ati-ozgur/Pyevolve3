@@ -1,1 +1,3 @@
 quartodoc>=0.11.1
+# runs the {python} cells of eight_queens.qmd
+jupyter

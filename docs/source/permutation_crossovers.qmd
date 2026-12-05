@@ -125,6 +125,10 @@ They use `distance_matrix_list` (see [How a crossover is called](#how-a-crossove
 - [IGX: improved greedy crossover](crossovers/igx.qmd): the nearest neighbour among the parents' neighbours
 - [SCX: sequential constructive crossover](crossovers/scx.qmd): the cheaper of the parents' next unvisited cities
 
+## Eight queens
+
+[Eight queens: every crossover compared](eight_queens.qmd) solves the eight-queens problem with every crossover (`examples/pyevolve_ex21_8queens.py`): all solve it, and the table and figure there show how many generations each needs.
+
 ## Things to know
 
 - **Deterministic crossovers.**
