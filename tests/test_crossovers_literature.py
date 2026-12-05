@@ -192,6 +192,22 @@ class PMXLiteratureTestCase(TestCase):
         self.assertEqual(sister, [1, 0, 2, 3, 4, 7, 6, 5])
 
 
+class IPMXLiteratureTestCase(TestCase):
+    def test_sharma_2024(self):
+        # Sharma, Chaudhary, Rathour and Mishra (2024): P1 = 1 2 | 3 4 5 6 | 7 8 and P2 = 2 7 | 5 8 4 1 | 6 3 give
+        # O1 = 6 2 1 4 5 8 7 3 (P2's segment, sorted) and O2 = 2 7 3 4 5 6 1 8 (P1's); with mom = P1, O1 is the brother.
+        mom, dad = _genome([1, 2, 3, 4, 5, 6, 7, 8]), _genome([2, 7, 5, 8, 4, 1, 6, 3])
+        for genome in (mom, dad):
+            genome.setParams(pmx_sorted_segment=True)
+        with patch.object(tsp, "rand_randint", side_effect=[2, 6]):
+            sister, brother = tsp.G1DListCrossoverPMX(None, mom=mom, dad=dad, count=2)
+        self.assertEqual(brother.genomeList, [6, 2, 1, 4, 5, 8, 7, 3])
+        self.assertEqual(sister.genomeList, [2, 7, 3, 4, 5, 6, 1, 8])
+        # Plain PMX keeps the segments' order.
+        plain = _pmx(mom.genomeList, dad.genomeList, 2, 6)
+        self.assertEqual(plain, ([2, 7, 3, 4, 5, 6, 1, 8], [6, 2, 5, 8, 4, 1, 7, 3]))
+
+
 class IGXLiteratureTestCase(TestCase):
     """IGX: the nearest of the current city's neighbours in both parents, with the visited cities removed."""
 

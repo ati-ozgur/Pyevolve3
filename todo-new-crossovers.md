@@ -37,6 +37,16 @@ Vahdati, Yaghoubi, Poostchi and Naghibi, "A New Approach to Solve Traveling Sale
 It looks like four-neighbour GX but is not: it keeps four pointers (left and right in each parent), takes the nearest unplaced pointed city, and only the pointer whose city was taken moves on in its direction.
 Ismkhan and Zamanifar only summarize it; read Vahdati et al. before implementing.
 
+## From Sharma, Chaudhary, Rathour and Mishra (2024)
+
+Sharma, Chaudhary, Rathour and Mishra, "Modified Genetic Algorithm with Novel Crossover and Mutation Operator for Travelling Salesman Problem", *Sigma Journal of Engineering and Natural Sciences* 42(6), 1876-1883, 2024 (`sharma2024` in `docs/source/references.bib`); its IPMX is implemented as PMX with `pmx_sorted_segment`.
+
+- **CX2 (cycle crossover 2)**, their reference [38]: Hussain, Muhammad, Nauman Sajid, Hussain, Mohamd Shoukry and Gani, "Genetic Algorithm for Traveling Salesman Problem with Modified Cycle Crossover Operator", *Computational Intelligence and Neuroscience* 2017, 7430125, doi [10.1155/2017/7430125](https://doi.org/10.1155/2017/7430125) (Sharma et al. print the article number as 430125).
+  Sharma et al. give an example (parents `3 4 8 2 7 1 6 5` and `4 2 5 1 6 8 3 7` give `4 8 6 2 5 3 1 7` and `1 7 4 8 6 2 5 3`) that a literature test can replay; read Hussain et al. for the steps, which Sharma et al. paraphrase unclearly.
+- **Linear mutation** (a mutation, not a crossover): every city `x` becomes `x + 1`, the largest becoming the smallest (`(x + 1) % n` with cities from 0); it renumbers every city, so the child is an unrelated tour, and n applications give the parent back.
+  Their example `2 3 5 6 1 4 7 8` → `3 4 6 7 2 5 8 1` is printed as `3 4 6 7 2 5 78 1`.
+  Doubtful as a mutation; add only if wanted for completeness.
+
 ## From Pulat and Deveci Kocakoç (2019)
 
 Pulat and Deveci Kocakoç, "Gezgin Satıcı Probleminin Genetik Algoritmalar Kullanarak Çözümünde Çaprazlama Operatörlerinin Örnek Olaylar Bazlı İncelenmesi" (Investigation of crossover operators using genetic algorithms in the solution of the traveling salesman problem based on case studies), *İzmir İktisat Dergisi* 34(2), 225-243, 2019, doi [10.24988/ije.2019342825](https://doi.org/10.24988/ije.2019342825) ([PDF](https://dergipark.org.tr/en/download/article-file/814228)).

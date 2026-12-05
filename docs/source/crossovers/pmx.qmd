@@ -92,10 +92,39 @@ The code reproduces the PMX examples of @starkweather1991 (figures 4 and 5: `h i
 Descriptions differ only in which child gets which segment.
 @cicirello2023 calls it the partially matched crossover and also describes UPMX, which swaps at randomly chosen positions instead of a segment; Pyevolve3 does not have it.
 [EPMX](epmx.qmd) is a variant with a single cut point.
+[IPMX](#ipmx-sorted-segment) of @sharma2024 is PMX with the segment sorted; it is PMX with the genome parameter `pmx_sorted_segment`.
+
+## IPMX: sorted segment
+
+IPMX, the increasing partially mapped crossover of @sharma2024, is PMX with the genome parameter `pmx_sorted_segment`:
+
+```python
+genome.setParams(pmx_sorted_segment=True)
+```
+
+It draws the same cut points and fills the positions outside the segment exactly as PMX, by the mapping of the two segments as the parents have them; only the segment of each child is then sorted in increasing order of city.
+@sharma2024 describe it as: arrange the bits between the cut points in increasing order, map these portions onto the other parent, fill the bits without conflict from the parent and the others by the partial mapping; their example uses the mapping of the unsorted segments (1 ↔ 6, 8 ↔ 4 ↔ 5 ↔ 3).
+
+Their example, with the cities placed as in the [running example](../permutation_crossovers.qmd#the-running-example) to give lengths, has cut points 2 and 6:
+
+| | PMX | IPMX | length (PMX / IPMX) |
+|---|---|---|---:|
+| mom (P1) | `1 2 [3 4 5 6] 7 8` | | 176 |
+| dad (P2) | `2 7 [5 8 4 1] 6 3` | | 281 |
+| sister (their O2) | `2 7 [3 4 5 6] 1 8` | `2 7 [3 4 5 6] 1 8` | 222 / 222 |
+| brother (their O1) | `6 2 [5 8 4 1] 7 3` | `6 2 [1 4 5 8] 7 3` | 297 / 266 |
+
+The code reproduces both children; `tests/test_crossovers_literature.py` checks them.
+Mom's segment `3 4 5 6` is already sorted, so the sister is the PMX sister; in the running example both segments (`4 5 6` and `1 6 8`) are sorted, and IPMX gives the PMX children.
+
+Sorting by city number has no meaning for a tour, as the numbers of the cities are arbitrary: the sorted segment keeps the cities and positions of the PMX segment but not the order, so it loses the edges and precedences that PMX takes from the parent's segment.
+In the example the sorted brother happens to be shorter; in general the sorted segment is a tour through those cities in an arbitrary order.
+@sharma2024 give the operator and its worked example but no experiments.
 
 ## References
 
 The partially mapped crossover was proposed by @goldberg1985.
+IPMX, PMX with a sorted segment, is from @sharma2024.
 @starkweather1991 describe it with two worked examples and compare it with five other crossovers; @cicirello2023 describes the swap form and compares it on landscapes where positions, edges or precedences matter.
 
 ::: {#refs}

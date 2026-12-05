@@ -26,6 +26,12 @@ What's new on the release 0.8:
 > 1 to n - 2 into `[0, r1)`, `[r1, r2)` and `[r2, n)`, as in the paper (2022), and no longer fails on tours of two
 > cities (tours of fewer than four cities give copies of the parents). Results of GAs using CSOX change.
 
+**New: IPMX, PMX with a sorted segment**
+
+> `G1DListCrossoverPMX` with the genome parameter `pmx_sorted_segment=True` is IPMX, the increasing partially mapped
+> crossover of Sharma, Chaudhary, Rathour and Mishra (2024): the PMX children with each child's segment sorted in
+> increasing order of city. By default PMX is unchanged.
+
 **New: CutCrossfill as Eiben and Smith fill it**
 
 > `G1DListCrossoverCutCrossfill` with the genome parameter `cutcrossfill_after_cut=True` reads the other parent from

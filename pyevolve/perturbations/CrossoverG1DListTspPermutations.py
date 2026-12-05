@@ -212,6 +212,8 @@ def _pmx_child(p1, p2, c1, c2):
 
 def G1DListCrossoverPMX(genome, **args):
     """ The PMX Crossover for G1DList  (Partially Mapped Crossover) proposed by Goldberg, David E. and Lingle, Robert in Alleles Loci and the Traveling Salesman Problem in 1985
+
+    With the genome parameter ``pmx_sorted_segment`` set (``genome.setParams(pmx_sorted_segment=True)``), it is IPMX, the increasing partially mapped crossover of Sharma, Chaudhary, Rathour and Mishra (2024): the same children with each child's segment sorted in increasing order of city.
     """  # noqa: E501
 
     sister = None
@@ -235,6 +237,11 @@ def G1DListCrossoverPMX(genome, **args):
 
     if args["count"] == 2:
         brother = _pmx_child(gDad, gMom, c1, c2)
+
+    if gMom.getParam("pmx_sorted_segment", False):
+        for child in (sister, brother):
+            if child is not None:
+                child.genomeList[c1:c2] = sorted(child.genomeList[c1:c2])
 
     checkTspListIntegrity(gMom, gDad, sister, brother)
 

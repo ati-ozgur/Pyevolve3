@@ -352,6 +352,30 @@ class CutCrossfillAfterCutIsOXFromTheStartTestCase(unittest.TestCase):
                 self.assertEqual(brother.genomeList, tsp2._ox_child(dad.genomeList, mom.genomeList, 0, cut - 1))
 
 
+class IPMXIsPMXWithSortedSegmentTestCase(unittest.TestCase):
+    """With ``pmx_sorted_segment`` (IPMX), PMX gives its children with the segment sorted, also for ``count=1``."""
+
+    def test_same_children_sorted(self):
+        for seed in range(100):
+            with self.subTest(seed=seed):
+                mom, dad = _random_parents(seed)
+                draw = random.Random(seed)
+                c1, c2 = sorted(draw.sample(range(1, len(mom)), 2))
+                with patch.object(tsp, "rand_randint", side_effect=[c1, c2]):
+                    pmx = tsp.G1DListCrossoverPMX(None, mom=mom, dad=dad, count=2)
+                for genome in (mom, dad):
+                    genome.setParams(pmx_sorted_segment=True)
+                for count in (1, 2):
+                    with patch.object(tsp, "rand_randint", side_effect=[c1, c2]):
+                        ipmx = tsp.G1DListCrossoverPMX(None, mom=mom, dad=dad, count=count)
+                    for plain, sorted_child in zip(pmx[:count], ipmx):
+                        expected = list(plain.genomeList)
+                        expected[c1:c2] = sorted(expected[c1:c2])
+                        self.assertEqual(sorted_child.genomeList, expected)
+                    if count == 1:
+                        self.assertIsNone(ipmx[1])
+
+
 class HXIsCutCrossfillInTheMiddleTestCase(unittest.TestCase):
     """HX gives the children of CutCrossfill with the cut point at N // 2 (the docs say so)."""
 
