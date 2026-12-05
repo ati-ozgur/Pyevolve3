@@ -352,8 +352,8 @@ class SteelOrdersTestCase(TestCase):
 
     def test_bundled_datasets(self):
         names = list_steel_datasets()
-        self.assertEqual(len(names), 8)  # 2 csp_final + 6 synthetic (1, 2, 7 days x 2 seeds)
-        self.assertEqual(sum("synthetic" in name for name in names), 6)
+        self.assertEqual(len(names), 46)  # 2 csp_final + 6 synthetic (1, 2, 7 days x 2 seeds) + 38 article
+        self.assertEqual(sum("synthetic" in name for name in names), 44)
         orders = load_steel_orders(names[1])
         self.assertEqual((len(orders), len(orders.slabs)), (80, 800))
         self.assertTrue(orders.pieces_identical())
@@ -782,6 +782,46 @@ class SteelHeatTestCase(TestCase):
         # rest of dad [5 6 | 3 | 7 | 4 2]: the first one-side match nearest to position 0 is boundary 2
         self.assertEqual(unaware.getInternalList(), [5, 6, 0, 1, 2, 3, 7, 4])
         self.assertEqual(aware.getInternalList(), [5, 6, 0, 1, 3, 7, 4, 2])
+
+    def test_heat_crossover_distance_matrix(self):
+        carbons = (0.05, 0.05, 0.10, 0.10, 0.10, 0.10)
+        rows = [{"width": 1500.0, "thickness_end": 4.0, "carbon_content": carbon, "weight": 50.0,
+                 "piece_id": f"{order + 1}_{order}"} for order, carbon in enumerate(carbons)]
+        orders = SlabOrders(rows)  # one slab per order
+        mom, dad = G1DList.G1DList(6), G1DList.G1DList(6)
+        mom.setInternalList([0, 1, 2, 3, 4, 5])  # heats [0 1] (0.05) [2 3 4 5] (0.10, 200 t)
+        dad.setInternalList([5, 3, 0, 4, 2, 1])
+        distances = [[10] * 6 for _ in range(6)]
+        distances[5][4] = distances[4][3] = 1  # cheap chain 5 -> 4 -> 3
+        distances[2][0] = 1  # the copied heat [0 1] fits best after slab 2
+        target = "pyevolve.planning.steel.sequencing.rand_randint"
+        # sister: mom's heat 0 = [0 1]; without a matrix the rest keeps dad's order [5 3 4 2]
+        with patch(target, side_effect=[0, 1]):
+            plain = make_heat_crossover(orders)(None, mom=mom, dad=dad, count=1)[0]
+        self.assertEqual([slab for slab in plain.getInternalList() if slab > 1], [5, 3, 4, 2])
+        # with the matrix the rest is chained IGX-like from 5 (5 -> 4 -> 3 -> 2); of the heat boundaries 0 and 4 the
+        # run adds the least distance at 4
+        with patch(target, side_effect=[0, 1]):
+            aware = make_heat_crossover(orders, distance_matrix=distances)(None, mom=mom, dad=dad, count=1)[0]
+        self.assertEqual(aware.getInternalList(), [5, 4, 3, 2, 0, 1])
+
+    def test_heat_crossover_distance_matrix_random_parents(self):
+        orders = load_steel_orders(list_steel_datasets()[1])
+        size = len(orders.slabs)
+        distances = [[random.Random(a * 10000 + b).random() for b in range(size)] for a in range(size)]
+        crossover = make_heat_crossover(orders, max_weight=2000, distance_matrix=distances)
+        random.seed(3)
+        for _ in range(5):
+            mom, dad = G1DList.G1DList(size), G1DList.G1DList(size)
+            mom.setInternalList(random.sample(range(size), size))
+            dad.setInternalList(random.sample(range(size), size))
+            before = (list(mom.getInternalList()), list(dad.getInternalList()))
+            for count in (1, 2):
+                children = [child for child in crossover(None, mom=mom, dad=dad, count=count) if child is not None]
+                self.assertEqual(len(children), count)
+                for child in children:
+                    self.assertEqual(sorted(child.getInternalList()), list(range(size)))
+            self.assertEqual((mom.getInternalList(), dad.getInternalList()), before)
 
     def test_order_heat_crossover(self):
         rows = [{"width": width, "thickness_end": 4.0, "carbon_content": carbon, "weight": 50.0,

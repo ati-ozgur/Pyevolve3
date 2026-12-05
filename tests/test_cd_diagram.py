@@ -241,3 +241,42 @@ class GraphTestCase(TestCase):
         outfile = os.path.join(self.tmp.name, "cd")
         main(["--cd", "-f", filename, "-o", outfile, "-e", "svg"])
         self.assertTrue(os.path.exists(outfile + ".svg"))
+
+
+class PairwiseTestCase(TestCase):
+    def test_mann_whitney_exact_matches_scipy(self):
+        # reference values from scipy.stats.mannwhitneyu(..., method="exact")
+        result = cd_diagram.mann_whitney_u([1, 2, 3], [4, 5, 6])
+        self.assertEqual((result.u, result.exact), (0.0, True))
+        self.assertAlmostEqual(result.pvalue, 0.1)  # the smallest p-value with 3 runs each
+        result = cd_diagram.mann_whitney_u([1.1, 2.2, 3.5, 4, 8, 9], [5, 6, 7, 10, 11, 12])
+        self.assertEqual(result.u, 6.0)
+        self.assertAlmostEqual(result.pvalue, 0.06493506493506493)
+        result = cd_diagram.mann_whitney_u(list(range(30)), [x + 10.5 for x in range(30)])
+        self.assertTrue(result.exact)
+        self.assertAlmostEqual(result.pvalue, 7.215017756201367e-05, places=12)
+
+    def test_mann_whitney_normal_approximation_matches_scipy(self):
+        # scipy.stats.mannwhitneyu(..., method="asymptotic") (continuity and tie correction)
+        result = cd_diagram.mann_whitney_u(list(range(30)), [x + 10.5 for x in range(30)], exact_limit=0)
+        self.assertFalse(result.exact)
+        self.assertAlmostEqual(result.pvalue, 0.00012477053789099933, places=12)
+        result = cd_diagram.mann_whitney_u([1, 1, 2], [2, 3, 3])  # ties: always the approximation
+        self.assertFalse(result.exact)
+        self.assertAlmostEqual(result.pvalue, 0.11014892418594699, places=12)
+        self.assertEqual(cd_diagram.mann_whitney_u([5, 5], [5, 5]).pvalue, 1.0)
+        with self.assertRaises(ValueError):
+            cd_diagram.mann_whitney_u([], [1])
+
+    def test_vargha_delaney_a12(self):
+        self.assertAlmostEqual(cd_diagram.vargha_delaney_a12([1, 2, 3], [2, 3, 4]), 2 / 9)
+        self.assertEqual(cd_diagram.vargha_delaney_a12([1, 2], [1, 2]), 0.5)
+        self.assertEqual(cd_diagram.a12_magnitude(0.52), "negligible")
+        self.assertEqual(cd_diagram.a12_magnitude(0.4), "small")
+        self.assertEqual(cd_diagram.a12_magnitude(0.67), "medium")
+        self.assertEqual(cd_diagram.a12_magnitude(0.0), "large")
+
+    def test_holm(self):
+        self.assertEqual(cd_diagram.holm([0.01, 0.04, 0.03, 0.005]), [0.03, 0.06, 0.06, 0.02])
+        self.assertEqual(cd_diagram.holm([0.5, 0.9]), [1.0, 1.0])
+        self.assertEqual(cd_diagram.holm([]), [])

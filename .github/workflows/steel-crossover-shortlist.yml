@@ -188,7 +188,7 @@ jobs:
         sed -n '/^### Coffin shapes/,$p' coffins.md >> report.md  # only the coffin section, the rest is above
         rm coffins.md
         echo "" >> report.md
-        echo "The CD diagram (cd_diagram.png, cd_diagram.svg) and the coffin figures (coffins/*.png) are in the steel-crossover-shortlist-report artifact." >> report.md
+        echo "The CD diagrams (cd_diagram_*.png, cd_diagram_*.svg) and the coffin figures (coffins/*.png) are in the steel-crossover-shortlist-report artifact." >> report.md
         cat report.md
         cat report.md >> "$GITHUB_STEP_SUMMARY"
     - name: Merge the run databases for pyevolve_graph
@@ -212,7 +212,7 @@ jobs:
         name: steel-crossover-shortlist-report
         path: |
           report.md
-          cd_diagram.png
-          cd_diagram.svg
+          cd_diagram_*.png
+          cd_diagram_*.svg
           coffins/*.png
           results/*.csv

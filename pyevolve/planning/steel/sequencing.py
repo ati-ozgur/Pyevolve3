@@ -570,7 +570,7 @@ def split_into_heats(slabs, slab_sequence, heat_size=200, grade=carbon_content_o
             for start, end, _ in _heat_bounds(slab_sequence, weight, grades, heat_size, campaign_starts)]
 
 
-def make_heat_crossover(slab_orders, heat_size=200, grade=carbon_content_of, max_weight=None):
+def make_heat_crossover(slab_orders, heat_size=200, grade=carbon_content_of, max_weight=None, distance_matrix=None):
     """Return a heat-size aware crossover for slab permutations.
 
     For each child, the donor parent (mom for the sister, dad for the brother) is cut into heats (:func:`split_into_heats`) and a random run of consecutive heats is copied unchanged: the child inherits complete, single-grade, well-filled heats.
@@ -578,6 +578,10 @@ def make_heat_crossover(slab_orders, heat_size=200, grade=carbon_content_of, max
     Heats are read off the child's sequence again by the evaluator, so a child never mixes carbon contents in a heat.
     With ``max_weight`` (the campaign tonnage of :class:`CampaignRules`) the donor's heats are cut at its roll changes like the evaluator cuts them (:func:`campaign_starts`), so a copied heat is a heat the evaluator also saw.
     The copied run usually cuts orders, so children have splits; :func:`make_order_heat_crossover` keeps every order whole.
+
+    With a slab-to-slab ``distance_matrix`` (list of rows) the crossover also uses the costs (direct "heatIGX" in example 14, the slab version of :func:`make_order_heat_crossover` with a matrix).
+    The other slabs are chained like IGX (``G1DListCrossoverIGX``): starting from the first of them in the other parent, always go to the nearest of the current slab's neighbours in either parent (copied heats left out).
+    The copied heats go to the heat boundary where they add the least distance (``d(before, first) + d(last, after) - d(before, after)``); ties as above.
     """  # noqa: E501
     slabs = slab_orders.slabs
     weight = [slab["weight"] for slab in slabs]
@@ -597,6 +601,8 @@ def make_heat_crossover(slab_orders, heat_size=200, grade=carbon_content_of, max
         rest = [slab for slab in other if slab not in taken]
         if not rest:
             return segment
+        if distance_matrix is not None and len(rest) > 1:
+            rest = _igx_child(rest[0], [slab for slab in donor if slab not in taken], rest, distance_matrix)
         target = min(heats[c1][0], len(rest))
         boundaries = {0, len(rest)}
         boundaries.update(end for _, end, _ in _heat_bounds(rest, weight, grade_of, heat_size))
@@ -605,7 +611,9 @@ def make_heat_crossover(slab_orders, heat_size=200, grade=carbon_content_of, max
         def preference(boundary):
             matches = ((boundary > 0 and grade_of[rest[boundary - 1]] == first)
                        + (boundary < len(rest) and grade_of[rest[boundary]] == last))
-            return (-matches, abs(boundary - target), boundary)
+            added = _added_distance(distance_matrix, rest[boundary - 1] if boundary > 0 else None, segment[0],
+                                    segment[-1], rest[boundary] if boundary < len(rest) else None)
+            return (added, -matches, abs(boundary - target), boundary)
 
         boundary = min(boundaries, key=preference)
         return rest[:boundary] + segment + rest[boundary:]

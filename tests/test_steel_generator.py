@@ -7,9 +7,11 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from pyevolve.planning.steel import (
+    ARTICLE_DATASETS,
     SLAB_COLUMNS,
     SYNTHETIC_DATASETS,
     SlabOrders,
+    article_dataset_name,
     combined_penalty_transition_cost,
     evenly_spaced_levels,
     generate_slabs,
@@ -23,7 +25,7 @@ from pyevolve.planning.steel import (
     write_slabs_csv,
     write_synthetic_datasets,
 )
-from pyevolve.planning.steel.generator import main
+from pyevolve.planning.steel.generator import _splittable, main
 
 
 class SteelGeneratorTestCase(TestCase):
@@ -149,6 +151,40 @@ class SteelGeneratorTestCase(TestCase):
             paths = write_synthetic_datasets(directory, {name: SYNTHETIC_DATASETS[name]})
             self.assertEqual(paths, [Path(directory) / f"{name}.csv"])
             self.assertEqual(read_slabs(paths[0]), load_steel_slabs(name))
+
+    def test_article_datasets_are_bundled_and_reproducible(self):
+        self.assertEqual(len(ARTICLE_DATASETS), 38)
+        self.assertLessEqual(set(ARTICLE_DATASETS), set(list_steel_datasets()))
+        self.assertIn("slab_data_synthetic_2day_c5_o250-350_seed3", ARTICLE_DATASETS)
+        self.assertEqual(article_dataset_name(1, None, (50, 400), 2), "slab_data_synthetic_1day_ccont_o50-400_seed2")
+        for name, settings in ARTICLE_DATASETS.items():
+            slabs = load_steel_slabs(name)
+            self.assertEqual(slabs, generate_slabs(**settings), name)
+            orders = SlabOrders(slabs)
+            self.assertEqual(sum(orders.weights), settings["total_weight"], name)
+            low, high = settings["order_weight_range"]
+            self.assertTrue(all(low <= weight <= high for weight in orders.weights), name)
+            carbons = {order["carbon_content"] for order in orders.heads}
+            if settings["carbon_levels"] is None:  # uniform 0.03-0.27, rounded to 2 decimals
+                self.assertTrue(all(0.03 <= carbon <= 0.27 and round(carbon, 2) == carbon for carbon in carbons), name)
+            else:
+                self.assertLessEqual(len(carbons), settings["carbon_levels"], name)
+        # the c10 / 50-400 t cells are the synthetic datasets of the same size and seed
+        for days in (1, 2):
+            for seed in (1, 2):
+                self.assertEqual(load_steel_slabs(article_dataset_name(days, 10, (50, 400), seed)),
+                                 load_steel_slabs(f"slab_data_synthetic_{days}day_seed{seed}"))
+
+    def test_total_weight_rest_is_always_splittable(self):
+        self.assertTrue(_splittable(0, 25, 35))
+        self.assertTrue(_splittable(35, 25, 35))
+        self.assertFalse(_splittable(36, 25, 35))
+        self.assertFalse(_splittable(49, 25, 35))
+        self.assertTrue(_splittable(50, 25, 35))
+        for seed in range(20):
+            orders = SlabOrders(generate_slabs(total_weight=1000, order_weight_range=(250, 350), seed=seed))
+            self.assertEqual(sum(orders.weights), 1000)
+            self.assertTrue(all(250 <= weight <= 350 for weight in orders.weights))
 
     def test_command_line_days(self):
         out = io.StringIO()

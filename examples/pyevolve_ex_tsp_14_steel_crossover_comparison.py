@@ -19,24 +19,34 @@ The heat-aware crossover `heat` runs in both modes too:
 - **direct heat** (`make_heat_crossover` with the campaign tonnage): copies a run of complete heats (cut at roll changes like the evaluator) from one parent and inserts it where the carbon content matches; it splits orders
 - **order heat** (`make_order_heat_crossover`): copies a run of whole carbon runs (consecutive orders of one carbon content) of one parent's order sequence and inserts it where the carbon content matches, preferring places where the width does not widen; orders stay whole
 
-`heatIGX` (order mode only) is the order heat crossover with the distance matrix below (`make_order_heat_crossover(..., distance_matrix=...)`): it copies a run of carbon runs the same way, but chains the other orders like IGX (nearest neighbour in either parent) and inserts the run where it adds the least distance, instead of keeping the other parent's order.
+`heatIGX` is the heat crossover of the mode with the distance matrix below: in order mode `make_order_heat_crossover(..., distance_matrix=...)` copies a run of carbon runs the same way, but chains the other orders like IGX (nearest neighbour in either parent) and inserts the run where it adds the least distance, instead of keeping the other parent's order; in direct mode `make_heat_crossover(..., distance_matrix=...)` does the same with slabs: it copies a run of complete heats, chains the other slabs like IGX and inserts the heats at the heat boundary where they add the least distance.
 
 The distance-aware crossovers (`DISTANCE_AWARE_CROSSOVERS`: GX, IGX, SCX, CSOX) get the campaign model's `distance_matrix`: its transition penalties plus the expected cost of a carbon change (`carbon_change_pair_cost`: the carbon change penalty plus half a heat of waste, 1500 with the defaults) between orders of different carbon content (``--ga carbon_aware_distances=0`` leaves the carbon penalty out, as up to version 0.8), order-to-order in order mode, slab-to-slab (looked up through each slab's order) in direct mode.
 Each combination runs for every seed and both GA setups of example 13 (`sorted start`: a share of sorted individuals, the GA's default linear ranking selection; `random start`: tournament selection); ``--ga`` sets the GA as ``key=value`` pairs: ``generations`` (1000), ``population_size`` (80), ``mutation_rate`` (0.5, every mutator), ``heat_mutator`` (1: use the campaign-aware `make_heat_mutator`, which tops up underfilled heats and moves heats next to a heat of the same carbon content; 0: off), ``carbon_aware_distances`` (1, see above), ``insertion_mutator`` (0: off; 1: also `G1DListMutatorInsertion`, which moves single slabs and so splits orders; up to version 0.8 the only mutators were the block move and this one), ``sorted_share`` (0.2), ``sorted_crossover_rate`` (0.5), ``random_crossover_rate`` (0.9) and ``tournament_pool`` (3).
 
-Some library crossovers are very slow on 800-2000 slabs (one direct IGX or SCX call on 800 slabs takes over a second), so every run stops after its generations or after `--max-minutes`, whichever comes first; the table reports the generations each run reached, so compare costs together with that column.
+Some library crossovers are very slow on 800-2000 slabs (one direct IGX or SCX call on 800 slabs takes over a second), so every run stops after its generations or after `--max-minutes` (default 50), whichever comes first; ``--max-minutes none`` removes the time limit, so every run stops only after its generations (as in the final comparison of the article).
+The table reports the generations each run reached, and the report warns about every run that did not reach its generations, so their costs are not mistaken for comparable ones.
 
 `--crossover` (like `--dataset`) takes names or unique parts of names separated by spaces or commas, e.g. `--crossover "none PMX CSOX"`, or `all` (the default).
+`--seeds` takes seeds and ranges, e.g. ``--seeds 1-10`` or ``--seeds 1 2 3`` (the default ``1-3``).
+`--shard K/N` runs only the K-th of N nearly equal parts of the selected runs (every N-th run from the K-th on, so every part mixes datasets and crossovers), for parallel jobs whose results files are merged afterwards.
 
 The full comparison takes many hours.
-It is meant to run in the cloud: the GitHub Actions workflow `.github/workflows/steel-crossover-comparison.yml` runs one job per dataset, mode and crossover (`--dataset`, `--mode`, `--crossover`, writing `--csv`), and a final job prints the report (`--report`): a podium table with the three best crossovers and the no-crossover baselines per scenario (dataset and GA setup), one table of all results ranked within each scenario, and a critical difference (CD) comparison over all scenarios.
-Its `crossovers` input picks the crossovers (default: `none`, the 11 crossovers of version 0.7, `heat` and `heatIGX`, the latter in order mode only; `all` for every one).
+It is meant to run in the cloud: the GitHub Actions workflow `.github/workflows/steel-crossover-comparison.yml` splits the selected runs into one job per `--shard` (by default the article datasets, every crossover in both modes, seeds 1-10, no time limit, 250 jobs), and a final job merges the results files and prints the report (`--report`): a podium table with the three best crossovers and the no-crossover baselines per scenario (dataset and GA setup), one table of all results ranked within each scenario, the critical difference (CD) comparisons and, with its `pairwise` input, the pairwise tests; it is headed by the commit and the URL of the workflow run.
 The smaller workflow `.github/workflows/steel-crossover-shortlist.yml` runs a shortlist of crossovers in order mode only (`order_crossovers` input, default `none heat heatIGX GX IGX SCX CSOX OX6 CutCrossfill TPX PMX`) plus direct-mode baselines (`direct_crossovers`, default `none heat`), one job per dataset and mode + crossover, with the same report.
 
-The CD comparison (`pyevolve.cd_diagram`, Demšar 2006) treats every mode + crossover (``direct ERX``, ``order ERX``, ``direct heat``, ...) as one algorithm and every dataset x GA setup x seed as one problem, ranks the algorithms by cost within each problem and tests the average ranks (Friedman test, Nemenyi critical difference).
-Its table lists the average ranks with letters for the groups that are not significantly different; ``--cd-diagram FILE`` also draws the diagram (needs matplotlib; the file extension sets the format, e.g. ``cd.png`` or ``cd.svg``) and ``--alpha`` sets the significance level (0.05).
-An algorithm missing from some problem (e.g. a failed job) is left out of the CD comparison, and the report says so.
-``--dataset`` takes one or more dataset names or unique parts of them (``"80 200"``), or ``all``.
+**Critical difference comparisons** (`pyevolve.cd_diagram`, Demšar 2006).
+Every dataset (instance) is one problem: the GA seeds are repeated runs on the same instance, not independent problems, so the costs of the seeds of an algorithm on a dataset are first combined (``--cd-aggregate``: ``mean``, the default, or ``median``), then the algorithms are ranked by that cost within each dataset and the average ranks tested (Friedman test, Nemenyi critical difference).
+The number of problems N is the number of datasets, whatever the number of seeds.
+The GA setup and the mode belong to the algorithm, not to the problem: there is one comparison per GA setup and mode, whose algorithms are the crossovers (``heat``, ``PMX``, ...), and one overall comparison, whose algorithms are setup + mode + crossover (``sorted start, order heat``, ...).
+Each table gives N and k (the number of algorithms) and lists the average ranks with letters for the groups that are not significantly different; ``--cd-diagram FILE`` also draws every diagram (needs matplotlib; the file extension sets the format, ``cd.png`` gives ``cd_sorted_start_order.png``, ..., ``cd_overall.png``) and ``--alpha`` sets the significance level (0.05).
+An algorithm missing from some dataset (e.g. a failed job) is left out of the comparison, and the report says so.
+
+**Pairwise tests per dataset** (for a confirmation run with many seeds).
+``--pairwise "heat heatIGX"`` compares these crossovers (in every mode) with every other algorithm on every dataset and GA setup: the two-sided Mann-Whitney U test of their seeds' costs (exact p-values without ties up to 60 runs; with 3 seeds the smallest possible p-value is 0.1, so use many), Holm-corrected over the tests of a dataset and setup, with the Vargha-Delaney effect size A12.
+The report counts per pair on how many datasets the reference is significantly better, not different or worse; ``--pairwise-csv FILE`` writes every test.
+
+``--dataset`` takes one or more dataset names or unique parts of them (``"80 200"``), ``all`` or ``article``: the 38 generated datasets of `pyevolve.planning.steel.ARTICLE_DATASETS` (1 and 2 days x 5, 10 or continuous carbon levels x 50-400 t or 250-350 t orders x 3 seeds, and two 7-day datasets) and the two csp datasets.
 Run it locally with a selection, e.g.::
 
     python examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py --dataset 80 --mode order --crossover OX \\
@@ -46,10 +56,10 @@ Without arguments it runs everything and prints the table at the end.
 
 **Results file, resuming and progress.**
 Every finished run is appended at once to ``--csv`` (default ``steel_crossover_comparison.csv`` in the current directory).
-Started again with the same file, the example skips the runs already in it, so an interrupted comparison (Ctrl+C, a crash, a reboot) resumes where it stopped; the report at the end covers every run in the file.
+Started again with the same file, the example skips the runs already in it (a run is its dataset, setup, mode, crossover and seed), so an interrupted comparison (Ctrl+C, a crash, a reboot) resumes where it stopped; the report at the end covers every run in the file.
 A resume must use the same ``--plant-rules``, ``--costs``, ``--ga`` and ``--max-minutes`` as the runs in the file (otherwise the example stops), and ``--fresh`` starts over.
 Each finished run prints a line like ``[137/1968] ... 1h12m elapsed, ~9h40m left``: the runs done out of all selected ones, and an estimate of the time left from the average time per run so far.
-The ``stop_reason`` column says whether a run reached its generations (``generations``) or was stopped by ``--max-minutes`` (``time limit``).
+The ``stop_reason`` column says whether a run reached its generations (``generations``) or was stopped by ``--max-minutes`` (``time limit``); ``max_minutes`` is ``none`` without a time limit.
 The report can be printed again from the file at any time, even while the runs go on, with ``--report steel_crossover_comparison.csv``.
 
 **Coffin-shape figures.**
@@ -62,15 +72,15 @@ It works with ``--report`` too::
 
 **GA graphs with pyevolve_graph.**
 ``--db FILE`` records every run with ``DBAdapters.DBSQLite`` (statistics and population every ``--db-frequency`` generations, default 10) into one SQLite file, which the ``pyevolve_graph`` tool plots.
-A run's identify is ``<mode>_<crossover>@<dataset>_<setup>_seed<seed>``, with the dataset's short name (``csp_80orders``, ``synthetic_1day_seed1``, ...), e.g. ``direct_heat@csp_80orders_sorted_start_seed1`` (also stored in the CSV column ``identify``).
+A run's identify is ``<setup>_<mode>_<crossover>@<dataset>#<seed>``, with the dataset's short name (``csp_80orders``, ``synthetic_1day_seed1``, ...), e.g. ``sorted_start_direct_heat@csp_80orders#1`` (also stored in the CSV column ``identify``); ``pyevolve_graph --cd`` so treats every dataset as one problem and averages the seeds, like the overall comparison of the report.
 For example::
 
     python examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py --dataset 80 --mode direct --crossover heat \
         --ga "generations=200" --seeds 1 --db steel.db
-    pyevolve_graph -f steel.db -m -i direct_heat@csp_80orders_sorted_start_seed1 --stats-raw  # best/average/worst cost
-    pyevolve_graph -f steel.db -m -i direct_heat@csp_80orders_sorted_start_seed1 --hm-raw     # population heat map
+    pyevolve_graph -f steel.db -m -i sorted_start_direct_heat@csp_80orders#1 --stats-raw  # best/average/worst cost
+    pyevolve_graph -f steel.db -m -i sorted_start_direct_heat@csp_80orders#1 --hm-raw     # population heat map
     pyevolve_graph -f steel.db -m --compare-raw \
-        -i direct_heat@csp_80orders_sorted_start_seed1,order_ERX@csp_80orders_sorted_start_seed1  # compare (up to 6)
+        -i sorted_start_direct_heat@csp_80orders#1,sorted_start_order_ERX@csp_80orders#1  # compare (up to 6)
     pyevolve_graph -f steel.db -m --cd  # CD diagram
 
 The runs write separate database files that are merged into ``FILE`` as they finish, so parallel workers never share a database; ``--merge-db TARGET SOURCE...`` merges such files (e.g. the databases of the GitHub Actions jobs).
@@ -90,13 +100,14 @@ import sqlite3
 import sys
 import tempfile
 import time
-from collections import defaultdict
-from statistics import mean
+from collections import defaultdict, namedtuple
+from statistics import mean, median
 
 from pyevolve import Consts, DBAdapters, GSimpleGA, cd_diagram
 from pyevolve.perturbations.MutatorG1DListPermutations import G1DListMutatorInsertion
 from pyevolve.planning.parallel import run_parallel_as_completed
 from pyevolve.planning.steel import (
+    ARTICLE_DATASETS,
     COFFIN_VIOLATION_PENALTY,
     HEAT_WASTE_PENALTY,
     ROLL_CHANGE_COST,
@@ -158,9 +169,9 @@ CSV_FIELDS = ["dataset", "slabs", "setup", "mode", "crossover", "seed", "cost", 
 SETTING_FIELDS = ["plant_rules", "costs", "ga", "max_minutes"]
 DEFAULT_CSV = "steel_crossover_comparison.csv"
 HEAT = "heat"  # built per dataset: make_heat_crossover (direct) or make_order_heat_crossover (order)
-HEAT_IGX = "heatIGX"  # built per dataset: make_order_heat_crossover with the order distance matrix (order mode only)
-#: crossovers that have no direct mode
-ORDER_ONLY_CROSSOVERS = {HEAT_IGX}
+HEAT_IGX = "heatIGX"  # built per dataset: the heat crossover of the mode with the distance matrix of the mode
+#: crossovers that have no direct mode (none since heatIGX got its direct version; kept for the workflows)
+ORDER_ONLY_CROSSOVERS = set()
 
 
 def _number(text, key):
@@ -213,6 +224,8 @@ def no_recombination(genome, **args):
 
 CROSSOVERS = {"none": no_recombination, **LIBRARY_CROSSOVERS, HEAT: make_heat_crossover,
               HEAT_IGX: make_order_heat_crossover}
+#: crossovers that get the distance matrix of their mode (direct: slab-to-slab, order: order-to-order)
+DISTANCE_CROSSOVERS = set(DISTANCE_AWARE_CROSSOVERS) | {HEAT_IGX}
 
 
 def slab_distance_matrix(model, order_matrix):
@@ -223,10 +236,14 @@ def slab_distance_matrix(model, order_matrix):
 
 
 def set_crossover(genome, model, crossover, mode, budget):
-    """Set the crossover of ``genome`` for ``mode``: heat crossovers are built for the dataset, the others wrapped by make_order_crossover (order) or used as they are (direct, with the slab distances when distance-aware)."""  # noqa: E501
+    """Set the crossover of ``genome`` for ``mode``: heat crossovers are built for the dataset (heatIGX: ``CROSSOVERS`` maps it to make_order_heat_crossover; with the order distances in order mode, as make_heat_crossover with the slab distances in direct mode), the others wrapped by make_order_crossover (order) or used as they are (direct, with the slab distances when distance-aware)."""  # noqa: E501
     slab_orders = model.slab_orders
-    if crossover is make_order_heat_crossover:
+    if crossover is make_order_heat_crossover and mode == "order":
         genome.crossover.set(make_order_heat_crossover(slab_orders, distance_matrix=budget["order_matrix"]))
+    elif crossover is make_order_heat_crossover:
+        genome.crossover.set(make_heat_crossover(slab_orders, heat_size=model.rules.heat_size,
+                                                 max_weight=model.rules.max_weight,
+                                                 distance_matrix=budget["slab_matrix"]))
     elif crossover is make_heat_crossover and mode == "order":
         genome.crossover.set(make_order_heat_crossover(slab_orders))
     elif crossover is make_heat_crossover:
@@ -290,12 +307,17 @@ def select(names, choice, what):
     return matches
 
 
+def article_datasets():
+    """The datasets of the article comparison (``--dataset article``): the generator's ``ARTICLE_DATASETS`` grid and the two ``slab_data_csp_final_*`` datasets."""  # noqa: E501
+    return list(ARTICLE_DATASETS) + sorted(name for name in list_steel_datasets() if name.startswith("slab_data_csp_"))
+
+
 def select_datasets(text):
-    """Return the datasets of ``text``: ``"all"`` or names / unique parts of names, separated by spaces or commas."""
+    """Return the datasets of ``text``: ``"all"``, ``"article"`` (:func:`article_datasets`) or names / unique parts of names, separated by spaces or commas."""  # noqa: E501
     names = sorted(list_steel_datasets(), key=len)
     selected = []
     for choice in text.replace(",", " ").split() or ["all"]:
-        for dataset in select(names, choice, "dataset"):
+        for dataset in article_datasets() if choice == "article" else select(names, choice, "dataset"):
             if dataset not in selected:
                 selected.append(dataset)
     return selected
@@ -341,9 +363,11 @@ def run_task(task):
         model = make_model(task["dataset"], task["plant_rules"], task["costs"])
         _MODELS[key] = [model, model.distance_matrix(carbon_aware=bool(ga["carbon_aware_distances"])), None]
     model, order_matrix, slab_matrix = _MODELS[key]
-    if task["mode"] == "direct" and task["crossover"] in DISTANCE_AWARE_CROSSOVERS and slab_matrix is None:
+    if task["mode"] == "direct" and task["crossover"] in DISTANCE_CROSSOVERS and slab_matrix is None:
         slab_matrix = _MODELS[key][2] = slab_distance_matrix(model, order_matrix)
     identify = run_identify(task["mode"], task["crossover"], task["dataset"], task["setup"], task["seed"])
+    if task["mode"] == "direct" and task["crossover"] not in DISTANCE_CROSSOVERS:
+        slab_matrix = None
     db_adapter = None
     if task["db_part"]:
         db_adapter = DBAdapters.DBSQLite(dbname=task["db_part"], identify=identify, resetDB=True,
@@ -380,8 +404,16 @@ def dataset_label(dataset):
 
 
 def run_identify(mode, crossover, dataset, setup, seed):
-    """The DB identify of a run, ``"<mode>_<crossover>@<dataset>_<setup>_seed<seed>"`` (:func:`dataset_label`): the ``algorithm@problem`` form that ``pyevolve_graph --cd`` reads, one problem per dataset, setup and seed as in the report."""  # noqa: E501
-    return f"{mode}_{crossover}@{dataset_label(dataset)}_{setup.replace(' ', '_')}_seed{seed}"
+    """The DB identify of a run, ``"<setup>_<mode>_<crossover>@<dataset>#<seed>"`` (:func:`dataset_label`), e.g. ``sorted_start_direct_heat@csp_80orders#1``.
+
+    It is the ``algorithm@problem#run`` form that ``pyevolve_graph --cd`` reads: one problem per dataset (the seeds are runs, averaged per dataset) and one algorithm per GA setup, mode and crossover, like the report's overall CD comparison.
+    """  # noqa: E501
+    return f"{setup.replace(' ', '_')}_{mode}_{crossover}@{dataset_label(dataset)}#{seed}"
+
+
+def run_key(row):
+    """What identifies a run in a results file: ``(dataset, setup, mode, crossover, seed)`` (a row or a task)."""
+    return (row["dataset"], row["setup"], row["mode"], row["crossover"], str(row["seed"]))
 
 
 def merge_databases(target, sources, delete_sources=False):
@@ -426,7 +458,7 @@ def run(args):
             os.remove(args.db)
         parts = tempfile.TemporaryDirectory(prefix=".steel-db-", dir=os.path.dirname(os.path.abspath(args.db)))
     try:
-        _run_tasks(args, {row["identify"] for row in finished}, parts.name if parts else None)
+        _run_tasks(args, {run_key(row) for row in finished}, parts.name if parts else None)
     finally:
         if parts:
             parts.cleanup()
@@ -434,25 +466,28 @@ def run(args):
 
 
 def make_tasks(args, parts_directory=None):
-    """Return the tasks of every selected combination and seed (a tuple holding one dict of plain values each)."""
+    """Return the tasks of every selected combination and seed (a tuple holding one dict of plain values each).
+
+    With ``args.shard = (k, n)`` only every ``n``-th task from the ``k``-th on (1-based): the ``n`` shards split the runs into parts of nearly equal size and mixed datasets and crossovers, for parallel jobs.
+    """  # noqa: E501
     tasks = []
     for dataset, setup_name, mode, name in combinations(args):
         for seed in args.seeds:
-            db_part = None
-            if parts_directory:
-                db_part = os.path.join(parts_directory, f"run{len(tasks)}.db")
-            tasks.append(({"dataset": dataset, "setup": setup_name, "mode": mode, "crossover": name, "seed": seed,
-                           "max_seconds": args.max_minutes * 60, "max_minutes": format_minutes(args.max_minutes),
-                           "plant_rules": args.plant_rules, "costs": args.costs, "ga": args.ga, "db_part": db_part,
-                           "db_frequency": args.db_frequency},))
-    return tasks
+            tasks.append({"dataset": dataset, "setup": setup_name, "mode": mode, "crossover": name, "seed": seed,
+                          "max_seconds": None if args.max_minutes is None else args.max_minutes * 60,
+                          "max_minutes": format_minutes(args.max_minutes), "plant_rules": args.plant_rules,
+                          "costs": args.costs, "ga": args.ga, "db_part": None, "db_frequency": args.db_frequency})
+    shard, shards = getattr(args, "shard", None) or (1, 1)
+    tasks = tasks[shard - 1::shards]
+    if parts_directory:
+        for number, task in enumerate(tasks):
+            task["db_part"] = os.path.join(parts_directory, f"run{number}.db")
+    return [(task,) for task in tasks]
 
 
 def _run_tasks(args, finished, parts_directory):
     tasks = make_tasks(args, parts_directory)
-    todo = [task for task in tasks
-            if run_identify(task[0]["mode"], task[0]["crossover"], task[0]["dataset"], task[0]["setup"],
-                            task[0]["seed"]) not in finished]
+    todo = [task for task in tasks if run_key(task[0]) not in finished]
     done_before = len(tasks) - len(todo)
     print(f"{len(tasks)} runs selected, {done_before} already in {args.csv}, {len(todo)} to run", flush=True)
     start = time.time()
@@ -474,8 +509,50 @@ def _run_tasks(args, finished, parts_directory):
 
 
 def format_minutes(minutes):
-    """``50.0`` -> ``"50"``: the ``--max-minutes`` value as stored in the CSV."""
-    return f"{minutes:g}"
+    """``50.0`` -> ``"50"``, ``None`` -> ``"none"``: the ``--max-minutes`` value as stored in the CSV."""
+    return "none" if minutes is None else f"{minutes:g}"
+
+
+def parse_minutes(text):
+    """``--max-minutes``: a positive number, or ``none`` / ``0`` for no time limit (``None``)."""
+    if text.lower() == "none":
+        return None
+    try:
+        minutes = float(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"{text!r} is not a number or none") from None
+    if minutes < 0:
+        raise argparse.ArgumentTypeError("must not be negative")
+    return minutes or None
+
+
+def parse_seeds(items):
+    """``["1-3", "7"]`` -> ``[1, 2, 3, 7]``: seeds and ranges of seeds (``--seeds``), separated by spaces or commas."""
+    seeds = []
+    for item in " ".join(items).replace(",", " ").split():
+        first, separator, last = item.partition("-")
+        try:
+            values = range(int(first), int(last) + 1) if separator else [int(first)]
+        except ValueError:
+            raise SystemExit(f"--seeds: {item!r} is not a seed or a range like 1-10") from None
+        if not values:
+            raise SystemExit(f"--seeds: the range {item!r} is empty")
+        seeds.extend(seed for seed in values if seed not in seeds)
+    if not seeds:
+        raise SystemExit("--seeds: no seed given")
+    return seeds
+
+
+def parse_shard(text):
+    """``"3/200"`` -> ``(3, 200)`` (``--shard``)."""
+    shard, separator, shards = text.partition("/")
+    try:
+        shard, shards = int(shard), int(shards)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"{text!r} is not K/N") from None
+    if not separator or not 1 <= shard <= shards:
+        raise argparse.ArgumentTypeError(f"{text!r}: need K/N with 1 <= K <= N")
+    return shard, shards
 
 
 def format_duration(seconds):
@@ -507,9 +584,9 @@ def read_finished_rows(path):
                          "cannot be resumed; use --fresh to start over or another --csv file")
     rows, seen = [], set()
     for row in reader:
-        if None in row or None in row.values() or row["identify"] in seen:
+        if None in row or None in row.values() or run_key(row) in seen:
             continue  # malformed or a duplicate
-        seen.add(row["identify"])
+        seen.add(run_key(row))
         rows.append(row)
     return rows
 
@@ -622,26 +699,67 @@ def print_settings(rows, out=sys.stdout):
         print("\n**Warning:** the results were run with different settings; they are not comparable.", file=out)
 
 
-def cd_comparison(rows, alpha=0.05):
-    """Critical difference comparison of the mode + crossover combinations over all scenarios and seeds.
+#: How the GA seeds of one dataset and algorithm are combined into its score for the CD comparisons (``--cd-aggregate``)
+CD_AGGREGATES = ["mean", "median"]
 
-    Every ``(dataset, setup, seed)`` is one problem and every ``"<mode> <crossover>"`` one algorithm, scored by its cost (lower is better).
-    Algorithms without a cost on every problem are left out.
+CDComparison = namedtuple("CDComparison", ["title", "name", "result", "left_out", "seeds"])
+CDComparison.__doc__ = """One critical difference comparison of :func:`cd_comparisons`.
 
-    Returns ``(cd_diagram.CDResult, left-out algorithms)``; the result is ``None`` when fewer than two algorithms or problems remain.
-    """  # noqa: E501
-    table = defaultdict(dict)
-    for row in rows:
-        problem = f"{dataset_label(row['dataset'])}, {row['setup']}, seed {row['seed']}"
-        table[problem][f"{row['mode']} {row['crossover']}"] = float(row["cost"])
+- `title`: e.g. ``"sorted start, order mode"`` or ``"overall"``
+- `name`: the same for file names, e.g. ``"sorted_start_order"``
+- `result`: the ``cd_diagram.CDResult`` (``None`` when fewer than two algorithms or datasets remain)
+- `left_out`: the algorithms without a score on every dataset
+- `seeds`: ``(fewest, most)`` seeds behind one score
+"""
+
+
+def _cd_comparison(title, name, records, alpha, aggregate):
+    """One comparison from ``(dataset, algorithm, cost)`` records: the seeds of a dataset and algorithm are aggregated first."""  # noqa: E501
+    counts = defaultdict(int)
+    for problem, algorithm, _ in records:
+        counts[(problem, algorithm)] += 1
+    table = cd_diagram.build_score_table(records, aggregate=aggregate)
     algorithms = {algorithm for scores in table.values() for algorithm in scores}
     complete = sorted(algorithm for algorithm in algorithms if all(algorithm in scores for scores in table.values()))
-    left_out = sorted(algorithms - set(complete))
     table = {problem: {algorithm: scores[algorithm] for algorithm in complete} for problem, scores in table.items()}
+    seeds = (min(counts.values()), max(counts.values())) if counts else (0, 0)
     try:
-        return cd_diagram.compute_cd(table, minimize=True, alpha=alpha), left_out
+        result = cd_diagram.compute_cd(table, minimize=True, alpha=alpha)
     except ValueError:
-        return None, left_out
+        result = None
+    return CDComparison(title, name, result, sorted(algorithms - set(complete)), seeds)
+
+
+def cd_comparisons(rows, alpha=0.05, aggregate="mean"):
+    """Critical difference comparisons of the crossovers (Demšar 2006), with every dataset (instance) as one problem.
+
+    The GA seeds are repeated runs on the same instance, not independent problems, so the costs of the seeds of a dataset and algorithm are first combined (``aggregate``: ``"mean"`` or ``"median"``), then ranked; the number of problems N is the number of datasets, whatever the number of seeds.
+    The GA setup (sorted / random start) and the mode belong to the algorithm, not to the problem:
+
+    - one comparison per GA setup and mode, the algorithms being the crossovers (``"heat"``, ``"PMX"``, ...)
+    - one overall comparison, the algorithms being setup + mode + crossover (``"sorted start, order heat"``, ...)
+
+    Algorithms without a cost on every dataset are left out.
+    Returns a list of :class:`CDComparison`.
+    """  # noqa: E501
+    groups = defaultdict(list)
+    overall = []
+    for row in rows:
+        dataset, cost = dataset_label(row["dataset"]), float(row["cost"])
+        groups[(row["setup"], row["mode"])].append((dataset, row["crossover"], cost))
+        overall.append((dataset, f"{row['setup']}, {row['mode']} {row['crossover']}", cost))
+    comparisons = [_cd_comparison(f"{setup}, {mode} mode", _file_part(f"{setup}_{mode}"), records, alpha, aggregate)
+                   for (setup, mode), records in sorted(groups.items())]
+    if len(groups) > 1:
+        comparisons.append(_cd_comparison("overall (GA setup + mode + crossover)", "overall", overall, alpha,
+                                          aggregate))
+    return comparisons
+
+
+def cd_image_name(filename, comparison):
+    """``cd.png`` + the comparison ``sorted_start_order`` -> ``cd_sorted_start_order.png``."""
+    stem, extension = os.path.splitext(filename)
+    return f"{stem}_{comparison.name}{extension}"
 
 
 def _group_letters(index):
@@ -654,53 +772,149 @@ def _group_letters(index):
     return letters
 
 
-def print_cd_comparison(result, left_out, image=None, out=sys.stdout):
-    """Print the CD comparison: test results, CD and the average ranks with their groups (markdown)."""
-    print("\n### Critical difference comparison over all scenarios\n", file=out)
+def print_cd_comparison(comparison, aggregate="mean", image=None, out=sys.stdout):
+    """Print one CD comparison: N and k, test results, CD and the average ranks with their groups (markdown)."""
+    result, left_out = comparison.result, comparison.left_out
+    print(f"\n### Critical difference comparison: {comparison.title}\n", file=out)
     if left_out:
-        print(f"Left out (no cost on every dataset, setup and seed): {', '.join(left_out)}.\n", file=out)
+        print(f"Left out (no cost on every dataset): {', '.join(left_out)}.\n", file=out)
     if result is None:
-        print("Not enough results: the comparison needs at least two mode + crossover combinations and two "
-              "dataset / setup / seed problems with a cost for each.", file=out)
+        print("Not enough results: the comparison needs at least two algorithms and two datasets with a cost for "
+              "each.", file=out)
         return
+    fewest, most = comparison.seeds
+    seeds = f"{fewest}" if fewest == most else f"{fewest}-{most}"
+    print(f"**N = {len(result.problems)} datasets, k = {len(result.average_ranks)} algorithms.** "
+          f"Every algorithm's cost on a dataset is the {aggregate} over its {seeds} GA seeds; the algorithms are "
+          "ranked by that cost within each dataset (rank 1 is the lowest cost).  ", file=out)
     friedman = result.friedman
-    print(f"{len(result.average_ranks)} mode + crossover combinations ranked by cost on {len(result.problems)} "
-          f"problems (every dataset x GA setup x seed); rank 1 is the lowest cost.  ", file=out)
     print(f"Friedman test: chi2 = {friedman.chi2:.2f}, p = {friedman.chi2_pvalue:.3g}; Iman-Davenport "
           f"F = {friedman.f_statistic:.2f}, p = {friedman.f_pvalue:.3g}.  ", file=out)
-    print(f"Nemenyi critical difference (alpha = {result.alpha:g}): **CD = {result.cd:.2f}**: two combinations "
+    print(f"Nemenyi critical difference (alpha = {result.alpha:g}): **CD = {result.cd:.2f}**: two algorithms "
           f"whose average ranks differ by less than the CD are not significantly different.", file=out)
     if friedman.f_pvalue > result.alpha:
         print(f"\n**The Friedman test finds no significant difference (p > {result.alpha:g}),** so the groups below "
               "are not meaningful.", file=out)
-    print("\nCombinations sharing a letter are not significantly different; `-`: significantly different from "
-          "every other combination.\n", file=out)
+    print("\nAlgorithms sharing a letter are not significantly different; `-`: significantly different from "
+          "every other algorithm.\n", file=out)
     groups_of = defaultdict(list)
     for index, group in enumerate(result.cliques):
         for algorithm in group:
             groups_of[algorithm].append(_group_letters(index))
-    print("| rank | mode | crossover | average rank | groups |", file=out)
-    print("|---:|---|---|---:|---|", file=out)
+    print("| rank | algorithm | average rank | groups |", file=out)
+    print("|---:|---|---:|---|", file=out)
     ranked = sorted(result.average_ranks, key=lambda algorithm: (result.average_ranks[algorithm], algorithm))
     for position, algorithm in enumerate(ranked, start=1):
-        mode, crossover = algorithm.split(" ", 1)
-        print(f"| {position} | {mode} | {crossover} | {result.average_ranks[algorithm]:.2f} "
+        print(f"| {position} | {algorithm} | {result.average_ranks[algorithm]:.2f} "
               f"| {' '.join(groups_of[algorithm]) or '-'} |", file=out)
     if image:
         print(f"\nThe diagram is in `{image}`.", file=out)
 
 
-def draw_cd_diagram(result, filename):
-    """Draw the CD diagram of a ``cd_comparison`` result to ``filename`` (needs matplotlib)."""
+def draw_cd_diagram(comparison, filename):
+    """Draw the CD diagram of a :class:`CDComparison` to ``filename`` (needs matplotlib)."""
     import matplotlib
     matplotlib.use("Agg")
     from pyevolve.graph import graph_cd_diagram
 
-    note = None
+    result = comparison.result
+    note = f"{comparison.title}: N = {len(result.problems)} datasets, k = {len(result.average_ranks)}"
     if result.friedman.f_pvalue > result.alpha:
-        note = f"Friedman test: no significant difference (p = {result.friedman.f_pvalue:.3g} > {result.alpha:g})"
+        note += f"; Friedman test: no significant difference (p = {result.friedman.f_pvalue:.3g} > {result.alpha:g})"
     with contextlib.redirect_stdout(sys.stderr):  # the report goes to stdout, the "saved" message does not
         graph_cd_diagram(result.average_ranks, result.cd, result.cliques, note, filename)
+
+
+PAIRWISE_FIELDS = ["dataset", "setup", "reference", "other", "runs_reference", "runs_other", "median_reference",
+                   "median_other", "u", "p", "exact", "p_holm", "a12", "magnitude", "result"]
+
+
+def pairwise_tests(rows, references, alpha=0.05):
+    """Per-dataset pairwise tests of the reference crossovers against every other algorithm (the confirmation run).
+
+    Within every dataset and GA setup the algorithms are the mode + crossover combinations (``"order heat"``); every algorithm whose crossover is in ``references`` is compared with every other one (each pair once) by the two-sided Mann-Whitney U test on the costs of their seeds, the p-values of a dataset and setup Holm-corrected together, with the Vargha-Delaney effect size A12 (below 0.5: the reference tends to cost less).
+    ``result`` is ``better`` / ``worse`` (Holm-corrected p <= ``alpha``, by the side of A12) or ``no difference``.
+    Returns one dict per test (:data:`PAIRWISE_FIELDS`).
+    """  # noqa: E501
+    scenarios = defaultdict(lambda: defaultdict(list))
+    for row in rows:
+        scenarios[(dataset_label(row["dataset"]), row["setup"])][f"{row['mode']} {row['crossover']}"].append(
+            float(row["cost"]))
+    tests = []
+    for (dataset, setup), costs in sorted(scenarios.items()):
+        algorithms = sorted(costs)
+        pairs = []
+        for reference in algorithms:
+            if reference.split(" ", 1)[1] not in references:
+                continue
+            for other in algorithms:
+                if other != reference and (other, reference) not in pairs:
+                    pairs.append((reference, other))
+        scenario_tests = []
+        for reference, other in pairs:
+            test = cd_diagram.mann_whitney_u(costs[reference], costs[other])
+            a12 = cd_diagram.vargha_delaney_a12(costs[reference], costs[other])
+            scenario_tests.append({
+                "dataset": dataset, "setup": setup, "reference": reference, "other": other,
+                "runs_reference": len(costs[reference]), "runs_other": len(costs[other]),
+                "median_reference": median(costs[reference]), "median_other": median(costs[other]), "u": test.u,
+                "p": test.pvalue, "exact": test.exact, "a12": a12, "magnitude": cd_diagram.a12_magnitude(a12)})
+        for test, adjusted in zip(scenario_tests, cd_diagram.holm([test["p"] for test in scenario_tests])):
+            test["p_holm"] = adjusted
+            test["result"] = ("no difference" if adjusted > alpha else "better" if test["a12"] < 0.5 else "worse")
+        tests.extend(scenario_tests)
+    return tests
+
+
+def print_pairwise_summary(tests, alpha=0.05, out=sys.stdout):
+    """Print how often every reference is significantly better / not different / worse than every other algorithm."""
+    print("\n### Pairwise tests per dataset (confirmation)\n", file=out)
+    if not tests:
+        print("No tests: no algorithm of the reference crossovers (`--pairwise`) in the results.", file=out)
+        return
+    runs = sorted({test["runs_reference"] for test in tests} | {test["runs_other"] for test in tests})
+    runs = f"{runs[0]}" if len(runs) == 1 else f"{runs[0]}-{runs[-1]}"
+    print(f"Two-sided Mann-Whitney U test of the costs of the GA seeds ({runs}"
+          f" runs per algorithm) of every reference against every other algorithm, on every dataset and GA setup; "
+          f"the p-values of a dataset and setup are Holm-corrected together (alpha = {alpha:g}). "
+          "better / worse: significant, by the side of the Vargha-Delaney A12 (the probability that the reference "
+          "costs more; below 0.5 it tends to cost less); the last column counts the datasets with a large effect "
+          "(|A12 - 0.5| >= 0.21) in the reference's favour.\n", file=out)
+    counts = defaultdict(lambda: defaultdict(int))
+    for test in tests:
+        key = (test["setup"], test["reference"], test["other"])
+        counts[key][test["result"]] += 1
+        counts[key]["large"] += test["magnitude"] == "large" and test["a12"] < 0.5
+    print("| setup | reference | other | better | no difference | worse | large effect for reference |", file=out)
+    print("|---|---|---|---:|---:|---:|---:|", file=out)
+    for (setup, reference, other), count in sorted(counts.items()):
+        print(f"| {setup} | {reference} | {other} | {count['better']} | {count['no difference']} | {count['worse']} "
+              f"| {count['large']} |", file=out)
+
+
+def write_pairwise_csv(tests, path):
+    """Write every pairwise test (:data:`PAIRWISE_FIELDS`) to ``path``."""
+    with open(path, "w", newline="") as csv_file:
+        writer = csv.DictWriter(csv_file, fieldnames=PAIRWISE_FIELDS)
+        writer.writeheader()
+        writer.writerows(tests)
+
+
+def print_stop_reasons(rows, out=sys.stdout):
+    """Warn about runs that did not reach their generations (``stop_reason`` other than ``generations``)."""
+    stopped = defaultdict(int)
+    for row in rows:
+        if row.get("stop_reason", "generations") != "generations":
+            stopped[(row["mode"], row["crossover"], row.get("stop_reason") or "not recorded")] += 1
+    if not stopped:
+        print(f"\nAll {len(rows)} runs reached their generations (`stop_reason` = generations).", file=out)
+        return
+    print(f"\n**Warning: {sum(stopped.values())} of {len(rows)} runs did not reach their generations**, so their "
+          "costs are not comparable with the others':\n", file=out)
+    print("| mode | crossover | stop reason | runs |", file=out)
+    print("|---|---|---|---:|", file=out)
+    for (mode, crossover, reason), count in sorted(stopped.items()):
+        print(f"| {mode} | {crossover} | {reason} | {count} |", file=out)
 
 
 def _file_part(text):
@@ -770,18 +984,29 @@ def draw_coffins(rows, directory, color_by="carbon", y="slab", out=sys.stdout):
     return written
 
 
-def print_report(rows, out=sys.stdout, cd_image=None, alpha=0.05):
-    """Print the settings, the podium table (best crossovers per scenario), the table of all results and the critical difference comparison (markdown); with ``cd_image`` also draw the CD diagram to that file."""  # noqa: E501
+def print_report(rows, out=sys.stdout, cd_image=None, alpha=0.05, aggregate="mean", pairwise=None,  # noqa: PLR0913
+                 pairwise_csv=None):
+    """Print the settings, the runs that stopped early, the podium table (best crossovers per scenario), the table of all results, the critical difference comparisons (one per GA setup and mode, and overall) and with ``pairwise`` (reference crossover names) the per-dataset pairwise tests (markdown).
+
+    With ``cd_image`` also draw every CD diagram (:func:`cd_image_name`); with ``pairwise_csv`` also write every pairwise test to that file.
+    """  # noqa: E501
     print_settings(rows, out)
+    print_stop_reasons(rows, out)
     scenarios = summarize(rows)
     print_podium(scenarios, out)
     print_results_table(scenarios, out)
-    result, left_out = cd_comparison(rows, alpha)
-    if result is not None and cd_image:
-        draw_cd_diagram(result, cd_image)
-    else:
-        cd_image = None
-    print_cd_comparison(result, left_out, cd_image, out)
+    for comparison in cd_comparisons(rows, alpha, aggregate):
+        image = None
+        if comparison.result is not None and cd_image:
+            image = cd_image_name(cd_image, comparison)
+            draw_cd_diagram(comparison, image)
+        print_cd_comparison(comparison, aggregate, image, out)
+    if pairwise:
+        tests = pairwise_tests(rows, pairwise, alpha)
+        print_pairwise_summary(tests, alpha, out)
+        if pairwise_csv:
+            write_pairwise_csv(tests, pairwise_csv)
+            print(f"\nEvery test is in `{pairwise_csv}`.", file=out)
 
 
 def main(argv=None):
@@ -797,8 +1022,14 @@ def main(argv=None):
                         help="only print the crossovers selected by --crossover as a JSON list (used by the GitHub "
                              "Actions workflow)")
     parser.add_argument("--setup", default="all", help=f"one of {SETUPS} or all")
-    parser.add_argument("--seeds", type=int, nargs="+", default=[1, 2, 3])
-    parser.add_argument("--max-minutes", type=float, default=50, help="time cap per run")
+    parser.add_argument("--seeds", nargs="+", default=["1-3"],
+                        help="GA seeds and ranges of seeds, e.g. 1-10 or 1 2 3 (default 1-3)")
+    parser.add_argument("--max-minutes", type=parse_minutes, default=50,
+                        help="time cap per run in minutes (default 50); none or 0: no time limit, every run stops "
+                             "after its generations")
+    parser.add_argument("--shard", type=parse_shard, metavar="K/N",
+                        help="run only the K-th of N nearly equal parts of the selected runs (every N-th run from "
+                             "the K-th on), e.g. one part per GitHub Actions job")
     parser.add_argument("--plant-rules", default="",
                         help=f"key=value pairs, defaults: {format_settings(PLANT_RULE_DEFAULTS)}")
     parser.add_argument("--costs", default="", help=f"key=value pairs, defaults: {format_settings(COST_DEFAULTS)}")
@@ -827,11 +1058,20 @@ def main(argv=None):
     parser.add_argument("--merge-db", nargs="+", metavar="FILE",
                         help="only merge databases: TARGET SOURCE... (appends the runs of the sources to TARGET)")
     parser.add_argument("--alpha", type=float, default=0.05,
-                        help="significance level of the critical difference comparison (default 0.05)")
+                        help="significance level of the critical difference comparisons and the pairwise tests "
+                             "(default 0.05)")
+    parser.add_argument("--cd-aggregate", default="mean", choices=CD_AGGREGATES,
+                        help="how the GA seeds of a dataset and algorithm are combined before ranking (default mean)")
+    parser.add_argument("--pairwise", metavar="CROSSOVER",
+                        help="also test these crossovers (names or unique parts, separated by spaces or commas; every "
+                             "mode) against every other algorithm on every dataset and GA setup: Mann-Whitney U, "
+                             "Holm, Vargha-Delaney A12")
+    parser.add_argument("--pairwise-csv", metavar="FILE", help="with --pairwise: write every test to this CSV file")
     args = parser.parse_args(argv)
     args.plant_rules = parse_settings(args.plant_rules, PLANT_RULE_DEFAULTS, "plant-rules")
     args.costs = parse_settings(args.costs, COST_DEFAULTS, "costs")
     args.ga = parse_settings(args.ga, GA_DEFAULTS, "ga")
+    args.seeds = parse_seeds(args.seeds)
 
     if not 0 < args.alpha < 1:
         parser.error("--alpha must be between 0 and 1")
@@ -849,8 +1089,10 @@ def main(argv=None):
         print(f"merged {len(args.merge_db) - 1} database(s) into {args.merge_db[0]}")
         return
 
+    pairwise = select_crossovers(args.pairwise) if args.pairwise else None
     rows = read_csv_rows(args.report) if args.report else run(args)
-    print_report(rows, cd_image=args.cd_diagram, alpha=args.alpha)
+    print_report(rows, cd_image=args.cd_diagram, alpha=args.alpha, aggregate=args.cd_aggregate, pairwise=pairwise,
+                 pairwise_csv=args.pairwise_csv)
     if args.coffin_dir:
         draw_coffins(rows, args.coffin_dir, color_by=args.coffin_color, y=args.coffin_y)
 

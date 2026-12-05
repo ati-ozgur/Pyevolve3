@@ -1,3 +1,4 @@
+import argparse
 import contextlib
 import csv
 import importlib.util
@@ -95,7 +96,134 @@ class SteelComparisonResumeTestCase(TestCase):
             path.write_text("")
             self.assertEqual(self.example.read_finished_rows(str(path)), [])
 
+    def test_heat_igx_direct_and_no_time_limit(self):
+        with TemporaryDirectory() as directory:
+            self.run_example(directory, "--mode", "direct", "--crossover", "heatIGX", "--seeds", "1",
+                             "--setup", "random start", "--max-minutes", "none")
+            rows = read_rows(Path(directory) / self.example.DEFAULT_CSV)
+            (row,) = rows.values()
+            self.assertEqual((row["mode"], row["crossover"], row["max_minutes"], row["stop_reason"]),
+                             ("direct", "heatIGX", "none", "generations"))
+            self.assertEqual(row["identify"], "random_start_direct_heatIGX@csp_80orders#1")
+
     def test_format_duration(self):
         self.assertEqual(self.example.format_duration(12), "12s")
         self.assertEqual(self.example.format_duration(250), "4m10s")
         self.assertEqual(self.example.format_duration(4000), "1h06m")
+
+
+def fake_rows(datasets, seeds, setups=("sorted start", "random start"), modes=("direct", "order"),
+              crossovers=("none", "heat", "PMX")):
+    """Result rows without running the GA: the cost grows with the crossover's position, plus a seed jitter."""
+    rows = []
+    for dataset in datasets:
+        for setup in setups:
+            for mode in modes:
+                for position, crossover in enumerate(crossovers):
+                    for seed in seeds:
+                        rows.append({"dataset": dataset, "slabs": "100", "setup": setup, "mode": mode,
+                                     "crossover": crossover, "seed": str(seed),
+                                     "cost": str(1000 * position + 10 * seed + len(dataset)),
+                                     "stop_reason": "generations"})
+    return rows
+
+
+class SteelComparisonReportTestCase(TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.example = load_example()
+
+    def test_cd_problems_are_datasets_not_seeds(self):
+        datasets = ["slab_data_a", "slab_data_bb", "slab_data_ccc", "slab_data_dddd"]
+        three = self.example.cd_comparisons(fake_rows(datasets, [1, 2, 3]))
+        ten = self.example.cd_comparisons(fake_rows(datasets, range(1, 11)))
+        self.assertEqual([comparison.title for comparison in three],
+                         ["random start, direct mode", "random start, order mode", "sorted start, direct mode",
+                          "sorted start, order mode", "overall (GA setup + mode + crossover)"])
+        for few, many in zip(three, ten):
+            # more seeds do not change N: one problem per dataset
+            self.assertEqual(len(few.result.problems), len(datasets))
+            self.assertEqual(len(many.result.problems), len(datasets))
+            self.assertEqual(few.result.cd, many.result.cd)
+            self.assertEqual((few.seeds, many.seeds), ((3, 3), (10, 10)))
+        self.assertEqual(sorted(three[0].result.average_ranks), ["PMX", "heat", "none"])
+        self.assertEqual(len(three[-1].result.average_ranks), 2 * 2 * 3)  # setup x mode x crossover
+        self.assertIn("random start, order heat", three[-1].result.average_ranks)
+
+    def test_cd_aggregate_median_and_left_out(self):
+        rows = fake_rows(["slab_data_a", "slab_data_bb"], [1, 2, 3], setups=["sorted start"], modes=["order"])
+        rows = [row for row in rows if not (row["crossover"] == "PMX" and row["dataset"] == "slab_data_bb")]
+        rows[0]["cost"] = "1e9"  # an outlier: the median ignores it
+        (comparison,) = self.example.cd_comparisons(rows, aggregate="median")
+        self.assertEqual(comparison.left_out, ["PMX"])
+        self.assertEqual(comparison.result.average_ranks, {"none": 1.0, "heat": 2.0})
+        out = io.StringIO()
+        self.example.print_cd_comparison(comparison, "median", out=out)
+        self.assertIn("N = 2 datasets, k = 2 algorithms", out.getvalue())
+        self.assertIn("median over its 3 GA seeds", out.getvalue())
+
+    def test_pairwise_tests(self):
+        rows = fake_rows(["slab_data_a", "slab_data_bb"], range(1, 11), setups=["sorted start"])
+        tests = self.example.pairwise_tests(rows, ["none"])
+        # per dataset: direct none and order none against the 5 other algorithms, the pair of both once
+        self.assertEqual(len(tests), 2 * (5 + 4))
+        test = next(test for test in tests if test["reference"] == "direct none" and test["other"] == "direct heat")
+        self.assertEqual((test["a12"], test["magnitude"], test["result"]), (0.0, "large", "better"))
+        self.assertAlmostEqual(test["p"], 2 / 184756)  # exact: 10 + 10 values, completely separated
+        self.assertTrue(test["exact"])
+        self.assertLessEqual(test["p_holm"], 9 * test["p"])
+        same = next(test for test in tests if test["reference"] == "direct none" and test["other"] == "order none")
+        self.assertEqual((same["a12"], same["result"]), (0.5, "no difference"))
+        self.assertEqual(same["p_holm"], 1.0)
+        out = io.StringIO()
+        self.example.print_pairwise_summary(tests, out=out)
+        self.assertIn("| sorted start | direct none | direct heat | 2 | 0 | 0 | 2 |", out.getvalue())
+
+    def test_stop_reasons_are_flagged(self):
+        rows = fake_rows(["slab_data_a"], [1, 2], setups=["sorted start"], modes=["direct"])
+        out = io.StringIO()
+        self.example.print_stop_reasons(rows, out)
+        self.assertIn("All 6 runs reached their generations", out.getvalue())
+        rows[0]["stop_reason"] = "time limit"
+        out = io.StringIO()
+        self.example.print_stop_reasons(rows, out)
+        self.assertIn("Warning: 1 of 6 runs did not reach their generations", out.getvalue())
+        self.assertIn("| direct | none | time limit | 1 |", out.getvalue())
+
+    def test_seeds_minutes_and_shards(self):
+        self.assertEqual(self.example.parse_seeds(["1-3", "7,2"]), [1, 2, 3, 7])
+        self.assertEqual(self.example.parse_seeds(["1-10"]), list(range(1, 11)))
+        with self.assertRaises(SystemExit):
+            self.example.parse_seeds(["3-1"])
+        self.assertIsNone(self.example.parse_minutes("none"))
+        self.assertIsNone(self.example.parse_minutes("0"))
+        self.assertEqual(self.example.parse_minutes("15"), 15)
+        self.assertEqual(self.example.format_minutes(None), "none")
+        self.assertEqual(self.example.parse_shard("3/7"), (3, 7))
+        for bad in ("0/3", "4/3", "3"):
+            with self.assertRaises(Exception):
+                self.example.parse_shard(bad)
+
+        def tasks(shard):
+            args = argparse.Namespace(
+                dataset="80 200", mode="all", crossover="none heat heatIGX", setup="all", seeds=[1, 2, 3, 4],
+                max_minutes=None, plant_rules={}, costs={}, ga={}, db_frequency=10,
+                shard=self.example.parse_shard(shard) if shard else None)
+            return [self.example.run_key(task) for (task,) in self.example.make_tasks(args)]
+
+        everything = tasks(None)
+        self.assertEqual(len(everything), 2 * 2 * 2 * 3 * 4)  # heatIGX runs in both modes now
+        parts = [tasks(f"{shard}/5") for shard in range(1, 6)]
+        self.assertEqual(sorted(key for part in parts for key in part), sorted(everything))
+        self.assertLessEqual(max(map(len, parts)) - min(map(len, parts)), 1)
+
+    def test_article_datasets(self):
+        datasets = self.example.select_datasets("article")
+        self.assertEqual(len(datasets), 40)
+        self.assertIn("slab_data_synthetic_7day_c10_o250-350_seed1", datasets)
+        self.assertEqual(sum(name.startswith("slab_data_csp_") for name in datasets), 2)
+        self.assertEqual(self.example.select_datasets("80"),
+                         ["slab_data_csp_final_number_of_orders_80_piece_count_per_order_10"])
+        self.assertEqual(self.example.run_identify("order", "heat", datasets[0], "sorted start", 3),
+                         "sorted_start_order_heat@synthetic_1day_c5_o50-400_seed1#3")
+

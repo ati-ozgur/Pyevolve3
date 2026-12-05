@@ -1,20 +1,25 @@
 # Runs examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py in the cloud: the permutation crossovers of the
 # crossovers input (all 19 with "all"), applied directly and wrapped by make_order_crossover, plus the no-crossover
-# baseline none, the heat-aware crossover heat (in both modes) and its cost-aware version heatIGX (order mode only), on
-# the datasets of the datasets input. The matrix job turns both inputs into the job matrix: one job per dataset x mode x
-# crossover, without direct heatIGX (27 per dataset with the default crossovers, 43 with all; GitHub allows at most 256
-# jobs); each job runs every seed and both GA setups, every run capped at max_minutes.
-# The report job collects all CSV files and writes the report to the run summary: the settings, a podium table (the
-# three best crossovers and the no-crossover baselines per dataset and GA setup), one table of all results ranked
-# within each scenario and a critical difference (CD) comparison: every mode + crossover ranked on every dataset x GA
-# setup x seed, with the Friedman test, the Nemenyi critical difference and the groups that are not significantly
-# different. Every CSV row also keeps the run's best slab order, from which the report job draws coffin-shape figures
-# (coffins/: per dataset x GA setup the best run's first campaign, all its campaigns and the best run of every mode +
-# crossover; lines colored by the coffin_color input). The report, the CD diagram (cd_diagram.png, cd_diagram.svg), the
-# coffin figures and all CSV files are uploaded as an artifact.
+# baseline none and the heat-aware crossovers heat and heatIGX (both in both modes), on the datasets of the datasets
+# input ("article": the 38 generated article datasets and the 2 csp datasets), every seed and both GA setups.
+# The selected runs are split into the number of the shards input of nearly equal parts (--shard K/N: every N-th run,
+# so every job gets a mix of datasets and crossovers), one job per part (GitHub allows at most 256 jobs per matrix).
+# With max_minutes "none" every run stops only after its generations; a GitHub-hosted job stops after 345 minutes, so
+# choose enough shards (the "N runs selected" line of a job shows its share). A job that times out still uploads the
+# runs it finished; the report warns about every run that stopped early and lists the left-out algorithms.
+# The report job collects all CSV files and writes the report to the run summary, headed by the commit and the run URL:
+# the settings, the runs that did not reach their generations, a podium table (the three best crossovers and the
+# no-crossover baselines per dataset and GA setup), one table of all results ranked within each scenario and the
+# critical difference (CD) comparisons with every dataset as one problem (the seeds averaged first, cd_aggregate):
+# one per GA setup and mode and one overall, with N and k, the Friedman test, the Nemenyi critical difference and the
+# groups that are not significantly different. With the pairwise input (crossover names, e.g. "heat heatIGX") it also
+# tests them against every other algorithm on every dataset and GA setup (Mann-Whitney U, Holm, Vargha-Delaney A12;
+# every test in pairwise_tests.csv). Every CSV row also keeps the run's best slab order, from which the report job draws
+# coffin-shape figures (coffins/). The report, the CD diagrams (cd_diagram_*.png / .svg), the coffin figures, the
+# pairwise tests and the merged results (steel_crossover_comparison.csv) are uploaded as an artifact.
 # With db_frequency > 0 every run is also recorded with DBAdapters.DBSQLite (one database per job, merged by the report
 # job into steel.db, artifact steel-crossover-comparison-db) for the pyevolve_graph tool, e.g.
-#   pyevolve_graph -f steel.db -m -i direct_heat@800_sorted_start_seed1 --stats-raw
+#   pyevolve_graph -f steel.db -m -i sorted_start_direct_heat@csp_80orders#1 --stats-raw
 # The runner input sends every job to GitHub-hosted runners (github) or to the self-hosted runner with that label
 # (MainAtillaUbuntu): one job at a time per registered runner, every job using all its CPU cores (--workers default).
 
@@ -29,17 +34,28 @@ on:
         default: "github"
         options: ["github", "MainAtillaUbuntu"]
       datasets:
-        description: "Datasets: names or unique parts of names, separated by spaces or commas (80 = 800 slabs, 200 = 2000 slabs)"
-        default: "all"
+        description: "Datasets: article (38 generated + 2 csp), all, or names / unique parts of names separated by spaces or commas (80 = 800 slabs, 200 = 2000 slabs)"
+        default: "article"
       crossovers:
-        description: "Crossovers: names separated by spaces or commas, or all (none = no-crossover baseline, heat = heat-aware, both modes; heatIGX = cost-aware heat, order mode only)"
-        default: "none PMX OX OX2 CX POS MPX ERX EPMX GX IGX SCX heat heatIGX"
+        description: "Crossovers: names separated by spaces or commas, or all (none = no-crossover baseline, heat = heat-aware, heatIGX = cost-aware heat; every crossover in both modes)"
+        default: "all"
       max_minutes:
-        description: "Time cap per run in minutes (a run also stops after its generations; a job runs seeds x 2 setups runs, keep the total under 5.5 h on GitHub-hosted runners, 3 days self-hosted)"
-        default: "50"
+        description: "Time cap per run in minutes, or none (every run stops only after its generations)"
+        default: "none"
       seeds:
-        description: "Random seeds, space separated"
-        default: "1 2 3"
+        description: "GA seeds and ranges, e.g. 1-10 or 1 2 3"
+        default: "1-10"
+      shards:
+        description: "Number of jobs the runs are split into (at most 256; a GitHub-hosted job stops after 345 minutes)"
+        default: "250"
+      pairwise:
+        description: "Report: also test these crossovers against every other algorithm per dataset (e.g. heat heatIGX; empty = no tests)"
+        default: ""
+      cd_aggregate:
+        description: "Report: how the seeds of a dataset and algorithm are combined before the CD ranking"
+        type: choice
+        default: "mean"
+        options: ["mean", "median"]
       plant_rules:
         description: "Plant rules, key=value pairs: max_weight (t per campaign), heat_size (t), warmup_length (slabs or none)"
         default: "max_weight=2000 heat_size=200 warmup_length=5"
@@ -59,11 +75,10 @@ on:
         options: ["carbon", "hardness", "thickness", "weight", "heat", "order", "phase", "none"]
 
 jobs:
-  matrix:  # turns the datasets and crossovers inputs into the JSON lists of the run matrix
+  matrix:  # checks the inputs and turns the shards input into the job matrix
     runs-on: ${{ inputs.runner == 'github' && 'ubuntu-24.04' || fromJSON(format('["self-hosted", "{0}"]', inputs.runner)) }}
     outputs:
-      datasets: ${{ steps.list.outputs.datasets }}
-      crossovers: ${{ steps.list.outputs.crossovers }}
+      shards: ${{ steps.list.outputs.shards }}
     steps:
     - uses: actions/checkout@v7
     - name: Set up Python
@@ -78,21 +93,22 @@ jobs:
       env:  # the free-text inputs reach the shell as variables, never pasted into the script
         DATASETS: ${{ inputs.datasets }}
         CROSSOVERS: ${{ inputs.crossovers }}
+        SEEDS: ${{ inputs.seeds }}
+        SHARDS: ${{ inputs.shards }}
       run: |
-        # the example checks the crossover names and expands "all"
-        crossovers=$(python examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py --crossover "$CROSSOVERS" --list-crossovers)
-        python - "$crossovers" >> "$GITHUB_OUTPUT" <<'PY'
-        import json, os, sys
-        datasets = os.environ["DATASETS"].replace(",", " ").split()
-        crossovers = json.loads(sys.argv[1])
-        order_only = ["heatIGX"]  # ORDER_ONLY_CROSSOVERS of the example: no direct job (excluded in the run matrix)
-        jobs = len(datasets) * (2 * len(crossovers) - sum(name in order_only for name in crossovers))
-        if jobs > 256:
-            sys.exit(f"{jobs} jobs ({len(datasets)} datasets x {len(crossovers)} crossovers x 2 modes): GitHub allows "
-                     "at most 256 per matrix; choose fewer datasets or crossovers")
-        print("datasets=" + json.dumps(datasets))
-        print("crossovers=" + json.dumps(crossovers))
-        print(f"{jobs} jobs", file=sys.stderr)
+        python - >> "$GITHUB_OUTPUT" <<'PY'
+        import argparse, json, os, sys
+        sys.path.insert(0, "examples")
+        import pyevolve_ex_tsp_14_steel_crossover_comparison as example
+        shards = int(os.environ["SHARDS"])
+        if not 1 <= shards <= 256:
+            sys.exit(f"shards = {shards}: GitHub allows 1 to 256 jobs per matrix")
+        args = argparse.Namespace(dataset=os.environ["DATASETS"], mode="all", crossover=os.environ["CROSSOVERS"],
+                                  setup="all", seeds=example.parse_seeds([os.environ["SEEDS"]]), max_minutes=None,
+                                  plant_rules={}, costs={}, ga={}, db_frequency=10, shard=None)
+        runs = len(example.make_tasks(args))  # also checks the dataset and crossover names
+        print(f"{runs} runs in {shards} jobs (about {runs / shards:.0f} runs each)", file=sys.stderr)
+        print("shards=" + json.dumps(list(range(1, shards + 1))))
         PY
         cat "$GITHUB_OUTPUT"
 
@@ -104,12 +120,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        dataset: ${{ fromJSON(needs.matrix.outputs.datasets) }}  # from the datasets input
-        mode: ["direct", "order"]
-        crossover: ${{ fromJSON(needs.matrix.outputs.crossovers) }}  # from the crossovers input
-        exclude:  # order-only crossovers (ORDER_ONLY_CROSSOVERS of the example)
-        - mode: "direct"
-          crossover: "heatIGX"
+        shard: ${{ fromJSON(needs.matrix.outputs.shards) }}  # 1 ... the shards input
 
     steps:
     - uses: actions/checkout@v7
@@ -121,29 +132,32 @@ jobs:
       run: |
         python -m pip install --upgrade pip
         python -m pip install -e ".[examples]"
-    - name: Run ${{ matrix.dataset }} ${{ matrix.mode }} ${{ matrix.crossover }}
+    - name: Run shard ${{ matrix.shard }} of ${{ inputs.shards }}
       env:  # free-text inputs reach the shell as variables, never pasted into the script
         PLANT_RULES: ${{ inputs.plant_rules }}
         COSTS: ${{ inputs.costs }}
         GA: ${{ inputs.ga }}
         DB_FREQUENCY: ${{ inputs.db_frequency }}
+        DATASETS: ${{ inputs.datasets }}
+        CROSSOVERS: ${{ inputs.crossovers }}
+        SEEDS: ${{ inputs.seeds }}
+        MAX_MINUTES: ${{ inputs.max_minutes }}
       run: |
         mkdir -p results
-        name="steel-${{ matrix.dataset }}-${{ matrix.mode }}-${{ matrix.crossover }}"
+        name="steel-shard-${{ matrix.shard }}"
         db_options=()
         if [ "$DB_FREQUENCY" != "0" ]; then
           db_options=(--db "results/$name.db" --db-frequency "$DB_FREQUENCY")
         fi
         python examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py \
-          --dataset "${{ matrix.dataset }}" --mode "${{ matrix.mode }}" --crossover "${{ matrix.crossover }}" \
-          --ga "$GA" --max-minutes "${{ inputs.max_minutes }}" \
-          --seeds ${{ inputs.seeds }} --plant-rules "$PLANT_RULES" --costs "$COSTS" \
+          --dataset "$DATASETS" --crossover "$CROSSOVERS" --shard "${{ matrix.shard }}/${{ inputs.shards }}" \
+          --ga "$GA" --max-minutes "$MAX_MINUTES" --seeds $SEEDS --plant-rules "$PLANT_RULES" --costs "$COSTS" \
           --csv "results/$name.csv" "${db_options[@]}"
     - name: Upload results
       if: always()
       uses: actions/upload-artifact@v7
       with:
-        name: steel-${{ matrix.dataset }}-${{ matrix.mode }}-${{ matrix.crossover }}
+        name: steel-shard-${{ matrix.shard }}
         path: |
           results/*.csv
           results/*.db
@@ -169,21 +183,53 @@ jobs:
         pattern: steel-*
         path: results
         merge-multiple: true
-    - name: Comparison report (podium + all results + coffin figures)
-      env:  # the free-text input reaches the shell as a variable, never pasted into the script
+    - name: Comparison report (podium + all results + CD + pairwise + coffin figures)
+      env:  # the free-text inputs reach the shell as variables, never pasted into the script
         COFFIN_COLOR: ${{ inputs.coffin_color }}
+        PAIRWISE: ${{ inputs.pairwise }}
+        CD_AGGREGATE: ${{ inputs.cd_aggregate }}
+        INPUTS: ${{ toJSON(inputs) }}
       run: |
-        echo "## Steel crossover comparison" > report.md
-        echo "" >> report.md
-        echo "max_minutes=${{ inputs.max_minutes }}, seeds=${{ inputs.seeds }}" >> report.md
-        python examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py --report results/*.csv \
-          --cd-diagram cd_diagram.svg >> report.md
-        python examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py --report results/*.csv \
-          --cd-diagram cd_diagram.png --coffin-dir coffins --coffin-color "$COFFIN_COLOR" > coffins.md
+        # one merged results file (header once), so the report and the archive hold the same rows
+        python - results/*.csv <<'PY'
+        import csv, sys
+        rows, fields = [], None
+        for path in sorted(sys.argv[1:]):
+            with open(path, newline="") as csv_file:
+                reader = csv.DictReader(csv_file)
+                fields = fields or reader.fieldnames
+                rows.extend(reader)
+        rows.sort(key=lambda row: (row["dataset"], row["setup"], row["mode"], row["crossover"], int(row["seed"])))
+        with open("steel_crossover_comparison.csv", "w", newline="") as csv_file:
+            writer = csv.DictWriter(csv_file, fieldnames=fields)
+            writer.writeheader()
+            writer.writerows(rows)
+        print(f"{len(rows)} runs merged", file=sys.stderr)
+        PY
+        pairwise=()
+        if [ -n "$PAIRWISE" ]; then
+          pairwise=(--pairwise "$PAIRWISE" --pairwise-csv pairwise_tests.csv)
+        fi
+        {
+          echo "## Steel crossover comparison"
+          echo ""
+          echo "Commit \`$GITHUB_SHA\` (ref \`$GITHUB_REF_NAME\`), run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID (attempt $GITHUB_RUN_ATTEMPT)."
+          echo ""
+          echo "Inputs:"
+          echo ""
+          echo '```json'
+          echo "$INPUTS"
+          echo '```'
+        } > report.md
+        python examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py --report steel_crossover_comparison.csv \
+          --cd-diagram cd_diagram.svg --cd-aggregate "$CD_AGGREGATE" "${pairwise[@]}" >> report.md
+        python examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py --report steel_crossover_comparison.csv \
+          --cd-diagram cd_diagram.png --cd-aggregate "$CD_AGGREGATE" --coffin-dir coffins \
+          --coffin-color "$COFFIN_COLOR" > coffins.md
         sed -n '/^### Coffin shapes/,$p' coffins.md >> report.md  # only the coffin section, the rest is above
         rm coffins.md
         echo "" >> report.md
-        echo "The CD diagram (cd_diagram.png, cd_diagram.svg) and the coffin figures (coffins/*.png) are in the steel-crossover-comparison-report artifact." >> report.md
+        echo "The CD diagrams (cd_diagram_*.png, cd_diagram_*.svg), the coffin figures (coffins/*.png), the pairwise tests (pairwise_tests.csv) and the merged results (steel_crossover_comparison.csv) are in the steel-crossover-comparison-report artifact." >> report.md
         cat report.md
         cat report.md >> "$GITHUB_STEP_SUMMARY"
     - name: Merge the run databases for pyevolve_graph
@@ -207,7 +253,8 @@ jobs:
         name: steel-crossover-comparison-report
         path: |
           report.md
-          cd_diagram.png
-          cd_diagram.svg
+          cd_diagram_*.png
+          cd_diagram_*.svg
           coffins/*.png
-          results/*.csv
+          pairwise_tests.csv
+          steel_crossover_comparison.csv

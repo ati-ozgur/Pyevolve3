@@ -25,6 +25,15 @@ Either a number of orders (``n_orders``) or a total tonnage (``total_weight``): 
 
 **Bundled synthetic datasets** (:data:`SYNTHETIC_DATASETS`, written by :func:`write_synthetic_datasets`): 1, 2 and 7 days of production (5000, 10000 and 35000 t), 10 carbon levels, 2 seeds each, e.g. ``slab_data_synthetic_1day_seed1``.
 
+**Article datasets** (:data:`ARTICLE_DATASETS`, also bundled, written by ``--article-datasets DIR``): a grid of generator settings for the crossover comparison of example 14, named after their settings, ``slab_data_synthetic_<days>day_c<carbon levels>_o<order weight range>_seed<seed>``, e.g. ``slab_data_synthetic_2day_c5_o250-350_seed3`` (``ccont``: continuous carbon content):
+
+- 1 and 2 days x carbon levels 5, 10 and continuous x order weights 50-400 t and 250-350 t x seeds 1, 2, 3 (36 datasets)
+- 7 days x 10 carbon levels x both order weight ranges x seed 1 (2 datasets)
+
+All with 10 t pieces.
+The cells ``c10_o50-400`` with seeds 1 and 2 hold the same slabs as the :data:`SYNTHETIC_DATASETS` of the same size and seed (same settings), under the systematic name.
+Example 14 selects them, with the two ``slab_data_csp_final_*`` datasets, by ``--dataset article``.
+
 Differences from the bundled ``slab_data_csp_final_*`` files, which were made with other settings: they have ten 25-35 t pieces per order (250-350 t orders), their widths come from the upper mode only (about 1500-2000 mm) and their carbon contents from the levels 0.03, 0.07, ..., 0.23.
 The widths and carbon contents can be reproduced with the arguments of :func:`generate_slabs`, e.g. ``generate_slabs(200, width_modes=(1750,), width_range=(1500, 2000), carbon_levels=(0.03, 0.07, 0.11, 0.15, 0.19, 0.23))``; the pieces always weigh ``piece_weight``.
 
@@ -34,6 +43,7 @@ Command line (``pyevolve_steel_generate``, installed with the package)::
     pyevolve_steel_generate --days 2 [--heats-per-day 25] [--heat-size 200] -o slabs.csv   # days of production
     pyevolve_steel_generate --days 7 --carbon-levels 10 --seed 1 -o slabs.csv
     pyevolve_steel_generate --synthetic-datasets DIR                        # rewrite the bundled synthetic datasets
+    pyevolve_steel_generate --article-datasets DIR                          # rewrite the bundled article datasets
 """  # noqa: E501
 
 import argparse
@@ -44,6 +54,7 @@ import sys
 from pathlib import Path
 
 __all__ = [
+    "ARTICLE_DATASETS",
     "HEAT_SIZE",
     "HEATS_PER_DAY",
     "SLAB_COLUMNS",
@@ -54,6 +65,7 @@ __all__ = [
     "production_weight",
     "truncated_bimodal_normal",
     "write_slabs_csv",
+    "article_dataset_name",
     "write_synthetic_datasets",
 ]
 
@@ -100,11 +112,18 @@ def truncated_bimodal_normal(rng, modes=(1250, 1750), sigma=125, low=1000, high=
             return value
 
 
+def _splittable(pieces, min_pieces, max_pieces):
+    """True if ``pieces`` can be split into orders of ``min_pieces`` to ``max_pieces`` pieces (some ``k`` orders with ``k * min_pieces <= pieces <= k * max_pieces``)."""  # noqa: E501
+    orders = math.ceil(pieces / max_pieces)
+    return orders * min_pieces <= pieces
+
+
 def _draw_pieces(rng, min_pieces, max_pieces, remaining):
-    """Number of pieces of the next order; with ``remaining`` (pieces left of a total) the draw never leaves a rest that is too small for an order, and takes the whole rest when it fits one order."""  # noqa: E501
+    """Number of pieces of the next order; with ``remaining`` (pieces left of a total) the draw never leaves a rest that cannot be split into orders (too small for an order, or e.g. 36-49 pieces with 25-35 pieces per order), and takes the whole rest when it fits one order."""  # noqa: E501
     if remaining is None:
         return rng.randint(min_pieces, max_pieces)
-    choices = list(range(min_pieces, min(max_pieces, remaining - min_pieces) + 1))
+    choices = [pieces for pieces in range(min_pieces, min(max_pieces, remaining - min_pieces) + 1)
+               if _splittable(remaining - pieces, min_pieces, max_pieces)]
     if remaining <= max_pieces:
         choices.append(remaining)
     if not choices:
@@ -204,6 +223,25 @@ SYNTHETIC_DATASETS = {
 }
 
 
+def article_dataset_name(days, carbon_levels, order_weight_range, seed):
+    """``(2, 5, (250, 350), 3)`` -> ``"slab_data_synthetic_2day_c5_o250-350_seed3"`` (``carbon_levels`` None: ``ccont``)."""  # noqa: E501
+    carbon = "cont" if carbon_levels is None else carbon_levels
+    return f"slab_data_synthetic_{days}day_c{carbon}_o{order_weight_range[0]}-{order_weight_range[1]}_seed{seed}"
+
+
+def _article_datasets():
+    cells = [(days, carbon, orders, seed) for days in (1, 2) for carbon in (5, 10, None)
+             for orders in ((50, 400), (250, 350)) for seed in (1, 2, 3)]
+    cells += [(7, 10, orders, 1) for orders in ((50, 400), (250, 350))]
+    return {article_dataset_name(*cell): {"total_weight": production_weight(cell[0]), "carbon_levels": cell[1],
+                                          "order_weight_range": cell[2], "seed": cell[3]} for cell in cells}
+
+
+#: The article datasets (see the module docstring): ``name -> generate_slabs keyword arguments``, a grid of size (1, 2
+#: days; 7 days for two cells), carbon levels (5, 10, continuous), order weight range (50-400 t, 250-350 t) and seed.
+ARTICLE_DATASETS = _article_datasets()
+
+
 def write_synthetic_datasets(directory, datasets=None):
     """Write the :data:`SYNTHETIC_DATASETS` (or ``datasets``, same form) as ``<name>.csv`` into ``directory``.
 
@@ -230,6 +268,8 @@ def main(argv=None):
     size.add_argument("--total-weight", type=float, help="total backlog weight in tonnes")
     size.add_argument("--synthetic-datasets", metavar="DIR",
                       help="write the bundled synthetic datasets (1, 2, 7 days x 2 seeds) into DIR")
+    size.add_argument("--article-datasets", metavar="DIR",
+                      help="write the bundled article datasets (ARTICLE_DATASETS, 38 files) into DIR")
     parser.add_argument("--heats-per-day", type=float, default=HEATS_PER_DAY,
                         help=f"heats per day for --days (default: {HEATS_PER_DAY})")
     parser.add_argument("--heat-size", type=float, default=HEAT_SIZE,
@@ -240,8 +280,9 @@ def main(argv=None):
     parser.add_argument("--seed", type=int, help="random seed")
     parser.add_argument("-o", "--output", help="CSV file to write (default: standard output)")
     args = parser.parse_args(argv)
-    if args.synthetic_datasets:
-        for path in write_synthetic_datasets(args.synthetic_datasets):
+    if args.synthetic_datasets or args.article_datasets:
+        datasets = SYNTHETIC_DATASETS if args.synthetic_datasets else ARTICLE_DATASETS
+        for path in write_synthetic_datasets(args.synthetic_datasets or args.article_datasets, datasets):
             print(path)
         return
 
