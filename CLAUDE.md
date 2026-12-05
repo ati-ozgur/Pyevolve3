@@ -41,6 +41,7 @@ docs/build_docs.sh                             # quartodoc build && quarto rende
 ```
 
 Dependencies: the core library has no third-party dependencies (keep it that way; e.g. use `random`, not numpy, in operators).
+The one exception is an optional speed-up: GX with `gx_very_greedy` (VGX) uses numpy when it can be imported and gives the same children in pure Python (a test compares both).
 Extras in `pyproject.toml`: `graph` (matplotlib), `planning` (numpy, Pillow, scikit-fuzzy plus scipy, networkx, packaging, which scikit-fuzzy imports without declaring — needed by `pyevolve.planning`), `examples` (`graph` + `planning`), `test`.
 The package version comes from `pyevolve.__version__`.
 

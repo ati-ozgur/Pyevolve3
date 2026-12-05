@@ -19,6 +19,13 @@ What's new on the release 0.8:
 > neighbours left, so only 3 to 4% of the edges are new. It also builds only the children `count` asks for. Results
 > of GAs using ERX change.
 
+**New: the very greedy crossover (VGX) as a GX option**
+
+> `G1DListCrossoverGreedy` with the genome parameter `gx_very_greedy=True` is the very greedy crossover of Julstrom
+> (1995): from each city it goes to the nearest unvisited of its neighbours in both parents, and when there is none,
+> to the nearest unvisited city. It uses numpy for that search when numpy is installed; the core library still does
+> not need it.
+
 **Backward incompatible: GX takes a random city when both next cities are placed**
 
 > The greedy crossover (`G1DListCrossoverGreedy`, `"GX"`) stepped forward along mom when the cities after the

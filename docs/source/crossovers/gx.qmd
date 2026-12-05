@@ -85,7 +85,7 @@ They differ in what they compare and in what they do when every candidate is alr
 | @grefenstette1985, as @ismkhan2012 review it | the nearest of the four neighbours (both neighbours in both parents) | the nearest placed: a random unvisited city | none |
 | Liepins et al. (1987), Suh and Van Gucht (1987) | the four neighbours, nearest first | all four placed: a random unvisited city | none |
 | Jog, Suh and Van Gucht (1989) | the four neighbours, nearest first | all four placed: the nearest of 20 random unvisited cities | none |
-| very greedy crossover (VGX) | the four neighbours, nearest first | all four placed: the nearest of all unvisited cities | none |
+| very greedy crossover (VGX), @julstrom1995 | the four neighbours, nearest first | all four placed: the nearest of all unvisited cities | [GX with `gx_very_greedy`](#vgx-very-greedy-crossover) |
 | @ismkhan2012 | the neighbours in both parents, visited ones removed | the nearest | [IGX](igx.md) |
 
 The two readings of the original differ: @er2013 compares only the cities that follow the current one, as the code does, while @ismkhan2012 count both neighbours in both parents.
@@ -93,6 +93,57 @@ The two readings of the original differ: @er2013 compares only the cities that f
 The worked example of @er2013 takes the nearest unvisited city where its text says a random one, and its cost table does not match the costs its text uses, so the code cannot replay it.
 
 Up to December 2026, where both next cities were placed, GX stepped forward along mom and compared the cities after those, instead of taking a random city; this happened for about 17 % of a child's cities, and results recorded before then (such as the steel comparison) used that version.
+
+## VGX: very greedy crossover
+
+VGX, the very greedy crossover of @julstrom1995 as @ismkhan2012 describe it, is GX with the genome parameter `gx_very_greedy`:
+
+```python
+genome.crossover.set(G1DListCrossoverGreedy)
+genome.setParams(distance_matrix_list=distances, gx_very_greedy=True)
+```
+
+| | |
+|---|---|
+| function | `G1DListCrossoverGreedy` with `gx_very_greedy=True` (not a separate name in `CROSSOVERS`) |
+| what a child keeps | the shortest of the parents' edges at each city |
+| random draws | 1 start |
+| needs distances | yes |
+| time per call (two 3500-city parents) | about 20 ms with numpy, 55 ms without |
+
+1. A start position is drawn; the sister starts at mom's city there, the brother at dad's.
+2. From the current city, VGX looks at its four neighbours: the city before and the city after it, in mom and in dad.
+3. It goes to the nearest of them that is still unvisited.
+4. If all are visited, it goes to the nearest of **all** unvisited cities.
+
+Ties go to the lowest city number.
+The neighbours have no direction, so reading the parents backwards would give the same child; that is why the brother starts at dad's city instead.
+Apart from the start, VGX draws no random numbers.
+
+With the running example and start position 0, the sister starts at 1:
+
+| current city | unvisited neighbours (distance) | next |
+|---|---|---|
+| 1 | 2 (20), 5 (50), 6 (41), 8 (28) | 2 |
+| 2 | 3 (22), 4 (42), 8 (20) | 8 |
+| 8 | 6 (22), 7 (20) | 7 |
+| 7 | 3 (41), 5 (36), 6 (22) | 6 |
+| 6 | 5 (20) | 5 |
+| 5 | 4 (22) | 4 |
+| 4 | 3 (22) | 3 |
+
+| | tour | length |
+|---|---|---:|
+| sister | `1 2 8 7 6 5 4 3` | 187 |
+| brother | `3 2 1 8 7 6 5 4` | 176 |
+
+Here VGX's greedy step from 2 to 8 costs more later, and GX's sister (168) is shorter; on larger tours VGX is the greedier and better of the two.
+On random tours of 100 and 1000 cities, the children of random parents were on average 90 % of their parents' length with GX and 70 to 73 % with VGX.
+That greed makes the population converge even faster than with GX.
+
+Finding the nearest of all unvisited cities takes a scan of the unvisited cities, which happens a few hundred times per child on 3500 cities.
+When numpy is installed, the scan uses it (the distance matrix is converted to an array once, on the first call with that matrix, about 0.3 s for 3500 cities); otherwise it is pure Python, and the core library still needs no numpy.
+Both searches give the same children.
 
 ## References
 

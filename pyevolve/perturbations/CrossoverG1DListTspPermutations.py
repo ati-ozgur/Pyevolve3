@@ -2,6 +2,11 @@ from random import randint as rand_randint, choice as rand_choice
 import random
 from .. import Util
 
+try:  # optional: the very greedy crossover (GX with gx_very_greedy) uses it to find the nearest city faster
+    import numpy as _numpy
+except ImportError:  # pragma: no cover - numpy is not a dependency of the core library
+    _numpy = None
+
 
 def checkTspListIntegrity(gMom, gDad, sister, brother):
     listSize = len(set(gMom.getInternalList()))
@@ -543,6 +548,78 @@ def _greedy_child(mom_list, dad_list, c1, distance_matrix_list):
     return child
 
 
+_vgx_matrix_cache = {}
+
+
+def _vgx_numpy_matrix(distance_matrix_list):
+    """The distance matrix as a numpy array, converted once per matrix object (the GA passes the same one each call)."""
+    key = id(distance_matrix_list)
+    cached = _vgx_matrix_cache.get(key)
+    if cached is None or cached[0] is not distance_matrix_list:
+        _vgx_matrix_cache.clear()
+        cached = (distance_matrix_list, _numpy.asarray(distance_matrix_list, dtype=float))
+        _vgx_matrix_cache[key] = cached
+    return cached[1]
+
+
+def _very_greedy_child(mom_list, dad_list, start, distance_matrix_list):
+    """Build one VGX child (Julstrom 1995) starting at ``start``.
+
+    From the current city, the child goes to the nearest unvisited of its neighbours in both parents (the city before and the one after it in mom and in dad); if all are visited, to the nearest unvisited city.
+    Ties go to the lowest city number, so the numpy and the pure Python search give the same child.
+    """  # noqa: E501
+    size = len(mom_list)
+    neighbours = {city: set() for city in mom_list}
+    for parent in (mom_list, dad_list):
+        for i, city in enumerate(parent):
+            neighbours[city].update((parent[i - 1], parent[(i + 1) % size]))
+    unvisited = set(mom_list)
+    matrix = mask = None
+    if _numpy is not None:
+        matrix = _vgx_numpy_matrix(distance_matrix_list)
+        mask = _numpy.zeros(len(matrix), dtype=bool)
+        mask[list(mom_list)] = True
+    curr = start
+    child = [curr]
+    unvisited.discard(curr)
+    if mask is not None:
+        mask[curr] = False
+    while unvisited:
+        row = distance_matrix_list[curr]
+        candidates = [city for city in neighbours[curr] if city in unvisited]
+        if candidates:
+            curr = min(candidates, key=lambda city: (row[city], city))
+        elif mask is not None:
+            curr = int(_numpy.argmin(_numpy.where(mask, matrix[curr], _numpy.inf)))
+        else:
+            curr = min(unvisited, key=lambda city: (row[city], city))
+        child.append(curr)
+        unvisited.discard(curr)
+        if mask is not None:
+            mask[curr] = False
+    return child
+
+
+def _very_greedy_crossover(gMom, gDad, position, count, distance_matrix_list):
+    """VGX children: the sister starts at mom's city at ``position``, the brother at dad's.
+
+    Neighbours have no direction, so reading the parents backwards (as GX does for the brother) would change nothing.
+    """
+    sister = brother = None
+    if count >= 1:
+        sister = gMom.clone()
+        sister.resetStats()
+        sister.genomeList = _very_greedy_child(gMom.genomeList, gDad.genomeList, gMom.genomeList[position],
+                                               distance_matrix_list)
+    if count == 2:
+        brother = gDad.clone()
+        brother.resetStats()
+        brother.genomeList = _very_greedy_child(gMom.genomeList, gDad.genomeList, gDad.genomeList[position],
+                                                distance_matrix_list)
+    checkTspListIntegrity(gMom, gDad, sister, brother)
+    return (sister, brother)
+
+
 def G1DListCrossoverGreedy(genome, **args):
     """
         The Greedy Crossover(GX) for G1DList  (Greedy Crossover)
@@ -570,6 +647,9 @@ def G1DListCrossoverGreedy(genome, **args):
         raise ValueError("Distance matrix list is required for  Greedy Crossover(GX) ")
 
     c1Inital = rand_randint(0, len(gMom.genomeList) - 1)
+
+    if gMom.getParam("gx_very_greedy", False):
+        return _very_greedy_crossover(gMom, gDad, c1Inital, args["count"], distance_matrix_list)
 
     if args["count"] >= 1:
         sister = gMom.clone()

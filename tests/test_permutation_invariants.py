@@ -121,6 +121,32 @@ class PermutationCrossoverInvariantsTestCase(unittest.TestCase):
                         self.assertEqual(sorted(brother.genomeList), list(range(size)))
 
 
+class VeryGreedyInvariantsTestCase(unittest.TestCase):
+    """GX with ``gx_very_greedy`` (VGX) is not in the registry; the same invariants, with and without numpy."""
+
+    def test_children_are_tours_and_both_searches_agree(self):
+        from unittest.mock import patch
+        for seed in range(150):
+            with self.subTest(seed=seed):
+                mom, dad = _random_parents(seed)
+                mom.setParams(gx_very_greedy=True)  # the parents share their params dict
+                mom_list, dad_list = list(mom.genomeList), list(dad.genomeList)
+                children = []
+                for numpy_module in (tsp._numpy, None):
+                    with patch.object(tsp, "_numpy", numpy_module):
+                        random.seed(seed)
+                        sister, brother = tsp.G1DListCrossoverGreedy(None, mom=mom, dad=dad, count=2)
+                        random.seed(seed)
+                        only_sister, no_brother = tsp.G1DListCrossoverGreedy(None, mom=mom, dad=dad, count=1)
+                    children.append((sister.genomeList, brother.genomeList))
+                    self.assertEqual(sorted(sister.genomeList), sorted(mom_list))
+                    self.assertEqual(sorted(brother.genomeList), sorted(mom_list))
+                    self.assertEqual(only_sister.genomeList, sister.genomeList)
+                    self.assertIsNone(no_brother)
+                    self.assertEqual((mom.genomeList, dad.genomeList), (mom_list, dad_list))
+                self.assertEqual(children[0], children[1])
+
+
 class CrossoverRegistryTestCase(unittest.TestCase):
     def test_old_registry_name_is_removed(self):
         from pyevolve import planning
