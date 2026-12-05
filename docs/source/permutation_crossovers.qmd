@@ -24,7 +24,7 @@ The sister starts as a copy of mom and the brother as a copy of dad, but what ea
 The parents are never changed.
 Every child is a valid permutation of the parents' cities.
 
-The **distance-aware** crossovers (`DISTANCE_AWARE_CROSSOVERS`: GX, IGX, SCX, CSOX, SRX) also need the distances between cities, set on the genome before the GA starts; they raise `ValueError` without them:
+The **distance-aware** crossovers (`DISTANCE_AWARE_CROSSOVERS`: GX, IGX, SCX, CSOX, SRX, CSRX) also need the distances between cities, set on the genome before the GA starts; they raise `ValueError` without them:
 
 ```python
 genome.setParams(distance_matrix_list=matrix)  # matrix[a][b] = distance from city a to city b
@@ -58,6 +58,7 @@ Where a crossover draws random numbers, the example fixes them (as the tests do)
 | [PMX](crossovers/pmx.qmd) | `G1DListCrossoverPMX` | a segment of one parent in place, most other cities at the other's positions | 2 cut points | no | 2.0 |
 | [EPMX](crossovers/epmx.qmd) | `G1DListCrossoverEPMX` | the start of one parent, the end of the other, repaired | 1 cut point | no | 1.5 |
 | [CutCrossfill](crossovers/cutcrossfill.qmd) | `G1DListCrossoverCutCrossfill` | the start of one parent, the rest in the other's order | 1 cut point | no | 1.4 |
+| [CSRX](crossovers/csrx.qmd) | `G1DListCrossoverCSRX` | the start of one parent, the rest along the other's cycle, forward or reversed, whichever is shorter | 1 cut point | yes | 3.0 |
 | [HX](crossovers/hx.qmd) | `G1DListCrossoverHX` | the first half of one parent, the rest in the other's order | none | no | 0.5 |
 | [TPX](crossovers/tpx.qmd) | `G1DListCrossoverTPX` | one parent outside a segment, the segment in the other's order | 2 cut points | no | 0.3 |
 | [MPX](crossovers/mpx.qmd) | `G1DListCrossoverMPX` | a segment of 10 to n/2 cities of one parent moved to the front, the rest in the other's order | length and start | no | 1.6 |
@@ -79,7 +80,7 @@ A GA makes about one call per two individuals per generation, so a crossover tha
 
 The crossovers fall into five families:
 
-- **segment-based** (OX, OX6, PMX, EPMX, CutCrossfill, HX, TPX, MPX): cut the tour and keep a piece of one parent
+- **segment-based** (OX, OX6, PMX, EPMX, CutCrossfill, CSRX, HX, TPX, MPX): cut the tour and keep a piece of one parent
 - **position-based** (CX, CX1, POS, OX2): keep cities at chosen positions
 - **combined** (PropMC, CSOX): run another crossover several times
 - **edge-based** (ERX, SRX): keep which cities are next to each other
@@ -92,6 +93,7 @@ The crossovers fall into five families:
 - [PMX: partially mapped crossover](crossovers/pmx.qmd): a segment of one parent in place, most other cities at the other's positions
 - [EPMX: extended PMX](crossovers/epmx.qmd): the start of one parent, the end of the other, repaired
 - [CutCrossfill: cut and crossfill](crossovers/cutcrossfill.qmd): the start of one parent, the rest in the other's order
+- [CSRX: circular shift reversal crossover](crossovers/csrx.qmd): the start of one parent, the rest along the other's cycle, forward or reversed, whichever is shorter
 - [HX: half crossover](crossovers/hx.qmd): the first half of one parent, the rest in the other's order
 - [TPX: two-point crossover for permutations](crossovers/tpx.qmd): one parent outside a segment, the segment in the other's order
 - [MPX: maximal preservative crossover](crossovers/mpx.qmd): a segment of 10 to n/2 cities of one parent moved to the front, the rest in the other's order

@@ -323,3 +323,32 @@ class MPXLiteratureTestCase(TestCase):
         # The draws are the length 3 and the start 2; on 8 cities the code itself always takes 4 cities (n / 2).
         sister, _ = _cross(tsp, tsp.G1DListCrossoverMPX, [1, 2, 3, 4, 5, 6, 7, 8], [2, 4, 6, 8, 7, 5, 3, 1], [3, 2])
         self.assertEqual(sister, [3, 4, 5, 2, 6, 8, 7, 1])
+
+
+class CSRXLiteratureTestCase(TestCase):
+    """CSRX: one parent's first cities, then the other parent's cycle from the last copied city, forward or reversed."""
+
+    @staticmethod
+    def _octagon():
+        # cities 0..7 on a circle, so 0 1 2 ... 7 is the shortest tour
+        import math
+        points = [(math.cos(2 * math.pi * i / 8), math.sin(2 * math.pi * i / 8)) for i in range(8)]
+        return [[math.dist(a, b) for b in points] for a in points]
+
+    def test_uray_wintersteller_huber_2023_figure_1(self):
+        # CSX: pi1 = 0 1 2 3 4 5 7 6 and pi2 = 4 3 1 2 0 7 6 5 split after 4 cities give pi3 = 0 1 2 3 7 6 5 4.
+        child = tsp2._csx_child([0, 1, 2, 3, 4, 5, 7, 6], [4, 3, 1, 2, 0, 7, 6, 5], 4)
+        self.assertEqual(child, [0, 1, 2, 3, 7, 6, 5, 4])
+
+    def test_uray_wintersteller_huber_2023_figure_2(self):
+        # pi1 = 0 1 2 3 4 5 6 7 and pi2 = 4 3 2 1 0 7 6 5 (pi1 reversed and shifted): CSX with pi2 gives
+        # pi3 = 0 1 2 3 7 6 5 4, with pi2 reversed pi4 = 0 1 2 3 4 5 6 7; CSRX keeps the fitter pi4, which restores pi1.
+        pi1, pi2 = [0, 1, 2, 3, 4, 5, 6, 7], [4, 3, 2, 1, 0, 7, 6, 5]
+        self.assertEqual(tsp2._csx_child(pi1, pi2, 4), [0, 1, 2, 3, 7, 6, 5, 4])
+        self.assertEqual(tsp2._csx_child(pi1, pi2[::-1], 4), pi1)
+        mom, dad = _genome(pi1), _genome(pi2)
+        for genome in (mom, dad):
+            genome.setParams(distance_matrix_list=self._octagon())
+        with patch.object(tsp2, "rand_randint", side_effect=[4]):
+            sister, _ = tsp2.G1DListCrossoverCSRX(None, mom=mom, dad=dad, count=2)
+        self.assertEqual(sister.genomeList, pi1)

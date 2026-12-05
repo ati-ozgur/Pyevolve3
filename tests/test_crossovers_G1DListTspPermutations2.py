@@ -3,6 +3,7 @@ from unittest.mock import patch
 
 from pyevolve.perturbations.CrossoverG1DListTspPermutations2 import (
     G1DListCrossoverCSOX,
+    G1DListCrossoverCSRX,
     G1DListCrossoverOX6,
     G1DListCrossoverSRX,
     G1DListCrossoverTPX,
@@ -177,3 +178,53 @@ class G1DListCrossoverSRXTestCase(TestCase):
         mom.genomeList, dad.genomeList = [0, 1, 2, 3], [3, 2, 1, 0]
         with self.assertRaises(ValueError):
             G1DListCrossoverSRX(None, mom=mom, dad=dad, count=2)
+
+
+class G1DListCrossoverCSRXTestCase(TestCase):
+    """CSRX on the running example of the docs (docs/source/crossovers/csrx.qmd)."""
+
+    COORDINATES = G1DListCrossoverSRXTestCase.COORDINATES
+    _genome = G1DListCrossoverSRXTestCase._genome
+
+    @patch('pyevolve.perturbations.CrossoverG1DListTspPermutations2.rand_randint')
+    def test_running_example(self, rand_mock):
+        # cut 3: the sister continues after 3 in dad reversed (194, against 251 along dad),
+        # the brother after 5 along mom (231, against 253 against mom)
+        rand_mock.side_effect = [3]
+        sister, brother = G1DListCrossoverCSRX(None, mom=self._genome([1, 2, 3, 4, 5, 6, 7, 8]),
+                                               dad=self._genome([3, 7, 5, 1, 6, 8, 2, 4]), count=2)
+        self.assertEqual(sister.genomeList, [1, 2, 3, 4, 8, 6, 5, 7])
+        self.assertEqual(brother.genomeList, [3, 7, 5, 6, 8, 1, 2, 4])
+        self.assertEqual([c.args for c in rand_mock.call_args_list], [(1, 7)])
+
+    def test_needs_distances(self):
+        mom, dad = G1DList(4), G1DList(4)
+        mom.genomeList, dad.genomeList = [0, 1, 2, 3], [3, 2, 1, 0]
+        with self.assertRaises(ValueError):
+            G1DListCrossoverCSRX(None, mom=mom, dad=dad, count=2)
+
+    def test_shifted_or_reversed_parent_is_one_of_the_candidates(self):
+        # If dad is mom shifted or reversed, one of the two candidates of the sister is mom itself (and of the brother
+        # dad), so a child is never longer than that parent, and equal to it when no other candidate is shorter.
+        import math
+        import random
+        rng = random.Random(5)
+        points = [(rng.random(), rng.random()) for _ in range(30)]
+        distances = [[math.dist(a, b) for b in points] for a in points]
+
+        def length(tour):
+            return sum(distances[tour[i - 1]][tour[i]] for i in range(len(tour)))
+
+        for seed in range(50):
+            mom_list = rng.sample(range(30), 30)
+            shift = rng.randint(0, 29)
+            for dad_list in (mom_list[shift:] + mom_list[:shift], (mom_list[shift:] + mom_list[:shift])[::-1]):
+                with self.subTest(seed=seed, dad=dad_list):
+                    mom, dad = G1DList(30), G1DList(30)
+                    mom.genomeList, dad.genomeList = list(mom_list), list(dad_list)
+                    for genome in (mom, dad):
+                        genome.setParams(distance_matrix_list=distances)
+                    random.seed(seed)
+                    sister, brother = G1DListCrossoverCSRX(None, mom=mom, dad=dad, count=2)
+                    self.assertLessEqual(length(sister.genomeList), length(mom_list) + 1e-9)
+                    self.assertLessEqual(length(brother.genomeList), length(dad_list) + 1e-9)

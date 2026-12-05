@@ -256,3 +256,54 @@ def G1DListCrossoverPropMC(genome, **kwargs):
     sister2, brother2 = G1DListCrossoverOX(genome, **kwargs)
 
     return sister1, brother2
+
+
+def _csx_child(prefix_parent, other, cut):
+    """CSX child: the first ``cut`` cities of ``prefix_parent``, then ``other`` in its cyclic order, from the city after the last one copied."""  # noqa: E501
+    prefix = prefix_parent[:cut]
+    copied = set(prefix)
+    start = other.index(prefix[-1]) + 1
+    return prefix + [city for city in other[start:] + other[:start] if city not in copied]
+
+
+def _csrx_child(prefix_parent, other, cut, distance_matrix_list):
+    """CSRX child: the shorter of the CSX children with ``other`` and with ``other`` reversed (``other`` on a tie)."""
+    forward = _csx_child(prefix_parent, other, cut)
+    backward = _csx_child(prefix_parent, other[::-1], cut)
+    if _tour_length(backward, distance_matrix_list) < _tour_length(forward, distance_matrix_list):
+        return backward
+    return forward
+
+
+def G1DListCrossoverCSRX(genome, **kwargs):
+    """
+    Circular shift reversal crossover (CSRX) of Uray, Wintersteller and Huber (2023).
+
+    A one-point crossover that ignores where a tour starts and in which direction it runs.
+    A cut ``c`` is drawn from 1 to n - 1; the sister is mom's first ``c`` cities, followed by the other cities in dad's cyclic order from the city after mom's last copied city, either along dad's tour or against it, whichever gives the shorter tour (``distance_matrix_list`` on the genome).
+    The brother is made the same way with the parents swapped and the same cut.
+    If dad is mom shifted or reversed, one candidate of the sister is mom herself, so she is never longer than mom (and is mom when mom is optimal).
+
+    Reference: M. Uray, S. Wintersteller and S. Huber, CSRX: A novel crossover operator for a genetic algorithm applied to the traveling salesperson problem, Data Science - Analytics and Applications (iDSC 2023), Springer (2023) 21-27, <https://doi.org/10.1007/978-3-031-42171-6_3>.
+    """  # noqa: E501
+    g_mom, g_dad = kwargs["mom"], kwargs["dad"]
+    distance_matrix_list = g_mom.internalParams.get("distance_matrix_list", None)
+    if distance_matrix_list is None:
+        raise ValueError("Distance matrix list is required for Circular Shift Reversal Crossover CSRX")
+    size = len(g_mom)
+    cut = rand_randint(1, size - 1) if size >= 2 else 0
+    sister, brother = None, None
+
+    if kwargs["count"] >= 1:
+        sister = g_mom.clone()
+        sister.resetStats()
+        if cut:
+            sister.genomeList = _csrx_child(g_mom.genomeList, g_dad.genomeList, cut, distance_matrix_list)
+
+    if kwargs["count"] == 2:
+        brother = g_dad.clone()
+        brother.resetStats()
+        if cut:
+            brother.genomeList = _csrx_child(g_dad.genomeList, g_mom.genomeList, cut, distance_matrix_list)
+
+    return sister, brother

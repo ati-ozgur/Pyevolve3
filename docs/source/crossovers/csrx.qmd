@@ -1,0 +1,103 @@
+# CSRX: circular shift reversal crossover
+
+Part of [Permutation crossovers](../permutation_crossovers.qmd), segment-based family.
+
+| | |
+|---|---|
+| name in `pyevolve.planning.CROSSOVERS` | `"CSRX"` |
+| function | `G1DListCrossoverCSRX` |
+| what a child keeps | the start of one parent, the rest along the other's cycle, forward or reversed, whichever is shorter |
+| random draws | 1 cut point |
+| needs distances | yes |
+| time per call (two 3500-city parents) | 3.0 ms |
+
+## How it works
+
+A tour has the same length wherever it starts and in whichever direction it runs, but most crossovers do not know that: with the one-point crossover ([CutCrossfill](cutcrossfill.qmd)), a parent crossed with itself reversed or shifted gives a child that turns back halfway.
+CSRX is a one-point crossover that ignores both:
+
+1. A cut point `c` is drawn from 1 to n - 1.
+2. The sister starts with the first `c` cities of **mom**.
+3. The other cities follow in **dad's** cyclic order, starting with the city after mom's last copied city in dad (wrapping around the end of dad), skipping those already copied; this ignores where dad's tour starts (CSX, circular shift crossover).
+4. Step 3 is done again with dad reversed, and the sister is the shorter of the two candidates (the one along dad on a tie); this ignores dad's direction.
+
+The brother is made the same way with the parents swapped and the same cut point.
+If dad is mom shifted or reversed, one of the two candidates is mom herself, so a parent crossed with a copy of itself is never made worse.
+As step 4 compares tour lengths, the genome needs `distance_matrix_list` (`genome.setParams`), like the other [distance-aware crossovers](../permutation_crossovers.qmd).
+
+```{mermaid}
+flowchart TD
+  M["mom: [1 2 3] 4 5 6 7 8<br>(cut point 3)"] --> P["sister: 1 2 3 _ _ _ _ _"]
+  D["dad: 3 7 5 1 6 8 2 4"] -->|"after 3, along dad:<br>7 5 6 8 4"| F["1 2 3 7 5 6 8 4<br>length 251"]
+  D -->|"after 3, against dad:<br>4 8 6 5 7"| B["1 2 3 4 8 6 5 7<br>length 194"]
+  P --> F
+  P --> B
+  F --> S["sister: the shorter,<br>1 2 3 4 8 6 5 7"]
+  B --> S
+```
+
+## Example
+
+The example crosses the two parents of the [running example](../permutation_crossovers.qmd#the-running-example):
+
+| | tour | length |
+|---|---|---:|
+| mom | `1 2 3 4 5 6 7 8` | 176 |
+| dad | `3 7 5 1 6 8 2 4` | 274 |
+
+With cut point 3, the sister starts with mom's `1 2 3`.
+In dad, the cities after 3 are `7 5 1 6 8 2 4`, which give `7 5 6 8 4` without the copied ones; against dad's direction they are `4 2 8 6 1 5 7`, which give `4 8 6 5 7`.
+The brother starts with dad's `3 7 5`; in mom, the cities after 5 are `6 7 8 1 2 3 4` (`6 8 1 2 4`), and against mom's direction `4 3 2 1 8 7 6` (`4 2 1 8 6`).
+
+| candidate | tour | length |
+|---|---|---:|
+| sister, along dad | `[1 2 3] 7 5 6 8 4` | 251 |
+| sister, against dad | `[1 2 3] 4 8 6 5 7` | **194** |
+| brother, along mom | `[3 7 5] 6 8 1 2 4` | **231** |
+| brother, against mom | `[3 7 5] 4 2 1 8 6` | 253 |
+
+In the table, [blue]{.seg} cities are the copied start and [orange]{.fill} cities follow the other parent's cycle:
+
+| position | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|---|
+| mom | **1** | **2** | **3** | 4 | 5 | 6 | 7 | 8 |
+| dad | **3** | **7** | **5** | 1 | 6 | 8 | 2 | 4 |
+| sister | [1]{.seg} | [2]{.seg} | [3]{.seg} | [4]{.fill} | [8]{.fill} | [6]{.fill} | [5]{.fill} | [7]{.fill} |
+| brother | [3]{.seg} | [7]{.seg} | [5]{.seg} | [6]{.fill} | [8]{.fill} | [1]{.fill} | [2]{.fill} | [4]{.fill} |
+
+| | tour | length |
+|---|---|---:|
+| sister | `[1 2 3] 4 8 6 5 7` | 194 |
+| brother | `[3 7 5] 6 8 1 2 4` | 231 |
+
+The sister goes against dad and the brother along mom.
+CutCrossfill with the same cut point would fill from the start of the other parent (`1 2 3 7 5 6 8 4` and `3 7 5 1 2 4 6 8`, 251 and 274).
+
+## What it is good for
+
+@uray2023 compared CSRX with the best order crossover BOX of @gog2011, the best of the crossovers that paper compared, on att48, eil51 and st70 (population 100, inversion mutation with rate 0.05, elitism 10 %, 10 runs).
+After 1000 generations CSRX was 3.8 to 4.9 % above the optimum, BOX 7.0 to 21.2 %; after 200 generations (100 runs, elitism 20 %) CSRX was 9.9 to 36.4 % above, BOX 49.3 to 119.9 %, and CSRX had the smaller spread every time.
+
+CSRX costs two tour lengths per child, about 3 ms per call on 3500 cities.
+Like the one-point crossover, it keeps a run of one parent and the other parent's order, but it keeps the other parent's edges too: every city after the cut follows its neighbour in the other parent (or the next one not yet copied).
+It needs distances only to choose a direction; for asymmetric distances (the steel transition costs), comparing both directions is all the more useful, since the reversed tour has another length.
+
+## Other versions
+
+@uray2023 also name **CSX**, the same crossover without step 4 (only along the other parent), and **RX**, the reversal crossover of their earlier work: the one-point crossover with both directions of the other parent, without the circular shift.
+They suggest the same treatment for other crossovers, such as BOX.
+Pyevolve3 has only CSRX; CSX is the candidate "along the other parent".
+
+The paper describes CSX as shifting the other parent so that it has the city at the cut point at the same position, then applying the ordinary one-point crossover.
+Read with the one-point crossover of its §2.2, which copies positions 0 to `s`, this does not give its figures: in figure 1 (4 cities copied, so `s = 3`), shifting π2 so that it has π1(3) = 3 at position 3 gives `6 5 4 3 1 2 0 7` and the child `0 1 2 3 6 5 4 7`, not the `0 1 2 3 7 6 5 4` shown.
+Aligning the first city not copied, π1(4), gives all three figures, and so does continuing along the other parent from the last copied city, which is what the code does (the two readings can give different children on other parents).
+The paper does not say how the cut point is drawn; the code draws it from 1 to n - 1, so both parents give at least one city.
+
+The code reproduces figure 1 of @uray2023 (CSX: π1 `0 1 2 3 4 5 7 6` and π2 `4 3 1 2 0 7 6 5`, split after 4 cities, give π3 `0 1 2 3 7 6 5 4`) and figure 2 (π1 `0 1 2 3 4 5 6 7` and π2 `4 3 2 1 0 7 6 5` give the candidates π3 `0 1 2 3 7 6 5 4` and π4 `0 1 2 3 4 5 6 7`, and CSRX keeps π4, which restores π1, here with cities on a circle); `tests/test_crossovers_literature.py` checks them.
+
+## References
+
+The circular shift reversal crossover was proposed by @uray2023.
+
+::: {#refs}
+:::

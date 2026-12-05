@@ -36,6 +36,7 @@ PERMUTATION_CROSSOVERS = (
     tsp2.G1DListCrossoverPropMC,
     tsp2.G1DListCrossoverTPX,
     tsp2.G1DListCrossoverCSOX,
+    tsp2.G1DListCrossoverCSRX,
 )
 
 # These return a brother even for count=1. GSimpleGA ignores it; returning None instead would skip the brother's

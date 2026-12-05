@@ -26,6 +26,14 @@ What's new on the release 0.8:
 > 1 to n - 2 into `[0, r1)`, `[r1, r2)` and `[r2, n)`, as in the paper (2022), and no longer fails on tours of two
 > cities (tours of fewer than four cities give copies of the parents). Results of GAs using CSOX change.
 
+**New: CSRX, the circular shift reversal crossover**
+
+> `G1DListCrossoverCSRX` (`"CSRX"` in `pyevolve.planning.CROSSOVERS`, now 20 crossovers) is the crossover of Uray,
+> Wintersteller and Huber (2023): a one-point crossover that continues along the other parent's cycle from the last
+> copied city, in the direction that gives the shorter tour, so it ignores where the other parent starts and in which
+> direction it runs. It is distance-aware (`DISTANCE_AWARE_CROSSOVERS`). The examples that loop over the registry and
+> the benchmark of example 16 (now 2000 runs by default) include it.
+
 **Backward incompatible: SRX follows Kuroda et al. and needs distances**
 
 > The sub-tour recombination crossover (`G1DListCrossoverSRX`, `"SRX"`) built its sub-tours from every second city of
