@@ -303,3 +303,13 @@ class HXLiteratureTestCase(TestCase):
         sister, brother = _cross(tsp2, tsp2.G1DListCrossoverHX, [1, 2, 3, 4, 5, 6, 7, 8], [2, 4, 6, 8, 7, 5, 3, 1], [])
         self.assertEqual(sister, [1, 2, 3, 4, 6, 8, 7, 5])
         self.assertEqual(brother, [2, 4, 6, 8, 1, 3, 5, 7])
+
+
+class TPXLiteratureTestCase(TestCase):
+    """TPX: one parent outside the cut points, the cities between them in the other parent's order."""
+
+    def test_murata_ishibuchi_tanaka_1996_figure_1b(self):
+        # Two-point crossover, version I: A B | C D E F | G H keeps A B and G H; C D E F in Parent 2's order, E D C F.
+        sister, _ = _cross(tsp2, tsp2.G1DListCrossoverTPX, "abcdefgh", "ehadbcgf", [2, 6])
+        self.assertEqual(sister, _cities("abedcfgh"))
+

@@ -1,0 +1,88 @@
+# TPX: two-point crossover for permutations
+
+Part of [Permutation crossovers](../permutation_crossovers.qmd), segment-based family.
+
+| | |
+|---|---|
+| name in `pyevolve.planning.CROSSOVERS` | `"TPX"` |
+| function | `G1DListCrossoverTPX` |
+| what a child keeps | one parent outside a segment, the segment in the other's order |
+| random draws | 2 cut points |
+| needs distances | no |
+| time per call (two 3500-city parents) | 0.3 ms |
+
+## How it works
+
+TPX keeps a parent as it is, except for one segment, which it reorders like the other parent:
+
+1. Two different cut points are drawn from 0 to n and sorted, `c1 < c2` (0 and n together, which would reorder the whole tour, are not allowed); the segment is positions `c1..c2-1`.
+2. The sister keeps **mom's** cities outside the segment in place.
+3. The cities of mom's segment are put back into the segment in the order they have in **dad**.
+
+The brother is made the same way with the parents swapped: dad outside the segment, dad's segment in mom's order.
+A child always has the same cities in the segment as the parent it is built on; only their order changes.
+
+```{mermaid}
+flowchart LR
+  M["mom: 1 2 [3 4 5 6] 7 8<br>(cut points 2 and 6)"] -->|"keep outside the segment"| P["sister: 1 2 _ _ _ _ 7 8"]
+  M -->|"segment cities 3 4 5 6"| O["in dad's order:<br>dad 3 7 5 1 6 8 2 4 → 3 5 6 4"]
+  O --> S["sister: 1 2 3 5 6 4 7 8"]
+  P --> S
+```
+
+## Example
+
+The example crosses the two parents of the [running example](../permutation_crossovers.qmd#the-running-example):
+
+| | tour | length |
+|---|---|---:|
+| mom | `1 2 3 4 5 6 7 8` | 176 |
+| dad | `3 7 5 1 6 8 2 4` | 274 |
+
+Positions are counted from 0, and a cut point `c` lies before position `c`.
+With cut points 2 and 6, in the table [orange]{.fill} cities are kept in place and [blue]{.seg} cities are the segment, reordered like the other parent:
+
+| position | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|---|
+| mom | 1 | 2 | **3** | **4** | **5** | **6** | 7 | 8 |
+| dad | 3 | 7 | **5** | **1** | **6** | **8** | 2 | 4 |
+| sister | [1]{.fill} | [2]{.fill} | [3]{.seg} | [5]{.seg} | [6]{.seg} | [4]{.seg} | [7]{.fill} | [8]{.fill} |
+| brother | [3]{.fill} | [7]{.fill} | [1]{.seg} | [5]{.seg} | [6]{.seg} | [8]{.seg} | [2]{.fill} | [4]{.fill} |
+
+Dad visits 3, 4, 5 and 6 in the order `3 5 6 4`; mom visits 5, 1, 6 and 8 in the order `1 5 6 8`.
+
+| | tour | length |
+|---|---|---:|
+| sister | `1 2 [3 5 6 4] 7 8` | 234 |
+| brother | `3 7 [1 5 6 8] 2 4` | 237 |
+
+## What it is good for
+
+TPX changes a child less than most crossovers: every city outside the segment keeps its position, and the cities in the segment stay in the segment.
+On a flowshop scheduling problem, where the position of a job in the sequence matters, @murata1996 found it the best of ten crossovers (100 random problems with 20 jobs and 10 machines, population 10, crossover and shift mutation on every string): one-point, two-point (three versions), position-based (two versions), PMX and cycle crossover were close behind, while edge recombination and its enhanced version were clearly worse (2.5 to 3 % longer makespans).
+In the steel comparison of example 14 it was among the blind crossovers that did best.
+It is also the fastest crossover here.
+
+## Other versions
+
+@murata1996 compared three two-point crossovers, all drawing two points that divide a parent:
+
+| version | kept from one parent | the other cities | in Pyevolve3 |
+|---|---|---|---|
+| I | the cities outside the two points | in the other parent's order, between the points | **TPX** (this page) |
+| II | the cities between the two points | in the other parent's order, from the left | [OX6](ox6.qmd) |
+| III | version I or II, each with probability ½ | | none |
+
+Their one-point crossover keeps the cities on one side of a point, "each side … chosen with the same probability", and orders the others like the other parent; [CutCrossfill](cutcrossfill.qmd) is the case that keeps the start.
+Their position-based crossover with a coin per position (version II) is [POS](pos.qmd); version I draws the number of positions first, from 1 to n.
+
+The code reproduces the two-point crossover (version I) example of @murata1996 (figure 1(b): Parent 1 `A B C D E F G H` and Parent 2 `E H A D B C G F` with the points after B and after F give `A B E D C F G H`); `tests/test_crossovers_literature.py` checks it.
+
+Up to December 2026, TPX drew its cut points from 0 to n - 1, so the city at the last position was never reordered; results recorded before then, such as the steel comparison, used that version.
+
+## References
+
+The two-point crossover for permutations is from @murata1996.
+
+::: {#refs}
+:::

@@ -69,7 +69,7 @@ website:
               - crossovers/epmx.qmd
               - crossovers/cutcrossfill.qmd
               - crossovers/hx.qmd
-              - crossovers/tpx.md
+              - crossovers/tpx.qmd
               - crossovers/mpx.md
               - crossovers/cx.qmd
               - crossovers/pos.qmd

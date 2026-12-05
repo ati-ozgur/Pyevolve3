@@ -104,14 +104,11 @@ def _tpx_child(outer, order, c1, c2):
 
 
 def G1DListCrossoverTPX(genome, **kwargs):
-    """ The TPX Crossover for G1DList  (two-point crossover for permutations)
+    """The two-point crossover for permutations (TPX) for G1DList.
 
-    The cities outside two random cut points stay where they are in one parent; the cities between the cut points are placed in the order they have in the other parent, so every child is a valid tour.
-    This is the two-point crossover for permutations of Murata, Ishibuchi and Tanaka, "Genetic algorithms for flowshop scheduling problems", Computers & Industrial Engineering 30(4), 1996.
-
-    See more information in the
-    <https://scholar.google.com/scholar?output=instlink&q=info:7d_ZB2LqT3QJ:scholar.google.com/&hl=tr&as_sdt=0,5&scillfp=480710777611443790&oi=lle>
-    <https://scholar.archive.org/work/yxts2ace4rcxfjugvhdjby2o3a/access/wayback/https://www.isr-publications.com/jmcs/691/download-ccgdc-a-new-crossover-operator-for-genetic-data-clustering>
+    Two different cut points are drawn from 0 to N, not 0 and N together, and sorted, ``c1 < c2``.
+    The sister keeps mom's cities outside ``c1 .. c2 - 1`` in place and puts the cities of that segment in the order they have in dad; the brother likewise with the parents swapped.
+    This is the two-point crossover (version I) of Murata, T., Ishibuchi, H. and Tanaka, H. (1996), Genetic algorithms for flowshop scheduling problems, Computers & Industrial Engineering 30(4), 1061-1071.
     """  # noqa: E501
 
     sister = None
@@ -120,13 +117,14 @@ def G1DListCrossoverTPX(genome, **kwargs):
     g_dad = kwargs["dad"]
     list_size = len(g_mom)
 
-    c1, c2 = rand_randint(0, list_size - 1), rand_randint(0, list_size - 1)
-
-    while c1 == c2:
-        c2 = rand_randint(0, list_size - 1)
-
-    if c1 > c2:
-        c1, c2 = c2, c1
+    if list_size < 2:  # no segment that is neither empty nor the whole tour: the children are copies
+        c1 = c2 = 0
+    else:
+        c1, c2 = rand_randint(0, list_size), rand_randint(0, list_size)
+        while c1 == c2 or {c1, c2} == {0, list_size}:
+            c2 = rand_randint(0, list_size)
+        if c1 > c2:
+            c1, c2 = c2, c1
 
     if kwargs["count"] >= 1:
         sister = g_mom.clone()

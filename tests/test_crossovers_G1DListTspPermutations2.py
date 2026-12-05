@@ -95,6 +95,18 @@ class PermutationCrossoversTestCase(CrossoverTestCase):
         )
 
     @patch('pyevolve.perturbations.CrossoverG1DListTspPermutations2.rand_randint')
+    def test_tpx_whole_tour_redrawn_and_last_position_can_be_reordered(self, rand_mock):
+        # 6 and 0 would reorder the whole tour, so c2 is drawn again; 6 and 3 reorder positions 3 to 5, the last one too
+        rand_mock.side_effect = [6, 0, 3]
+        self.assertCrossoverResultsEqual(
+            G1DListCrossoverTPX,
+            [1, 2, 3, 6, 5, 4],
+            [3, 6, 1, 2, 4, 5],
+            crossover_extra_kwargs={'count': 2}
+        )
+        self.assertEqual(rand_mock.call_count, 3)
+
+    @patch('pyevolve.perturbations.CrossoverG1DListTspPermutations2.rand_randint')
     def test_csox_returns_the_two_shortest_of_six(self, rand_mock):
         # Cities on a line at their own number. Cut points 2 and 4 give the sub-tours [0, 2), [2, 4), [4, 6)
         # and the six OX children (tour length): [1, 5, 3, 4, 2, 6] (18), [3, 4, 1, 5, 6, 2] (14),
