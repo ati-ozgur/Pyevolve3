@@ -1,6 +1,6 @@
 from random import randint as rand_randint
 
-from pyevolve.perturbations.CrossoverG1DListTspPermutations import G1DListCrossoverOX, G1DListCrossoverPMX
+from pyevolve.perturbations.CrossoverG1DListTspPermutations import _pmx_child
 from pyevolve.perturbations.G1DListCrossoverSRX_Helper import connect_sub_tours, srx_sub_tours
 
 """
@@ -249,13 +249,35 @@ def G1DListCrossoverCSOX(genome, **kwargs):
 
 def G1DListCrossoverPropMC(genome, **kwargs):
     """
-        Novel Crossover Operator for Genetic Algorithm for Permutation Problems
-        <https://citeseerx.ist.psu.edu/document?repid=rep1&type=pdf&doi=a3cba4955512230e4a8314d4bbd8b3aa5bf85b53>
-    """
-    sister1, brother1 = G1DListCrossoverPMX(genome, **kwargs)
-    sister2, brother2 = G1DListCrossoverOX(genome, **kwargs)
+    Proposed mixed crossover (Prop MC) of Kumar, Gopal and Kumar (2013): one PMX child and one OX child.
 
-    return sister1, brother2
+    Two cut points ``c1 < c2`` are drawn from 1 to n - 1, as PMX and OX draw them, and both children keep dad's segment ``c1..c2-1`` in place.
+    The sister is the PMX child: mom's cities outside the segment, repaired by PMX's mapping.
+    The brother is the OX child: the other cities in mom's order, from after the segment.
+
+    Reference: R. Kumar, G. Gopal and R. Kumar, Novel crossover operator for genetic algorithm for permutation problems, International Journal of Soft Computing and Engineering (IJSCE) 3(2) (2013) 252-258.
+    """  # noqa: E501
+    g_mom, g_dad = kwargs["mom"], kwargs["dad"]
+    size = len(g_mom)
+    sister, brother = None, None
+
+    c1, c2 = rand_randint(1, size - 1), rand_randint(1, size - 1)
+    while c1 == c2:
+        c2 = rand_randint(1, size - 1)
+    if c1 > c2:
+        c1, c2 = c2, c1
+
+    if kwargs["count"] >= 1:
+        sister = g_mom.clone()
+        sister.resetStats()
+        sister.genomeList = _pmx_child(g_dad, g_mom, c1, c2).genomeList
+
+    if kwargs["count"] == 2:
+        brother = g_dad.clone()
+        brother.resetStats()
+        brother.genomeList = _ox_child(g_dad.genomeList, g_mom.genomeList, c1, c2 - 1)
+
+    return sister, brother
 
 
 def _csx_child(prefix_parent, other, cut):

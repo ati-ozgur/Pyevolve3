@@ -75,7 +75,7 @@ website:
               - crossovers/cx.qmd
               - crossovers/pos.qmd
               - crossovers/ox2.qmd
-              - crossovers/propmc.md
+              - crossovers/propmc.qmd
               - crossovers/csox.qmd
               - crossovers/erx.qmd
               - crossovers/srx.qmd

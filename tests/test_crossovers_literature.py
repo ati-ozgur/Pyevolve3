@@ -352,3 +352,25 @@ class CSRXLiteratureTestCase(TestCase):
         with patch.object(tsp2, "rand_randint", side_effect=[4]):
             sister, _ = tsp2.G1DListCrossoverCSRX(None, mom=mom, dad=dad, count=2)
         self.assertEqual(sister.genomeList, pi1)
+
+
+class PropMCLiteratureTestCase(TestCase):
+    """PropMC: the PMX child and the OX child that keep dad's segment, with the same cut points."""
+
+    def test_kumar_gopal_kumar_2013(self):
+        # Parent1 4 3 6 2 5 1 9 7 8 and Parent2 6 4 7 1 5 2 9 8 3 with crossover sites 2 and 6: PMX Child1
+        # 4 3 7 1 5 2 9 6 8 and OX Child1 3 6 7 1 5 2 9 8 4, which are the children of the proposed crossover.
+        sister, brother = _cross(tsp2, tsp2.G1DListCrossoverPropMC, [4, 3, 6, 2, 5, 1, 9, 7, 8],
+                                 [6, 4, 7, 1, 5, 2, 9, 8, 3], [2, 6])
+        self.assertEqual(sister, [4, 3, 7, 1, 5, 2, 9, 6, 8])
+        self.assertEqual(brother, [3, 6, 7, 1, 5, 2, 9, 8, 4])
+
+    def test_children_are_pmx_and_ox_children(self):
+        # the paper's other children: PMX Child2 7 4 6 2 5 1 9 8 3 and OX Child2 4 7 6 2 5 1 9 8 3 come with the
+        # parents swapped, and PMX's / OX's own children with the same cut points are the four of the paper
+        p1, p2 = [4, 3, 6, 2, 5, 1, 9, 7, 8], [6, 4, 7, 1, 5, 2, 9, 8, 3]
+        self.assertEqual(_pmx(p1, p2, 2, 6), ([7, 4, 6, 2, 5, 1, 9, 8, 3], [4, 3, 7, 1, 5, 2, 9, 6, 8]))
+        self.assertEqual(_cross(tsp, tsp.G1DListCrossoverOX, p1, p2, [2, 6]),
+                         ([3, 6, 7, 1, 5, 2, 9, 8, 4], [4, 7, 6, 2, 5, 1, 9, 8, 3]))
+        self.assertEqual(_cross(tsp2, tsp2.G1DListCrossoverPropMC, p2, p1, [2, 6]),
+                         ([7, 4, 6, 2, 5, 1, 9, 8, 3], [4, 7, 6, 2, 5, 1, 9, 8, 3]))

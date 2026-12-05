@@ -26,6 +26,14 @@ What's new on the release 0.8:
 > 1 to n - 2 into `[0, r1)`, `[r1, r2)` and `[r2, n)`, as in the paper (2022), and no longer fails on tours of two
 > cities (tours of fewer than four cities give copies of the parents). Results of GAs using CSOX change.
 
+**Backward incompatible: PropMC follows Kumar, Gopal and Kumar**
+
+> The proposed mixed crossover (`G1DListCrossoverPropMC`, `"PropMC"`) ran PMX and OX with separate cut points and
+> returned PMX's sister and OX's brother. As in Kumar, Gopal and Kumar (2013), it now draws one pair of cut points, and
+> both children keep dad's segment: the sister is the PMX child with mom's positions, the brother the OX child with
+> mom's order. It is also faster (0.9 ms instead of 3.3 ms per call on 3500 cities). Results of GAs using PropMC
+> change.
+
 **EPMX builds only the children `count` asks for**
 
 > `G1DListCrossoverEPMX` (`"EPMX"`) returned a brother even for `count=1`, which GSimpleGA ignored. Like the other

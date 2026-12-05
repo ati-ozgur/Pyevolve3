@@ -1,0 +1,85 @@
+# PropMC: proposed mixed crossover
+
+Part of [Permutation crossovers](../permutation_crossovers.qmd), combined family.
+
+| | |
+|---|---|
+| name in `pyevolve.planning.CROSSOVERS` | `"PropMC"` |
+| function | `G1DListCrossoverPropMC` |
+| what a child keeps | sister from PMX, brother from OX, both with the other parent's segment |
+| random draws | 2 cut points |
+| needs distances | no |
+| time per call (two 3500-city parents) | 0.9 ms |
+
+## How it works
+
+PropMC makes one child with [PMX](pmx.qmd) and one with [OX](ox.qmd), from the same cut points:
+
+1. Two different cut points are drawn from 1 to n - 1 and sorted, `c1 < c2`; the segment is positions `c1..c2-1`, as in PMX and OX.
+2. Both children keep **dad's** segment in place.
+3. The sister is the PMX child: **mom's** cities outside the segment stay at their positions, and those that dad's segment already has are replaced by following PMX's mapping.
+4. The brother is the OX child: the other cities in **mom's** order, starting after the segment and wrapping around.
+
+So the sister keeps mom's positions and the brother mom's order around the same piece of dad.
+
+```{mermaid}
+flowchart TD
+  D["dad: 3 7 5 [1 6 8] 2 4<br>(cut points 3 and 6)"] --> P["PMX with mom's positions:<br>sister 4 2 3 1 6 8 7 5"]
+  M["mom: 1 2 3 4 5 6 7 8"] --> P
+  D --> O["OX with mom's order:<br>brother 3 4 5 1 6 8 7 2"]
+  M --> O
+```
+
+## Example
+
+The example crosses the two parents of the [running example](../permutation_crossovers.qmd#the-running-example):
+
+| | tour | length |
+|---|---|---:|
+| mom | `1 2 3 4 5 6 7 8` | 176 |
+| dad | `3 7 5 1 6 8 2 4` | 274 |
+
+Positions are counted from 0, and a cut point `c` lies before position `c`.
+With cut points 3 and 6, dad's segment is `1 6 8`.
+
+- Sister (PMX): mom's `1 2 3 _ _ _ 7 8` outside the segment; 1 and 8 are already in the segment, so 1 follows the mapping 1 → 4 (dad's 1 is at mom's 4) and 8 follows 8 → 6 → 5, which gives `4 2 3 1 6 8 7 5`.
+- Brother (OX): mom's cities from position 6 on, `7 8 1 2 3 4 5 6`, without 1, 6 and 8 are `7 2 3 4 5`; they fill positions 6, 7, 0, 1 and 2, which gives `3 4 5 1 6 8 7 2`.
+
+In the table, [blue]{.seg} cities are dad's segment, [orange]{.fill} cities come from mom (in place for the sister, in order for the brother) and [green]{.moved} cities are moved by PMX's mapping:
+
+| position | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|---|
+| mom | 1 | 2 | 3 | **4** | **5** | **6** | 7 | 8 |
+| dad | 3 | 7 | 5 | **1** | **6** | **8** | 2 | 4 |
+| sister | [4]{.moved} | [2]{.fill} | [3]{.fill} | [1]{.seg} | [6]{.seg} | [8]{.seg} | [7]{.fill} | [5]{.moved} |
+| brother | [3]{.fill} | [4]{.fill} | [5]{.fill} | [1]{.seg} | [6]{.seg} | [8]{.seg} | [7]{.fill} | [2]{.fill} |
+
+| | tour | length |
+|---|---|---:|
+| sister (PMX) | `4 2 3 [1 6 8] 7 5` | 246 |
+| brother (OX) | `3 4 5 [1 6 8] 7 2` | 227 |
+
+## What it is good for
+
+@propmc argued that PMX works "point-by-point" and OX with a "sliding motion", so using both should overcome the shortcomings of each.
+They compared it with PMX, OX and CX on eil51, eil76, eil101 and a280 (roulette wheel selection, crossover probability 0.7, inversion mutation with probability 0.01, populations of 50 and 100, 200 to 1000 generations), and PropMC gave the shortest tour in all 24 settings.
+Their tours were far from the optima, though (on eil51, 702 to 880 for PropMC against an optimum of 426), and the numbers look like single runs: some got worse with more generations (eil76 with PMX: 1024 after 200 generations, 1864 after 500).
+
+A PropMC child is an ordinary PMX or OX child, so it inherits as much of the parents as those do; the mix only means that both kinds of child are made from the same segment.
+
+## Other versions
+
+The paper's figure 1 only says that one child is made with PMX and one with OX, and both are added to the population; its example uses the same crossover sites for both and takes PMX's "Child1" and OX's "Child1", which both keep Parent2's segment, so the code does the same with mom as Parent1.
+With the parents swapped, PropMC gives the paper's two other children (PMX's and OX's "Child2").
+
+The code reproduces the example of @propmc (Parent1 `4 3 6 2 5 1 9 7 8` and Parent2 `6 4 7 1 5 2 9 8 3` with crossover sites 2 and 6 give `4 3 7 1 5 2 9 6 8` and `3 6 7 1 5 2 9 8 4`); `tests/test_crossovers_literature.py` checks it.
+
+Up to December 2026, PropMC called PMX and OX one after the other, each drawing its own cut points (4 draws), and returned PMX's sister and OX's brother, which keep mom's segment, cut at different points; it built four children to return two.
+Results recorded before then, such as the steel comparison, used that version.
+
+## References
+
+The proposed mixed crossover is from @propmc.
+
+::: {#refs}
+:::
