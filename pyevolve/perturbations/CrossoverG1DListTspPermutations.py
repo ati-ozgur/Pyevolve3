@@ -479,12 +479,13 @@ def G1DListCrossoverMPX(genome, **args):
 
 
 def G1DListCrossoverEPMX(genome, **args):
-    """
-        The Extended PMX Crossover for G1DList  (Extended Partially Mapped Crossover)
+    """The extended PMX crossover (EPMX) for G1DList.
 
-        See more information in the [Extended PMX (EPMX) Crossover Operator](https://ieeexplore.ieee.org/stamp/stamp.jsp?arnumber=4666932)
-        <https://www.researchgate.net/publication/260973230_Study_of_Some_Recent_Crossovers_Effects_on_Speed_and_Accuracy_of_Genetic_Algorithm_Using_Symmetric_Travelling_Salesman_Problem>`_
-    """
+    One cut point ``c`` is drawn from 1 to N - 1: the first ``c`` cities are the match region, the rest the crossover region.
+    The cities of mom's match region that dad's lacks are paired, in mom's order, with the cities of dad's match region that mom's lacks, in dad's order; the sister is mom's match region followed by dad's crossover region with each paired city replaced by its partner, and the brother likewise with the parents swapped.
+    Both children are always built, whatever ``count`` asks for.
+    Zhou, T. (2008), TSP problem solution based on improved genetic algorithm, Fourth International Conference on Natural Computation (ICNC 2008), pp. 686-690.
+    """  # noqa: E501
 
     gMom = args["mom"]
     gDad = args["dad"]

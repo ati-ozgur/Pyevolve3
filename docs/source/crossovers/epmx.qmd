@@ -1,0 +1,86 @@
+# EPMX: extended PMX
+
+Part of [Permutation crossovers](../permutation_crossovers.qmd), segment-based family.
+
+| | |
+|---|---|
+| name in `pyevolve.planning.CROSSOVERS` | `"EPMX"` |
+| function | `G1DListCrossoverEPMX` |
+| what a child keeps | the start of one parent, the end of the other, repaired |
+| random draws | 1 cut point |
+| needs distances | no |
+| time per call (two 3500-city parents) | 1.5 ms |
+
+## How it works
+
+EPMX is a one-point crossover with a repair, in the style of [PMX](pmx.qmd):
+
+1. One cut point `c` is drawn from 1 to n - 1.
+   The first `c` cities of a parent are its **match region**, the rest its **crossover region**.
+2. The cities of mom's match region that dad's match region lacks are listed in mom's order, and the cities of dad's match region that mom's lacks in dad's order; the two lists have the same length, and their cities are paired in that order.
+3. The sister is mom's match region followed by dad's crossover region, in which every city of mom's list is replaced by its partner from dad's list.
+
+The brother is made the same way with the parents swapped: dad's match region, then mom's crossover region with dad's list replaced by mom's.
+A city of mom's list that is in dad's crossover region would appear twice in the sister; its partner is the city that the sister's match region lacks.
+Both children are always built, even when only one is asked for.
+
+```{mermaid}
+flowchart TD
+  M["mom: [1 2 3] 4 5 6 7 8"] --> L["mom's match region lacks from dad's: 7 5<br>dad's match region lacks from mom's: 1 2"]
+  D["dad: [3 7 5] 1 6 8 2 4"] --> L
+  L --> P["pairs in order: 1 ↔ 7, 2 ↔ 5"]
+  P --> S["sister: 1 2 3 + dad's 1 6 8 2 4<br>with 1 → 7, 2 → 5:<br>1 2 3 7 6 8 5 4"]
+```
+
+## Example
+
+The example crosses the two parents of the [running example](../permutation_crossovers.qmd#the-running-example):
+
+| | tour | length |
+|---|---|---:|
+| mom | `1 2 3 4 5 6 7 8` | 176 |
+| dad | `3 7 5 1 6 8 2 4` | 274 |
+
+Positions are counted from 0, and a cut point `c` lies before position `c`.
+With cut point 3, mom's match region is `1 2 3` and dad's `3 7 5`: they share 3, mom's has 1 and 2 where dad's has 7 and 5, so 1 pairs with 7 and 2 with 5.
+In the table, [blue]{.seg} cities are the match region, [orange]{.fill} cities come from the other parent's crossover region unchanged, and [green]{.moved} cities are replaced by their partners:
+
+| position | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|---|
+| mom | **1** | **2** | **3** | 4 | 5 | 6 | 7 | 8 |
+| dad | **3** | **7** | **5** | 1 | 6 | 8 | 2 | 4 |
+| sister | [1]{.seg} | [2]{.seg} | [3]{.seg} | [7]{.moved} | [6]{.fill} | [8]{.fill} | [5]{.moved} | [4]{.fill} |
+| brother | [3]{.seg} | [7]{.seg} | [5]{.seg} | [4]{.fill} | [2]{.moved} | [6]{.fill} | [1]{.moved} | [8]{.fill} |
+
+Dad's crossover region `1 6 8 2 4` becomes `7 6 8 5 4` in the sister; mom's `4 5 6 7 8` becomes `4 2 6 1 8` in the brother.
+
+| | tour | length |
+|---|---|---:|
+| sister | `[1 2 3] 7 6 8 5 4` | 229 |
+| brother | `[3 7 5] 4 2 6 1 8` | 273 |
+
+## What it is good for
+
+Like PMX with its segment at the start of the tour, EPMX keeps the match region in place and the rest of the other parent's cities at their positions, apart from the repaired ones.
+It differs from PMX in the repair: [PMX](pmx.qmd) follows the chain of position pairs (with the segment `0..2` above, 1 pairs with 3 and 3 with 5, so 1 becomes 5, and the sister would be `1 2 3 5 6 8 7 4`), while EPMX pairs the unshared cities in order (1 with 7), so the two give different children.
+It is fast (1.5 ms per call on 3500 cities), and in the steel comparison of example 14 it was among the blind crossovers that did best.
+
+@zhou2008 tested EPMX on a 12-city TSP, together with a scaled roulette wheel selection and a new mutation (Dmutation): with population 200, the GA with EPMX found its best tour later (generation 70 instead of 48) but a better one (fitness 100 instead of 87) than with PMX, so it delayed premature convergence.
+In the comparison of @ismkhan2012, a GA with local search on six TSPLIB instances, EPMX gave the longest average tours of seven crossovers on five instances, but kept the most diversity, together with GSX-2.
+
+## Other versions
+
+@zhou2008 proposed EPMX against two "shortcomings" of PMX: it needs two cut points, and in the version of PMX the paper describes, the mapping is applied only once, so a child can keep a duplicate (the paper's example 2).
+The PMX of Pyevolve3 follows the mapping until the city is free, as Goldberg and Lingle do, so it has no such duplicates; see the [PMX page](pmx.qmd).
+
+The paper scans the two match regions, moves the cities they share to the front in their order, and pairs the rest by position; that is the same as pairing the unshared cities in order, as the code does.
+Its tours are written closed (`1234567891`, the last 1 being the return to the first city), and the cut point "cropos = 6" lies after the fifth city.
+
+The code reproduces example 3 of @zhou2008 (A `1 2 3 4 5 6 7 8 9`, B `1 4 2 8 9 5 6 3 7`, cut after the fifth city, identical cities 1, 2, 4, pairs 3 ↔ 8 and 5 ↔ 9, children `1 2 3 4 5 9 6 8 7` and `1 4 2 8 9 6 7 3 5`); `tests/test_crossovers_literature.py` checks it.
+
+## References
+
+The extended PMX was proposed by @zhou2008; it is compared with other crossovers by @ismkhan2012 and in @recentcrossovers.
+
+::: {#refs}
+:::

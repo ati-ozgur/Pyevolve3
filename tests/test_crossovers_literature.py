@@ -281,3 +281,15 @@ class CSOXLiteratureTestCase(TestCase):
             sister, brother = tsp2.G1DListCrossoverCSOX(None, mom=mom, dad=dad, count=2)
         self.assertEqual(sister.genomeList, [7, 3, 8, 2, 1, 4, 6, 9, 5])
         self.assertEqual(brother.genomeList, [2, 1, 5, 7, 3, 9, 4, 6, 8])
+
+
+class EPMXLiteratureTestCase(TestCase):
+    """EPMX: one parent's match region, then the other's crossover region with the unshared cities paired in order."""
+
+    def test_zhou_2008_example_3(self):
+        # A = 1234567891 and B = 1428956371 (closed tours: the last 1 is the return to the start), cut after 5 cities.
+        # Identical cities 1, 2, 4; the rest pair in order, 3 <-> 8 and 5 <-> 9: A'' = 12345|96871, B'' = 14289|67351.
+        a, b = [1, 2, 3, 4, 5, 6, 7, 8, 9], [1, 4, 2, 8, 9, 5, 6, 3, 7]
+        sister, brother = _cross(tsp, tsp.G1DListCrossoverEPMX, a, b, [5])
+        self.assertEqual(sister, [1, 2, 3, 4, 5, 9, 6, 8, 7])
+        self.assertEqual(brother, [1, 4, 2, 8, 9, 6, 7, 3, 5])

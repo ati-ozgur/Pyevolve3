@@ -91,7 +91,7 @@ On their warehouse scheduling problem it did better than edge recombination ([ER
 The code reproduces the PMX examples of @starkweather1991 (figures 4 and 5: `h i c d e f j a b g` and `a j c d e f i g b h`), of Wikipedia (`C G H D E F B A`) and of @cicirello2023 (`2 1 0 5 6 3 4 7` and `1 0 2 3 4 7 6 5`); `tests/test_crossovers_literature.py` checks them.
 Descriptions differ only in which child gets which segment.
 @cicirello2023 calls it the partially matched crossover and also describes UPMX, which swaps at randomly chosen positions instead of a segment; Pyevolve3 does not have it.
-[EPMX](epmx.md) is a variant with a single cut point.
+[EPMX](epmx.qmd) is a variant with a single cut point.
 
 ## References
 
