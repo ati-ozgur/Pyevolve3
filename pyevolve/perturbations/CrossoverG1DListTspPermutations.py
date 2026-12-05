@@ -237,16 +237,35 @@ def _cycle_child(p1, p2):
         source_positions, other_positions = other_positions, source_positions
 
 
-def G1DListCrossoverCycle(genome, **args):
-    """
-        The Cycle Crossover CX for G1DList  (Cycle Crossover CX)
+def _one_cycle_child(p1, p2, start):
+    """Build one CX1 child: ``p1``'s cities on the cycle through position ``start``, ``p2``'s everywhere else."""
+    child = _empty_child(p1)
+    genes, first, second = child.genomeList, p1.genomeList, p2.genomeList
+    first_positions = _positions(first)
+    ind = start
+    while genes[ind] is None:
+        genes[ind] = first[ind]
+        ind = first_positions[second[ind]]
+    for ind, x in enumerate(genes):
+        if x is None:
+            genes[ind] = second[ind]
+    return child
 
-        See more information in the [Cycle Crossover Operator](https://www.researchgate.net/publication/335991207_Izmir_Iktisat_Dergisi_Gezgin_Satici_Probleminin_Genetik_Algoritmalar_Kullanarak_Cozumunde_Caprazlama_Operatorlerinin_Ornek_Olaylar_Bazli_Incelenmesi_Investigation_Of_Crossover_Operators_Using_Genetic_)
-    """
+
+def G1DListCrossoverCycle(genome, **args):
+    """The Cycle Crossover CX for G1DList: the cycles of the two parents, alternately from mom and dad.
+
+    The sister gets the cycle through position 0 from mom, the next cycle (from the first free position) from dad, and so on; the brother is the same with the parents swapped.
+    It draws no random numbers, as the Apache Commons Math ``CycleCrossover``.
+
+    With the genome parameter ``cx_random_cycle`` set (``genome.setParams(cx_random_cycle=True)``), it is :func:`G1DListCrossoverCX1` instead: one cycle through a random position, as Oliver et al. (1987) describe it.
+    """  # noqa: E501
+    gMom = args["mom"]
+    if gMom.getParam("cx_random_cycle", False):
+        return G1DListCrossoverCX1(genome, **args)
 
     sister = None
     brother = None
-    gMom = args["mom"]
     gDad = args["dad"]
 
     if args["count"] >= 1:
@@ -254,6 +273,31 @@ def G1DListCrossoverCycle(genome, **args):
 
     if args["count"] == 2:
         brother = _cycle_child(gDad, gMom)
+
+    checkTspListIntegrity(gMom, gDad, sister, brother)
+
+    return (sister, brother)
+
+
+def G1DListCrossoverCX1(genome, **args):
+    """The one-cycle Cycle Crossover CX1 for G1DList: a single cycle through a random position.
+
+    A position is drawn at random; the sister gets mom's cities on the cycle through it and dad's everywhere else, the brother dad's cities on that cycle and mom's everywhere else.
+    This is the cycle crossover of Oliver et al. (1987) as Starkweather et al. (1991) and Cicirello (2023) describe it.
+    If the drawn position holds the same city in both parents, the children are copies of dad and mom.
+    """  # noqa: E501
+    sister = None
+    brother = None
+    gMom = args["mom"]
+    gDad = args["dad"]
+
+    start = rand_randint(0, len(gMom) - 1)
+
+    if args["count"] >= 1:
+        sister = _one_cycle_child(gMom, gDad, start)
+
+    if args["count"] == 2:
+        brother = _one_cycle_child(gDad, gMom, start)
 
     checkTspListIntegrity(gMom, gDad, sister, brother)
 

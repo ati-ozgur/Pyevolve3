@@ -94,8 +94,9 @@ What's new on the release 0.8:
 **Backward incompatible: all permutation crossovers in one registry, `CROSSOVERS`**
 
 > The crossover registry of `pyevolve.planning`, `dict_crossoever_operators`, is renamed to `CROSSOVERS`; the old
-> (misspelled) name is removed. It now holds all 19 permutation crossovers: CutCrossfill, OX6, HX, SRX, PropMC, TPX,
-> UX and CSOX joined the 11 it had, so `run_tsp(crossover_method="CSOX")` and the like work. The benchmark's
+> (misspelled) name is removed. It now holds all 20 permutation crossovers: CX1 (the one-cycle cycle crossover, also
+> `CX` with the genome parameter `cx_random_cycle`), CutCrossfill, OX6, HX, SRX, PropMC, TPX, UX and CSOX joined the
+> 11 it had, so `run_tsp(crossover_method="CSOX")` and the like work. The benchmark's
 > `BENCHMARK_CROSSOVERS` is now the same dict. `DISTANCE_AWARE_CROSSOVERS` names the ones that need
 > `distance_matrix_list` (GX, IGX, SCX, CSOX). The examples that loop over the registry (04, 06, 07, 08, 13, 14 and
 > the CVRP example) now run every crossover, so they take longer. Example 14's `--crossover` takes a list of names, and

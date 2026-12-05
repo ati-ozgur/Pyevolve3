@@ -48,6 +48,31 @@ class CXLiteratureTestCase(TestCase):
         self.assertEqual(sister, _cities("cbadefghij"))
 
 
+class CX1LiteratureTestCase(TestCase):
+    """CX1 exchanges the one cycle through a random position: the sister gets mom's cities on it, dad's elsewhere."""
+
+    def test_cicirello_2023(self):
+        # Any position of the cycle {0, 2, 4} gives the same children; Cicirello's c1 is our brother.
+        p1, p2 = [0, 1, 2, 3, 4, 5], [2, 1, 4, 5, 0, 3]
+        for start in (0, 2, 4):
+            sister, brother = _cross(tsp, tsp.G1DListCrossoverCX1, p1, p2, [start])
+            self.assertEqual(brother, [2, 1, 4, 3, 0, 5])
+            self.assertEqual(sister, [0, 1, 2, 5, 4, 3])
+
+    def test_starkweather_1991_figure_6(self):
+        # The cycle starts at position 4 (counted from 1), the d of Parent 1.
+        sister, _ = _cross(tsp, tsp.G1DListCrossoverCX1, "abcdefghij", "cfajhdigbe", [3])
+        self.assertEqual(sister, _cities("cbadefghij"))
+
+    def test_cx_random_cycle_parameter(self):
+        mom, dad = _genome([0, 1, 2, 3, 4, 5]), _genome([2, 1, 4, 5, 0, 3])
+        mom.setParams(cx_random_cycle=True)
+        with patch.object(tsp, "rand_randint", side_effect=[0]):
+            sister, brother = tsp.G1DListCrossoverCycle(None, mom=mom, dad=dad, count=2)
+        self.assertEqual(sister.genomeList, [0, 1, 2, 5, 4, 3])
+        self.assertEqual(brother.genomeList, [2, 1, 4, 3, 0, 5])
+
+
 class OXLiteratureTestCase(TestCase):
     """OX: the sister gets dad's segment, the rest in mom's cyclic order from the second cut point."""
 

@@ -21,6 +21,7 @@ PERMUTATION_CROSSOVERS = (
     tsp.G1DListCrossoverCutCrossfill,
     tsp.G1DListCrossoverPMX,
     tsp.G1DListCrossoverCycle,
+    tsp.G1DListCrossoverCX1,
     tsp.G1DListCrossoverOX2,
     tsp.G1DListCrossoverPOS,
     tsp.G1DListCrossoverMPX,

@@ -89,14 +89,50 @@ Descriptions differ in how many cycles they exchange and where they start:
 | version | cycles from the first parent | first cycle starts at | in Pyevolve3 |
 |---|---|---|---|
 | Apache Commons Math `CycleCrossover` | every other cycle | position 0 (or a random one, optional) | **CX** (this page) |
-| @starkweather1991 | one cycle, the rest from the other parent | a random position | none |
-| Gen and Cheng | one cycle, the rest from the other parent | not stated | none |
-| @cicirello2023 | one random cycle, the rest from the other parent | a random position | none |
+| @starkweather1991 | one cycle, the rest from the other parent | a random position | [CX1](#cx1-one-random-cycle) |
+| Gen and Cheng | one cycle, the rest from the other parent | not stated | [CX1](#cx1-one-random-cycle) |
+| @cicirello2023 | one random cycle, the rest from the other parent | a random position | [CX1](#cx1-one-random-cycle) |
 
 With two cycles, as in the running example, the versions give the same pair of children.
 With more they differ: for the example of @cicirello2023, parents `0 1 2 3 4 5` and `2 1 4 5 0 3`, whose cycles are positions {0, 2, 4}, {1} and {3, 5}, exchanging the cycle {0, 2, 4} gives `2 1 4 3 0 5` and `0 1 2 5 4 3`, but alternating gives back copies of the two parents.
 
 The code reproduces both children of the Apache Commons Math example (`8 1 2 3 4 5 6 7 9 0` and `0 4 7 3 6 2 5 1 8 9`, three cycles) and the child of @starkweather1991 (figure 6: `c b a d e f g h i j`, two cycles); `tests/test_crossovers_literature.py` checks them.
+
+## CX1: one random cycle
+
+CX1 is the cycle crossover as @starkweather1991 and @cicirello2023 describe it: a single cycle is exchanged, through a random position.
+
+| | |
+|---|---|
+| name in `pyevolve.planning.CROSSOVERS` | `"CX1"` |
+| function | `G1DListCrossoverCX1`, or `G1DListCrossoverCycle` with the genome parameter `cx_random_cycle` |
+| what a child keeps | one cycle of positions from one parent, the rest from the other |
+| random draws | 1 position |
+| needs distances | no |
+| time per call (two 3500-city parents) | 2.0 ms |
+
+1. A position is drawn from 0 to n - 1.
+2. The sister gets mom's cities on the cycle through that position.
+3. All other positions get dad's city there.
+
+The brother is the same with the parents swapped, so the two children are complementary: where one has mom's city, the other has dad's.
+Every city is still at a position it has in one of the parents.
+
+CX1 can be chosen by name, `"CX1"`, or by setting a parameter on the genome, which turns `"CX"` into CX1:
+
+```python
+genome.crossover.set(G1DListCrossoverCycle)
+genome.setParams(cx_random_cycle=True)  # one random cycle instead of alternating all of them
+```
+
+With the running example the position decides everything: the parents have only two cycles, so a position on the first cycle (0, 2, 3, 4, 5 or 7) gives the same children as CX, `1 7 3 4 5 6 2 8` and `3 2 5 1 6 8 7 4`, and a position on the second (1 or 6) gives them swapped.
+The two versions part when there are more cycles.
+With the parents of @cicirello2023, `0 1 2 3 4 5` and `2 1 4 5 0 3`, a position in the cycle {0, 2, 4} gives `0 1 2 5 4 3` and `2 1 4 3 0 5`, where CX gives back the two parents.
+
+Compared with CX, a CX1 child takes less from the second parent when the parents have many cycles: one cycle, not every other one.
+If the drawn position holds the same city in both parents, its cycle is that one position, and the children are copies of dad and mom.
+
+The code reproduces both children of the example of @cicirello2023 and the child of @starkweather1991 (figure 6, the cycle starting at the `d` of Parent 1: `c b a d e f g h i j`); `tests/test_crossovers_literature.py` checks them.
 
 ## References
 
