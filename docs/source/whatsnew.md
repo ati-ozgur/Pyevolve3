@@ -19,6 +19,12 @@ What's new on the release 0.8:
 > neighbours left, so only 3 to 4% of the edges are new. It also builds only the children `count` asks for. Results
 > of GAs using ERX change.
 
+**Backward incompatible: UX removed, use POS**
+
+> `G1DListCrossoverUX` (uniform order-based crossover) was the same operator as the position-based crossover
+> `G1DListCrossoverPOS`: it kept a parent's cities where its coin was 0 instead of 1 and swapped sister and brother, so
+> the two gave the same pairs of children. UX is removed; use `G1DListCrossoverPOS` (`"POS"`).
+
 **Backward incompatible: OX2 and POS choose each position with probability 1/2**
 
 > The order-based (`"OX2"`) and position-based (`"POS"`) crossovers drew a number of positions uniformly from 1 to
@@ -105,14 +111,14 @@ What's new on the release 0.8:
 **Permutation crossover fixes**
 
 > The Sequential Constructive Crossover (SCX) crashed for odd population sizes; HX and SRX crashed for one or two
-> children; TPX, UX and CSOX are rewritten so their children are valid tours.
+> children; TPX and CSOX are rewritten so their children are valid tours.
 
 **Backward incompatible: all permutation crossovers in one registry, `CROSSOVERS`**
 
 > The crossover registry of `pyevolve.planning`, `dict_crossoever_operators`, is renamed to `CROSSOVERS`; the old
-> (misspelled) name is removed. It now holds all 20 permutation crossovers: CX1 (the one-cycle cycle crossover, also
-> `CX` with the genome parameter `cx_random_cycle`), CutCrossfill, OX6, HX, SRX, PropMC, TPX, UX and CSOX joined the
-> 11 it had, so `run_tsp(crossover_method="CSOX")` and the like work. The benchmark's
+> (misspelled) name is removed. It now holds all 19 permutation crossovers: CX1 (the one-cycle cycle crossover, also
+> `CX` with the genome parameter `cx_random_cycle`), CutCrossfill, OX6, HX, SRX, PropMC, TPX and CSOX joined the 11
+> it had, so `run_tsp(crossover_method="CSOX")` and the like work. The benchmark's
 > `BENCHMARK_CROSSOVERS` is now the same dict. `DISTANCE_AWARE_CROSSOVERS` names the ones that need
 > `distance_matrix_list` (GX, IGX, SCX, CSOX). The examples that loop over the registry (04, 06, 07, 08, 13, 14 and
 > the CVRP example) now run every crossover, so they take longer. Example 14's `--crossover` takes a list of names, and

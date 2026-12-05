@@ -66,12 +66,11 @@ On a 30-city TSP they found the optimum in 18 of 30 runs with POS once tuned (11
 In the landscape analysis of @cicirello2023, the same operator under the name UOBX beat mutation alone on precedences and cyclic precedences, but not on positions or edges.
 So POS suits scheduling problems, where what comes before what matters more than which city is next to which.
 
-## POS and UX are the same operator
+## Other names: UOBX and UX
 
-POS is the uniform order-based crossover (UOBX) as @cicirello2023 describes it, which is [UX](ux.md) in Pyevolve3.
-UX keeps a parent's cities where its coin is 0 and POS where it is 1, and UX's sister is POS's brother; as every coin is ½, both crossovers give the same pairs of children, with the same probabilities.
-`tests/test_crossovers_literature.py` checks that POS with some coins gives exactly the children of UX with the opposite coins.
-They differ only when a single child is asked for (`count=1`, which GSimpleGA uses for the last child of an odd-sized population): POS returns the child with dad's cities at the chosen positions, UX the one with mom's.
+POS is the same operator as the uniform order-based crossover (UOBX) as @cicirello2023 describes it: keep one parent's cities at random positions, each with probability ½, and fill the rest in the other parent's order.
+Pyevolve3 had it twice, as POS and as UX (`G1DListCrossoverUX`, which kept a parent's cities where its coin was 0 rather than 1, with sister and brother swapped), so both gave the same pairs of children with the same probabilities.
+UX was removed in December 2026; `G1DListCrossoverPOS` replaces it.
 
 Up to December 2026, POS drew the number of positions uniformly from 1 to n - 1 and the positions from 1 to n - 1, so the city at position 0 always came from the other parent's order; results recorded before then used that draw.
 

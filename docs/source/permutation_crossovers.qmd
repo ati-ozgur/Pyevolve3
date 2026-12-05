@@ -2,7 +2,7 @@
 title: Permutation crossovers
 ---
 
-This page and its 19 sub-pages, one per crossover (CX1 shares the CX page), explain how the permutation crossovers of Pyevolve3 work, for the Traveling Salesperson Problem (TSP) and other problems whose genome is a permutation (a tour, a schedule, a slab sequence).
+This page and its 18 sub-pages, one per crossover (CX1 shares the CX page), explain how the permutation crossovers of Pyevolve3 work, for the Traveling Salesperson Problem (TSP) and other problems whose genome is a permutation (a tour, a schedule, a slab sequence).
 Every description follows the code, including where it differs from the textbook version, and every example was produced by running the code.
 
 The crossovers live in `pyevolve.perturbations.CrossoverG1DListTspPermutations` and `pyevolve.perturbations.CrossoverG1DListTspPermutations2`.
@@ -65,7 +65,6 @@ Where a crossover draws random numbers, the example fixes them (as the tests do)
 | [CX1](crossovers/cx.qmd#cx1-one-random-cycle) | `G1DListCrossoverCX1` | one cycle of positions from one parent, the rest from the other | 1 position | no | 2.0 |
 | [POS](crossovers/pos.qmd) | `G1DListCrossoverPOS` | random positions of one parent, the rest in the other's order | one coin per position | no | 3.0 |
 | [OX2](crossovers/ox2.qmd) | `G1DListCrossoverOX2` | one parent, with the cities at random positions of the other put in that one's order | one coin per position | no | 3.4 |
-| [UX](crossovers/ux.md) | `G1DListCrossoverUX` | one parent where a random mask is 0, the rest in the other's order | a 0/1 mask | no | 2.3 |
 | [PropMC](crossovers/propmc.md) | `G1DListCrossoverPropMC` | sister from PMX, brother from OX | 4 cut points | no | 3.3 |
 | [CSOX](crossovers/csox.md) | `G1DListCrossoverCSOX` | the two shortest of six OX children | 2 cut points | yes | 6.0 |
 | [ERX](crossovers/erx.qmd) | `G1DListCrossoverEdge` | the parents' edges (which city is next to which) | ties | no | 20 |
@@ -80,7 +79,7 @@ A GA makes about one call per two individuals per generation, so a crossover tha
 The crossovers fall into five families:
 
 - **segment-based** (OX, OX6, PMX, EPMX, CutCrossfill, HX, TPX, MPX): cut the tour and keep a piece of one parent
-- **position-based** (CX, CX1, POS, OX2, UX): keep cities at chosen positions
+- **position-based** (CX, CX1, POS, OX2): keep cities at chosen positions
 - **combined** (PropMC, CSOX): run another crossover several times
 - **edge-based** (ERX, SRX): keep which cities are next to each other
 - **distance-aware greedy** (GX, IGX, SCX): build the tour city by city, preferring the shorter edge
@@ -102,7 +101,6 @@ The crossovers fall into five families:
 - [CX1: one random cycle](crossovers/cx.qmd#cx1-one-random-cycle): one cycle of positions from one parent, the rest from the other
 - [POS: position-based crossover](crossovers/pos.qmd): random positions of one parent, the rest in the other's order
 - [OX2: order-based crossover](crossovers/ox2.qmd): one parent, with the cities at random positions of the other put in that one's order
-- [UX: uniform order-based crossover](crossovers/ux.md): one parent where a random mask is 0, the rest in the other's order
 
 ## Combined crossovers
 
@@ -129,8 +127,6 @@ They use `distance_matrix_list` (see [How a crossover is called](#how-a-crossove
   CX, HX and SCX draw no random numbers, so the same parents always give the same children; in a converged population they add nothing new.
 - **Which child gets what.**
   The sister starts as a copy of mom, but OX and POS put dad's segment or positions into her and OX2 builds her from dad, while PMX, OX6, TPX and most others keep mom's part.
-- **Duplicates.**
-  POS and UX are the same operator (Syswerda's uniform order-based crossover): with the opposite coins they give the same children, sister and brother swapped; see [POS](crossovers/pos.qmd#pos-and-ux-are-the-same-operator).
 - **Speed.**
   HX, SRX and SCX take about 100 ms per call on 3500 cities, against 0.3 to 2 ms for TPX, OX, CutCrossfill, MPX, EPMX and PMX.
 - **Quirks.**

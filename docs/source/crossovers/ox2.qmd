@@ -78,7 +78,7 @@ So OX2 suits scheduling problems, where what comes before what matters more than
 | @starkweather1991 | "several key positions", one child only | OX2's sister |
 
 @syswerda1991 called it the order-based crossover; @starkweather1991 named it order crossover #2 to tell it from [OX](ox.qmd), and the name OX2 stuck.
-In the same chapter Syswerda proposed the uniform order-based crossover (UOBX, [UX](ux.md) in Pyevolve3), which keeps the cities at the chosen positions in place and fills the rest in the other parent's order, and the position-based crossover, [POS](pos.qmd).
+In the same chapter Syswerda proposed the uniform order-based crossover (UOBX, which is [POS](pos.qmd)), which keeps the cities at the chosen positions in place and fills the rest in the other parent's order, and the position-based crossover, [POS](pos.qmd).
 According to @cicirello2023, every child OX2 can produce, UOBX can produce too (with other positions), but the two give different pairs of children.
 
 Up to December 2026, OX2 drew the number of positions uniformly from 1 to n - 1 and the positions from 1 to n - 1, so the city at position 0 was never among the reordered ones; results recorded before then used that draw.

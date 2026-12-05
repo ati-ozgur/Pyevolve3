@@ -4,7 +4,6 @@ from pyevolve.perturbations.CrossoverG1DListTspPermutations2 import (
     G1DListCrossoverCSOX,
     G1DListCrossoverOX6,
     G1DListCrossoverTPX,
-    G1DListCrossoverUX,
 )
 from pyevolve.representations.G1DList import G1DList
 
@@ -58,7 +57,7 @@ class G1DListCrossoverOX6TestCase(CrossoverTestCase):
 
 
 class PermutationCrossoversTestCase(CrossoverTestCase):
-    """Hand-worked examples for the TPX, UX and CSOX permutation crossovers."""
+    """Hand-worked examples for the TPX and CSOX permutation crossovers."""
 
     def setUp(self):
         self.mom = G1DList(6)
@@ -74,17 +73,6 @@ class PermutationCrossoversTestCase(CrossoverTestCase):
             G1DListCrossoverTPX,
             [1, 3, 2, 4, 5, 6],
             [3, 1, 5, 6, 2, 4],
-            crossover_extra_kwargs={'count': 2}
-        )
-
-    @patch('pyevolve.perturbations.CrossoverG1DListTspPermutations2.rand_randint')
-    def test_ux_keeps_the_masked_cities(self, rand_mock):
-        # mask 0 1 1 0 1 0: the sister keeps mom's 1, 4, 6 and fills 3 5 2 in dad's order
-        rand_mock.side_effect = [0, 1, 1, 0, 1, 0]
-        self.assertCrossoverResultsEqual(
-            G1DListCrossoverUX,
-            [1, 3, 5, 4, 2, 6],
-            [3, 1, 2, 5, 6, 4],
             crossover_extra_kwargs={'count': 2}
         )
 

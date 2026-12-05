@@ -49,7 +49,6 @@ from pyevolve.perturbations.CrossoverG1DListTspPermutations2 import (
     G1DListCrossoverSRX,
     G1DListCrossoverPropMC,
     G1DListCrossoverTPX,
-    G1DListCrossoverUX,
     G1DListCrossoverCSOX,
 )
 
@@ -130,7 +129,6 @@ CROSSOVERS = {
     "SRX": G1DListCrossoverSRX,
     "PropMC": G1DListCrossoverPropMC,
     "TPX": G1DListCrossoverTPX,
-    "UX": G1DListCrossoverUX,
     "CSOX": G1DListCrossoverCSOX,
 }
 
