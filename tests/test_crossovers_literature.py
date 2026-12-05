@@ -3,6 +3,7 @@
 The crossover pages (docs/source/crossovers/) say which examples the code reproduces; these tests keep that true.
 """
 
+import random
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -110,6 +111,27 @@ class OX2LiteratureTestCase(TestCase):
         sister, brother = _cross(tsp, tsp.G1DListCrossoverOX2, p2, p1, _coins(8, {1, 2, 6, 7}))
         self.assertEqual(sister, [7, 4, 3, 2, 5, 0, 1, 6])
         self.assertEqual(brother, [0, 3, 4, 5, 2, 7, 6, 1])
+
+
+class POSLiteratureTestCase(TestCase):
+    """POS: the sister gets dad's cities at the chosen positions, the other positions in mom's order."""
+
+    def test_starkweather_1991_figure_7(self):
+        # Positions 2, 3, 6 and 9 (counted from 1) come from Parent 1, the rest in Parent 2's order: our brother.
+        _, brother = _cross(tsp, tsp.G1DListCrossoverPOS, "abcdefghij", "cfajhdigbe", _coins(10, {1, 2, 5, 8}))
+        self.assertEqual(brother, _cities("abcjhfdgie"))
+
+    def test_pos_is_ux_with_the_other_coins(self):
+        # POS and UX (Syswerda's uniform order-based crossover) are the same operator: UX keeps a parent's cities
+        # where its coin is 0, POS takes them where it is 1, and their sister and brother are swapped.
+        generator = random.Random(3)
+        for _ in range(200):
+            size = generator.randint(2, 12)
+            mom, dad = generator.sample(range(size), size), generator.sample(range(size), size)
+            coins = [generator.randint(0, 1) for _ in range(size)]
+            pos = _cross(tsp, tsp.G1DListCrossoverPOS, mom, dad, coins)
+            ux = _cross(tsp2, tsp2.G1DListCrossoverUX, mom, dad, [1 - coin for coin in coins])
+            self.assertEqual(pos, ux[::-1])
 
 
 class OXLiteratureTestCase(TestCase):

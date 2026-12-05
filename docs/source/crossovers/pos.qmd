@@ -1,0 +1,86 @@
+# POS: position-based crossover
+
+Part of [Permutation crossovers](../permutation_crossovers.qmd), position-based family.
+
+| | |
+|---|---|
+| name in `pyevolve.planning.CROSSOVERS` | `"POS"` |
+| function | `G1DListCrossoverPOS` |
+| what a child keeps | random positions of one parent, the rest in the other's order |
+| random draws | one coin per position |
+| needs distances | no |
+| time per call (two 3500-city parents) | 3.0 ms |
+
+## How it works
+
+A child takes the cities at some positions from one parent and fills the other positions in the order of the other parent:
+
+1. Each position, 0 to n - 1, is chosen with probability ½ (one coin per position), as for [OX2](ox2.qmd).
+2. The sister gets **dad's** cities at the chosen positions.
+3. The other cities are read in **mom's** order, skipping those already placed, and fill the free positions from left to right.
+
+The brother is made the same way with the parents swapped: mom's cities at the same positions, the rest in dad's order.
+
+```{mermaid}
+flowchart LR
+  D["dad: 3 7 [5] 1 [6] 8 [2] 4<br>(positions 2, 4, 6 chosen)"] -->|"5, 6, 2 at the same positions"| P["sister: _ _ 5 _ 6 _ 2 _"]
+  M["mom: 1 2 3 4 5 6 7 8"] -->|"skip 5, 6, 2"| R["1 3 4 7 8"]
+  R -->|"fill the free positions, left to right"| S["sister: 1 3 5 4 6 7 2 8"]
+  P --> S
+```
+
+## Example
+
+The example crosses the two parents of the [running example](../permutation_crossovers.qmd#the-running-example):
+
+| | tour | length |
+|---|---|---:|
+| mom | `1 2 3 4 5 6 7 8` | 176 |
+| dad | `3 7 5 1 6 8 2 4` | 274 |
+
+Positions are counted from 0.
+With positions 2, 4 and 6 chosen, dad has 5, 6 and 2 there.
+In the table, [blue]{.seg} cities come from dad at the chosen positions and [orange]{.fill} cities fill the rest in mom's order.
+
+| position | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|---|
+| mom | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+| dad | 3 | 7 | **5** | 1 | **6** | 8 | **2** | 4 |
+| sister | [1]{.fill} | [3]{.fill} | [5]{.seg} | [4]{.fill} | [6]{.seg} | [7]{.fill} | [2]{.seg} | [8]{.fill} |
+
+Mom's order without 5, 6 and 2 is `1 3 4 7 8`, which fills positions 0, 1, 3, 5 and 7.
+For the brother, mom has 3, 5 and 7 at the chosen positions, and dad's order without them, `1 6 8 2 4`, fills the rest.
+
+| | tour | length |
+|---|---|---:|
+| sister | `1 3 [5] 4 [6] 7 [2] 8` | 234 |
+| brother | `1 6 [3] 8 [5] 2 [7] 4` | 305 |
+
+As with OX2, the children are copies of the parents when no position or every position is chosen.
+
+## What it is good for
+
+The cities at the chosen positions keep their positions, and the others keep their relative order from the other parent; every pair of cities in a child keeps its relative order (which comes first) from one of the parents.
+Despite its name, @starkweather1991 argue it is "really another order operator": it keeps positions less well than [CX](cx.qmd) and probably less well than [PMX](pmx.qmd).
+On a 30-city TSP they found the optimum in 18 of 30 runs with POS once tuned (11 of 30 untuned), as with [OX2](ox2.qmd); on their warehouse scheduling problem, where the relative order matters, POS and OX2 did best.
+In the landscape analysis of @cicirello2023, the same operator under the name UOBX beat mutation alone on precedences and cyclic precedences, but not on positions or edges.
+So POS suits scheduling problems, where what comes before what matters more than which city is next to which.
+
+## POS and UX are the same operator
+
+POS is the uniform order-based crossover (UOBX) as @cicirello2023 describes it, which is [UX](ux.md) in Pyevolve3.
+UX keeps a parent's cities where its coin is 0 and POS where it is 1, and UX's sister is POS's brother; as every coin is ½, both crossovers give the same pairs of children, with the same probabilities.
+`tests/test_crossovers_literature.py` checks that POS with some coins gives exactly the children of UX with the opposite coins.
+They differ only when a single child is asked for (`count=1`, which GSimpleGA uses for the last child of an odd-sized population): POS returns the child with dad's cities at the chosen positions, UX the one with mom's.
+
+Up to December 2026, POS drew the number of positions uniformly from 1 to n - 1 and the positions from 1 to n - 1, so the city at position 0 always came from the other parent's order; results recorded before then used that draw.
+
+The code reproduces the example of @starkweather1991 (figure 7: positions 2, 3, 6 and 9, counted from 1, from Parent 1 give `a b c j h f d g i e`, our brother); `tests/test_crossovers_literature.py` checks it.
+
+## References
+
+The position-based crossover was proposed by @syswerda1991.
+@starkweather1991 describe it with a worked example and compare it with five other crossovers; @cicirello2023 describes it as UOBX and compares it on landscapes where positions, edges or precedences matter.
+
+::: {#refs}
+:::

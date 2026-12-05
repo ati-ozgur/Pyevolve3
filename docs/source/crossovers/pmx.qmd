@@ -84,7 +84,7 @@ In the landscape analysis of @cicirello2023, PMX was one of the four crossovers 
 
 So PMX suits problems where the place of a city in the list matters (scheduling, assignment) more than its neighbours.
 On a 30-city TSP, @starkweather1991 found the optimum in 1 of 30 runs with PMX against 25 of 30 with [OX](ox.qmd): PMX converged too quickly.
-On their warehouse scheduling problem it did better than edge recombination ([ERX](erx.qmd)), but worse than [OX2](ox2.qmd) and [POS](pos.md).
+On their warehouse scheduling problem it did better than edge recombination ([ERX](erx.qmd)), but worse than [OX2](ox2.qmd) and [POS](pos.qmd).
 
 ## Other versions
 

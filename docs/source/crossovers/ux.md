@@ -16,6 +16,7 @@ Part of [Permutation crossovers](../permutation_crossovers.qmd), position-based 
 A random 0/1 mask with one bit per position is drawn.
 The sister keeps mom's cities where the mask is 0, and the positions where it is 1 are filled with the other cities in dad's order.
 The brother uses the same mask with the parents swapped.
+UX and [POS](pos.qmd#pos-and-ux-are-the-same-operator) are the same operator: POS with the opposite coins gives the same children, sister and brother swapped.
 
 ## Example
 

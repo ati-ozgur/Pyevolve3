@@ -72,7 +72,7 @@ website:
               - crossovers/tpx.md
               - crossovers/mpx.md
               - crossovers/cx.qmd
-              - crossovers/pos.md
+              - crossovers/pos.qmd
               - crossovers/ox2.qmd
               - crossovers/ux.md
               - crossovers/propmc.md
