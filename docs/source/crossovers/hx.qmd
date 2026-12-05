@@ -1,0 +1,79 @@
+# HX: half crossover
+
+Part of [Permutation crossovers](../permutation_crossovers.qmd), segment-based family.
+
+| | |
+|---|---|
+| name in `pyevolve.planning.CROSSOVERS` | `"HX"` |
+| function | `G1DListCrossoverHX` |
+| what a child keeps | the first half of one parent, the rest in the other's order |
+| random draws | none |
+| needs distances | no |
+| time per call (two 3500-city parents) | 0.5 ms |
+
+## How it works
+
+HX cuts both parents in the middle:
+
+1. The sister keeps the first half of **mom**, `n // 2` cities, in place.
+2. The other cities follow in **dad's** order, skipping those already in the sister.
+
+The brother is made the same way with the parents swapped: the first half of dad, then the rest in mom's order.
+HX is [CutCrossfill](cutcrossfill.qmd) with the cut point always at `n // 2`; it draws no random numbers, so the same parents always give the same children.
+
+```{mermaid}
+flowchart LR
+  M["mom: [1 2 3 4] 5 6 7 8<br>(the first half)"] -->|"keep in place"| P["sister: 1 2 3 4 _ _ _ _"]
+  D["dad: 3 7 5 1 6 8 2 4"] -->|"skip 1, 2, 3, 4"| R["7 5 6 8"]
+  R -->|"fill the second half"| S["sister: 1 2 3 4 7 5 6 8"]
+  P --> S
+```
+
+## Example
+
+The example crosses the two parents of the [running example](../permutation_crossovers.qmd#the-running-example):
+
+| | tour | length |
+|---|---|---:|
+| mom | `1 2 3 4 5 6 7 8` | 176 |
+| dad | `3 7 5 1 6 8 2 4` | 274 |
+
+In the table, [blue]{.seg} cities are the kept first half and [orange]{.fill} cities follow in the other parent's order:
+
+| position | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|---|
+| mom | **1** | **2** | **3** | **4** | 5 | 6 | 7 | 8 |
+| dad | **3** | **7** | **5** | **1** | 6 | 8 | 2 | 4 |
+| sister | [1]{.seg} | [2]{.seg} | [3]{.seg} | [4]{.seg} | [7]{.fill} | [5]{.fill} | [6]{.fill} | [8]{.fill} |
+| brother | [3]{.seg} | [7]{.seg} | [5]{.seg} | [1]{.seg} | [2]{.fill} | [4]{.fill} | [6]{.fill} | [8]{.fill} |
+
+| | tour | length |
+|---|---|---:|
+| sister | `[1 2 3 4] 7 5 6 8` | 221 |
+| brother | `[3 7 5 1] 2 4 6 8` | 274 |
+
+## What it is good for
+
+HX was not proposed as a good crossover: @osaba2013 introduced it as one of four blind crossovers (with [OX](ox.qmd), the modified order crossover MOX and the order-based crossover OBX, which is [OX2](ox2.qmd)) to test whether crossover helps a GA on the TSP at all.
+On 13 TSPLIB instances from Oliver30 to Pr124 (population 48, 2-opt mutation, crossover and mutation on every individual, 50 runs), the GA without any crossover found tours about as short as with any of the four (the best average on 6 of the 13 instances, and within 1.3 % of the best on the others), in a small fraction of the time (for example 3.6 s instead of 36 to 50 s on Pr124).
+They concluded that the crossover phase "increases the complexity of the GA algorithm without providing any visible improvement", and that a GA for routing problems is best built on mutation and survivor selection alone.
+
+As HX always cuts in the middle and draws nothing, two equal parents give two copies of themselves, and two parents give the same two children every time they are crossed.
+It is useful as a simple baseline; for a crossover that keeps a run of either parent from anywhere in the tour, use [OX](ox.qmd) or [OX6](ox6.qmd).
+Example 14 has the GA without crossover as its `none` baseline, in the spirit of this paper.
+
+## Other versions
+
+@osaba2013 describe HX as "a particular case of the traditional crossover, in which the cut point is made always in the middle of the path", which is CutCrossfill, the one-point order crossover of @davis1985, with a fixed cut.
+For an odd number of cities they do not say where the middle is; the code keeps the first `n // 2` cities (3 of 7).
+
+The code reproduces the example of @osaba2013 (P `1 2 3 4 5 6 7 8` and M `2 4 6 8 7 5 3 1` give `1 2 3 4 6 8 7 5` and `2 4 6 8 1 3 5 7`); `tests/test_crossovers_literature.py` checks it.
+
+Up to December 2026, HX looked every city up in a fresh copy of the half it keeps, which took about 120 ms per call on 3500 cities; it now uses a set and gives the same children in 0.5 ms.
+
+## References
+
+The half crossover was introduced by @osaba2013.
+
+::: {#refs}
+:::

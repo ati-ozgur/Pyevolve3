@@ -58,7 +58,7 @@ Where a crossover draws random numbers, the example fixes them (as the tests do)
 | [PMX](crossovers/pmx.qmd) | `G1DListCrossoverPMX` | a segment of one parent in place, most other cities at the other's positions | 2 cut points | no | 2.0 |
 | [EPMX](crossovers/epmx.qmd) | `G1DListCrossoverEPMX` | the start of one parent, the end of the other, repaired | 1 cut point | no | 1.5 |
 | [CutCrossfill](crossovers/cutcrossfill.qmd) | `G1DListCrossoverCutCrossfill` | the start of one parent, the rest in the other's order | 1 cut point | no | 1.4 |
-| [HX](crossovers/hx.md) | `G1DListCrossoverHX` | the first half of one parent, the rest in the other's order | none | no | 114 |
+| [HX](crossovers/hx.qmd) | `G1DListCrossoverHX` | the first half of one parent, the rest in the other's order | none | no | 0.5 |
 | [TPX](crossovers/tpx.md) | `G1DListCrossoverTPX` | one parent outside a segment, the segment in the other's order | 2 cut points | no | 0.3 |
 | [MPX](crossovers/mpx.md) | `G1DListCrossoverMPX` | a short segment (at most 9 cities) of one parent moved to the front, the rest in the other's order | 2 cut points | no | 1.4 |
 | [CX](crossovers/cx.qmd) | `G1DListCrossoverCycle` | every city at a position it has in one of the parents | none | no | 3.3 |
@@ -92,7 +92,7 @@ The crossovers fall into five families:
 - [PMX: partially mapped crossover](crossovers/pmx.qmd): a segment of one parent in place, most other cities at the other's positions
 - [EPMX: extended PMX](crossovers/epmx.qmd): the start of one parent, the end of the other, repaired
 - [CutCrossfill: cut and crossfill](crossovers/cutcrossfill.qmd): the start of one parent, the rest in the other's order
-- [HX: half crossover](crossovers/hx.md): the first half of one parent, the rest in the other's order
+- [HX: half crossover](crossovers/hx.qmd): the first half of one parent, the rest in the other's order
 - [TPX: two-point crossover for permutations](crossovers/tpx.md): one parent outside a segment, the segment in the other's order
 - [MPX: maximal preservative crossover](crossovers/mpx.md): a short segment (at most 9 cities) of one parent moved to the front, the rest in the other's order
 
@@ -130,7 +130,7 @@ They use `distance_matrix_list` (see [How a crossover is called](#how-a-crossove
 - **Which child gets what.**
   The sister starts as a copy of mom, but OX and POS put dad's segment or positions into her and OX2 builds her from dad, while PMX, OX6, TPX and most others keep mom's part.
 - **Speed.**
-  HX and SRX take about 100 ms per call on 3500 cities, against 0.3 to 2 ms for OX6, TPX, OX, CutCrossfill, MPX, EPMX and PMX.
+  SRX takes about 100 ms per call on 3500 cities, against 0.3 to 2 ms for HX, OX6, TPX, OX, CutCrossfill, MPX, EPMX and PMX.
 - **Quirks.**
   SRX takes every second city into a sub-tour and joins the sub-tours by city number.
   This is documented on its page; changing it would change the recorded results that the golden test (`tests/test_crossovers_G1DListTsp_golden.py`) checks.
@@ -165,7 +165,7 @@ The run of December 2026 used the code before the carbon-aware distances, the or
   Their lead grew with the instance size.
 - Many blind crossovers barely beat no crossover at all (order "none" ranked 9th of 41).
 - Direct mode took 85% of the computing time, most of it in HX, SRX, OX6, SCX, OX2 and POS.
-- Since that run ERX, OX2, POS, GX, CSOX and OX6 have been corrected to follow the literature and UX (the same operator as POS) has been removed, so their rows came from earlier versions (SCX and OX6 have also become much faster); ERX in particular kept only one neighbour per city and parent, so its rows do not show what edge recombination can do.
+- Since that run ERX, OX2, POS, GX, CSOX and OX6 have been corrected to follow the literature and UX (the same operator as POS) has been removed, so their rows came from earlier versions (SCX, OX6 and HX have also become much faster); ERX in particular kept only one neighbour per city and parent, so its rows do not show what edge recombination can do.
 
 The report of a run (`--report`) ranks every mode and crossover per scenario and compares them over all scenarios with a critical difference diagram.
 
@@ -173,5 +173,5 @@ The report of a run (`--report`) ranks every mode and crossover per scenario and
 
 - With distances available, start with the distance-aware crossovers, CSOX and GX.
 - Among the blind ones, TPX, CutCrossfill, PMX, CX and EPMX did best in the steel comparison and are fast.
-- On large tours avoid HX and SRX unless their quality pays for their time, and measure against the GA without crossover (the `none` baseline of example 14): a crossover that does not beat it is not helping.
+- On large tours avoid SRX unless their quality pays for their time, and measure against the GA without crossover (the `none` baseline of example 14): a crossover that does not beat it is not helping.
 - For sequences made of blocks that must stay together (orders, batches), recombine the blocks, as order mode does.

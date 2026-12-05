@@ -293,3 +293,13 @@ class EPMXLiteratureTestCase(TestCase):
         sister, brother = _cross(tsp, tsp.G1DListCrossoverEPMX, a, b, [5])
         self.assertEqual(sister, [1, 2, 3, 4, 5, 9, 6, 8, 7])
         self.assertEqual(brother, [1, 4, 2, 8, 9, 6, 7, 3, 5])
+
+
+class HXLiteratureTestCase(TestCase):
+    """HX: the first half of one parent, the other cities in the other parent's order."""
+
+    def test_osaba_2013(self):
+        # P = (1 2 3 4 | 5 6 7 8) and M = (2 4 6 8 | 7 5 3 1) give P = (1 2 3 4 | 6 8 7 5) and M = (2 4 6 8 | 1 3 5 7).
+        sister, brother = _cross(tsp2, tsp2.G1DListCrossoverHX, [1, 2, 3, 4, 5, 6, 7, 8], [2, 4, 6, 8, 7, 5, 3, 1], [])
+        self.assertEqual(sister, [1, 2, 3, 4, 6, 8, 7, 5])
+        self.assertEqual(brother, [2, 4, 6, 8, 1, 3, 5, 7])

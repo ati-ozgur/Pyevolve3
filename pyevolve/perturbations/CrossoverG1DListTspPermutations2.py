@@ -63,12 +63,12 @@ def G1DListCrossoverOX6(genome, **kwargs):
 
 
 def G1DListCrossoverHX(genome, **kwargs):
-    """
-        The HX Crossover for G1DList  (half crossover)
+    """The half crossover (HX) for G1DList.
 
-        See more information in [Analysis of the suitability of using blind crossover operators in genetic
-        algorithms for solving routing problems](https://ieeexplore.ieee.org/abstract/document/6608960).
-    """
+    The sister keeps the first half of mom (``N // 2`` cities) and gets dad's other cities in dad's order; the brother likewise with the parents swapped.
+    It is cut and crossfill with the cut point in the middle, and draws no random numbers.
+    Osaba, E., Carballedo, R., Diaz, F. and Perallos, A. (2013), Analysis of the suitability of using blind crossover operators in genetic algorithms for solving routing problems, SACI 2013, pp. 17-22.
+    """  # noqa: E501
 
     sister = None
     brother = None
@@ -80,14 +80,16 @@ def G1DListCrossoverHX(genome, **kwargs):
     if kwargs["count"] >= 1:
         sister = g_mom.clone()
         sister.resetStats()
-        p1 = [c for c in g_dad if c not in g_mom[:half_size]]
-        sister.genomeList = g_mom[:half_size] + p1
+        mom_half = g_mom.genomeList[:half_size]
+        in_half = set(mom_half)  # a set: a list slice here makes the crossover O(n^2)
+        sister.genomeList = mom_half + [c for c in g_dad.genomeList if c not in in_half]
 
     if kwargs["count"] == 2:
         brother = g_dad.clone()
         brother.resetStats()
-        p1 = [c for c in g_mom if c not in g_dad[:half_size]]
-        brother.genomeList = g_dad[:half_size] + p1
+        dad_half = g_dad.genomeList[:half_size]
+        in_half = set(dad_half)
+        brother.genomeList = dad_half + [c for c in g_mom.genomeList if c not in in_half]
         assert list_size == len(brother)
 
     assert list_size == len(sister)

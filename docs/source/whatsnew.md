@@ -33,6 +33,11 @@ What's new on the release 0.8:
 > so every position can be kept. It is also faster (0.5 ms instead of about 76 ms per call on 3500 cities). Results of
 > GAs using OX6 change.
 
+**Faster: HX**
+
+> The half crossover (`"HX"`) gives the same children about 200 times faster (0.5 ms instead of about 120 ms per call
+> on 3500 cities).
+
 **Faster: SCX, and the 2010 rule as an option**
 
 > The sequential constructive crossover (`"SCX"`) gives the same children about nine times faster (10 ms instead of

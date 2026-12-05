@@ -325,3 +325,18 @@ class CutCrossfillIsOX6FromTheStartTestCase(unittest.TestCase):
                 with patch.object(tsp2, "rand_randint", side_effect=[0, cut]):
                     ox6 = tsp2.G1DListCrossoverOX6(None, mom=mom, dad=dad, count=2)
                 self.assertEqual([child.genomeList for child in cut_crossfill], [child.genomeList for child in ox6])
+
+
+class HXIsCutCrossfillInTheMiddleTestCase(unittest.TestCase):
+    """HX gives the children of CutCrossfill with the cut point at N // 2 (the docs say so)."""
+
+    def test_same_children(self):
+        from unittest.mock import patch
+        for seed in range(100):
+            with self.subTest(seed=seed):
+                mom, dad = _random_parents(seed)
+                hx = tsp2.G1DListCrossoverHX(None, mom=mom, dad=dad, count=2)
+                with patch.object(tsp, "rand_randint", side_effect=[len(mom) // 2]):
+                    cut_crossfill = tsp.G1DListCrossoverCutCrossfill(None, mom=mom, dad=dad, count=2)
+                self.assertEqual([child.genomeList for child in hx], [child.genomeList for child in cut_crossfill])
+
