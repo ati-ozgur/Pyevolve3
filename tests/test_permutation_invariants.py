@@ -39,10 +39,6 @@ PERMUTATION_CROSSOVERS = (
     tsp2.G1DListCrossoverCSRX,
 )
 
-# These return a brother even for count=1. GSimpleGA ignores it; returning None instead would skip the brother's
-# random draws and change the random stream of recorded experiments, so it is only required to be a valid tour.
-EXTRA_BROTHER_FOR_COUNT_1 = (tsp.G1DListCrossoverEPMX,)
-
 PERMUTATION_MUTATORS = (
     mutators.G1DListMutatorSwap,
     mutators.G1DListMutatorSimpleInversion,
@@ -105,10 +101,7 @@ class PermutationCrossoverInvariantsTestCase(unittest.TestCase):
                     only_sister, brother = crossover(None, mom=mom, dad=dad, count=1)
 
                     self.assertEqual(only_sister.genomeList, sister.genomeList)
-                    if crossover in EXTRA_BROTHER_FOR_COUNT_1:
-                        self.assertEqual(sorted(brother.genomeList), sorted(mom.genomeList))
-                    else:
-                        self.assertIsNone(brother)
+                    self.assertIsNone(brother)
 
     def test_smallest_tours(self):
         # The size-dependent operators (cut points, sqrt(N) sub-tours, half tours) at their lower edge

@@ -22,7 +22,6 @@ EPMX is a one-point crossover with a repair, in the style of [PMX](pmx.qmd):
 
 The brother is made the same way with the parents swapped: dad's match region, then mom's crossover region with dad's list replaced by mom's.
 A city of mom's list that is in dad's crossover region would appear twice in the sister; its partner is the city that the sister's match region lacks.
-Both children are always built, even when only one is asked for.
 
 ```{mermaid}
 flowchart TD

@@ -474,7 +474,7 @@ def G1DListCrossoverEPMX(genome, **args):
 
     One cut point ``c`` is drawn from 1 to N - 1: the first ``c`` cities are the match region, the rest the crossover region.
     The cities of mom's match region that dad's lacks are paired, in mom's order, with the cities of dad's match region that mom's lacks, in dad's order; the sister is mom's match region followed by dad's crossover region with each paired city replaced by its partner, and the brother likewise with the parents swapped.
-    Both children are always built, whatever ``count`` asks for.
+    With ``count`` 1 only the sister is built.
     Zhou, T. (2008), TSP problem solution based on improved genetic algorithm, Fourth International Conference on Natural Computation (ICNC 2008), pp. 686-690.
     """  # noqa: E501
 
@@ -482,11 +482,7 @@ def G1DListCrossoverEPMX(genome, **args):
     gDad = args["dad"]
 
     c1 = rand_randint(1, len(gMom.genomeList) - 1)
-
-    sister = gMom.clone()
-    sister.resetStats()
-    brother = gDad.clone()
-    brother.resetStats()
+    sister, brother = None, None
 
     motherSublist, motherSublist2 = gMom.genomeList[:c1], gMom.genomeList[c1:]
     fatherSublist, fatherSublist2 = gDad.genomeList[:c1], gDad.genomeList[c1:]
@@ -494,13 +490,18 @@ def G1DListCrossoverEPMX(genome, **args):
     # the cities of one prefix that the other prefix lacks, paired in order
     nonrepatedofFather = [city for city in motherSublist if city not in father_cities]
     nonrepatedofMother = [city for city in fatherSublist if city not in mother_cities]
-    to_mother = dict(zip(nonrepatedofMother, nonrepatedofFather))
-    to_father = dict(zip(nonrepatedofFather, nonrepatedofMother))
-    motherSublist2 = [to_mother.get(city, city) for city in motherSublist2]
-    fatherSublist2 = [to_father.get(city, city) for city in fatherSublist2]
 
-    sister.genomeList = motherSublist + fatherSublist2
-    brother.genomeList = fatherSublist + motherSublist2
+    if args["count"] >= 1:
+        sister = gMom.clone()
+        sister.resetStats()
+        to_father = dict(zip(nonrepatedofFather, nonrepatedofMother))
+        sister.genomeList = motherSublist + [to_father.get(city, city) for city in fatherSublist2]
+
+    if args["count"] == 2:
+        brother = gDad.clone()
+        brother.resetStats()
+        to_mother = dict(zip(nonrepatedofMother, nonrepatedofFather))
+        brother.genomeList = fatherSublist + [to_mother.get(city, city) for city in motherSublist2]
 
     checkTspListIntegrity(gMom, gDad, sister, brother)
 

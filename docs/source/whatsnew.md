@@ -26,6 +26,12 @@ What's new on the release 0.8:
 > 1 to n - 2 into `[0, r1)`, `[r1, r2)` and `[r2, n)`, as in the paper (2022), and no longer fails on tours of two
 > cities (tours of fewer than four cities give copies of the parents). Results of GAs using CSOX change.
 
+**EPMX builds only the children `count` asks for**
+
+> `G1DListCrossoverEPMX` (`"EPMX"`) returned a brother even for `count=1`, which GSimpleGA ignored. Like the other
+> crossovers it now returns `(sister, None)` then. Its random draws and sisters are unchanged, so GA results are the
+> same.
+
 **New: CSRX, the circular shift reversal crossover**
 
 > `G1DListCrossoverCSRX` (`"CSRX"` in `pyevolve.planning.CROSSOVERS`, now 20 crossovers) is the crossover of Uray,
