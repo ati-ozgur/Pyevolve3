@@ -92,6 +92,21 @@ class G1DListCrossoversTspTestCase(CrossoverTestCase):
         )
 
     @patch('pyevolve.perturbations.CrossoverG1DListTspPermutations.rand_randint')
+    def test_greedy_crossover_takes_a_random_city_when_both_next_cities_are_placed(self, rand_mock):
+        # Cities on a line at their own number. From 0: mom's 1 is nearer than dad's 3; from 1: dad's 2 is nearer
+        # than mom's 3; from 2 both parents go back to 0, so a random unvisited city is drawn (index 0 of the
+        # unvisited list 4 5 3); from 4 both go to 5; from 5 both next cities are placed again, and 3 is left.
+        rand_mock.side_effect = [0, 0, 0]  # start position, then the two random cities
+        self.mom = G1DList(6)
+        self.mom.genomeList = [0, 1, 3, 4, 5, 2]
+        self.dad = G1DList(6)
+        self.dad.genomeList = [0, 3, 4, 5, 1, 2]
+        self.mom.setParams(distance_matrix_list=[[abs(a - b) for b in range(6)] for a in range(6)])
+        sister, _ = G1DListCrossoverGreedy(None, mom=self.mom, dad=self.dad, count=1)
+        self.assertEqual(sister.genomeList, [0, 1, 2, 4, 5, 3])
+        self.assertEqual([call.args for call in rand_mock.call_args_list], [(0, 5), (0, 2), (0, 0)])
+
+    @patch('pyevolve.perturbations.CrossoverG1DListTspPermutations.rand_randint')
     def test_greedy_crossover_uses_zero_based_distance_matrix(self, rand_mock):
         class NonNegativeMatrix(list):
             def __getitem__(self, index):

@@ -19,6 +19,13 @@ What's new on the release 0.8:
 > neighbours left, so only 3 to 4% of the edges are new. It also builds only the children `count` asks for. Results
 > of GAs using ERX change.
 
+**Backward incompatible: GX takes a random city when both next cities are placed**
+
+> The greedy crossover (`G1DListCrossoverGreedy`, `"GX"`) stepped forward along mom when the cities after the
+> current one in both parents were already in the child (about 17% of the steps on random tours). It now takes a
+> random unvisited city there, as Grefenstette et al. (1985) describe it, and is faster (about 9 ms instead of 23 ms
+> per call on 3500 cities). Results of GAs using GX change.
+
 **Backward incompatible: UX removed, use POS**
 
 > `G1DListCrossoverUX` (uniform order-based crossover) was the same operator as the position-based crossover

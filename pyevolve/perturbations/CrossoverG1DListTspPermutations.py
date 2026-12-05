@@ -512,30 +512,34 @@ def G1DListCrossoverEPMX(genome, **args):
 
 
 def _greedy_child(mom_list, dad_list, c1, distance_matrix_list):
-    """Build one GX child starting at ``mom_list[c1]`` (both lists are walked forwards)."""
+    """Build one GX child starting at ``mom_list[c1]`` (both lists are walked forwards).
+
+    From the current city, the city after it in mom and the one after it in dad are compared, and the one with the shorter edge is taken (dad's on a tie), or the other one if it is already in the child.
+    If both are, the next city is a random unvisited one (Grefenstette et al. 1985).
+    """  # noqa: E501
     listSize = len(mom_list)
-    mom_positions, dad_positions = _positions(mom_list), _positions(dad_list)
-    child = [None] * listSize
-    child[0] = mom_list[c1]
-    placed = {mom_list[c1]}
-    c2 = dad_positions[mom_list[c1]]
-    k = 1
-    while k < listSize:
-        mom_next = mom_list[(c1 + 1) % listSize]
-        dad_next = dad_list[(c2 + 1) % listSize]
-        mom_edge = distance_matrix_list[mom_list[c1 % listSize]][mom_next]
-        dad_edge = distance_matrix_list[dad_list[c2 % listSize]][dad_next]
+    mom_next = {city: mom_list[(i + 1) % listSize] for i, city in enumerate(mom_list)}
+    dad_next = {city: dad_list[(i + 1) % listSize] for i, city in enumerate(dad_list)}
+    unvisited = list(mom_list)
+    where = {city: i for i, city in enumerate(unvisited)}
+
+    def visit(city):
+        i, last = where.pop(city), unvisited.pop()
+        if last != city:
+            unvisited[i], where[last] = last, i
+
+    curr = mom_list[c1]
+    child = [curr]
+    visit(curr)
+    while unvisited:
+        m, d = mom_next[curr], dad_next[curr]
         # the parent with the shorter edge is tried first, the other one second
-        preferred = (mom_next, dad_next) if mom_edge < dad_edge else (dad_next, mom_next)
-        city = next((candidate for candidate in preferred if candidate not in placed), None)
-        if city is None:
-            c1 = c1 + 1
-            c2 = dad_positions[mom_list[c1 % listSize]]
-            continue
-        child[k] = city
-        placed.add(city)
-        c1, c2 = mom_positions[city], dad_positions[city]
-        k = k + 1
+        preferred = (m, d) if distance_matrix_list[curr][m] < distance_matrix_list[curr][d] else (d, m)
+        curr = next((city for city in preferred if city in where), None)
+        if curr is None:
+            curr = unvisited[rand_randint(0, len(unvisited) - 1)]
+        child.append(curr)
+        visit(curr)
     return child
 
 
@@ -543,8 +547,13 @@ def G1DListCrossoverGreedy(genome, **args):
     """
         The Greedy Crossover(GX) for G1DList  (Greedy Crossover)
 
+        A child starts at a random city of mom and moves on to the nearer of the cities that follow the current one in
+        mom and in dad, or the other one if the nearer is already in the child; if both are, to a random unvisited city.
+        The brother is built the same way on both parents read backwards.
+
         See more information in the following papers:
-        J. Grefenstette et al., "Genetic algorithms for the traveling salesman problem", ICGA 1985; see also
+        J. J. Grefenstette, R. Gopal, B. Rosmaita, D. Van Gucht, "Genetic algorithms for the traveling salesman
+        problem", ICGA 1985, pages 160-168; see also
 
         - [Greedy crossover](https://polen.itu.edu.tr/bitstream/11527/413/1/13612.pdf)
         - [Developing Improved Greedy Crossover to Solve Symmetric Traveling Salesman Problem](https://arxiv.org/abs/1209.5339)

@@ -78,7 +78,7 @@ website:
               - crossovers/csox.md
               - crossovers/erx.qmd
               - crossovers/srx.md
-              - crossovers/gx.md
+              - crossovers/gx.qmd
               - crossovers/igx.md
               - crossovers/scx.md
           - graphs.md

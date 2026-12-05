@@ -1,0 +1,103 @@
+# GX: greedy crossover
+
+Part of [Permutation crossovers](../permutation_crossovers.qmd), distance-aware greedy family.
+
+| | |
+|---|---|
+| name in `pyevolve.planning.CROSSOVERS` | `"GX"` |
+| function | `G1DListCrossoverGreedy` |
+| what a child keeps | the shorter of the parents' next edges |
+| random draws | 1 start, and a random city whenever both next cities are placed |
+| needs distances | yes |
+| time per call (two 3500-city parents) | 9 ms |
+
+## How it works
+
+GX builds a child city by city, greedily: from the current city it goes to the nearer of the two cities that follow it in the parents.
+
+1. A start position is drawn; the sister starts at mom's city there.
+2. From the current city, GX looks at the city after it in mom and the city after it in dad, and takes the one with the shorter edge (dad's on a tie).
+3. If that city is already in the child, it takes the other one.
+4. If both are already in the child, it takes a random unvisited city.
+
+Steps 2 to 4 repeat until every city is placed.
+The brother is built the same way on both parents read backwards (each city is followed by the one before it), starting at the same position of the reversed mom.
+
+GX needs the distances between the cities: `distance_matrix_list` on the genome (see [How a crossover is called](../permutation_crossovers.qmd#how-a-crossover-is-called)); it raises `ValueError` without it.
+
+```{mermaid}
+flowchart TD
+  A["current city"] --> B["the city after it in mom<br>and the city after it in dad"]
+  B --> C{"the nearer one<br>is unvisited?"}
+  C -->|yes| N["go to the nearer one"]
+  C -->|no| D{"the other one<br>is unvisited?"}
+  D -->|yes| O["go to the other one"]
+  D -->|no| R["go to a random<br>unvisited city"]
+  N --> A
+  O --> A
+  R --> A
+```
+
+## Example
+
+The example crosses the two parents of the [running example](../permutation_crossovers.qmd#the-running-example), with the distances of the running example (10 times the Euclidean distance, rounded):
+
+| | tour | length |
+|---|---|---:|
+| mom | `1 2 3 4 5 6 7 8` | 176 |
+| dad | `3 7 5 1 6 8 2 4` | 274 |
+
+With start position 0 the sister starts at mom's city 1:
+
+| current city | after it in mom (distance) | after it in dad (distance) | next |
+|---|---|---|---|
+| 1 | 2 (20) | 6 (41) | 2, nearer |
+| 2 | 3 (22) | 4 (42) | 3, nearer |
+| 3 | 4 (22) | 7 (41) | 4, nearer |
+| 4 | 5 (22) | 3 (22) | 5: a tie goes to dad's 3, which is placed |
+| 5 | 6 (20) | 1 (50) | 6, nearer |
+| 6 | 7 (22) | 8 (22) | 8, dad's on a tie |
+| 8 | 1 (28) | 2 (20) | both placed: a random unvisited city, 7 (the only one left) |
+
+| | tour | length |
+|---|---|---:|
+| sister | `1 2 3 4 5 6 8 7` | 168 |
+| brother | `8 7 6 5 4 3 2 1` | 176 |
+
+The sister is the shortest tour of these cities.
+The brother starts at 8, the first city of the reversed mom, and follows mom backwards, which is mom's tour read in the other direction.
+
+## What it is good for
+
+GX is not blind: it uses the distances, so its children are usually much shorter than their parents, and on the running example both children are at least as short as mom, where most blind crossovers give 200 to 300.
+It is the classic heuristic crossover for the TSP, and a GA with GX converges quickly.
+That speed is also its risk: the children are built from the shortest edges of the parents, so the population can lose its diversity early, and the random cities where both next cities are placed are often long edges that only mutation or later crossovers remove.
+In the steel comparison of example 14, GX in order mode had the second best average rank of all crossovers and won every scenario of the csp datasets (with the earlier version of GX, see below).
+
+## Other versions
+
+@ismkhan2012 review the versions of GX.
+They differ in what they compare and in what they do when every candidate is already in the child:
+
+| version | candidates | when the candidates are placed | in Pyevolve3 |
+|---|---|---|---|
+| @grefenstette1985, as @er2013 describes it | the next city in each parent, the nearer first | both placed: a random unvisited city | **GX** (this page) |
+| @grefenstette1985, as @ismkhan2012 review it | the nearest of the four neighbours (both neighbours in both parents) | the nearest placed: a random unvisited city | none |
+| Liepins et al. (1987), Suh and Van Gucht (1987) | the four neighbours, nearest first | all four placed: a random unvisited city | none |
+| Jog, Suh and Van Gucht (1989) | the four neighbours, nearest first | all four placed: the nearest of 20 random unvisited cities | none |
+| very greedy crossover (VGX) | the four neighbours, nearest first | all four placed: the nearest of all unvisited cities | none |
+| @ismkhan2012 | the neighbours in both parents, visited ones removed | the nearest | [IGX](igx.md) |
+
+The two readings of the original differ: @er2013 compares only the cities that follow the current one, as the code does, while @ismkhan2012 count both neighbours in both parents.
+
+The worked example of @er2013 takes the nearest unvisited city where its text says a random one, and its cost table does not match the costs its text uses, so the code cannot replay it.
+
+Up to December 2026, where both next cities were placed, GX stepped forward along mom and compared the cities after those, instead of taking a random city; this happened for about 17 % of a child's cities, and results recorded before then (such as the steel comparison) used that version.
+
+## References
+
+The greedy crossover was proposed by @grefenstette1985.
+It is also described by @er2013 (section 3.4.6), improved by @ismkhan2012 ([IGX](igx.md)) and compared with other crossovers in @recentcrossovers.
+
+::: {#refs}
+:::
