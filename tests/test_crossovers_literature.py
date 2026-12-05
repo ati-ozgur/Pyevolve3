@@ -33,6 +33,21 @@ def _pmx(mom, dad, c1, c2):
     return _cross(tsp, tsp.G1DListCrossoverPMX, mom, dad, [c1, c2])
 
 
+class CXLiteratureTestCase(TestCase):
+    """CX alternates the cycles, starting at position 0: the sister gets the first from mom, the next from dad, ..."""
+
+    def test_apache_commons_math_cycle_crossover(self):
+        p1, p2 = [8, 4, 7, 3, 6, 2, 5, 1, 9, 0], list(range(10))
+        sister, brother = _cross(tsp, tsp.G1DListCrossoverCycle, p1, p2, [])
+        self.assertEqual(sister, [8, 1, 2, 3, 4, 5, 6, 7, 9, 0])
+        self.assertEqual(brother, [0, 4, 7, 3, 6, 2, 5, 1, 8, 9])
+
+    def test_starkweather_1991_figure_6(self):
+        # Two cycles; the figure's offspring takes the cycle through position 0 from Parent 2, so Parent 2 is mom.
+        sister, _ = _cross(tsp, tsp.G1DListCrossoverCycle, "cfajhdigbe", "abcdefghij", [])
+        self.assertEqual(sister, _cities("cbadefghij"))
+
+
 class OXLiteratureTestCase(TestCase):
     """OX: the sister gets dad's segment, the rest in mom's cyclic order from the second cut point."""
 

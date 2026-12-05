@@ -1,0 +1,107 @@
+# CX: cycle crossover
+
+Part of [Permutation crossovers](../permutation_crossovers.qmd), position-based family.
+
+| | |
+|---|---|
+| name in `pyevolve.planning.CROSSOVERS` | `"CX"` |
+| function | `G1DListCrossoverCycle` |
+| what a child keeps | every city at a position it has in one of the parents |
+| random draws | none |
+| needs distances | no |
+| time per call (two 3500-city parents) | 3.3 ms |
+
+## How it works
+
+The positions of two parents split into cycles.
+Start at a position, note dad's city there, go to the position where mom has that city, and repeat until you are back at the start: the positions visited form a cycle.
+Copying mom's cities at all the positions of a cycle is always possible without duplicates, because those positions hold the same set of cities in both parents.
+
+1. Start the first cycle at position 0 and give the sister mom's cities at its positions.
+2. Start the next cycle at the first position still free and give the sister dad's cities at its positions.
+3. Go on alternating, mom, dad, mom, …, until every position is filled.
+
+The brother is made the same way with the parents swapped, so it gets every cycle from the other parent.
+CX draws no random numbers: the same two parents always give the same children.
+
+```{mermaid}
+flowchart LR
+  subgraph c1 ["cycle 1: from mom"]
+    direction LR
+    p0["position 0"] -->|"dad 3, mom has 3 at"| p2["position 2"]
+    p2 -->|"dad 5"| p4["position 4"]
+    p4 -->|"dad 6"| p5["position 5"]
+    p5 -->|"dad 8"| p7["position 7"]
+    p7 -->|"dad 4"| p3["position 3"]
+    p3 -->|"dad 1"| p0
+  end
+  subgraph c2 ["cycle 2: from dad"]
+    direction LR
+    p1["position 1"] -->|"dad 7"| p6["position 6"]
+    p6 -->|"dad 2"| p1
+  end
+```
+
+## Example
+
+The example crosses the two parents of the [running example](../permutation_crossovers.qmd#the-running-example):
+
+| | tour | length |
+|---|---|---:|
+| mom | `1 2 3 4 5 6 7 8` | 176 |
+| dad | `3 7 5 1 6 8 2 4` | 274 |
+
+Positions are counted from 0.
+In the table, [blue]{.seg} cities come from mom and [orange]{.fill} cities from dad.
+
+| position | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|---|
+| mom | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+| dad | 3 | 7 | 5 | 1 | 6 | 8 | 2 | 4 |
+| cycle | 1 | 2 | 1 | 1 | 1 | 1 | 2 | 1 |
+| sister | [1]{.seg} | [7]{.fill} | [3]{.seg} | [4]{.seg} | [5]{.seg} | [6]{.seg} | [2]{.fill} | [8]{.seg} |
+
+The first cycle starts at position 0, where dad has 3; mom has 3 at position 2, where dad has 5, and so on through positions 4, 5, 7 and 3 back to position 0 (the diagram above).
+It gives the sister mom's cities 1, 3, 5, 6, 8 and 4.
+The second cycle starts at position 1, the first free one, and gives the sister dad's 7 and 2 at positions 1 and 6.
+
+| | tour | length |
+|---|---|---:|
+| sister | `1 7 3 4 5 6 2 8` | 214 |
+| brother | `3 2 5 1 6 8 7 4` | 269 |
+
+## What it is good for
+
+Every city of a child is at a position it has in one of the parents, so CX passes on absolute positions completely, and every pair of cities that come from the same parent keeps its precedence (which comes first) from that parent.
+In the landscape analysis of @cicirello2023, CX beat mutation alone on positions, precedences and cyclic precedences, but not on edges: the cycles cut through the tour and break many of them.
+So CX suits problems where the place of a city in the list matters, not TSP-like problems where its neighbours do.
+On a 30-city TSP, @starkweather1991 found it the weakest of the six crossovers they compared: it never found the optimum, even when tuned, and converged too quickly.
+
+How much a child mixes the parents depends on the cycles.
+If the parents form a single cycle, the children are copies of the parents.
+A cycle of a single position (a city both parents have at the same place) takes its turn in the alternation but changes nothing, so a child is also a copy of a parent when every cycle it should get from the other parent is such a single position.
+For random tours this happened in about half the crossings of 8 cities, 4 % of 100 cities and none of 3500 cities, where the parents form about 9 cycles on average.
+
+## Other versions
+
+Descriptions differ in how many cycles they exchange and where they start:
+
+| version | cycles from the first parent | first cycle starts at | in Pyevolve3 |
+|---|---|---|---|
+| Apache Commons Math `CycleCrossover` | every other cycle | position 0 (or a random one, optional) | **CX** (this page) |
+| @starkweather1991 | one cycle, the rest from the other parent | a random position | none |
+| Gen and Cheng | one cycle, the rest from the other parent | not stated | none |
+| @cicirello2023 | one random cycle, the rest from the other parent | a random position | none |
+
+With two cycles, as in the running example, the versions give the same pair of children.
+With more they differ: for the example of @cicirello2023, parents `0 1 2 3 4 5` and `2 1 4 5 0 3`, whose cycles are positions {0, 2, 4}, {1} and {3, 5}, exchanging the cycle {0, 2, 4} gives `2 1 4 3 0 5` and `0 1 2 5 4 3`, but alternating gives back copies of the two parents.
+
+The code reproduces both children of the Apache Commons Math example (`8 1 2 3 4 5 6 7 9 0` and `0 4 7 3 6 2 5 1 8 9`, three cycles) and the child of @starkweather1991 (figure 6: `c b a d e f g h i j`, two cycles); `tests/test_crossovers_literature.py` checks them.
+
+## References
+
+The cycle crossover was proposed by @oliver1987.
+@starkweather1991 describe it with a worked example and compare it with five other crossovers; @cicirello2023 compares it on landscapes where positions, edges or precedences matter.
+
+::: {#refs}
+:::
