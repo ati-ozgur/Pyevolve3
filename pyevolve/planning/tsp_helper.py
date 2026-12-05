@@ -133,7 +133,7 @@ CROSSOVERS = {
 }
 
 # The crossovers that need ``distance_matrix_list`` on the genome (they raise ValueError without it)
-DISTANCE_AWARE_CROSSOVERS = ("GX", "IGX", "SCX", "CSOX")
+DISTANCE_AWARE_CROSSOVERS = ("GX", "IGX", "SCX", "CSOX", "SRX")
 
 crossover_methods = list(CROSSOVERS.keys())
 

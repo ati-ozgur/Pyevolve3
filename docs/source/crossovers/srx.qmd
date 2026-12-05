@@ -1,0 +1,108 @@
+# SRX: sub-tour recombination
+
+Part of [Permutation crossovers](../permutation_crossovers.qmd), edge-based family.
+
+| | |
+|---|---|
+| name in `pyevolve.planning.CROSSOVERS` | `"SRX"` |
+| function | `G1DListCrossoverSRX` |
+| what a child keeps | short sub-tours of both parents, joined nearest end first |
+| random draws | the start city of every sub-tour |
+| needs distances | yes |
+| time per call (two 3500-city parents) | 110 ms |
+
+## How it works
+
+SRX cuts the cities into short sub-tours, taken from the two parents in turn, and joins them into one tour.
+With `K = int(sqrt(n))` (2 for 8 cities):
+
+1. A start city is drawn at random from the cities not yet copied.
+   A sub-tour of **mom** grows from it along mom's tour, a city forward, then a city backward, and so on (wrapping around the end of the tour), until it has `K + 1` cities; a direction stops at a city that is already copied.
+2. The same is done in **dad**, from another random start city among those not yet copied.
+3. Steps 1 and 2 are repeated until every city is in a sub-tour.
+   Late sub-tours are often short, down to a single city, as their neighbours are already copied.
+4. The sub-tours are joined, starting with the first: from the last city of the joined tour it goes to the nearest end of another sub-tour, which is appended starting with that end (so reversed if the end was its last city), until none is left.
+
+The brother is made the same way with the parents swapped: his first sub-tour comes from dad.
+Every edge inside a sub-tour is an edge of the parent it came from; only the joining edges are new, and they are the shortest available from where the tour stands.
+As the joining uses distances, the genome needs `distance_matrix_list` (`genome.setParams`), like the other [distance-aware crossovers](../permutation_crossovers.qmd); only rows of the matrix are read (`distances[tail][end]`), so asymmetric costs are fine.
+
+```{mermaid}
+flowchart TD
+  M["mom: 1 2 3 4 5 6 7 8"] -->|"start 3: 3, 4, 2"| A["2 3 4"]
+  D["dad: 3 7 5 1 6 8 2 4"] -->|"start 6: 6, 8, 1"| B["1 6 8"]
+  M -->|"start 5: 4 and 6 copied"| C["5"]
+  D -->|"start 7: 5 and 3 copied"| E["7"]
+  A --> J["join nearest end first:<br>2 3 4 → 5 → 8 6 1 → 7"]
+  B --> J
+  C --> J
+  E --> J
+```
+
+## Example
+
+The example crosses the two parents of the [running example](../permutation_crossovers.qmd#the-running-example):
+
+| | tour | length |
+|---|---|---:|
+| mom | `1 2 3 4 5 6 7 8` | 176 |
+| dad | `3 7 5 1 6 8 2 4` | 274 |
+
+With 8 cities a sub-tour has at most 3 cities.
+The example fixes the start cities; the code draws them as positions in its list of the cities not yet copied.
+
+The sister:
+
+| sub-tour | from | start | grows | sub-tour |
+|---|---|---|---|---|
+| 1 | mom | 3 | forward to 4, backward to 2 | `2 3 4` |
+| 2 | dad | 6 | forward to 8, backward to 1 | `1 6 8` |
+| 3 | mom | 5 | 6 and 4 are copied | `5` |
+| 4 | dad | 7 | 5 and 3 are copied | `7` |
+
+Joining starts with `2 3 4`.
+From 4, the nearest end is 5 (distance 22; 8 is 32, 7 is 51, 1 is 58); from 5, the nearest is 8 (22), the last city of `1 6 8`, which is appended reversed as `8 6 1`; from 1 only 7 is left.
+
+The brother starts in dad: `7 5 1` (from 5), then mom's `2 3 4` (from 2; 1 is copied), then dad's `6 8` (from 6; 1 and 2 are copied).
+From 1 the nearest end is 2 (20), and from 4 it is 8 (32, against 41 for 6), so `6 8` is appended reversed.
+
+In the table, [blue]{.seg} cities come from sub-tours of mom and [orange]{.fill} cities from sub-tours of dad:
+
+| position | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|---|
+| sister | [2]{.seg} | [3]{.seg} | [4]{.seg} | [5]{.seg} | [8]{.fill} | [6]{.fill} | [1]{.fill} | [7]{.fill} |
+| brother | [7]{.fill} | [5]{.fill} | [1]{.fill} | [2]{.seg} | [3]{.seg} | [4]{.seg} | [8]{.fill} | [6]{.fill} |
+
+| | tour | length |
+|---|---|---:|
+| sister | `[2 3 4] 5 [8 6 1] 7` | 199 |
+| brother | `[7 5 1] [2 3 4] [8 6]` | 226 |
+
+## What it is good for
+
+@kuroda2010 designed SRX for a hybrid GA in which every child is improved by the Lin–Kernighan heuristic.
+Their argument: long sub-tours inherited from parents that Lin–Kernighan has already improved leave it little to do, and very short ones do not carry the parents' characteristics, so the sub-tours should be about `sqrt(N)` cities long, which preliminary experiments confirmed.
+On ten instances from dj38 to ch71009 (population 30, ranking selection, no mutation, 10 runs), SRX found shorter tours in less time than variants of MPX, the greedy sub-tour crossover GSX and ERX; on the five largest instances its average gap to the optimum was 0.17 to 0.27 %, against 0.95 to 1.78 % for the others.
+
+Without a local search, the nearest-end joining is what makes SRX useful: it keeps short runs of both parents and links them with short edges.
+With random parents, most of the late sub-tours are single cities, so the child is then largely a nearest-neighbour tour; as the population converges, the parents share more edges and the sub-tours get longer.
+It is one of the slower crossovers (110 ms per call on two random 3500-city parents): the joining looks at the end of every remaining sub-tour for every sub-tour it appends, and random parents give about 900 sub-tours.
+
+## Other versions
+
+The paper's text says a sub-tour has at most `K` cities, but its Step 1 grows a sub-tour while it has "no greater than K" cities, and all its figures (with `K = 4`) show sub-tours of 5 cities; the code follows Step 1 and the figures, `K + 1` cities.
+The paper does not say in which order a sub-tour grows in the two directions (the code alternates, forward first), nor how its end cities are paired in Step 4: its figure 6 links nearby ends, and the Lin–Kernighan step that follows repairs the rest.
+The code links them nearest neighbour first, from the end of the tour built so far.
+
+The paper has no example with numbered cities, only figures of one, so no literature test reproduces it; `tests/test_permutation_invariants.py` checks the rules (sub-tours follow their parent's tour, alternate between the parents and stop at copied cities, the nearest end is taken) and `tests/test_crossovers_G1DListTspPermutations2.py` the example above.
+
+Up to December 2026, SRX walked forward through a list of the cities not yet copied, from which it removed every city it took, so a sub-tour was every second remaining city (with mom `1 2 3 4 5 6 7 8` and start 0, the first sub-tour was `1 3`), not a run of the parent's edges.
+It joined the sub-tours by the closest city **numbers** (`abs(a - b)`), not distances, so it needed no distance matrix, and it took about 141 ms per call.
+Results recorded before then, such as the steel comparison, used that version.
+
+## References
+
+Sub-tour recombination is from @kuroda2010.
+
+::: {#refs}
+:::

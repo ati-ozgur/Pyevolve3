@@ -24,7 +24,7 @@ The sister starts as a copy of mom and the brother as a copy of dad, but what ea
 The parents are never changed.
 Every child is a valid permutation of the parents' cities.
 
-The **distance-aware** crossovers (`DISTANCE_AWARE_CROSSOVERS`: GX, IGX, SCX, CSOX) also need the distances between cities, set on the genome before the GA starts; they raise `ValueError` without them:
+The **distance-aware** crossovers (`DISTANCE_AWARE_CROSSOVERS`: GX, IGX, SCX, CSOX, SRX) also need the distances between cities, set on the genome before the GA starts; they raise `ValueError` without them:
 
 ```python
 genome.setParams(distance_matrix_list=matrix)  # matrix[a][b] = distance from city a to city b
@@ -68,7 +68,7 @@ Where a crossover draws random numbers, the example fixes them (as the tests do)
 | [PropMC](crossovers/propmc.md) | `G1DListCrossoverPropMC` | sister from PMX, brother from OX | 4 cut points | no | 3.3 |
 | [CSOX](crossovers/csox.qmd) | `G1DListCrossoverCSOX` | the two shortest of six OX children | 2 cut points | yes | 6.0 |
 | [ERX](crossovers/erx.qmd) | `G1DListCrossoverEdge` | the parents' edges (which city is next to which) | ties | no | 20 |
-| [SRX](crossovers/srx.md) | `G1DListCrossoverSRX` | short sub-tours of both parents, joined | random choices | no | 141 |
+| [SRX](crossovers/srx.qmd) | `G1DListCrossoverSRX` | short sub-tours of both parents, joined nearest end first | start cities | yes | 110 |
 | [GX](crossovers/gx.qmd) | `G1DListCrossoverGreedy` | the shorter of the parents' next edges | 1 start, random cities | yes | 9 |
 | [VGX](crossovers/gx.qmd#vgx-very-greedy-crossover) | GX with `gx_very_greedy` | the shortest of the parents' edges at each city | 1 start | yes | 20 |
 | [IGX](crossovers/igx.qmd) | `G1DListCrossoverIGX` | the nearest neighbour among the parents' neighbours | 1 start | yes | 13 |
@@ -111,7 +111,7 @@ The crossovers fall into five families:
 ## Edge-based crossovers
 
 - [ERX: edge recombination](crossovers/erx.qmd): the parents' edges (which city is next to which)
-- [SRX: sub-tour recombination](crossovers/srx.md): short sub-tours of both parents, joined
+- [SRX: sub-tour recombination](crossovers/srx.qmd): short sub-tours of both parents, joined nearest end first
 
 ## Distance-aware greedy crossovers
 
@@ -130,10 +130,7 @@ They use `distance_matrix_list` (see [How a crossover is called](#how-a-crossove
 - **Which child gets what.**
   The sister starts as a copy of mom, but OX and POS put dad's segment or positions into her and OX2 builds her from dad, while PMX, OX6, TPX and most others keep mom's part.
 - **Speed.**
-  SRX takes about 100 ms per call on 3500 cities, against 0.3 to 2 ms for HX, OX6, TPX, OX, CutCrossfill, MPX, EPMX and PMX.
-- **Quirks.**
-  SRX takes every second city into a sub-tour and joins the sub-tours by city number.
-  This is documented on its page; changing it would change the recorded results that the golden test (`tests/test_crossovers_G1DListTsp_golden.py`) checks.
+  SRX takes about 110 ms per call on two random 3500-city parents, against 0.3 to 2 ms for HX, OX6, TPX, OX, CutCrossfill, MPX, EPMX and PMX.
 
 ## Steel slab sequencing: direct and order mode
 
@@ -165,7 +162,7 @@ The run of December 2026 used the code before the carbon-aware distances, the or
   Their lead grew with the instance size.
 - Many blind crossovers barely beat no crossover at all (order "none" ranked 9th of 41).
 - Direct mode took 85% of the computing time, most of it in HX, SRX, OX6, SCX, OX2 and POS.
-- Since that run ERX, OX2, POS, GX, CSOX, OX6, TPX and MPX have been corrected to follow the literature and UX (the same operator as POS) has been removed, so their rows came from earlier versions (SCX, OX6 and HX have also become much faster); ERX in particular kept only one neighbour per city and parent, so its rows do not show what edge recombination can do.
+- Since that run ERX, OX2, POS, GX, CSOX, OX6, TPX, MPX and SRX have been corrected to follow the literature and UX (the same operator as POS) has been removed, so their rows came from earlier versions (SCX, OX6 and HX have also become much faster); ERX in particular kept only one neighbour per city and parent, so its rows do not show what edge recombination can do.
 
 The report of a run (`--report`) ranks every mode and crossover per scenario and compares them over all scenarios with a critical difference diagram.
 

@@ -1,7 +1,7 @@
 from random import randint as rand_randint
 
 from pyevolve.perturbations.CrossoverG1DListTspPermutations import G1DListCrossoverOX, G1DListCrossoverPMX
-from pyevolve.perturbations.G1DListCrossoverSRX_Helper import connect_sub_tours, generate_genome
+from pyevolve.perturbations.G1DListCrossoverSRX_Helper import connect_sub_tours, srx_sub_tours
 
 """
 g_mom.genomeList -> 1D List
@@ -141,31 +141,34 @@ def G1DListCrossoverTPX(genome, **kwargs):
 
 def G1DListCrossoverSRX(genome, **kwargs):
     """
-    Sub-tour Recombination crossover for TSP
+    Sub-tour recombination crossover (SRX) of Kuroda, Yamamori, Munetomo, Yasunaga and Yoshihara (2010).
 
-    <https://link.springer.com/article/10.1007/s10015-010-0866-8>
-    """
+    Sub-tours are taken from the two parents in turn: each starts at a random city not yet copied and grows along its parent's tour in both directions, stopping at copied cities, to at most K + 1 cities, K = int(sqrt(n)) (the paper's Step 1 and figures).
+    The sub-tours are then joined nearest ends first, so the genome needs ``distance_matrix_list`` (``genome.setParams``).
+    The sister's first sub-tour comes from mom, the brother's from dad.
 
-    """
-    Preliminary experiments revealed that the appropriate length of sub-tours
-    is around sqrt(N), where N is the number of cities.
-    """
+    Reference: M. Kuroda et al., Development of a novel crossover of hybrid genetic algorithms for large-scale traveling salesman problems, Artificial Life and Robotics 15 (2010) 547-550, <https://doi.org/10.1007/s10015-010-0866-8>.
+    """  # noqa: E501
     g_mom, g_dad = kwargs["mom"], kwargs["dad"]
-    sub_tour_length = int(len(g_mom) ** 0.5)
+    distances = g_mom.internalParams.get("distance_matrix_list", None)
+    if distances is None:
+        raise ValueError("Distance matrix list is required for Sub-tour Recombination Crossover SRX")
+    longest = int(len(g_mom) ** 0.5) + 1
     sister, brother = None, None
 
-    # generate_genome consumes the parent lists it is given, so every child gets fresh copies
+    def child(first, second):
+        genome = first.clone()
+        genome.resetStats()
+        if len(first):
+            sub_tours = srx_sub_tours(first.genomeList, second.genomeList, longest)
+            genome.genomeList = connect_sub_tours(sub_tours, distances)
+        return genome
+
     if kwargs["count"] >= 1:
-        sister = g_mom.clone()
-        sister.resetStats()
-        sub_tours = generate_genome([], g_mom.genomeList[:], g_dad.genomeList[:], sub_tour_length)
-        sister.genomeList = connect_sub_tours(sub_tours)
+        sister = child(g_mom, g_dad)
 
     if kwargs["count"] == 2:
-        brother = g_dad.clone()
-        brother.resetStats()
-        sub_tours = generate_genome([], g_dad.genomeList[:], g_mom.genomeList[:], sub_tour_length)
-        brother.genomeList = connect_sub_tours(sub_tours)
+        brother = child(g_dad, g_mom)
 
     return sister, brother
 

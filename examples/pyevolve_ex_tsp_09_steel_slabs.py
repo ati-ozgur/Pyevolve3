@@ -59,7 +59,7 @@ def run(tsp_path, generations=100, population_size=80, random_seed=1024):
 
     random.seed(random_seed)
     genome = G1DList.G1DList(problem.dimension)
-    genome.setParams(distance_matrix_list=matrix)  # used by distance-aware crossovers (Greedy, IGX, SCX, CSOX)
+    genome.setParams(distance_matrix_list=matrix)  # used by distance-aware crossovers (Greedy, IGX, SCX, CSOX, SRX)
     genome.evaluator.set(lambda chromosome: tour_cost(matrix, chromosome))
     genome.initializator.set(G1DListTSPInitializatorRandom)
     genome.crossover.set(G1DListCrossoverOX)

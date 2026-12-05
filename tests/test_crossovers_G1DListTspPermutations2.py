@@ -1,8 +1,10 @@
+from unittest import TestCase
 from unittest.mock import patch
 
 from pyevolve.perturbations.CrossoverG1DListTspPermutations2 import (
     G1DListCrossoverCSOX,
     G1DListCrossoverOX6,
+    G1DListCrossoverSRX,
     G1DListCrossoverTPX,
 )
 from pyevolve.representations.G1DList import G1DList
@@ -142,3 +144,36 @@ class PermutationCrossoversTestCase(CrossoverTestCase):
     def test_csox_needs_a_distance_matrix(self):
         with self.assertRaises(ValueError):
             G1DListCrossoverCSOX(None, mom=self.mom, dad=self.dad, count=2)
+
+
+class G1DListCrossoverSRXTestCase(TestCase):
+    """SRX on the running example of the docs (docs/source/crossovers/srx.qmd)."""
+
+    COORDINATES = {1: (0, 0), 2: (2, 0), 3: (4, 1), 4: (5, 3), 5: (3, 4), 6: (1, 4), 7: (0, 2), 8: (2, 2)}
+
+    def _genome(self, cities):
+        distances = [[0] * 9 for _ in range(9)]
+        for a, (xa, ya) in self.COORDINATES.items():
+            for b, (xb, yb) in self.COORDINATES.items():
+                distances[a][b] = round(10 * ((xa - xb) ** 2 + (ya - yb) ** 2) ** 0.5)
+        genome = G1DList(len(cities))
+        genome.genomeList = list(cities)
+        genome.setParams(distance_matrix_list=distances)
+        return genome
+
+    @patch('pyevolve.perturbations.G1DListCrossoverSRX_Helper.rand_randint')
+    def test_running_example(self, rand_mock):
+        # sister: mom's 2 3 4 (from 3), dad's 1 6 8 (from 6), mom's 5, dad's 7; joined 2 3 4 5 8 6 1 7
+        # brother: dad's 7 5 1 (from 5), mom's 2 3 4 (from 2), dad's 6 8; joined 7 5 1 2 3 4 8 6
+        # the draws index the cities not yet copied
+        rand_mock.side_effect = [2, 3, 0, 0, 2, 2, 1]
+        sister, brother = G1DListCrossoverSRX(None, mom=self._genome([1, 2, 3, 4, 5, 6, 7, 8]),
+                                              dad=self._genome([3, 7, 5, 1, 6, 8, 2, 4]), count=2)
+        self.assertEqual(sister.genomeList, [2, 3, 4, 5, 8, 6, 1, 7])
+        self.assertEqual(brother.genomeList, [7, 5, 1, 2, 3, 4, 8, 6])
+
+    def test_needs_distances(self):
+        mom, dad = G1DList(4), G1DList(4)
+        mom.genomeList, dad.genomeList = [0, 1, 2, 3], [3, 2, 1, 0]
+        with self.assertRaises(ValueError):
+            G1DListCrossoverSRX(None, mom=mom, dad=dad, count=2)

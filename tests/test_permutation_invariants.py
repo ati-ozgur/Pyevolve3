@@ -5,13 +5,14 @@ The children must be permutations of the parents' cities, the parents must stay 
 """  # noqa: E501
 import random
 import unittest
+from unittest.mock import patch
 
 from pyevolve import Consts, GSimpleGA
 from pyevolve.initializations.InitializationPermutations import G1DListTSPInitializatorRandom
 from pyevolve.perturbations import CrossoverG1DListTspPermutations as tsp
 from pyevolve.perturbations import CrossoverG1DListTspPermutations2 as tsp2
 from pyevolve.perturbations import MutatorG1DListPermutations as mutators
-from pyevolve.perturbations.G1DListCrossoverSRX_Helper import connect_sub_tours, generate_genome
+from pyevolve.perturbations.G1DListCrossoverSRX_Helper import connect_sub_tours, srx_sub_tours
 from pyevolve.planning.tsp_helper import DISTANCE_AWARE_CROSSOVERS, CROSSOVERS
 from pyevolve.representations.G1DList import G1DList
 
@@ -243,37 +244,51 @@ class PermutationMutatorInvariantsTestCase(unittest.TestCase):
 
 
 class SRXHelperTestCase(unittest.TestCase):
-    def test_generate_genome_splits_the_cities_into_short_sub_tours(self):
+    """SRX (Kuroda et al. 2010): sub-tours along the parents' edges, joined nearest neighbour first."""
+
+    @staticmethod
+    def _follows(tour, sub_tour):
+        # consecutive cities of ``sub_tour`` are neighbours in ``tour``, in its direction (wrapping around)
+        position = {city: i for i, city in enumerate(tour)}
+        return all(position[b] == (position[a] + 1) % len(tour) for a, b in zip(sub_tour, sub_tour[1:]))
+
+    def test_sub_tours_follow_the_parents_in_turn(self):
         for seed in range(100):
             with self.subTest(seed=seed):
                 mom, dad = _random_parents(seed)
                 mom_list, dad_list = list(mom.genomeList), list(dad.genomeList)
-                length = int(len(mom_list) ** 0.5)
+                longest = int(len(mom_list) ** 0.5) + 1
 
                 random.seed(seed)
-                sub_tours = generate_genome([], mom_list, dad_list, length)
+                sub_tours = srx_sub_tours(mom_list, dad_list, longest)
 
-                self.assertEqual(sorted(city for sub_tour in sub_tours for city in sub_tour), sorted(mom.genomeList))
-                self.assertTrue(all(0 < len(sub_tour) <= length for sub_tour in sub_tours))
-                # the parent lists are consumed
-                self.assertEqual((mom_list, dad_list), ([], []))
+                self.assertEqual(sorted(city for sub_tour in sub_tours for city in sub_tour), sorted(mom_list))
+                self.assertTrue(all(0 < len(sub_tour) <= longest for sub_tour in sub_tours))
+                for i, sub_tour in enumerate(sub_tours):
+                    self.assertTrue(self._follows((mom_list, dad_list)[i % 2], sub_tour))
+                # the parents are not changed
+                self.assertEqual((mom_list, dad_list), (mom.genomeList, dad.genomeList))
 
-    def test_connect_sub_tours_joins_the_closest_ends(self):
-        # each case: the nearest end pair and how the second sub-tour is attached
-        cases = (
-            ([[5, 9], [4, 1]], [1, 4, 5, 9]),   # heads 5/4: reversed second before the first
-            ([[5, 9], [1, 6]], [1, 6, 5, 9]),   # head 5 / tail 6: second before the first
-            ([[5, 9], [8, 1]], [5, 9, 8, 1]),   # tail 9 / head 8: first then second
-            ([[5, 9], [1, 10]], [5, 9, 10, 1]),  # tails 9/10: first then reversed second
-        )
-        for sub_tours, expected in cases:
-            with self.subTest(sub_tours=sub_tours):
-                self.assertEqual(connect_sub_tours([list(sub_tour) for sub_tour in sub_tours]), expected)
+    def test_sub_tour_stops_at_copied_cities(self):
+        # The draws index the cities not yet copied. Mom's sub-tour from 4 grows 5, 3, 6, 2 (at most 5 cities);
+        # in dad, 8 sits between 3 and 5, both copied, so it stays alone; mom's sub-tour from 0 grows to 1 and 9
+        # but stops at 2 and 8; dad's last sub-tour is 7.
+        mom, dad = list(range(10)), [0, 3, 8, 5, 1, 2, 4, 6, 7, 9]
+        with patch("pyevolve.perturbations.G1DListCrossoverSRX_Helper.rand_randint", side_effect=[4, 3, 0, 0]):
+            sub_tours = srx_sub_tours(mom, dad, 5)
+        self.assertEqual(sub_tours, [[2, 3, 4, 5, 6], [8], [9, 0, 1], [7]])
 
-    def test_connect_sub_tours_keeps_every_city(self):
-        sub_tours = [[3, 7, 2], [0, 8], [6, 1, 4], [5]]
-        result = connect_sub_tours([list(sub_tour) for sub_tour in sub_tours])
-        self.assertEqual(sorted(result), list(range(9)))
+    def test_connect_sub_tours_goes_to_the_nearest_end(self):
+        # cities on a line at their own number; the tail 9 is nearest to 10 (head of [10, 12]),
+        # then 12 is nearest to 13 (tail of [1, 13], reversed), and so on
+        distances = [[abs(a - b) for b in range(20)] for a in range(20)]
+        joined = connect_sub_tours([[5, 9], [1, 13], [10, 12], [0]], distances)
+        self.assertEqual(joined, [5, 9, 10, 12, 13, 1, 0])
+
+    def test_connect_sub_tours_reads_rows_only(self):
+        # asymmetric: from 1, city 2 is far (9) but city 3 near (1); the way back does not matter
+        distances = [[0, 1, 1, 1], [1, 0, 9, 1], [1, 1, 0, 1], [1, 1, 1, 0]]
+        self.assertEqual(connect_sub_tours([[0, 1], [2], [3]], distances), [0, 1, 3, 2])
 
 
 if __name__ == "__main__":

@@ -26,6 +26,16 @@ What's new on the release 0.8:
 > 1 to n - 2 into `[0, r1)`, `[r1, r2)` and `[r2, n)`, as in the paper (2022), and no longer fails on tours of two
 > cities (tours of fewer than four cities give copies of the parents). Results of GAs using CSOX change.
 
+**Backward incompatible: SRX follows Kuroda et al. and needs distances**
+
+> The sub-tour recombination crossover (`G1DListCrossoverSRX`, `"SRX"`) built its sub-tours from every second city of
+> a shrinking list, so they were not runs of the parents' edges, and joined them by the closest city numbers. As in
+> Kuroda et al. (2010), a sub-tour now grows from a random city along one parent's tour in both directions to at most
+> int(sqrt(n)) + 1 cities, stopping at copied cities, the parents taking turns, and the sub-tours are joined nearest
+> end first. SRX is now distance-aware: it is in `DISTANCE_AWARE_CROSSOVERS` and raises `ValueError` without
+> `distance_matrix_list` on the genome. The helper function `generate_genome` of `G1DListCrossoverSRX_Helper` is
+> replaced by `srx_sub_tours`, and `connect_sub_tours` takes the distances. Results of GAs using SRX change.
+
 **Backward incompatible: MPX segment length follows Mühlenbein et al.**
 
 > The maximal preservative crossover (`G1DListCrossoverMPX`, `"MPX"`) halved its segment until it was shorter than
@@ -173,7 +183,7 @@ What's new on the release 0.8:
 > `CX` with the genome parameter `cx_random_cycle`), CutCrossfill, OX6, HX, SRX, PropMC, TPX and CSOX joined the 11
 > it had, so `run_tsp(crossover_method="CSOX")` and the like work. The benchmark's
 > `BENCHMARK_CROSSOVERS` is now the same dict. `DISTANCE_AWARE_CROSSOVERS` names the ones that need
-> `distance_matrix_list` (GX, IGX, SCX, CSOX). The examples that loop over the registry (04, 06, 07, 08, 13, 14 and
+> `distance_matrix_list` (GX, IGX, SCX, CSOX, SRX). The examples that loop over the registry (04, 06, 07, 08, 13, 14 and
 > the CVRP example) now run every crossover, so they take longer. Example 14's `--crossover` takes a list of names, and
 > the steel comparison workflow has a `crossovers` input (default: the same jobs as before, the 11 older crossovers
 > with `none` and `heat`; `all` for every one).

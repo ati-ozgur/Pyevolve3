@@ -82,7 +82,7 @@ The package version comes from `pyevolve.__version__`.
 
 Operators receive data through parameter dicts, not globals:
 - `genome.setParams(...)` → read in operators via `genome.getParam(key, default)` or `genome.internalParams`.
-  Distance-aware TSP crossovers (`DISTANCE_AWARE_CROSSOVERS`: Greedy/GX, IGX, SCX, CSOX) require `distance_matrix_list` / `distance_matrix_dict` set on the genome and raise `ValueError` otherwise.
+  Distance-aware TSP crossovers (`DISTANCE_AWARE_CROSSOVERS`: Greedy/GX, IGX, SCX, CSOX, SRX) require `distance_matrix_list` / `distance_matrix_dict` set on the genome and raise `ValueError` otherwise.
   Params are copied on `clone()`, so every individual sees them.
 - `ga.setParams(...)` → read from `ga_engine.getParam(...)` in callbacks/termination criteria.
 
