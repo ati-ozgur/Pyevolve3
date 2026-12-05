@@ -68,7 +68,7 @@ Where a crossover draws random numbers, the example fixes them (as the tests do)
 | [UX](crossovers/ux.md) | `G1DListCrossoverUX` | one parent where a random mask is 0, the rest in the other's order | a 0/1 mask | no | 2.3 |
 | [PropMC](crossovers/propmc.md) | `G1DListCrossoverPropMC` | sister from PMX, brother from OX | 4 cut points | no | 3.3 |
 | [CSOX](crossovers/csox.md) | `G1DListCrossoverCSOX` | the two shortest of six OX children | 2 cut points | yes | 6.0 |
-| [ERX](crossovers/erx.md) | `G1DListCrossoverEdge` | the parents' edges (which city follows which) | random choices | no | 30 |
+| [ERX](crossovers/erx.qmd) | `G1DListCrossoverEdge` | the parents' edges (which city is next to which) | ties | no | 20 |
 | [SRX](crossovers/srx.md) | `G1DListCrossoverSRX` | short sub-tours of both parents, joined | random choices | no | 141 |
 | [GX](crossovers/gx.md) | `G1DListCrossoverGreedy` | the shorter of the parents' next edges | 1 start | yes | 23 |
 | [IGX](crossovers/igx.md) | `G1DListCrossoverIGX` | the nearest neighbour among the parents' neighbours | 1 start | yes | 13 |
@@ -111,7 +111,7 @@ The crossovers fall into five families:
 
 ## Edge-based crossovers
 
-- [ERX: edge recombination](crossovers/erx.md): the parents' edges (which city follows which)
+- [ERX: edge recombination](crossovers/erx.qmd): the parents' edges (which city is next to which)
 - [SRX: sub-tour recombination](crossovers/srx.md): short sub-tours of both parents, joined
 
 ## Distance-aware greedy crossovers
@@ -134,8 +134,8 @@ They use `distance_matrix_list` (see [How a crossover is called](#how-a-crossove
 - **Speed.**
   HX, SRX and SCX take about 100 ms per call on 3500 cities, against 0.3 to 2 ms for TPX, OX, CutCrossfill, MPX, EPMX and PMX.
 - **Quirks.**
-  ERX sees only one neighbour per city per parent and follows an edge to city 0 only by chance, and SRX takes every second city into a sub-tour and joins the sub-tours by city number.
-  Both are documented on their pages; changing them would change the recorded results that the golden test (`tests/test_crossovers_G1DListTsp_golden.py`) checks.
+  SRX takes every second city into a sub-tour and joins the sub-tours by city number.
+  This is documented on its page; changing it would change the recorded results that the golden test (`tests/test_crossovers_G1DListTsp_golden.py`) checks.
 
 ## Steel slab sequencing: direct and order mode
 
@@ -167,6 +167,7 @@ The run of December 2026 used the code before the carbon-aware distances, the or
   Their lead grew with the instance size.
 - Many blind crossovers barely beat no crossover at all (order "none" ranked 9th of 41).
 - Direct mode took 85% of the computing time, most of it in HX, SRX, OX6, SCX, OX2 and POS.
+- ERX was still the faulty version (one neighbour per city and parent, no fewest-neighbours rule), fixed since; its rows do not show what edge recombination can do.
 
 The report of a run (`--report`) ranks every mode and crossover per scenario and compares them over all scenarios with a critical difference diagram.
 

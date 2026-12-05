@@ -352,7 +352,7 @@ def G1DListGetEdgesComposite(mom, dad):
 
 def G1DListGetEdges(individual):
     """
-        Get the edges of a G1DList individual
+        Get the edges of a G1DList individual: for every city, its two neighbours in the closed tour
 
         ### Parameters
 
@@ -366,16 +366,8 @@ def G1DListGetEdges(individual):
     ind_list = individual.getInternalList()
     for i in range(len(ind_list)):
         a, b = ind_list[i], ind_list[i - 1]
-
-        if a not in edg:
-            edg[a] = []
-        else:
-            edg[a].append(b)
-
-        if b not in edg:
-            edg[b] = []
-        else:
-            edg[b].append(a)
+        edg.setdefault(a, []).append(b)
+        edg.setdefault(b, []).append(a)
     return edg
 
 

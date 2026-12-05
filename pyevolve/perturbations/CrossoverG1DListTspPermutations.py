@@ -70,39 +70,67 @@ def G1DListCrossoverOX(genome, **args):
     return (sister, brother)
 
 
+def _edge_table(mom, dad):
+    """Return ``(table, common)``: every city's neighbours in either parent, and those in both, as sets."""
+    table = {city: set() for city in mom}
+    common = {city: set() for city in mom}
+    size = len(mom)
+    for parent in (mom, dad):
+        for i, city in enumerate(parent):
+            for neighbour in (parent[i - 1], parent[(i + 1) % size]):
+                if neighbour in table[city]:
+                    common[city].add(neighbour)
+                table[city].add(neighbour)
+    return table, common
+
+
+def _edge_child(parent, table, common):
+    """Build one ERX child starting at ``parent``'s first city; ``table`` and ``common`` are consumed."""
+    child = _empty_child(parent)
+    genes = child.genomeList
+    unvisited = list(parent.genomeList)
+    where = {city: i for i, city in enumerate(unvisited)}
+    curr = parent.genomeList[0]
+    for k in range(len(genes)):
+        genes[k] = curr
+        # Remove curr from the unvisited list (swap with the last) and from its neighbours' entries
+        i, last = where.pop(curr), unvisited.pop()
+        if last != curr:
+            unvisited[i], where[last] = last, i
+        for neighbour in table[curr]:
+            table[neighbour].discard(curr)
+            common[neighbour].discard(curr)
+        if not unvisited:
+            break
+        candidates = common[curr] or table[curr]
+        if candidates:
+            fewest = min(len(table[c]) for c in candidates)
+            curr = rand_choice(sorted(c for c in candidates if len(table[c]) == fewest))
+        else:
+            curr = rand_choice(unvisited)
+    return child
+
+
 def G1DListCrossoverEdge(genome, **args):
-    """
-        The Edge Recombination crossover for G1DList (widely used for TSP problem)
+    """The Edge Recombination crossover ERX for G1DList (Whitley et al. 1989), widely used for the TSP.
 
-        See more information in the [Edge Recombination Operator](http://en.wikipedia.org/wiki/Edge_recombination_operator)
-        Wikipedia entry.
-    """
-    gMom, sisterl = args["mom"], []
-    gDad, brotherl = args["dad"], []
-    listSize = len(gMom)
-    mom_edges, dad_edges, merge_edges = Util.G1DListGetEdgesComposite(gMom, gDad)
+    The edge table lists every city's neighbours in both parents.
+    A child starts at the first city of a parent (the sister mom's, the brother dad's) and moves on to an unvisited neighbour of the current city: one it is next to in both parents if there is one (the enhanced version of Starkweather et al. 1991), else any, preferring the neighbour with the fewest unvisited neighbours left and breaking ties at random.
+    If the current city has no unvisited neighbour left, the next city is a random unvisited one.
 
-    for c, u in (sisterl, set(gMom)), (brotherl, set(gDad)):
-        curr = None
-        for i in range(listSize):
-            curr = rand_choice(tuple(u)) if not curr else curr
-            c.append(curr)
-            u.remove(curr)
-            d = [v for v in merge_edges.get(curr, []) if v in u]
-            if d:
-                curr = rand_choice(d)
-            else:
-                s = [v for v in mom_edges.get(curr, []) if v in u]
-                s += [v for v in dad_edges.get(curr, []) if v in u]
-                curr = rand_choice(s) if s else None
+    See the [Edge Recombination Operator](http://en.wikipedia.org/wiki/Edge_recombination_operator) Wikipedia entry.
+    """  # noqa: E501
+    sister = None
+    brother = None
+    gMom = args["mom"]
+    gDad = args["dad"]
 
-    sister = gMom.clone()
-    brother = gDad.clone()
-    sister.resetStats()
-    brother.resetStats()
+    if args["count"] >= 1:
+        sister = _edge_child(gMom, *_edge_table(gMom.genomeList, gDad.genomeList))
 
-    sister.genomeList = sisterl
-    brother.genomeList = brotherl
+    if args["count"] == 2:
+        brother = _edge_child(gDad, *_edge_table(gMom.genomeList, gDad.genomeList))
+
     checkTspListIntegrity(gMom, gDad, sister, brother)
 
     return (sister, brother)

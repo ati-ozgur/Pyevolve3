@@ -40,7 +40,7 @@ PERMUTATION_CROSSOVERS = (
 
 # These return a brother even for count=1. GSimpleGA ignores it; returning None instead would skip the brother's
 # random draws and change the random stream of recorded experiments, so it is only required to be a valid tour.
-EXTRA_BROTHER_FOR_COUNT_1 = (tsp.G1DListCrossoverEdge, tsp.G1DListCrossoverEPMX)
+EXTRA_BROTHER_FOR_COUNT_1 = (tsp.G1DListCrossoverEPMX,)
 
 PERMUTATION_MUTATORS = (
     mutators.G1DListMutatorSwap,

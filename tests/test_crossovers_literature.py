@@ -73,6 +73,24 @@ class CX1LiteratureTestCase(TestCase):
         self.assertEqual(brother.genomeList, [2, 1, 4, 3, 0, 5])
 
 
+class ERXLiteratureTestCase(TestCase):
+    def test_starkweather_1991_figure_1(self):
+        # Every tie is broken as in the paper: rand_choice returns the paper's next city, which must be a candidate.
+        expected = _cities("ajihdcfebg")
+        steps = iter(expected[1:])
+
+        def choose(candidates):
+            city = next(steps)
+            self.assertIn(city, candidates)
+            return city
+
+        with patch.object(tsp, "rand_choice", side_effect=choose):
+            sister, _ = tsp.G1DListCrossoverEdge(
+                None, mom=_genome(_cities("abcdefghij")), dad=_genome(_cities("cfajhdigbe")), count=1
+            )
+        self.assertEqual(sister.genomeList, expected)
+
+
 class OXLiteratureTestCase(TestCase):
     """OX: the sister gets dad's segment, the rest in mom's cyclic order from the second cut point."""
 

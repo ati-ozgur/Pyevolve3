@@ -83,10 +83,12 @@ class G1DListCrossoversTspTestCase(CrossoverTestCase):
     @patch('pyevolve.perturbations.CrossoverG1DListTspPermutations.rand_choice')
     def test_edge_crossover(self, rand_mock):
         rand_mock.side_effect = lambda u: u[0]
+        # Mom and dad are the same cycle, so every edge is common; each child follows its parent from its first city
         self.assertCrossoverResultsEqual(
             G1DListCrossoverEdge,
             [1, 2, 3],
-            [1, 2, 3],
+            [3, 1, 2],
+            crossover_extra_kwargs={'count': 2}
         )
 
     @patch('pyevolve.perturbations.CrossoverG1DListTspPermutations.rand_randint')

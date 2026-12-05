@@ -77,7 +77,7 @@ website:
               - crossovers/ux.md
               - crossovers/propmc.md
               - crossovers/csox.md
-              - crossovers/erx.md
+              - crossovers/erx.qmd
               - crossovers/srx.md
               - crossovers/gx.md
               - crossovers/igx.md

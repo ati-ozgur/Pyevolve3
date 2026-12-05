@@ -10,6 +10,15 @@ What's new on the release 0.8:
 > renamed to `Selectors.GRankBestSelector`; the name `GRankSelector` is removed, so code that uses it must
 > switch to `GRankBestSelector`. Every GA that relies on the default selector now gives different results.
 
+**Backward incompatible: ERX follows edge recombination**
+
+> The edge recombination crossover (`G1DListCrossoverEdge`, `"ERX"`, the default crossover of `run_tsp`) kept
+> only one neighbour per city and parent (`Util.G1DListGetEdges` now lists both), treated city 0 as "no city" and
+> picked the next city at random; about 20% of a child's edges were in neither parent. It now follows Whitley et
+> al. (1989) with the common edges first (Starkweather et al. 1991): the neighbour with the fewest unvisited
+> neighbours left, so only 3 to 4% of the edges are new. It also builds only the children `count` asks for. Results
+> of GAs using ERX change.
+
 **Backward incompatible: linear ranking follows its formula**
 
 > `SelectionRank.SelectorLinearRanking` used ranks 1 to *mu* instead of 0 to *mu - 1*, which lowered the
