@@ -26,6 +26,13 @@ What's new on the release 0.8:
 > 1 to n - 2 into `[0, r1)`, `[r1, r2)` and `[r2, n)`, as in the paper (2022), and no longer fails on tours of two
 > cities (tours of fewer than four cities give copies of the parents). Results of GAs using CSOX change.
 
+**Backward incompatible: MPX segment length follows Mühlenbein et al.**
+
+> The maximal preservative crossover (`G1DListCrossoverMPX`, `"MPX"`) halved its segment until it was shorter than
+> 10 cities and never started it at the first city, nor let it reach the last one, and it hung on tours of two
+> cities. As in Mühlenbein, Gorges-Schleuter and Krämer (1988), it now draws a length from 10 to n / 2 (n / 2 on
+> tours of fewer than 20 cities) and then a start anywhere in the tour. Results of GAs using MPX change.
+
 **Backward incompatible: TPX cut points include the last position**
 
 > The two-point crossover for permutations (`G1DListCrossoverTPX`, `"TPX"`) drew its cut points from 0 to n - 1, so

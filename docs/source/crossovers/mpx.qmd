@@ -1,0 +1,81 @@
+# MPX: maximal preservative crossover
+
+Part of [Permutation crossovers](../permutation_crossovers.qmd), segment-based family.
+
+| | |
+|---|---|
+| name in `pyevolve.planning.CROSSOVERS` | `"MPX"` |
+| function | `G1DListCrossoverMPX` |
+| what a child keeps | a segment of 10 to n/2 cities of one parent moved to the front, the rest in the other's order |
+| random draws | segment length and start |
+| needs distances | no |
+| time per call (two 3500-city parents) | 1.6 ms |
+
+## How it works
+
+MPX copies a segment of one parent, the **donor**, to the front of the child, and fills the rest from the other parent, the **receiver**:
+
+1. A segment length is drawn from 10 to `n // 2`; on tours of fewer than 20 cities it is always `n // 2`.
+2. A start is drawn from 0 to `n - length`; the segment is positions `start..start+length-1`.
+3. The sister starts with **mom's** segment, in mom's order.
+4. The other cities follow in **dad's** order, skipping those already in the sister.
+
+The brother is made the same way with the parents swapped, using the same positions: dad's segment first, then the rest in mom's order.
+
+```{mermaid}
+flowchart LR
+  M["mom: 1 2 [3 4 5 6] 7 8<br>(length 4, start 2)"] -->|"move to the front"| P["sister: 3 4 5 6 _ _ _ _"]
+  D["dad: 3 7 5 1 6 8 2 4"] -->|"skip 3, 4, 5, 6"| R["7 1 8 2"]
+  R -->|"fill the rest"| S["sister: 3 4 5 6 7 1 8 2"]
+  P --> S
+```
+
+## Example
+
+The example crosses the two parents of the [running example](../permutation_crossovers.qmd#the-running-example):
+
+| | tour | length |
+|---|---|---:|
+| mom | `1 2 3 4 5 6 7 8` | 176 |
+| dad | `3 7 5 1 6 8 2 4` | 274 |
+
+Positions are counted from 0.
+With 8 cities the segment is always 4 cities long; the example fixes its start at 2.
+In the table, [blue]{.seg} cities are the segment moved to the front and [orange]{.fill} cities follow in the other parent's order:
+
+| position | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|---|
+| mom | 1 | 2 | **3** | **4** | **5** | **6** | 7 | 8 |
+| dad | 3 | 7 | **5** | **1** | **6** | **8** | 2 | 4 |
+| sister | [3]{.seg} | [4]{.seg} | [5]{.seg} | [6]{.seg} | [7]{.fill} | [1]{.fill} | [8]{.fill} | [2]{.fill} |
+| brother | [5]{.seg} | [1]{.seg} | [6]{.seg} | [8]{.seg} | [2]{.fill} | [3]{.fill} | [4]{.fill} | [7]{.fill} |
+
+| | tour | length |
+|---|---|---:|
+| sister | `[3 4 5 6] 7 1 8 2` | 176 |
+| brother | `[5 1 6 8] 2 3 4 7` | 264 |
+
+## What it is good for
+
+MPX keeps the edges inside the segment from the donor and the order of the other cities from the receiver, so it breaks at most as many of the receiver's edges as the segment has cities.
+@muhlenbein1988 chose the length so that the crossover has an effect (at least 10 cities) without losing the receiver's variation (at most half the tour).
+They used it in a parallel GA in which every individual is improved to a local optimum (2-opt and Or-opt) before and after crossover, with a mutation when fewer than 10 % of the edges were broken; with 16 individuals it found the optimum of Krolak's 100-city problem in every run, and a tour of length 51.21 on Grötschel's 442-city problem.
+In Pyevolve3 there is no local search unless the GA adds one, so MPX is a plain order-preserving crossover; it is about as fast as PMX.
+
+## Other versions
+
+@muhlenbein1988 also describe **sorted match**, the crossover of Brady (1985), which they run before MPX: if both parents have a substring with the same first and last city and the same cities in between, the receiver takes the shorter of the two.
+They found it "only a weak scheme for cross-over"; Pyevolve3 does not have it.
+
+The original paper also says that MPX takes care "that as many links are preserved from the original path as possible", without saying how; its figure 3 shows the donor's segment at the front of the child and the receiver's other cities after it in their order, which is what the code does, and so does the description of @larranaga1999.
+
+The code reproduces the example of @larranaga1999 (`1 2 3 4 5 6 7 8` and `2 4 6 8 7 5 3 1` with the substring `3 4 5` of the first parent give `3 4 5 2 6 8 7 1`); `tests/test_crossovers_literature.py` checks it with the length fixed at 3, which the code itself would not draw on 8 cities.
+
+Up to December 2026, MPX drew two cut points from 1 to n - 1 and halved the segment length until it was below 10, so its segment had 1 to 9 cities, never included the first city and hung on tours of two cities; results recorded before then, such as the steel comparison, used that version.
+
+## References
+
+The maximal preservative crossover was proposed by @muhlenbein1988; @larranaga1999 describe it in their review.
+
+::: {#refs}
+:::

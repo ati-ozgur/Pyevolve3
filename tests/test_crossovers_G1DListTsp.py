@@ -230,9 +230,34 @@ class G1DListCrossoversTspMappingTestCase(CrossoverTestCase):
 
     @patch('pyevolve.perturbations.CrossoverG1DListTspPermutations.rand_randint')
     def test_mpx_crossover(self, rand_mock):
-        # cut points c1=2, c2=6 -> copied segment is positions 2..5
-        self.assertBothCounts(G1DListCrossoverMPX, rand_mock, [2, 6],
+        # length 4 (n // 2 on 8 cities), start 2 -> copied segment is positions 2..5
+        self.assertBothCounts(G1DListCrossoverMPX, rand_mock, [4, 2],
                               [2, 3, 4, 5, 7, 1, 6, 0], [5, 1, 6, 0, 2, 3, 4, 7])
+        rand_mock.side_effect = [4, 2]
+        G1DListCrossoverMPX(None, mom=self.mom, dad=self.dad, count=2)
+        self.assertEqual([c.args for c in rand_mock.call_args_list[-2:]], [(4, 4), (0, 4)])
+
+    @patch('pyevolve.perturbations.CrossoverG1DListTspPermutations.rand_randint')
+    def test_mpx_segment_length_follows_the_paper(self, rand_mock):
+        # Muhlenbein et al. (1988): from 10 to n / 2 cities; the start may be the first or the last possible position
+        mom, dad = _tour(list(range(40))), _tour(list(range(39, -1, -1)))
+        rand_mock.side_effect = [20, 20]
+        sister, _ = G1DListCrossoverMPX(None, mom=mom, dad=dad, count=1)
+        self.assertEqual(sister.genomeList, list(range(20, 40)) + list(range(19, -1, -1)))
+        self.assertEqual([c.args for c in rand_mock.call_args_list], [(10, 20), (0, 20)])
+        rand_mock.reset_mock()
+        rand_mock.side_effect = [10, 0]
+        sister, _ = G1DListCrossoverMPX(None, mom=mom, dad=dad, count=1)
+        self.assertEqual(sister.genomeList, list(range(10)) + list(range(39, 9, -1)))
+        self.assertEqual([c.args for c in rand_mock.call_args_list], [(10, 20), (0, 30)])
+
+    def test_mpx_short_tours(self):
+        # two cities used to hang: both cut points could only be 1
+        for size in (1, 2, 3):
+            mom, dad = _tour(list(range(size))), _tour(list(range(size - 1, -1, -1)))
+            sister, brother = G1DListCrossoverMPX(None, mom=mom, dad=dad, count=2)
+            self.assertEqual(sorted(sister.genomeList), list(range(size)))
+            self.assertEqual(sorted(brother.genomeList), list(range(size)))
 
     def test_cycle_crossover_alternates_parents_per_cycle(self):
         # Three cycles by position: {0, 3, 6, 7}, {1, 2, 4}, {5}.

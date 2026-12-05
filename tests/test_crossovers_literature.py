@@ -313,3 +313,13 @@ class TPXLiteratureTestCase(TestCase):
         sister, _ = _cross(tsp2, tsp2.G1DListCrossoverTPX, "abcdefgh", "ehadbcgf", [2, 6])
         self.assertEqual(sister, _cities("abedcfgh"))
 
+
+
+class MPXLiteratureTestCase(TestCase):
+    """MPX: a segment of the donor at the front of the child, the other cities in the receiver's order."""
+
+    def test_larranaga_1999(self):
+        # (1 2 3 4 5 6 7 8) and (2 4 6 8 7 5 3 1) with the substring (3 4 5) give (3 4 5 2 6 8 7 1).
+        # The draws are the length 3 and the start 2; on 8 cities the code itself always takes 4 cities (n / 2).
+        sister, _ = _cross(tsp, tsp.G1DListCrossoverMPX, [1, 2, 3, 4, 5, 6, 7, 8], [2, 4, 6, 8, 7, 5, 3, 1], [3, 2])
+        self.assertEqual(sister, [3, 4, 5, 2, 6, 8, 7, 1])

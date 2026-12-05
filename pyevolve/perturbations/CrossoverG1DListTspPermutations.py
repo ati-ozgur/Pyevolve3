@@ -435,10 +435,14 @@ def _mpx_child(p1, p2, indexs):
 
 def G1DListCrossoverMPX(genome, **args):
     """
-        Maximal Preservative Crossover (MPX) for G1DList  (Maximal Preservative (MPX) Crossover)
+    Maximal preservative crossover (MPX) of Mühlenbein, Gorges-Schleuter and Krämer (1988).
 
-        See more information in the [Maximal Preservative (MPX) Crossover Operator](https://www.researchgate.net/publication/335991207_Izmir_Iktisat_Dergisi_Gezgin_Satici_Probleminin_Genetik_Algoritmalar_Kullanarak_Cozumunde_Caprazlama_Operatorlerinin_Ornek_Olaylar_Bazli_Incelenmesi_Investigation_Of_Crossover_Operators_Using_Genetic_)
-    """
+    A random segment of the donor, from 10 to n // 2 cities long (n // 2 on tours shorter than 20 cities), is put at the front of the child, and the other cities follow in the receiver's order.
+    The sister has mom's segment and dad's order, the brother dad's segment, from the same positions, and mom's order.
+    The length is drawn first, then the start of the segment, from 0 to n - length.
+
+    Reference: H. Mühlenbein, M. Gorges-Schleuter and O. Krämer, Evolution algorithms in combinatorial optimization, Parallel Computing 7 (1988) 65-85.
+    """  # noqa: E501
 
     sister = None
     brother = None
@@ -446,26 +450,13 @@ def G1DListCrossoverMPX(genome, **args):
     gDad = args["dad"]
     listSize = len(gMom)
 
-    indexs = []
-
-    c1, c2 = [rand_randint(1, listSize - 1), rand_randint(1, listSize - 1)]
-
-    while c1 == c2:
-        c2 = rand_randint(1, listSize - 1)
-
-    if c1 > c2:
-        h = c1
-        c1 = c2
-        c2 = h
-
-    length = c2 - c1
-
-    while length >= 10:
-        length = length / 2
-        length = round(length)
-
-    for i in range(c1, c1 + length):
-        indexs.append(i)
+    if listSize < 2:
+        indexs = range(listSize)
+    else:
+        longest = listSize // 2
+        length = rand_randint(min(10, longest), longest)
+        start = rand_randint(0, listSize - length)
+        indexs = range(start, start + length)
 
     if args["count"] >= 1:
         sister = _mpx_child(gMom, gDad, indexs)
