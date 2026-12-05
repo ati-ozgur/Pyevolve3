@@ -65,7 +65,7 @@ website:
             contents:
               - crossovers/ox.qmd
               - crossovers/ox6.md
-              - crossovers/pmx.md
+              - crossovers/pmx.qmd
               - crossovers/epmx.md
               - crossovers/cutcrossfill.md
               - crossovers/hx.md

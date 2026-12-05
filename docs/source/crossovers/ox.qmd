@@ -81,7 +81,7 @@ Tutorials and libraries describe slightly different operators under the name OX,
 For example, with parents `0 1 2 3 4 5 6 7` and `1 2 0 5 6 7 4 3` and the segment at positions 2 to 4, Cicirello's child keeping `0 5 6` is `4 7 0 5 6 1 2 3`, while this OX gives `3 4 0 5 6 7 1 2`.
 Wikipedia's "OX1" also allows more than one segment.
 
-The code reproduces the order crossover example of @starkweather1991 [figure 2: `f g a j h d i b c e`] and the first child of the Apache Commons Math example.
+The code reproduces the order crossover example of @starkweather1991 [figure 2: `f g a j h d i b c e`] and the first child of the Apache Commons Math example; `tests/test_crossovers_literature.py` checks both.
 
 ## References
 

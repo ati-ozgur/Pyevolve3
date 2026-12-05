@@ -120,3 +120,4 @@ Operators receive data through parameter dicts, not globals:
 Tests are `unittest.TestCase` classes run with pytest.
 Operator tests patch the module-level random functions imported into the operator module (e.g. `@patch('pyevolve.perturbations.CrossoverG1DList.rand_randint')`) and feed deterministic `side_effect` sequences, so when adding an operator keep `from random import randint as rand_randint`-style module-level imports to stay mockable.
 Crossover tests subclass `CrossoverTestCase` from `tests/test_crossovers.py` (`assertCrossoverResultsEqual`).
+`tests/test_crossovers_literature.py` replays the published worked examples that the crossover pages say the code reproduces (Starkweather et al. 1991, Davis 1985, Cicirello 2023, Wikipedia, Apache Commons Math); add a test there whenever a page makes such a claim.

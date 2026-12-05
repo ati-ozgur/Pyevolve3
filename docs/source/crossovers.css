@@ -13,3 +13,10 @@
   padding: 0 0.3em;
   border-radius: 3px;
 }
+
+/* A city a child gets from the other parent, moved to a new position (PMX mapping). */
+.moved {
+  background-color: #d1e7dd;
+  padding: 0 0.3em;
+  border-radius: 3px;
+}

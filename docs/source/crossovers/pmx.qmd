@@ -1,0 +1,102 @@
+# PMX: partially mapped crossover
+
+Part of [Permutation crossovers](../permutation_crossovers.qmd), segment-based family.
+
+| | |
+|---|---|
+| name in `pyevolve.planning.CROSSOVERS` | `"PMX"` |
+| function | `G1DListCrossoverPMX` |
+| what a child keeps | a segment of one parent in place, most other cities at the other's positions |
+| random draws | 2 cut points |
+| needs distances | no |
+| time per call (two 3500-city parents) | 2.0 ms |
+
+## How it works
+
+A child keeps a segment of one parent in place and as many cities of the other parent as it can at their own positions:
+
+1. Two different cut points are drawn from 1 to n - 1 and sorted, `c1 < c2`; the segment is positions `c1..c2-1`.
+2. The sister gets **mom's** segment at the same positions.
+3. Every city of dad's segment that is not in mom's segment is still missing.
+   It goes to the position where dad has the city that mom has at its place.
+   If that position is inside the segment too, the step is repeated from there until a position outside the segment is found.
+4. The positions still free get dad's city at that position.
+
+The brother is made the same way with the parents swapped: dad's segment, the rest from mom.
+The two segments define a mapping between pairs of cities (mom's and dad's city at the same position), which gives the operator its name.
+
+The original description, as @cicirello2023 gives it, makes the same children by a series of swaps: start from a copy of dad and, for every position of the segment, swap the city dad has there with the city mom has there.
+Both descriptions give the same children; the code follows the mapping, which needs no search for the city to swap.
+
+```{mermaid}
+flowchart LR
+  A["city 8 is in dad's segment<br>(position 5), not in mom's"] --> B["mom has 6 at position 5;<br>dad has 6 at position 4"]
+  B -->|"4 is in the segment"| C["mom has 5 at position 4;<br>dad has 5 at position 2"]
+  C -->|"2 is outside"| D["8 goes to position 2"]
+```
+
+## Example
+
+The example crosses the two parents of the [running example](../permutation_crossovers.qmd#the-running-example):
+
+| | tour | length |
+|---|---|---:|
+| mom | `1 2 3 4 5 6 7 8` | 176 |
+| dad | `3 7 5 1 6 8 2 4` | 274 |
+
+Positions are counted from 0, and a cut point `c` lies before position `c`.
+With cut points 3 and 6, the segment is positions 3, 4 and 5: mom's `4 5 6`, dad's `1 6 8`.
+In the table, [blue]{.seg} cities come from mom's segment, [orange]{.fill} cities from dad at the same position and [green]{.moved} cities from dad's segment, moved by the mapping.
+
+| position | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|---|
+| mom | 1 | 2 | 3 | [4]{.seg} | [5]{.seg} | [6]{.seg} | 7 | 8 |
+| dad | 3 | 7 | 5 | 1 | 6 | 8 | 2 | 4 |
+| sister | [3]{.fill} | [7]{.fill} | [8]{.moved} | [4]{.seg} | [5]{.seg} | [6]{.seg} | [2]{.fill} | [1]{.moved} |
+
+Dad's segment `1 6 8` has two cities that mom's segment lacks, 1 and 8:
+
+- City 1 is at position 3, where mom has 4; dad has 4 at position 7, outside the segment, so 1 goes to position 7.
+- City 8 is at position 5, where mom has 6; dad has 6 at position 4, inside the segment, where mom has 5; dad has 5 at position 2, so 8 goes to position 2 (the diagram above).
+
+Positions 0, 1 and 6 get dad's 3, 7 and 2.
+The same sister as a series of swaps, starting from dad:
+
+| step | swap | tour |
+|---|---|---|
+| start | | `3 7 5 1 6 8 2 4` |
+| position 3 | 1 and 4 | `3 7 5 4 6 8 2 1` |
+| position 4 | 6 and 5 | `3 7 6 4 5 8 2 1` |
+| position 5 | 8 and 6 | `3 7 8 4 5 6 2 1` |
+
+| | tour | length |
+|---|---|---:|
+| sister | `3 7 8 [4 5 6] 2 1` | 237 |
+| brother | `4 2 3 [1 6 8] 7 5` | 246 |
+
+Each child has six of its eight cities at the position one of the parents has them: three from each parent.
+
+## What it is good for
+
+A child keeps the positions of the segment from one parent and of most other cities from the other, so PMX passes on absolute positions; it keeps precedences (which city comes first) fairly well too.
+In the landscape analysis of @cicirello2023, PMX was one of the four crossovers that beat mutation alone on positions, and it also beat it on precedences and cyclic precedences, but not on edges: the mapped cities break many of the edges outside the segment.
+@starkweather1991 note that a mapped city can land where it keeps neither its neighbours, its position nor its order, which acts like a mutation.
+
+So PMX suits problems where the place of a city in the list matters (scheduling, assignment) more than its neighbours.
+On a 30-city TSP, @starkweather1991 found the optimum in 1 of 30 runs with PMX against 25 of 30 with [OX](ox.qmd): PMX converged too quickly.
+On their warehouse scheduling problem it did better than edge recombination ([ERX](erx.md)), but worse than [OX2](ox2.md) and [POS](pos.md).
+
+## Other versions
+
+The code reproduces the PMX examples of @starkweather1991 (figures 4 and 5: `h i c d e f j a b g` and `a j c d e f i g b h`), of Wikipedia (`C G H D E F B A`) and of @cicirello2023 (`2 1 0 5 6 3 4 7` and `1 0 2 3 4 7 6 5`); `tests/test_crossovers_literature.py` checks them.
+Descriptions differ only in which child gets which segment.
+@cicirello2023 calls it the partially matched crossover and also describes UPMX, which swaps at randomly chosen positions instead of a segment; Pyevolve3 does not have it.
+[EPMX](epmx.md) is a variant with a single cut point.
+
+## References
+
+The partially mapped crossover was proposed by @goldberg1985.
+@starkweather1991 describe it with two worked examples and compare it with five other crossovers; @cicirello2023 describes the swap form and compares it on landscapes where positions, edges or precedences matter.
+
+::: {#refs}
+:::
