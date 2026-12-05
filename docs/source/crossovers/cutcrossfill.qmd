@@ -1,0 +1,79 @@
+# CutCrossfill: cut and crossfill
+
+Part of [Permutation crossovers](../permutation_crossovers.qmd), segment-based family.
+
+| | |
+|---|---|
+| name in `pyevolve.planning.CROSSOVERS` | `"CutCrossfill"` |
+| function | `G1DListCrossoverCutCrossfill` |
+| what a child keeps | the start of one parent, the rest in the other's order |
+| random draws | 1 cut point |
+| needs distances | no |
+| time per call (two 3500-city parents) | 1.4 ms |
+
+## How it works
+
+CutCrossfill keeps the start of one parent and orders the rest like the other:
+
+1. One cut point `c` is drawn from 1 to n - 1.
+2. The sister keeps **mom's** first `c` cities, in place.
+3. The other cities follow in **dad's** order, read from the start of dad, skipping those already in the sister.
+
+The brother is made the same way with the parents swapped: dad's first `c` cities, then the rest in mom's order.
+
+CutCrossfill is [OX6](ox6.qmd) with its first cut point at 0: a kept segment at the start of the tour, filled in from the left.
+A tour of one city raises `TypeError`, as there is no cut point.
+
+```{mermaid}
+flowchart LR
+  M["mom: [1 2 3] 4 5 6 7 8<br>(cut point 3)"] -->|"keep the start"| P["sister: 1 2 3 _ _ _ _ _"]
+  D["dad: 3 7 5 1 6 8 2 4"] -->|"skip 1, 2, 3"| R["7 5 6 8 4"]
+  R -->|"fill the rest in order"| S["sister: 1 2 3 7 5 6 8 4"]
+  P --> S
+```
+
+## Example
+
+The example crosses the two parents of the [running example](../permutation_crossovers.qmd#the-running-example):
+
+| | tour | length |
+|---|---|---:|
+| mom | `1 2 3 4 5 6 7 8` | 176 |
+| dad | `3 7 5 1 6 8 2 4` | 274 |
+
+Positions are counted from 0, and a cut point `c` lies before position `c`.
+With cut point 3, in the table [blue]{.seg} cities are the kept start and [orange]{.fill} cities follow in the other parent's order:
+
+| position | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|---|
+| mom | **1** | **2** | **3** | 4 | 5 | 6 | 7 | 8 |
+| dad | **3** | **7** | **5** | 1 | 6 | 8 | 2 | 4 |
+| sister | [1]{.seg} | [2]{.seg} | [3]{.seg} | [7]{.fill} | [5]{.fill} | [6]{.fill} | [8]{.fill} | [4]{.fill} |
+| brother | [3]{.seg} | [7]{.seg} | [5]{.seg} | [1]{.fill} | [2]{.fill} | [4]{.fill} | [6]{.fill} | [8]{.fill} |
+
+| | tour | length |
+|---|---|---:|
+| sister | `[1 2 3] 7 5 6 8 4` | 251 |
+| brother | `[3 7 5] 1 2 4 6 8` | 274 |
+
+## What it is good for
+
+CutCrossfill suits problems where a list is decoded from its start, so that the start of a list is a partial solution worth keeping: Davis designed it for bin packing, where the rectangles at the front of the list are packed first, and "the part of the list preserved in the crossover yields a partial packing".
+As with [OX6](ox6.qmd), every pair of cities in a child keeps the precedence (which comes first) it has in one of the parents.
+For the TSP, where a tour has no start, keeping the first cities of a parent is no better than keeping any other run of cities, and [OX](ox.qmd) or OX6 choose that run anywhere in the tour.
+It is fast (1.4 ms per call on 3500 cities), and in the steel comparison of example 14 it was among the blind crossovers that did best.
+
+## Other versions
+
+The order crossover started as this one-point operator: @davis1985 called it MODIFIED-CROSSOVER, used it as a "mutation" that makes one list from two in a bin packing GA, and described it as taking "the first part of a solution, broken at random", and ordering "the rest of its members in accordance with their order in another solution".
+The two-point [OX](ox.qmd) came later; see the [table on the OX page](ox.qmd#other-versions).
+The name cut-and-crossfill is that of the textbook of Eiben and Smith, *Introduction to Evolutionary Computing*, which uses it for the eight-queens problem.
+
+The code reproduces the example of @davis1985: `3 1 2 6 4 5`, broken after its second member and crossed with `4 1 6 5 2 3`, gives `3 1 4 6 5 2`; `tests/test_crossovers_literature.py` checks it.
+
+## References
+
+The cut and crossfill crossover is the original order crossover of @davis1985.
+
+::: {#refs}
+:::

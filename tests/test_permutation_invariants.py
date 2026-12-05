@@ -309,3 +309,19 @@ class SCXLowestCityInvariantsTestCase(unittest.TestCase):
                 self.assertEqual(sister.genomeList, self._reference_child(mom_list[0], mom_list, dad_list, distances))
                 self.assertEqual(brother.genomeList, self._reference_child(dad_list[0], mom_list, dad_list, distances))
                 self.assertEqual((mom.genomeList, dad.genomeList), (mom_list, dad_list))
+
+
+class CutCrossfillIsOX6FromTheStartTestCase(unittest.TestCase):
+    """CutCrossfill with cut point c gives the children of OX6 with cut points 0 and c (the docs say so)."""
+
+    def test_same_children(self):
+        from unittest.mock import patch
+        for seed in range(100):
+            with self.subTest(seed=seed):
+                mom, dad = _random_parents(seed)
+                cut = random.Random(seed).randint(1, len(mom) - 1)
+                with patch.object(tsp, "rand_randint", side_effect=[cut]):
+                    cut_crossfill = tsp.G1DListCrossoverCutCrossfill(None, mom=mom, dad=dad, count=2)
+                with patch.object(tsp2, "rand_randint", side_effect=[0, cut]):
+                    ox6 = tsp2.G1DListCrossoverOX6(None, mom=mom, dad=dad, count=2)
+                self.assertEqual([child.genomeList for child in cut_crossfill], [child.genomeList for child in ox6])

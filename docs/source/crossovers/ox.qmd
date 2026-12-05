@@ -76,7 +76,7 @@ Tutorials and libraries describe slightly different operators under the name OX,
 | @starkweather1991, Apache Commons Math `OrderedCrossover` | from the second cut point, wrapping | from the second cut point, wrapping | **OX** (this page) |
 | @cicirello2023 | from the start | from the second cut point, wrapping | none |
 | Gen and Cheng; Wikipedia "OX1"; NWOX of @cicirello2006 | from the start | left to right, around the segment | [OX6](ox6.qmd) |
-| @davis1985, the original | from the start | after a single cut point, the start of the parent kept | [CutCrossfill](cutcrossfill.md) |
+| @davis1985, the original | from the start | after a single cut point, the start of the parent kept | [CutCrossfill](cutcrossfill.qmd) |
 
 For example, with parents `0 1 2 3 4 5 6 7` and `1 2 0 5 6 7 4 3` and the segment at positions 2 to 4, Cicirello's child keeping `0 5 6` is `4 7 0 5 6 1 2 3`, while this OX gives `3 4 0 5 6 7 1 2`.
 Wikipedia's "OX1" also allows more than one segment.
@@ -86,7 +86,7 @@ The code reproduces the order crossover example of @starkweather1991 [figure 2: 
 ## References
 
 The definition followed here, with a worked example, is that of @starkweather1991; it credits @davis1985 and @oliver1987.
-@davis1985 is the origin of the order crossover, there called MODIFIED-CROSSOVER and used for bin packing and graph coloring: it has a single cut point, which is [CutCrossfill](cutcrossfill.md), not the two-point version above.
+@davis1985 is the origin of the order crossover, there called MODIFIED-CROSSOVER and used for bin packing and graph coloring: it has a single cut point, which is [CutCrossfill](cutcrossfill.qmd), not the two-point version above.
 @cicirello2023 compares the crossovers on landscapes where positions, edges or precedences matter.
 
 ::: {#refs}

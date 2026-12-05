@@ -57,7 +57,7 @@ Where a crossover draws random numbers, the example fixes them (as the tests do)
 | [OX6](crossovers/ox6.qmd) | `G1DListCrossoverOX6` | a segment of one parent in place, the rest in the other's order | 2 cut points | no | 0.5 |
 | [PMX](crossovers/pmx.qmd) | `G1DListCrossoverPMX` | a segment of one parent in place, most other cities at the other's positions | 2 cut points | no | 2.0 |
 | [EPMX](crossovers/epmx.md) | `G1DListCrossoverEPMX` | the start of one parent, the end of the other, repaired | 1 cut point | no | 1.5 |
-| [CutCrossfill](crossovers/cutcrossfill.md) | `G1DListCrossoverCutCrossfill` | the start of one parent, the rest in the other's order | 1 cut point | no | 1.4 |
+| [CutCrossfill](crossovers/cutcrossfill.qmd) | `G1DListCrossoverCutCrossfill` | the start of one parent, the rest in the other's order | 1 cut point | no | 1.4 |
 | [HX](crossovers/hx.md) | `G1DListCrossoverHX` | the first half of one parent, the rest in the other's order | none | no | 114 |
 | [TPX](crossovers/tpx.md) | `G1DListCrossoverTPX` | one parent outside a segment, the segment in the other's order | 2 cut points | no | 0.3 |
 | [MPX](crossovers/mpx.md) | `G1DListCrossoverMPX` | a short segment (at most 9 cities) of one parent moved to the front, the rest in the other's order | 2 cut points | no | 1.4 |
@@ -91,7 +91,7 @@ The crossovers fall into five families:
 - [OX6](crossovers/ox6.qmd): a segment of one parent in place, the rest in the other's order
 - [PMX: partially mapped crossover](crossovers/pmx.qmd): a segment of one parent in place, most other cities at the other's positions
 - [EPMX: extended PMX](crossovers/epmx.md): the start of one parent, the end of the other, repaired
-- [CutCrossfill: cut and crossfill](crossovers/cutcrossfill.md): the start of one parent, the rest in the other's order
+- [CutCrossfill: cut and crossfill](crossovers/cutcrossfill.qmd): the start of one parent, the rest in the other's order
 - [HX: half crossover](crossovers/hx.md): the first half of one parent, the rest in the other's order
 - [TPX: two-point crossover for permutations](crossovers/tpx.md): one parent outside a segment, the segment in the other's order
 - [MPX: maximal preservative crossover](crossovers/mpx.md): a short segment (at most 9 cities) of one parent moved to the front, the rest in the other's order

@@ -67,7 +67,7 @@ website:
               - crossovers/ox6.qmd
               - crossovers/pmx.qmd
               - crossovers/epmx.md
-              - crossovers/cutcrossfill.md
+              - crossovers/cutcrossfill.qmd
               - crossovers/hx.md
               - crossovers/tpx.md
               - crossovers/mpx.md
