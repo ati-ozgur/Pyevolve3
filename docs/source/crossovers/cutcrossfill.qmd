@@ -22,6 +22,7 @@ CutCrossfill keeps the start of one parent and orders the rest like the other:
 The brother is made the same way with the parents swapped: dad's first `c` cities, then the rest in mom's order.
 
 CutCrossfill is [OX6](ox6.qmd) with its first cut point at 0: a kept segment at the start of the tour, filled in from the left.
+With the genome parameter `cutcrossfill_after_cut=True` (`genome.setParams`), step 3 reads dad from position `c` on instead, wrapping around to his start, as Eiben and Smith do (see [Other versions](#other-versions)); that is [OX](ox.qmd) with its first cut point at 0.
 A tour of one city raises `TypeError`, as there is no cut point.
 
 ```{mermaid}
@@ -67,13 +68,16 @@ It is fast (1.4 ms per call on 3500 cities), and in the steel comparison of exam
 
 The order crossover started as this one-point operator: @davis1985 called it MODIFIED-CROSSOVER, used it as a "mutation" that makes one list from two in a bin packing GA, and described it as taking "the first part of a solution, broken at random", and ordering "the rest of its members in accordance with their order in another solution".
 The two-point [OX](ox.qmd) came later; see the [table on the OX page](ox.qmd#other-versions).
-The name cut-and-crossfill is that of the textbook of Eiben and Smith, *Introduction to Evolutionary Computing*, which uses it for the eight-queens problem.
+The name cut-and-crossfill is that of the textbook of @eiben2015, which uses it for the eight-queens problem.
+The lecture slides of @eiben2002, with the same eight-queens example, read the other parent from the cut point on: the second part is made "by inserting values from other parent: in the order they appear there, beginning after crossover point, skipping values already in child".
+That version keeps the run of the other parent that follows the cut, where Davis's version keeps that parent's order from its start; in the running example, with cut point 3, it gives the sister `1 2 3 6 8 4 7 5` (275) and the brother `3 7 5 4 6 8 1 2` (232), against `1 2 3 7 5 6 8 4` (251) and `3 7 5 1 2 4 6 8` (274) by default.
+Pyevolve3 keeps Davis's version as the default and has theirs with `cutcrossfill_after_cut=True`.
 
-The code reproduces the example of @davis1985: `3 1 2 6 4 5`, broken after its second member and crossed with `4 1 6 5 2 3`, gives `3 1 4 6 5 2`; `tests/test_crossovers_literature.py` checks it.
+The code reproduces the example of @davis1985: `3 1 2 6 4 5`, broken after its second member and crossed with `4 1 6 5 2 3`, gives `3 1 4 6 5 2`; with `cutcrossfill_after_cut=True` it reproduces the eight-queens example of @eiben2002: `1 3 5 2 6 4 7 8` and `8 7 6 5 4 3 2 1`, cut after the third value, give `1 3 5 4 2 8 7 6` and `8 7 6 2 4 1 3 5` (by default `1 3 5 8 7 6 4 2` and `8 7 6 1 3 5 2 4`); `tests/test_crossovers_literature.py` checks both.
 
 ## References
 
-The cut and crossfill crossover is the original order crossover of @davis1985.
+The cut and crossfill crossover is the original order crossover of @davis1985; the name and the version that reads from the cut point are from @eiben2015 [see also @eiben2002].
 
 ::: {#refs}
 :::

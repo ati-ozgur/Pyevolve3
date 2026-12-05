@@ -156,6 +156,20 @@ class CutCrossfillLiteratureTestCase(TestCase):
         sister, _ = _cross(tsp, tsp.G1DListCrossoverCutCrossfill, [3, 1, 2, 6, 4, 5], [4, 1, 6, 5, 2, 3], [2])
         self.assertEqual(sister, [3, 1, 4, 6, 5, 2])
 
+    def test_eiben_2002_eight_queens(self):
+        # Eiben, Introduction to EC II (EvoNet Summer School 2002), slide 18: the second part is filled from the other
+        # parent "beginning after crossover point": 1 3 5 | 2 6 4 7 8 and 8 7 6 | 5 4 3 2 1 give 1 3 5 4 2 8 7 6 and
+        # 8 7 6 2 4 1 3 5 (by default, scanning from the start as Davis does, 1 3 5 8 7 6 4 2 and 8 7 6 1 3 5 2 4).
+        mom, dad = _genome([1, 3, 5, 2, 6, 4, 7, 8]), _genome([8, 7, 6, 5, 4, 3, 2, 1])
+        for genome in (mom, dad):
+            genome.setParams(cutcrossfill_after_cut=True)
+        with patch.object(tsp, "rand_randint", side_effect=[3]):
+            sister, brother = tsp.G1DListCrossoverCutCrossfill(None, mom=mom, dad=dad, count=2)
+        self.assertEqual(sister.genomeList, [1, 3, 5, 4, 2, 8, 7, 6])
+        self.assertEqual(brother.genomeList, [8, 7, 6, 2, 4, 1, 3, 5])
+        davis = _cross(tsp, tsp.G1DListCrossoverCutCrossfill, [1, 3, 5, 2, 6, 4, 7, 8], [8, 7, 6, 5, 4, 3, 2, 1], [3])
+        self.assertEqual(davis, ([1, 3, 5, 8, 7, 6, 4, 2], [8, 7, 6, 1, 3, 5, 2, 4]))
+
 
 class PMXLiteratureTestCase(TestCase):
     def test_starkweather_1991_figure_4(self):

@@ -140,10 +140,22 @@ def G1DListCrossoverEdge(genome, **args):
     return (sister, brother)
 
 
+def _cut_crossfill_list(first, second, cut, after_cut):
+    """``first[:cut]``, then the other cities in ``second``'s order, from its start or, with ``after_cut``, from position ``cut`` on, wrapping around."""  # noqa: E501
+    kept = set(first[:cut])
+    order = second[cut:] + second[:cut] if after_cut else second
+    return first[:cut] + [city for city in order if city not in kept]
+
+
 def G1DListCrossoverCutCrossfill(genome, **args):
     """
-        The crossover of G1DList, Cut and crossfill, for permutations
-    """
+    Cut and crossfill crossover for permutations: the start of one parent, the rest in the other's order.
+
+    A cut point ``c`` is drawn from 1 to n - 1; the sister keeps mom's first ``c`` cities and takes the others in dad's order, the brother likewise with the parents swapped.
+    By default the other parent is scanned from its start, as in Davis (1985); with the genome parameter ``cutcrossfill_after_cut=True`` it is scanned from position ``c`` on, wrapping around, as in the eight-queens example of Eiben and Smith (the order crossover OX with its first cut point at 0).
+
+    References: L. Davis, Applying adaptive algorithms to epistatic domains, IJCAI 1985, 162-164; A. E. Eiben and J. E. Smith, Introduction to Evolutionary Computing, Springer.
+    """  # noqa: E501
     sister = None
     brother = None
     gMom = args["mom"]
@@ -154,34 +166,18 @@ def G1DListCrossoverCutCrossfill(genome, **args):
         Util.raiseException("The 1D List have one element, can't use the Single Point Crossover method !", TypeError)
 
     cut = rand_randint(1, listSize - 1)
+    after_cut = bool(gMom.getParam("cutcrossfill_after_cut", False))
 
     if args["count"] >= 1:
         sister = gMom.clone()
-        mother_part = set(gMom[0:cut])
         sister.resetStats()
-        i = (len(sister) - cut)
-        x = 0
-        for v in gDad:
-            if v in mother_part:
-                continue
-            if x >= i:
-                break
-            sister[cut + x] = v
-            x += 1
+        sister.genomeList = _cut_crossfill_list(gMom.genomeList, gDad.genomeList, cut, after_cut)
 
     if args["count"] == 2:
         brother = gDad.clone()
-        father_part = set(gDad[0:cut])
         brother.resetStats()
-        i = (len(brother) - cut)
-        x = 0
-        for v in gMom:
-            if v in father_part:
-                continue
-            if x >= i:
-                break
-            brother[cut + x] = v
-            x += 1
+        brother.genomeList = _cut_crossfill_list(gDad.genomeList, gMom.genomeList, cut, after_cut)
+
     checkTspListIntegrity(gMom, gDad, sister, brother)
 
     return (sister, brother)

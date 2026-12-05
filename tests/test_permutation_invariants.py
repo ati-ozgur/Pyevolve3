@@ -336,6 +336,22 @@ class CutCrossfillIsOX6FromTheStartTestCase(unittest.TestCase):
                 self.assertEqual([child.genomeList for child in cut_crossfill], [child.genomeList for child in ox6])
 
 
+class CutCrossfillAfterCutIsOXFromTheStartTestCase(unittest.TestCase):
+    """With ``cutcrossfill_after_cut`` (Eiben and Smith), CutCrossfill gives the OX children with cut points 0 and c."""
+
+    def test_same_children(self):
+        for seed in range(100):
+            with self.subTest(seed=seed):
+                mom, dad = _random_parents(seed)
+                for genome in (mom, dad):
+                    genome.setParams(cutcrossfill_after_cut=True)
+                cut = random.Random(seed).randint(1, len(mom) - 1)
+                with patch.object(tsp, "rand_randint", side_effect=[cut]):
+                    sister, brother = tsp.G1DListCrossoverCutCrossfill(None, mom=mom, dad=dad, count=2)
+                self.assertEqual(sister.genomeList, tsp2._ox_child(mom.genomeList, dad.genomeList, 0, cut - 1))
+                self.assertEqual(brother.genomeList, tsp2._ox_child(dad.genomeList, mom.genomeList, 0, cut - 1))
+
+
 class HXIsCutCrossfillInTheMiddleTestCase(unittest.TestCase):
     """HX gives the children of CutCrossfill with the cut point at N // 2 (the docs say so)."""
 
