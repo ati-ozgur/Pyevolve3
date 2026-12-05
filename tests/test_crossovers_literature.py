@@ -142,6 +142,14 @@ class OX6LiteratureTestCase(TestCase):
         self.assertEqual(sister, [1, 0, 2, 3, 4, 5, 6, 7])
         self.assertEqual(brother, [1, 2, 0, 5, 6, 3, 4, 7])
 
+    def test_rani_kumar_2014(self):
+        # Rani and Kumar keep 3 4 5 at positions 2 to 4 and fill dad's other cities, 7 1 2 9 6 8, from the left. They
+        # print 7 1 2 4 9 6 8 (the 4 not removed) and the child 7 1 3 4 5 2 4 9 8 (no 6). Their mom is not given; any
+        # mom with 3 4 5 at positions 2 to 4 gives this sister.
+        mom, dad = [1, 2, 3, 4, 5, 6, 7, 8, 9], [7, 1, 2, 4, 9, 3, 6, 8, 5]
+        sister, _ = _cross(tsp2, tsp2.G1DListCrossoverOX6, mom, dad, [2, 5])
+        self.assertEqual(sister, [7, 1, 3, 4, 5, 2, 9, 6, 8])
+
 
 class CutCrossfillLiteratureTestCase(TestCase):
     def test_davis_1985_modified_crossover(self):

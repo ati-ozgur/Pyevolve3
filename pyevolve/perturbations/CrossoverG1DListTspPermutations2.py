@@ -18,14 +18,12 @@ sister.genomeList = [22, 40, 7, 31, 26, 16, 45, 2, 49, 44, 47, 15, 3, 23, 19, 48
 
 
 def G1DListCrossoverOX6(genome, **kwargs):
-    """
-        The OX6 Crossover for G1DList  (order crossover)
+    """The OX6 crossover for G1DList, the non-wrapping order crossover (NWOX).
 
-        See more information in [Solving travelling salesman problem using genetic algorithm based on heuristic
-        crossover and mutation operator][ox6-paper].
-
-        [ox6-paper]: https://www.impactjournals.us/index.php/download/archives/--1391174555-4.%20Eng-Solving%20Travelling%20Salesman-Kanchan%20Rani.pdf
-    """
+    Two different cut points are drawn from 0 to N, not 0 and N together, and sorted, ``c1 < c2``.
+    The sister keeps mom's segment ``c1 .. c2 - 1`` in place and gets dad's other cities, in dad's order, in the free positions from left to right; the brother likewise with the parents swapped.
+    Rani, K. and Kumar, V. (2014), Solving travelling salesman problem using genetic algorithm based on heuristic crossover and mutation operator, IMPACT: IJRET 2(2), 27-34; Cicirello, V. A. (2006), Non-wrapping order crossover.
+    """  # noqa: E501
 
     sister = None
     brother = None
@@ -33,27 +31,32 @@ def G1DListCrossoverOX6(genome, **kwargs):
     g_dad = kwargs["dad"]
     list_size = len(g_mom)
 
-    c1, c2 = rand_randint(0, list_size - 1), rand_randint(0, list_size - 1)
-
-    while c1 == c2:
-        c2 = rand_randint(0, list_size - 1)
-
-    if c1 > c2:
-        c1, c2 = c2, c1
+    if list_size < 2:  # no segment that is neither empty nor the whole tour: the children are copies
+        c1 = c2 = 0
+    else:
+        c1, c2 = rand_randint(0, list_size), rand_randint(0, list_size)
+        while c1 == c2 or {c1, c2} == {0, list_size}:
+            c2 = rand_randint(0, list_size)
+        if c1 > c2:
+            c1, c2 = c2, c1
 
     if kwargs["count"] >= 1:
         sister = g_mom.clone()
         sister.resetStats()
-        p1 = [c for c in g_dad if c not in g_mom[c1:c2]]
-        sister.genomeList = p1[:c1] + g_mom[c1:c2] + p1[c1:]
+        mom_segment = g_mom.genomeList[c1:c2]
+        in_segment = set(mom_segment)  # a set: a list slice here makes the crossover O(n^2)
+        p1 = [c for c in g_dad.genomeList if c not in in_segment]
+        sister.genomeList = p1[:c1] + mom_segment + p1[c1:]
 
         assert list_size == len(sister)
 
     if kwargs["count"] == 2:
         brother = g_dad.clone()
         brother.resetStats()
-        p2 = [c for c in g_mom if c not in g_dad[c1:c2]]
-        brother.genomeList = p2[:c1] + g_dad[c1:c2] + p2[c1:]
+        dad_segment = g_dad.genomeList[c1:c2]
+        in_segment = set(dad_segment)
+        p2 = [c for c in g_mom.genomeList if c not in in_segment]
+        brother.genomeList = p2[:c1] + dad_segment + p2[c1:]
         assert list_size == len(brother)
 
     return sister, brother

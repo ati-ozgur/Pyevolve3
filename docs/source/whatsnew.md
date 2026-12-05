@@ -26,6 +26,13 @@ What's new on the release 0.8:
 > 1 to n - 2 into `[0, r1)`, `[r1, r2)` and `[r2, n)`, as in the paper (2022), and no longer fails on tours of two
 > cities (tours of fewer than four cities give copies of the parents). Results of GAs using CSOX change.
 
+**Backward incompatible: OX6 cut points include the last position**
+
+> The non-wrapping order crossover (`G1DListCrossoverOX6`, `"OX6"`) drew its cut points from 0 to n - 1, so the last
+> position was never in the kept segment. It now draws two different cut points from 0 to n (not 0 and n together),
+> so every position can be kept. It is also faster (0.5 ms instead of about 76 ms per call on 3500 cities). Results of
+> GAs using OX6 change.
+
 **Faster: SCX, and the 2010 rule as an option**
 
 > The sequential constructive crossover (`"SCX"`) gives the same children about nine times faster (10 ms instead of

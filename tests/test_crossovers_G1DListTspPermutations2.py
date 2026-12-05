@@ -48,6 +48,24 @@ class G1DListCrossoverOX6TestCase(CrossoverTestCase):
             crossover_extra_kwargs={'count': 2}
         )
 
+    @patch('pyevolve.perturbations.CrossoverG1DListTspPermutations2.rand_randint')
+    def test_ox6_whole_tour_redrawn_and_last_position_can_be_kept(self, rand_mock):
+        # 6 and 0 would keep the whole tour, so c2 is drawn again; 6 and 3 keep positions 3 to 5, the last included
+        rand_mock.side_effect = [6, 0, 3]
+        self.assertCrossoverResultsEqual(
+            G1DListCrossoverOX6,
+            [3, 1, 2, 4, 5, 6],
+            [1, 3, 6, 5, 2, 4],
+            crossover_extra_kwargs={'count': 2}
+        )
+        self.assertEqual(rand_mock.call_count, 3)
+
+    def test_ox6_copies_one_city_tours(self):
+        mom, dad = G1DList(1), G1DList(1)
+        mom.genomeList, dad.genomeList = [0], [0]
+        sister, brother = G1DListCrossoverOX6(None, mom=mom, dad=dad, count=2)
+        self.assertEqual((sister.genomeList, brother.genomeList), ([0], [0]))
+
     def test_ox6_children_are_valid_tours(self):
         for _ in range(50):
             sister, brother = G1DListCrossoverOX6(None, mom=self.mom, dad=self.dad, count=2)

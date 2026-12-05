@@ -75,7 +75,7 @@ Tutorials and libraries describe slightly different operators under the name OX,
 |---|---|---|---|
 | @starkweather1991, Apache Commons Math `OrderedCrossover` | from the second cut point, wrapping | from the second cut point, wrapping | **OX** (this page) |
 | @cicirello2023 | from the start | from the second cut point, wrapping | none |
-| Gen and Cheng; Wikipedia "OX1"; NWOX of @cicirello2006 | from the start | left to right, around the segment | [OX6](ox6.md) |
+| Gen and Cheng; Wikipedia "OX1"; NWOX of @cicirello2006 | from the start | left to right, around the segment | [OX6](ox6.qmd) |
 | @davis1985, the original | from the start | after a single cut point, the start of the parent kept | [CutCrossfill](cutcrossfill.md) |
 
 For example, with parents `0 1 2 3 4 5 6 7` and `1 2 0 5 6 7 4 3` and the segment at positions 2 to 4, Cicirello's child keeping `0 5 6` is `4 7 0 5 6 1 2 3`, while this OX gives `3 4 0 5 6 7 1 2`.

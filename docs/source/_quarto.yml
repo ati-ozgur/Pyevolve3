@@ -64,7 +64,7 @@ website:
             href: permutation_crossovers.qmd
             contents:
               - crossovers/ox.qmd
-              - crossovers/ox6.md
+              - crossovers/ox6.qmd
               - crossovers/pmx.qmd
               - crossovers/epmx.md
               - crossovers/cutcrossfill.md
