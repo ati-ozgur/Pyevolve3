@@ -2,7 +2,6 @@
 
 ## Incomplete references in `docs/source/references.bib`
 
-- `recentcrossovers` (ResearchGate "Study of Some Recent Crossovers Effects on Speed and Accuracy of Genetic Algorithm, using Symmetric Travelling Salesman Problem"): authors, venue and year unknown.
 - `syswerda1991` (OX2, POS): pages 332–349 come from Wikipedia and are not checked against the book.
 
 ## Sources still to read

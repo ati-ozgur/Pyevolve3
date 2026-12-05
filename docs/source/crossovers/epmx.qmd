@@ -79,7 +79,7 @@ The code reproduces example 3 of @zhou2008 (A `1 2 3 4 5 6 7 8 9`, B `1 4 2 8 9 
 
 ## References
 
-The extended PMX was proposed by @zhou2008; it is compared with other crossovers by @ismkhan2012 and in @recentcrossovers.
+The extended PMX was proposed by @zhou2008; it is compared with other crossovers by @ismkhan2012 and @recentcrossovers.
 
 ::: {#refs}
 :::
