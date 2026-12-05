@@ -63,8 +63,8 @@ Where a crossover draws random numbers, the example fixes them (as the tests do)
 | [MPX](crossovers/mpx.md) | `G1DListCrossoverMPX` | a short segment (at most 9 cities) of one parent moved to the front, the rest in the other's order | 2 cut points | no | 1.4 |
 | [CX](crossovers/cx.qmd) | `G1DListCrossoverCycle` | every city at a position it has in one of the parents | none | no | 3.3 |
 | [CX1](crossovers/cx.qmd#cx1-one-random-cycle) | `G1DListCrossoverCX1` | one cycle of positions from one parent, the rest from the other | 1 position | no | 2.0 |
-| [POS](crossovers/pos.md) | `G1DListCrossoverPOS` | random positions of one parent, the rest in the other's order | random positions | no | 6.2 |
-| [OX2](crossovers/ox2.md) | `G1DListCrossoverOX2` | one parent, with the cities at random positions of the other put in that one's order | random positions | no | 4.5 |
+| [POS](crossovers/pos.md) | `G1DListCrossoverPOS` | random positions of one parent, the rest in the other's order | one coin per position | no | 3.0 |
+| [OX2](crossovers/ox2.qmd) | `G1DListCrossoverOX2` | one parent, with the cities at random positions of the other put in that one's order | one coin per position | no | 3.4 |
 | [UX](crossovers/ux.md) | `G1DListCrossoverUX` | one parent where a random mask is 0, the rest in the other's order | a 0/1 mask | no | 2.3 |
 | [PropMC](crossovers/propmc.md) | `G1DListCrossoverPropMC` | sister from PMX, brother from OX | 4 cut points | no | 3.3 |
 | [CSOX](crossovers/csox.md) | `G1DListCrossoverCSOX` | the two shortest of six OX children | 2 cut points | yes | 6.0 |
@@ -101,7 +101,7 @@ The crossovers fall into five families:
 - [CX: cycle crossover](crossovers/cx.qmd): every city at a position it has in one of the parents
 - [CX1: one random cycle](crossovers/cx.qmd#cx1-one-random-cycle): one cycle of positions from one parent, the rest from the other
 - [POS: position-based crossover](crossovers/pos.md): random positions of one parent, the rest in the other's order
-- [OX2: order-based crossover](crossovers/ox2.md): one parent, with the cities at random positions of the other put in that one's order
+- [OX2: order-based crossover](crossovers/ox2.qmd): one parent, with the cities at random positions of the other put in that one's order
 - [UX: uniform order-based crossover](crossovers/ux.md): one parent where a random mask is 0, the rest in the other's order
 
 ## Combined crossovers
@@ -129,8 +129,6 @@ They use `distance_matrix_list` (see [How a crossover is called](#how-a-crossove
   CX, HX and SCX draw no random numbers, so the same parents always give the same children; in a converged population they add nothing new.
 - **Which child gets what.**
   The sister starts as a copy of mom, but OX and POS put dad's segment or positions into her and OX2 builds her from dad, while PMX, OX6, TPX and most others keep mom's part.
-- **Position 0.**
-  POS and OX2 draw their positions from 1 to n - 1, so the city at position 0 is never chosen.
 - **Speed.**
   HX, SRX and SCX take about 100 ms per call on 3500 cities, against 0.3 to 2 ms for TPX, OX, CutCrossfill, MPX, EPMX and PMX.
 - **Quirks.**

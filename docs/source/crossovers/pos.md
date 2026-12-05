@@ -7,13 +7,13 @@ Part of [Permutation crossovers](../permutation_crossovers.qmd), position-based 
 | name in `pyevolve.planning.CROSSOVERS` | `"POS"` |
 | function | `G1DListCrossoverPOS` |
 | what a child keeps | random positions of one parent, the rest in the other's order |
-| random draws | random positions |
+| random draws | one coin per position |
 | needs distances | no |
-| time per call (two 3500-city parents) | 6.2 ms |
+| time per call (two 3500-city parents) | 3.0 ms |
 
 ## How it works
 
-A number `k` is drawn from 1 to n - 1, then `k` different positions from 1 to n - 1 (position 0 is never chosen).
+Each position, 0 to n - 1, is chosen with probability ½ (one coin per position), as for [OX2](ox2.qmd).
 The sister gets **dad's** cities at those positions, and the other positions are filled in mom's order.
 
 ## Example

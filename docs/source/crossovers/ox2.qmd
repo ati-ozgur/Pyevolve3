@@ -1,0 +1,94 @@
+# OX2: order-based crossover
+
+Part of [Permutation crossovers](../permutation_crossovers.qmd), position-based family.
+
+| | |
+|---|---|
+| name in `pyevolve.planning.CROSSOVERS` | `"OX2"` |
+| function | `G1DListCrossoverOX2` |
+| what a child keeps | one parent, with the cities at random positions of the other put in that one's order |
+| random draws | one coin per position |
+| needs distances | no |
+| time per call (two 3500-city parents) | 3.4 ms |
+
+## How it works
+
+A child is a copy of one parent in which some cities are put into the order the other parent gives them:
+
+1. Each position, 0 to n - 1, is chosen with probability ½ (one coin per position).
+2. The cities **mom** has at the chosen positions are looked up in **dad**.
+3. The sister is a copy of dad in which those cities, at the places they hold in dad, are put in the order they have in mom.
+
+The brother is made the same way with the parents swapped: a copy of mom in which the cities dad has at the chosen positions are put in dad's order.
+Both children use the same positions.
+Every other city keeps its position from the parent that is copied.
+
+```{mermaid}
+flowchart LR
+  M["mom: 1 2 [3] 4 [5] 6 [7] 8<br>(positions 2, 4, 6 chosen)"] -->|"cities 3 5 7, in mom's order"| O["3 5 7"]
+  D["dad: [3] [7] [5] 1 6 8 2 4<br>(3, 7, 5 are at positions 0, 1, 2)"] --> P["sister: _ _ _ 1 6 8 2 4"]
+  O -->|"fill positions 0, 1, 2"| S["sister: 3 5 7 1 6 8 2 4"]
+  P --> S
+```
+
+## Example
+
+The example crosses the two parents of the [running example](../permutation_crossovers.qmd#the-running-example):
+
+| | tour | length |
+|---|---|---:|
+| mom | `1 2 3 4 5 6 7 8` | 176 |
+| dad | `3 7 5 1 6 8 2 4` | 274 |
+
+Positions are counted from 0.
+With positions 2, 4 and 6 chosen, mom has 3, 5 and 7 there.
+In the table, [blue]{.seg} cities are put in mom's order and [orange]{.fill} cities keep their place in dad.
+
+| position | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|---|
+| mom | 1 | 2 | **3** | 4 | **5** | 6 | **7** | 8 |
+| dad | 3 | 7 | 5 | 1 | 6 | 8 | 2 | 4 |
+| sister | [3]{.seg} | [5]{.seg} | [7]{.seg} | [1]{.fill} | [6]{.fill} | [8]{.fill} | [2]{.fill} | [4]{.fill} |
+
+Dad has 3, 7 and 5 at positions 0, 1 and 2; in mom's order they are `3 5 7`.
+For the brother, dad has 5, 6 and 2 at the chosen positions; mom has them at positions 4, 5 and 1, which get them in dad's order, `5 6 2`.
+
+| | tour | length |
+|---|---|---:|
+| sister | `[3 5 7] 1 6 8 2 4` | 235 |
+| brother | `1 [5] 3 4 [6 2] 7 8` | 262 |
+
+When no position is chosen, the sister is a copy of dad; when every position is, she is a copy of mom.
+With one coin per position this is rare for longer tours: on 8 cities it happens in 2 of 256 draws.
+
+## What it is good for
+
+Every pair of cities in a child keeps its relative order (which comes first) from one of the parents, and the cities that are not reordered keep their position from the copied parent.
+In the landscape analysis of @cicirello2023, OX2 beat mutation alone on precedences and cyclic precedences; it did worse than mutation alone on positions and no better on edges, though Cicirello suggests that a tuned probability of choosing a position might help with both.
+On a 30-city TSP, @starkweather1991 found the optimum in 18 of 30 runs with OX2 once tuned (9 of 30 untuned), behind enhanced edge recombination ([ERX](erx.qmd)) and [OX](ox.qmd).
+On their warehouse scheduling problem, where the relative order of the orders matters, OX2 and [POS](pos.md), the two crossovers of Syswerda, did best.
+So OX2 suits scheduling problems, where what comes before what matters more than which city is next to which.
+
+## Other versions
+
+| version | positions | in Pyevolve3 |
+|---|---|---|
+| @syswerda1991, as read by @cicirello2023 | each with probability ½ | **OX2** (this page) |
+| @cicirello2023, Chips-n-Salsa | each with probability `u` | OX2 with `u` = ½ |
+| @starkweather1991 | "several key positions", one child only | OX2's sister |
+
+@syswerda1991 called it the order-based crossover; @starkweather1991 named it order crossover #2 to tell it from [OX](ox.qmd), and the name OX2 stuck.
+In the same chapter Syswerda proposed the uniform order-based crossover (UOBX, [UX](ux.md) in Pyevolve3), which keeps the cities at the chosen positions in place and fills the rest in the other parent's order, and the position-based crossover, [POS](pos.md).
+According to @cicirello2023, every child OX2 can produce, UOBX can produce too (with other positions), but the two give different pairs of children.
+
+Up to December 2026, OX2 drew the number of positions uniformly from 1 to n - 1 and the positions from 1 to n - 1, so the city at position 0 was never among the reordered ones; results recorded before then used that draw.
+
+The code reproduces the example of @starkweather1991 (figure 3: positions 3, 4, 7 and 9, counted from 1, give `a j c d e f g h i b`) and both children of the example of @cicirello2023 (`7 4 3 2 5 0 1 6` and `0 3 4 5 2 7 6 1`); `tests/test_crossovers_literature.py` checks them.
+
+## References
+
+The order-based crossover was proposed by @syswerda1991.
+@starkweather1991 describe it with a worked example and compare it with five other crossovers; @cicirello2023 describes it with an example and compares it on landscapes where positions, edges or precedences matter.
+
+::: {#refs}
+:::

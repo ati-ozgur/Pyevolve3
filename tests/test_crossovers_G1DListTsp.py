@@ -179,14 +179,14 @@ class G1DListCrossoversTspMappingTestCase(CrossoverTestCase):
 
     @patch('pyevolve.perturbations.CrossoverG1DListTspPermutations.rand_randint')
     def test_ox2_crossover(self, rand_mock):
-        # 3 positions: 1, 4, 6
-        self.assertBothCounts(G1DListCrossoverOX2, rand_mock, [3, 1, 4, 6],
+        # one coin per position: positions 1, 4, 6
+        self.assertBothCounts(G1DListCrossoverOX2, rand_mock, [0, 1, 0, 0, 1, 0, 1, 0],
                               [3, 7, 5, 1, 4, 0, 2, 6], [0, 1, 7, 3, 4, 5, 6, 2])
 
     @patch('pyevolve.perturbations.CrossoverG1DListTspPermutations.rand_randint')
     def test_pos_crossover(self, rand_mock):
-        # 3 positions: 1, 4, 6
-        self.assertBothCounts(G1DListCrossoverPOS, rand_mock, [3, 1, 4, 6],
+        # one coin per position: positions 1, 4, 6
+        self.assertBothCounts(G1DListCrossoverPOS, rand_mock, [0, 1, 0, 0, 1, 0, 1, 0],
                               [0, 7, 1, 3, 6, 4, 2, 5], [3, 1, 7, 5, 4, 0, 6, 2])
 
     @patch('pyevolve.perturbations.CrossoverG1DListTspPermutations.rand_randint')

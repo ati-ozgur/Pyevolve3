@@ -91,6 +91,27 @@ class ERXLiteratureTestCase(TestCase):
         self.assertEqual(sister.genomeList, expected)
 
 
+def _coins(size, positions):
+    """The coin flips (one per position) that choose ``positions`` for OX2 and POS."""
+    return [int(i in positions) for i in range(size)]
+
+
+class OX2LiteratureTestCase(TestCase):
+    """OX2: the sister is dad with the cities mom has at the chosen positions put in mom's order."""
+
+    def test_starkweather_1991_figure_3(self):
+        # Key positions 3, 4, 7 and 9 (counted from 1); Parent 2's order is imposed on Parent 1, so Parent 1 is dad.
+        sister, _ = _cross(tsp, tsp.G1DListCrossoverOX2, "cfajhdigbe", "abcdefghij", _coins(10, {2, 3, 6, 8}))
+        self.assertEqual(sister, _cities("ajcdefghib"))
+
+    def test_cicirello_2023(self):
+        # Cicirello's c1 is p1 rearranged into p2's order, so p1 is dad: c1 is our sister.
+        p1, p2 = [1, 0, 3, 2, 5, 4, 7, 6], [6, 7, 4, 5, 2, 3, 0, 1]
+        sister, brother = _cross(tsp, tsp.G1DListCrossoverOX2, p2, p1, _coins(8, {1, 2, 6, 7}))
+        self.assertEqual(sister, [7, 4, 3, 2, 5, 0, 1, 6])
+        self.assertEqual(brother, [0, 3, 4, 5, 2, 7, 6, 1])
+
+
 class OXLiteratureTestCase(TestCase):
     """OX: the sister gets dad's segment, the rest in mom's cyclic order from the second cut point."""
 

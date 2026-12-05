@@ -332,6 +332,11 @@ def G1DListCrossoverCX1(genome, **args):
     return (sister, brother)
 
 
+def _random_positions(size):
+    """The positions OX2 and POS keep: each of ``0 .. size - 1`` with probability 1/2 (Syswerda 1991), in order."""
+    return [i for i in range(size) if rand_randint(0, 1)]
+
+
 def _ox2_child(p1, p2, indexs):
     """Build one OX2 child: start from ``p2`` and reorder the cities ``p1`` has at ``indexs`` into ``p1``'s order."""
     child = _empty_child(p1)
@@ -356,16 +361,7 @@ def G1DListCrossoverOX2(genome, **args):
     gDad = args["dad"]
     listSize = len(gMom)
 
-    indexs = []
-
-    numberOfIndex = rand_randint(1, listSize - 1)
-
-    while len(indexs) < numberOfIndex:
-        c2 = rand_randint(1, listSize - 1)
-        if c2 not in indexs:
-            indexs.append(c2)
-
-    indexs.sort()
+    indexs = _random_positions(listSize)
 
     if args["count"] >= 1:
         sister = _ox2_child(gMom, gDad, indexs)
@@ -405,16 +401,7 @@ def G1DListCrossoverPOS(genome, **args):
     gDad = args["dad"]
     listSize = len(gMom)
 
-    indexs = []
-
-    numberOfIndex = rand_randint(1, listSize - 1)
-
-    while len(indexs) < numberOfIndex:
-        c2 = rand_randint(1, listSize - 1)
-        if c2 not in indexs:
-            indexs.append(c2)
-
-    indexs.sort()
+    indexs = _random_positions(listSize)
 
     if args["count"] >= 1:
         sister = _pos_child(gMom, gDad, indexs)

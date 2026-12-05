@@ -80,7 +80,7 @@ That is what the TSP needs, since the length of a tour is the sum of its edges, 
 In the landscape analysis of @cicirello2023, edge recombination (ER) and its enhanced version (EER) were, with [OX](ox.qmd), the only crossovers that beat mutation alone on undirected edges.
 On a 30-city TSP, @starkweather1991 found the optimum in 30 of 30 runs with enhanced edge recombination once tuned (16 of 30 untuned), the best of the six crossovers they compared.
 
-It ignores positions and the order of the cities, so it is a poor choice where those matter: on a warehouse scheduling problem @starkweather1991 found that it needed about ten times as many recombinations as PMX to reach the same solutions, and both did worse than [OX2](ox2.md) and [POS](pos.md).
+It ignores positions and the order of the cities, so it is a poor choice where those matter: on a warehouse scheduling problem @starkweather1991 found that it needed about ten times as many recombinations as PMX to reach the same solutions, and both did worse than [OX2](ox2.qmd) and [POS](pos.md).
 It is also slower than the segment-based crossovers: about 20 ms per call on 3500 cities, against 1 to 2 ms for OX and PMX.
 
 ## Other versions

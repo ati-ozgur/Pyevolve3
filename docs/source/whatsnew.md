@@ -19,6 +19,13 @@ What's new on the release 0.8:
 > neighbours left, so only 3 to 4% of the edges are new. It also builds only the children `count` asks for. Results
 > of GAs using ERX change.
 
+**Backward incompatible: OX2 and POS choose each position with probability 1/2**
+
+> The order-based (`"OX2"`) and position-based (`"POS"`) crossovers drew a number of positions uniformly from 1 to
+> n - 1 and then the positions from 1 to n - 1, so the city at position 0 was never chosen. Each position, 0 included,
+> is now chosen with probability 1/2 (one coin per position), as Syswerda (1991) describes them. Results of GAs using
+> OX2 or POS change.
+
 **Backward incompatible: linear ranking follows its formula**
 
 > `SelectionRank.SelectorLinearRanking` used ranks 1 to *mu* instead of 0 to *mu - 1*, which lowered the
