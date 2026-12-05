@@ -1,5 +1,4 @@
 from random import randint as rand_randint, choice as rand_choice
-import random
 from .. import Util
 
 try:  # optional: the very greedy crossover (GX with gx_very_greedy) uses it to find the nearest city faster
@@ -704,11 +703,12 @@ def _igx_child(first, mom_list, dad_list, distance_matrix_list):
 
 
 def G1DListCrossoverIGX(genome, **args):
-    """
-        The Improved Greedy Crossover(IGX) for G1DList  (Improved Greedy Crossover)
+    """The improved greedy crossover (IGX) for G1DList.
 
-        See more information in the [Impoved Greedy Crossover (IGX) Crossover Operator](https://arxiv.org/ftp/arxiv/papers/1209/1209.5339.pdf)
-    """
+    From the current city the child goes to the nearest of its four neighbours in the parents (before and after it, in dad and in mom, ties in that order), with the visited cities removed from both parents' circular tours.
+    The sister starts at a random city of mom, the brother at a random city of dad.
+    Ismkhan, H. and Zamanifar, K. (2012), Developing improved greedy crossover to solve symmetric traveling salesman problem, arXiv:1209.5339.
+    """  # noqa: E501
 
     sister = None
     brother = None
@@ -724,16 +724,16 @@ def G1DListCrossoverIGX(genome, **args):
         sister.resetStats()
         sister.genomeList = []
         if len(gMom.genomeList) > 1:
-            sister.genomeList = _igx_child(random.choice(gMom.genomeList), gMom.genomeList, gDad.genomeList,
-                                           distance_matrix_list)
+            start = gMom.genomeList[rand_randint(0, len(gMom.genomeList) - 1)]
+            sister.genomeList = _igx_child(start, gMom.genomeList, gDad.genomeList, distance_matrix_list)
 
     if args["count"] == 2:
         brother = gDad.clone()
         brother.resetStats()
         brother.genomeList = []
         if len(gMom.genomeList) > 1:
-            brother.genomeList = _igx_child(random.choice(gDad.genomeList), gMom.genomeList, gDad.genomeList,
-                                            distance_matrix_list)
+            start = gDad.genomeList[rand_randint(0, len(gDad.genomeList) - 1)]
+            brother.genomeList = _igx_child(start, gMom.genomeList, gDad.genomeList, distance_matrix_list)
 
     checkTspListIntegrity(gMom, gDad, sister, brother)
 

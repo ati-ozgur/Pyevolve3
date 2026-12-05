@@ -71,7 +71,7 @@ Where a crossover draws random numbers, the example fixes them (as the tests do)
 | [SRX](crossovers/srx.md) | `G1DListCrossoverSRX` | short sub-tours of both parents, joined | random choices | no | 141 |
 | [GX](crossovers/gx.qmd) | `G1DListCrossoverGreedy` | the shorter of the parents' next edges | 1 start, random cities | yes | 9 |
 | [VGX](crossovers/gx.qmd#vgx-very-greedy-crossover) | GX with `gx_very_greedy` | the shortest of the parents' edges at each city | 1 start | yes | 20 |
-| [IGX](crossovers/igx.md) | `G1DListCrossoverIGX` | the nearest neighbour among the parents' neighbours | 1 start | yes | 13 |
+| [IGX](crossovers/igx.qmd) | `G1DListCrossoverIGX` | the nearest neighbour among the parents' neighbours | 1 start | yes | 13 |
 | [SCX](crossovers/scx.md) | `G1DListCrossoverSequentialConstructive` | the cheaper of the parents' next unvisited cities | none | yes | 86 |
 
 "ms per call" is the time of one call making both children of two random 3500-city parents (one machine, best of three).
@@ -120,7 +120,7 @@ They use `distance_matrix_list` (see [How a crossover is called](#how-a-crossove
 
 - [GX: greedy crossover](crossovers/gx.qmd): the shorter of the parents' next edges
 - [VGX: very greedy crossover](crossovers/gx.qmd#vgx-very-greedy-crossover): GX with `gx_very_greedy`, the nearest unvisited neighbour in either parent
-- [IGX: improved greedy crossover](crossovers/igx.md): the nearest neighbour among the parents' neighbours
+- [IGX: improved greedy crossover](crossovers/igx.qmd): the nearest neighbour among the parents' neighbours
 - [SCX: sequential constructive crossover](crossovers/scx.md): the cheaper of the parents' next unvisited cities
 
 ## Things to know

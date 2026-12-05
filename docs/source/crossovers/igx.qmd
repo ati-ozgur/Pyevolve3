@@ -1,0 +1,99 @@
+# IGX: improved greedy crossover
+
+Part of [Permutation crossovers](../permutation_crossovers.qmd), distance-aware greedy family.
+
+| | |
+|---|---|
+| name in `pyevolve.planning.CROSSOVERS` | `"IGX"` |
+| function | `G1DListCrossoverIGX` |
+| what a child keeps | the nearest neighbour among the parents' neighbours |
+| random draws | 1 start per child |
+| needs distances | yes |
+| time per call (two 3500-city parents) | 13 ms |
+
+## How it works
+
+IGX builds a child city by city, like [GX](gx.qmd), but it only ever looks at cities that are not in the child yet.
+Each parent is kept as a circle (a doubly linked list: every city knows the city before and the city after it), and a city is cut out of both circles as soon as it is placed, so its two neighbours become each other's neighbours.
+
+1. The sister starts at a random city of mom, the brother at a random city of dad.
+2. From the current city, IGX looks at its four neighbours in the circles: the city before and the city after it in dad and in mom.
+3. It goes to the nearest of them; a tie goes to the first of dad's before, dad's after, mom's before, mom's after.
+4. The current city is cut out of both circles.
+
+Steps 2 to 4 repeat until every city is placed.
+Since only unvisited cities are left in the circles, the four candidates are always unvisited, and IGX never needs the fallbacks of GX (a random city) or [VGX](gx.qmd#vgx-very-greedy-crossover) (a scan of all unvisited cities): a child takes n steps of four lookups each, O(n).
+Both children are built on the same parents in the same way; they differ only in where they start.
+
+IGX needs the distances between the cities: `distance_matrix_list` on the genome (see [How a crossover is called](../permutation_crossovers.qmd#how-a-crossover-is-called)); it raises `ValueError` without it.
+
+```{mermaid}
+flowchart TD
+  A["current city"] --> B["its neighbours in the circles:<br>before and after it in dad,<br>before and after it in mom"]
+  B --> C["go to the nearest one<br>(ties: dad before, dad after,<br>mom before, mom after)"]
+  C --> D["cut the current city out of both circles:<br>its two neighbours are joined"]
+  D --> A
+```
+
+## Example
+
+The example crosses the two parents of the [running example](../permutation_crossovers.qmd#the-running-example), with the distances of the running example (10 times the Euclidean distance, rounded):
+
+| | tour | length |
+|---|---|---:|
+| mom | `1 2 3 4 5 6 7 8` | 176 |
+| dad | `3 7 5 1 6 8 2 4` | 274 |
+
+With the sister starting at 1 (the neighbours are those left once the cities before have been cut out):
+
+| current city | dad: before, after (distance) | mom: before, after (distance) | next |
+|---|---|---|---|
+| 1 | 5 (50), 6 (41) | 8 (28), 2 (20) | 2 |
+| 2 | 8 (20), 4 (42) | 8 (20), 3 (22) | 8, dad's on a tie |
+| 8 | 6 (22), 4 (32) | 7 (20), 3 (22) | 7 |
+| 7 | 3 (41), 5 (36) | 6 (22), 3 (41) | 6 |
+| 6 | 5 (20), 4 (41) | 5 (20), 3 (42) | 5 |
+| 5 | 3 (32), 4 (22) | 4 (22), 3 (32) | 4 |
+| 4 | 3 | 3 | 3, the last city |
+
+For example, at city 8, dad's circle has lost 1 and 2: of `3 7 5 1 6 8 2 4` only `3 7 5 6 8 4` is left, so the neighbours of 8 are 6 and 4.
+
+With the brother starting at 7, he goes 7, 8 (20), 2 (20), 1 (20), and then on as the sister did:
+
+| | tour | length |
+|---|---|---:|
+| sister | `1 2 8 7 6 5 4 3` | 187 |
+| brother | `7 8 2 1 6 5 4 3` | 206 |
+
+These are the children of `random.seed(2)`.
+The sister is the same as VGX's from city 1: its greedy step from 2 to 8 costs more later, and GX's sister (168) is shorter.
+From six of the eight start cities IGX gives a tour of length 187, from city 8 the shortest tour, `8 2 1 7 6 5 4 3` (168), and from city 7 the brother's 206.
+
+## What it is good for
+
+IGX is the greediest of the greedy crossovers here: on random tours of 100 and 1000 cities, the children of random parents were on average 55 to 57 % of their parents' length, against 68 to 74 % with VGX and 89 % with GX.
+It is also fast, as it never searches the unvisited cities: about 13 ms per call on 3500 cities, against 9 ms for GX and 20 to 55 ms for VGX.
+Like the other greedy crossovers, it makes the population converge quickly, so it needs mutation or a large population to keep the diversity.
+
+@ismkhan2012 compared IGX with EPMX, GSX-2, an unnamed heuristic crossover (UHX), VGX, DPX and PBX in a steady-state GA that improved every child with 2-opt and 3-opt (30 runs on six TSPLIB instances from eil51 to lin318, population 50).
+IGX had the best average tour length on five of the six instances (0.66 % to 3.47 % above the optimum; UHX was best on kroA100), and its GA took 45 to 60 % of the time of VGX's on the four instances from kroA100 up, UHX being slower still.
+As every child was improved by local search, the comparison is between crossovers that start a local search, not between the crossovers alone.
+
+## Other versions
+
+IGX is the last of the versions of GX that @ismkhan2012 review, see the [table on the GX page](gx.qmd#other-versions).
+The earlier versions that look at the four neighbours (Liepins et al. 1987, Suh and Van Gucht 1987, Jog et al. 1989, and VGX) look at them in the full parent tours, where they may already be placed, and then need a fallback; IGX cuts the placed cities out, so the next nearest unvisited city along each parent takes their place.
+
+The paper builds one child; Pyevolve3 builds two, the sister from a random city of mom and the brother from a random city of dad.
+The paper does not say how ties are broken; its example breaks one in favour of the father (from 1, the father's 2 and the mother's 8 are both at 12, and it takes 2), so the father is our dad and dad's neighbours come first.
+
+The code reproduces the example of @ismkhan2012 (figure 3, with the distances of figure 1: father `4 5 7 3 2 1 6 8`, mother `5 1 7 3 6 2 4 8`, start 4, child `4 5 1 2 …`); `tests/test_crossovers_literature.py` checks it.
+The figure stops after four cities; the code goes on with 3, 7, 8 and 6.
+In its step 3 the paper lists 7, 8, 1 and 2 as the neighbours of 5, but once 4 is cut out of the mother's circle, the city before 5 is 8, not 2 (2 at 21 would have beaten 1 at 22).
+
+## References
+
+The improved greedy crossover was proposed by @ismkhan2012, who review the earlier versions of the greedy crossover of @grefenstette1985.
+
+::: {#refs}
+:::

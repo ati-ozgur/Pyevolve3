@@ -168,3 +168,32 @@ class PMXLiteratureTestCase(TestCase):
         sister, brother = _pmx(p1, p2, 2, 5)
         self.assertEqual(brother, [2, 1, 0, 5, 6, 3, 4, 7])
         self.assertEqual(sister, [1, 0, 2, 3, 4, 7, 6, 5])
+
+
+class IGXLiteratureTestCase(TestCase):
+    """IGX: the nearest of the current city's neighbours in both parents, with the visited cities removed."""
+
+    # Ismkhan and Zamanifar (2012), figure 1, cities 1 to 8 (row and column 0 unused)
+    DISTANCES = [
+        [0, 0, 0, 0, 0, 0, 0, 0, 0],
+        [0, 0, 12, 19, 31, 22, 17, 23, 12],
+        [0, 12, 0, 15, 37, 21, 28, 35, 22],
+        [0, 19, 15, 0, 50, 36, 35, 35, 21],
+        [0, 31, 37, 50, 0, 20, 21, 37, 38],
+        [0, 22, 21, 36, 20, 0, 25, 40, 33],
+        [0, 17, 28, 35, 21, 25, 0, 16, 18],
+        [0, 23, 35, 35, 37, 40, 16, 0, 14],
+        [0, 12, 22, 21, 38, 33, 18, 14, 0],
+    ]
+
+    def test_ismkhan_zamanifar_2012_figure_3(self):
+        # The father of figure 2 is our dad, the mother our mom; both children start at city 4 (mom[6], dad[0]).
+        mom, dad = _genome([5, 1, 7, 3, 6, 2, 4, 8]), _genome([4, 5, 7, 3, 2, 1, 6, 8])
+        mom.setParams(distance_matrix_list=self.DISTANCES)
+        with patch.object(tsp, "rand_randint", side_effect=[6, 0]):
+            sister, brother = tsp.G1DListCrossoverIGX(None, mom=mom, dad=dad, count=2)
+        # The figure stops at 4 5 1 2; from 1, the father's 2 wins the tie with the mother's 8 (both 12).
+        self.assertEqual(sister.genomeList[:4], [4, 5, 1, 2])
+        # The rest: 3 (15), 7 (35, a tie with 6 that goes to dad's previous city), 8 (14), 6.
+        self.assertEqual(sister.genomeList, [4, 5, 1, 2, 3, 7, 8, 6])
+        self.assertEqual(brother.genomeList, sister.genomeList)

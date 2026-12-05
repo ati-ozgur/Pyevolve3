@@ -86,7 +86,7 @@ They differ in what they compare and in what they do when every candidate is alr
 | Liepins et al. (1987), Suh and Van Gucht (1987) | the four neighbours, nearest first | all four placed: a random unvisited city | none |
 | Jog, Suh and Van Gucht (1989) | the four neighbours, nearest first | all four placed: the nearest of 20 random unvisited cities | none |
 | very greedy crossover (VGX), @julstrom1995 | the four neighbours, nearest first | all four placed: the nearest of all unvisited cities | [GX with `gx_very_greedy`](#vgx-very-greedy-crossover) |
-| @ismkhan2012 | the neighbours in both parents, visited ones removed | the nearest | [IGX](igx.md) |
+| @ismkhan2012 | the neighbours in both parents, visited ones removed | the nearest | [IGX](igx.qmd) |
 
 The two readings of the original differ: @er2013 compares only the cities that follow the current one, as the code does, while @ismkhan2012 count both neighbours in both parents.
 
@@ -148,7 +148,7 @@ Both searches give the same children.
 ## References
 
 The greedy crossover was proposed by @grefenstette1985.
-It is also described by @er2013 (section 3.4.6), improved by @ismkhan2012 ([IGX](igx.md)) and compared with other crossovers in @recentcrossovers.
+It is also described by @er2013 (section 3.4.6), improved by @ismkhan2012 ([IGX](igx.qmd)) and compared with other crossovers in @recentcrossovers.
 
 ::: {#refs}
 :::

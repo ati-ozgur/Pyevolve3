@@ -79,7 +79,7 @@ website:
               - crossovers/erx.qmd
               - crossovers/srx.md
               - crossovers/gx.qmd
-              - crossovers/igx.md
+              - crossovers/igx.qmd
               - crossovers/scx.md
           - graphs.md
           - examples.md

@@ -336,9 +336,9 @@ class G1DListCrossoverIGXTestCase(unittest.TestCase):
     # Cities on a line: 0 at 0, 1 at 10, 2 at 11, 3 at 30, 4 at 31
     POSITIONS = [0, 10, 11, 30, 31]
 
-    @patch('pyevolve.perturbations.CrossoverG1DListTspPermutations.random.choice')
-    def test_first_step_picks_nearest_neighbour_for_both_children(self, choice_mock):
-        choice_mock.return_value = 2  # both children start at city 2
+    @patch('pyevolve.perturbations.CrossoverG1DListTspPermutations.rand_randint')
+    def test_first_step_picks_nearest_neighbour_for_both_children(self, rand_mock):
+        rand_mock.side_effect = [2, 1]  # both children start at city 2: mom[2] and dad[1]
         mom = _tour([0, 1, 2, 3, 4])  # neighbours of 2: 1 (distance 1), 3 (19)
         dad = _tour([3, 2, 4, 0, 1])  # neighbours of 2: 3 (19), 4 (20)
         mom.setParams(distance_matrix_list=[[abs(a - b) for b in self.POSITIONS] for a in self.POSITIONS])
