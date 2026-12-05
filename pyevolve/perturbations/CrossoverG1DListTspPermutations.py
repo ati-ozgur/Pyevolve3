@@ -740,43 +740,54 @@ def G1DListCrossoverIGX(genome, **args):
     return (sister, brother)
 
 
-def _next_legitimate_city(parent, positions, placed, city, first_free):
-    """Return the first city after ``city`` in ``parent`` not yet placed, else the first city not yet placed.
+def _first_free_position(skip, position):
+    """Return the first position from ``position`` on whose city is not placed; ``skip`` points placed positions onward.
 
-    ``first_free`` is a one-item list holding the position of ``parent``'s first unplaced city; it only moves forward because cities are never unplaced.
+    ``skip[i]`` is ``i`` for a free position and a later position for a placed one; the end of the list (``len(skip) - 1``) is never placed, and the pointers are shortened on the way (path halving).
     """  # noqa: E501
-    for candidate in parent[positions[city] + 1:]:
-        if candidate not in placed:
-            return candidate
-    position = first_free[0]
-    while parent[position] in placed:
-        position += 1
-    first_free[0] = position
+    while skip[position] != position:
+        skip[position] = skip[skip[position]]
+        position = skip[position]
+    return position
+
+
+def _next_legitimate_city(parent, positions, skip, city):
+    """Return the first city after ``city`` in ``parent`` not yet placed, else the first city not yet placed."""
+    end = len(parent)
+    position = _first_free_position(skip, positions[city] + 1)
+    if position == end:
+        position = _first_free_position(skip, 0)
     return parent[position]
 
 
 def _scx_child(start, mom_list, dad_list, distance_matrix_list):
     """Build one SCX child from ``start``: take the cheaper of the next legitimate cities in mom and dad."""
     mom_positions, dad_positions = _positions(mom_list), _positions(dad_list)
-    mom_free, dad_free = [0], [0]
+    mom_skip, dad_skip = list(range(len(mom_list) + 1)), list(range(len(dad_list) + 1))
+
+    def place(city):
+        mom_skip[mom_positions[city]] = mom_positions[city] + 1
+        dad_skip[dad_positions[city]] = dad_positions[city] + 1
+
     child = [start]
-    placed = {start}
+    place(start)
     city = start
     while len(child) < len(mom_list):
-        alfa = _next_legitimate_city(mom_list, mom_positions, placed, city, mom_free)
-        beta = _next_legitimate_city(dad_list, dad_positions, placed, city, dad_free)
+        alfa = _next_legitimate_city(mom_list, mom_positions, mom_skip, city)
+        beta = _next_legitimate_city(dad_list, dad_positions, dad_skip, city)
         city = (beta, alfa)[distance_matrix_list[city][alfa] < distance_matrix_list[city][beta]]
         child.append(city)
-        placed.add(city)
+        place(city)
     return child
 
 
 def G1DListCrossoverSequentialConstructive(genome, **args):
-    """
-        The Sequential Constructive Crossover SCX for G1DList  (Sequential Constructive Crossover SCX)
+    """The sequential constructive crossover (SCX) for G1DList.
 
-        See more information in the [Sequential Constructive Crossover Operator](https://www.cscjournals.org/manuscript/Journals/IJBB/Volume3/Issue6/IJBB-41.pdf)
-    """
+    From the current city, each parent offers its first unplaced city after the current one (or, if there is none, its first unplaced city from the start); the child takes the cheaper of the two, dad's on a tie.
+    The sister starts at mom's first city, the brother at dad's; no random numbers are drawn.
+    Ahmed, Z. H. (2010), Genetic algorithm for the traveling salesman problem using sequential constructive crossover operator, International Journal of Biometrics and Bioinformatics 3(6), 96-105.
+    """  # noqa: E501
     sister = None
     brother = None
     gMom = args["mom"]

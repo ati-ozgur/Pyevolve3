@@ -1,0 +1,101 @@
+# SCX: sequential constructive crossover
+
+Part of [Permutation crossovers](../permutation_crossovers.qmd), distance-aware greedy family.
+
+| | |
+|---|---|
+| name in `pyevolve.planning.CROSSOVERS` | `"SCX"` |
+| function | `G1DListCrossoverSequentialConstructive` |
+| what a child keeps | the cheaper of the parents' next unvisited cities |
+| random draws | none |
+| needs distances | yes |
+| time per call (two 3500-city parents) | 10 ms |
+
+## How it works
+
+SCX builds a child city by city, like [GX](gx.qmd), but each parent always offers an unvisited city, so it needs no random fallback.
+
+1. The sister starts at mom's first city, the brother at dad's first city.
+2. Each parent offers its **legitimate** city: the first unvisited city after the current one in that parent's list, or, if every city after it is visited, the first unvisited city from the start of the list.
+3. The child goes to the cheaper of the two offers (dad's on a tie, or when both offer the same city).
+
+Steps 2 and 3 repeat until every city is placed.
+Unlike GX, SCX reads the parents as lists, not circles: after the last city of a list it goes back to the first unvisited city of that list.
+It draws no random numbers, so the same parents always give the same children.
+The costs are read from the current city to the next (`distance_matrix_list[current][next]`), so SCX also works on asymmetric problems.
+
+SCX needs the distances between the cities: `distance_matrix_list` on the genome (see [How a crossover is called](../permutation_crossovers.qmd#how-a-crossover-is-called)); it raises `ValueError` without it.
+
+```{mermaid}
+flowchart TD
+  A["current city"] --> B["in mom: the first unvisited city after it<br>(none: mom's first unvisited city)"]
+  A --> C["in dad: the first unvisited city after it<br>(none: dad's first unvisited city)"]
+  B --> D{"which one is cheaper<br>from the current city?"}
+  C --> D
+  D -->|"mom's"| E["go to mom's city"]
+  D -->|"dad's, or a tie"| F["go to dad's city"]
+  E --> A
+  F --> A
+```
+
+## Example
+
+The example crosses the two parents of the [running example](../permutation_crossovers.qmd#the-running-example), with the distances of the running example (10 times the Euclidean distance, rounded):
+
+| | tour | length |
+|---|---|---:|
+| mom | `1 2 3 4 5 6 7 8` | 176 |
+| dad | `3 7 5 1 6 8 2 4` | 274 |
+
+The sister starts at mom's first city, 1:
+
+| current city | mom offers (distance) | dad offers (distance) | next |
+|---|---|---|---|
+| 1 | 2 (20) | 6 (41) | 2 |
+| 2 | 3 (22) | 4 (42) | 3 |
+| 3 | 4 (22) | 7 (41) | 4 |
+| 4 | 5 (22) | 7 (51): nothing after 4 in dad, so dad's first unvisited city | 5 |
+| 5 | 6 (20) | 6 (20) | 6 |
+| 6 | 7 (22) | 8 (22) | 8, dad's on a tie |
+| 8 | 7 (20): nothing after 8 in mom | 7 (20) | 7 |
+
+The brother starts at dad's first city, 3, and goes 4, 5, 6 and 8 as the sister did; from 8, dad's 2 (20) beats mom's 1 (28), and then come 7 and 1:
+
+| | tour | length |
+|---|---|---:|
+| sister | `1 2 3 4 5 6 8 7` | 168 |
+| brother | `3 4 5 6 8 2 7 1` | 195 |
+
+The sister is the shortest tour of these cities, the same as GX's.
+
+## What it is good for
+
+On random tours of 100 and 1000 cities, the children of random parents were on average 77 % of their parents' length: greedier than [GX](gx.qmd) (89 %), less so than [VGX](gx.qmd#vgx-very-greedy-crossover) (68 to 74 %) and [IGX](igx.qmd) (55 to 57 %).
+As it draws no random numbers, two equal parents give two copies of themselves, and in a converged population SCX adds nothing new; the diversity has to come from mutation.
+
+@ahmed2010 compared SCX with edge recombination ([ERX](erx.qmd)) and the generalized N-point crossover (GNX) on symmetric and asymmetric TSPLIB instances and found SCX better than both.
+In the later comparison of @ahmed2020 on twelve TSPLIB instances (nine asymmetric, from ftv33 to rbg443, and gr21, fri26, dantzig42; population 50, 1000 generations), the distance-aware crossovers beat the blind ones (PMX, OX, AEX, CX), SCX and its bidirectional version BCSCX were second, and Ahmed's adaptive version ASCX was best.
+
+## Other versions
+
+| version | when nothing follows the current city | in Pyevolve3 |
+|---|---|---|
+| @ahmed2010 | not checked: we could not read the paper | |
+| modified by Ahmed (2014), as @ahmed2020 describes it | the first unvisited city from the start of the parent | **SCX** (this page) |
+| bidirectional circular SCX (BCSCX, Kang et al.), as @ahmed2020 describes it | the parents read as circles in both directions: four offers | none |
+| adaptive SCX (ASCX), @ahmed2020 | the child grows from both ends, four offers at each, whichever step is cheaper | none |
+
+Ahmed starts every tour at city 1 (the "headquarters"), so both parents start there and the paper builds one child.
+Pyevolve3 does not fix the first city: it builds two children, the sister from mom's first city and the brother from dad's.
+
+The code reproduces the example of @ahmed2020 (table I, an asymmetric 9-city problem: P1 `1 2 3 4 6 9 5 7 8`, P2 `1 3 5 7 8 9 4 2 6`, offspring `1 2 6 9 4 5 7 8 3` with cost 72); `tests/test_crossovers_literature.py` checks it.
+
+Up to December 2026, SCX found the next unvisited city by scanning the parent from the current city, which took about 86 ms per call on 3500 cities; it now skips the visited cities with pointers and gives the same children in about 10 ms.
+
+## References
+
+The sequential constructive crossover was proposed by @ahmed2010.
+@ahmed2020 describes it with a worked example and compares it with seven other crossovers.
+
+::: {#refs}
+:::

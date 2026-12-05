@@ -80,7 +80,7 @@ website:
               - crossovers/srx.md
               - crossovers/gx.qmd
               - crossovers/igx.qmd
-              - crossovers/scx.md
+              - crossovers/scx.qmd
           - graphs.md
           - examples.md
           - testing.md

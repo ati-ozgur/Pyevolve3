@@ -197,3 +197,29 @@ class IGXLiteratureTestCase(TestCase):
         # The rest: 3 (15), 7 (35, a tie with 6 that goes to dad's previous city), 8 (14), 6.
         self.assertEqual(sister.genomeList, [4, 5, 1, 2, 3, 7, 8, 6])
         self.assertEqual(brother.genomeList, sister.genomeList)
+
+
+class SCXLiteratureTestCase(TestCase):
+    """SCX: the cheaper of each parent's first unvisited city after the current one."""
+
+    # Ahmed (2020), table I: an asymmetric cost matrix, cities 1 to 9 (row and column 0 unused; row = from)
+    COSTS = [
+        [0] * 10,
+        [0, 999, 7, 15, 9, 10, 6, 8, 9, 10],
+        [0, 11, 999, 8, 7, 11, 3, 6, 4, 3],
+        [0, 15, 5, 999, 16, 12, 5, 8, 13, 4],
+        [0, 2, 5, 11, 999, 9, 13, 14, 4, 2],
+        [0, 8, 6, 3, 5, 999, 6, 7, 10, 9],
+        [0, 6, 13, 8, 11, 5, 999, 5, 4, 5],
+        [0, 5, 15, 3, 7, 12, 6, 999, 8, 9],
+        [0, 9, 3, 9, 14, 3, 11, 8, 999, 10],
+        [0, 11, 16, 3, 9, 10, 7, 9, 10, 999],
+    ]
+
+    def test_ahmed_2020_example(self):
+        # P1 is our mom and P2 our dad; both start with city 1, so both children are the paper's offspring.
+        mom, dad = _genome([1, 2, 3, 4, 6, 9, 5, 7, 8]), _genome([1, 3, 5, 7, 8, 9, 4, 2, 6])
+        mom.setParams(distance_matrix_list=self.COSTS)
+        sister, brother = tsp.G1DListCrossoverSequentialConstructive(None, mom=mom, dad=dad, count=2)
+        self.assertEqual(sister.genomeList, [1, 2, 6, 9, 4, 5, 7, 8, 3])  # cost 72
+        self.assertEqual(brother.genomeList, sister.genomeList)
