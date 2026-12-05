@@ -404,3 +404,20 @@ class PropMCLiteratureTestCase(TestCase):
                          ([3, 6, 7, 1, 5, 2, 9, 8, 4], [4, 7, 6, 2, 5, 1, 9, 8, 3]))
         self.assertEqual(_cross(tsp2, tsp2.G1DListCrossoverPropMC, p2, p1, [2, 6]),
                          ([7, 4, 6, 2, 5, 1, 9, 8, 3], [4, 7, 6, 2, 5, 1, 9, 8, 3]))
+
+
+class ICXLiteratureTestCase(TestCase):
+    """ICX of Hussain, Muhammad and Sajid (2018): the CX cycles, each listed in the order it is followed."""
+
+    def test_hussain_2018_one_stage(self):
+        # P1 = 3 4 8 2 7 1 6 5 and P2 = 4 2 5 1 6 8 3 7 give O1 = 4 2 1 8 5 7 6 3 and O2 = 3 6 7 5 8 1 2 4 (Figure 2).
+        sister, brother = _cross(tsp2, tsp2.G1DListCrossoverICX, [3, 4, 8, 2, 7, 1, 6, 5], [4, 2, 5, 1, 6, 8, 3, 7], [])
+        self.assertEqual(sister, [4, 2, 1, 8, 5, 7, 6, 3])
+        self.assertEqual(brother, [3, 6, 7, 5, 8, 1, 2, 4])
+
+    def test_hussain_2018_two_stages(self):
+        # P1 = 1 2 3 4 5 6 7 8 and P2 = 6 8 4 3 1 2 5 7: stage one gives 6 2 8 7 5 1, stage two on what is left
+        # (3 4 and 4 3) gives 4 3, so O1 = 6 2 8 7 5 1 4 3; O2 = 1 5 7 8 2 6 3 4 (Figure 3).
+        sister, brother = _cross(tsp2, tsp2.G1DListCrossoverICX, [1, 2, 3, 4, 5, 6, 7, 8], [6, 8, 4, 3, 1, 2, 5, 7], [])
+        self.assertEqual(sister, [6, 2, 8, 7, 5, 1, 4, 3])
+        self.assertEqual(brother, [1, 5, 7, 8, 2, 6, 3, 4])

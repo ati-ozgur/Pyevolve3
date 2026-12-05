@@ -329,3 +329,53 @@ def G1DListCrossoverCSRX(genome, **kwargs):
             brother.genomeList = _csrx_child(g_dad.genomeList, g_mom.genomeList, cut, distance_matrix_list)
 
     return sister, brother
+
+
+def _icx_child(first, second):
+    """ICX child: the cycles of CX, each listed in the order it is followed, from ``second``'s city at its first position.
+
+    A cycle starts at the first position not yet used, with ``second``'s city there; the next city is ``second``'s at the position ``first`` has the current city, until ``first``'s city at the starting position is reached.
+    Removing the cities of a cycle from both parents, as Hussain et al. describe it, removes the same positions from both, so the cycles can be followed in the full parents.
+    """  # noqa: E501
+    first_positions = {city: position for position, city in enumerate(first)}
+    used = [False] * len(first)
+    child = []
+    for start in range(len(first)):
+        if used[start]:
+            continue
+        city = second[start]
+        while True:
+            child.append(city)
+            position = first_positions[city]
+            used[position] = True
+            if position == start:
+                break
+            city = second[position]
+    return child
+
+
+def G1DListCrossoverICX(genome, **kwargs):
+    """
+    Improved cycle crossover (ICX) of Hussain, Muhammad and Sajid (2018).
+
+    The sister starts with dad's first city; each next city is dad's city at the position where mom has the current city, until mom's first city is reached, which closes a cycle (a cycle of CX).
+    If cities are left, the same is done on the parents without the cities placed, from the first position left.
+    The brother is made the same way with the parents swapped.
+    ICX draws no random numbers: two parents always give the same children.
+
+    Reference: A. Hussain, Y. S. Muhammad and M. N. Sajid, An improved genetic algorithm crossover operator for traveling salesman problem, Turkish Journal of Mathematics and Computer Science 9 (2018) 1-13.
+    """  # noqa: E501
+    g_mom, g_dad = kwargs["mom"], kwargs["dad"]
+    sister, brother = None, None
+
+    if kwargs["count"] >= 1:
+        sister = g_mom.clone()
+        sister.resetStats()
+        sister.genomeList = _icx_child(g_mom.genomeList, g_dad.genomeList)
+
+    if kwargs["count"] == 2:
+        brother = g_dad.clone()
+        brother.resetStats()
+        brother.genomeList = _icx_child(g_dad.genomeList, g_mom.genomeList)
+
+    return sister, brother

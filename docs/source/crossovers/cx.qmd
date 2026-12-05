@@ -96,6 +96,8 @@ Descriptions differ in how many cycles they exchange and where they start:
 With two cycles, as in the running example, the versions give the same pair of children.
 With more they differ: for the example of @cicirello2023, parents `0 1 2 3 4 5` and `2 1 4 5 0 3`, whose cycles are positions {0, 2, 4}, {1} and {3, 5}, exchanging the cycle {0, 2, 4} gives `2 1 4 3 0 5` and `0 1 2 5 4 3`, but alternating gives back copies of the two parents.
 
+[ICX](icx.qmd), the improved cycle crossover of @hussain2018, follows the same cycles but writes each one down as a run of cities in the order it is followed, so it keeps no positions.
+
 The code reproduces both children of the Apache Commons Math example (`8 1 2 3 4 5 6 7 9 0` and `0 4 7 3 6 2 5 1 8 9`, three cycles) and the child of @starkweather1991 (figure 6: `c b a d e f g h i j`, two cycles); `tests/test_crossovers_literature.py` checks them.
 
 ## CX1: one random cycle

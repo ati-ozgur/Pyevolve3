@@ -4,6 +4,7 @@ from unittest.mock import patch
 from pyevolve.perturbations.CrossoverG1DListTspPermutations2 import (
     G1DListCrossoverCSOX,
     G1DListCrossoverCSRX,
+    G1DListCrossoverICX,
     G1DListCrossoverOX6,
     G1DListCrossoverSRX,
     G1DListCrossoverTPX,
@@ -228,3 +229,57 @@ class G1DListCrossoverCSRXTestCase(TestCase):
                     sister, brother = G1DListCrossoverCSRX(None, mom=mom, dad=dad, count=2)
                     self.assertLessEqual(length(sister.genomeList), length(mom_list) + 1e-9)
                     self.assertLessEqual(length(brother.genomeList), length(dad_list) + 1e-9)
+
+
+class G1DListCrossoverICXTestCase(TestCase):
+    @staticmethod
+    def _genome(cities):
+        genome = G1DList(len(cities))
+        genome.genomeList = list(cities)
+        return genome
+
+    @staticmethod
+    def _staged(first, second):
+        """ICX as Hussain et al. describe it: a cycle from the first positions, then again without its cities."""
+        first, second, child = list(first), list(second), []
+        while first:
+            positions = {city: position for position, city in enumerate(first)}
+            city = second[0]
+            while True:
+                child.append(city)
+                if city == first[0]:
+                    break
+                city = second[positions[city]]
+            placed = set(child)
+            first = [city for city in first if city not in placed]
+            second = [city for city in second if city not in placed]
+        return child
+
+    def test_same_children_as_the_staged_description(self):
+        import random
+        rng = random.Random(7)
+        for _ in range(300):
+            size = rng.randint(1, 30)
+            mom_list, dad_list = rng.sample(range(size), size), rng.sample(range(size), size)
+            with self.subTest(mom=mom_list, dad=dad_list):
+                sister, brother = G1DListCrossoverICX(None, mom=self._genome(mom_list), dad=self._genome(dad_list),
+                                                      count=2)
+                self.assertEqual(sister.genomeList, self._staged(mom_list, dad_list))
+                self.assertEqual(brother.genomeList, self._staged(dad_list, mom_list))
+
+    def test_identical_parents_give_copies(self):
+        tour = [4, 0, 3, 1, 2]
+        sister, brother = G1DListCrossoverICX(None, mom=self._genome(tour), dad=self._genome(tour), count=2)
+        self.assertEqual(sister.genomeList, tour)
+        self.assertEqual(brother.genomeList, tour)
+
+    def test_count_1_builds_only_the_sister(self):
+        sister, brother = G1DListCrossoverICX(None, mom=self._genome([0, 1, 2, 3]), dad=self._genome([2, 0, 3, 1]),
+                                              count=1)
+        self.assertEqual(sister.genomeList, [2, 3, 1, 0])  # 2, dad at mom's position of 2 is 3, then 1, then 0
+        self.assertIsNone(brother)
+
+    def test_draws_no_random_numbers(self):
+        with patch("pyevolve.perturbations.CrossoverG1DListTspPermutations2.rand_randint") as draw:
+            G1DListCrossoverICX(None, mom=self._genome([0, 1, 2, 3]), dad=self._genome([1, 3, 0, 2]), count=2)
+        draw.assert_not_called()

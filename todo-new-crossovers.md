@@ -43,6 +43,8 @@ Sharma, Chaudhary, Rathour and Mishra, "Modified Genetic Algorithm with Novel Cr
 
 - **CX2 (cycle crossover 2)**, their reference [38]: Hussain, Muhammad, Nauman Sajid, Hussain, Mohamd Shoukry and Gani, "Genetic Algorithm for Traveling Salesman Problem with Modified Cycle Crossover Operator", *Computational Intelligence and Neuroscience* 2017, 7430125, doi [10.1155/2017/7430125](https://doi.org/10.1155/2017/7430125) (Sharma et al. print the article number as 430125).
   Sharma et al. give an example (parents `3 4 8 2 7 1 6 5` and `4 2 5 1 6 8 3 7` give `4 8 6 2 5 3 1 7` and `1 7 4 8 6 2 5 3`) that a literature test can replay; read Hussain et al. for the steps, which Sharma et al. paraphrase unclearly.
+  Hussain, Muhammad and Sajid (2018, `hussain2018`, the ICX paper) describe CX2 step by step (section 2.1.4) with the same example and a second one that needs two cycles: parents `1 2 3 4 5 6 7 8` and `2 7 5 8 4 1 6 3` give `2 1 6 7 5 3 8 4` and `6 7 2 1 8 4 5 3` (after the first cycle, `2 1 6 7` and `6 7 2 1`, the cities placed are removed from both parents and the rest, `3 4 5 8` and `5 8 4 3`, is crossed the same way).
+  CX2 builds both children at once, a city for the sister and then one for the brother; [ICX](docs/source/crossovers/icx.qmd), implemented, builds one child after the other.
 - **Linear mutation** (a mutation, not a crossover): every city `x` becomes `x + 1`, the largest becoming the smallest (`(x + 1) % n` with cities from 0); it renumbers every city, so the child is an unrelated tour, and n applications give the parent back.
   Their example `2 3 5 6 1 4 7 8` → `3 4 6 7 2 5 8 1` is printed as `3 4 6 7 2 5 78 1`.
   Doubtful as a mutation; add only if wanted for completeness.

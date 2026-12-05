@@ -26,6 +26,13 @@ What's new on the release 0.8:
 > 1 to n - 2 into `[0, r1)`, `[r1, r2)` and `[r2, n)`, as in the paper (2022), and no longer fails on tours of two
 > cities (tours of fewer than four cities give copies of the parents). Results of GAs using CSOX change.
 
+**New: ICX, the improved cycle crossover**
+
+> `G1DListCrossoverICX` (`"ICX"` in `pyevolve.planning.CROSSOVERS`, now 21 crossovers) is the crossover of Hussain,
+> Muhammad and Sajid (2018): the cycles of CX, each written down as a run of cities in the order the cycle is
+> followed. It draws no random numbers. The examples that compare every crossover (13, 14, 16, 21) and the benchmark
+> of example 16 (now 2100 runs by default) include it.
+
 **New: IPMX, PMX with a sorted segment**
 
 > `G1DListCrossoverPMX` with the genome parameter `pmx_sorted_segment=True` is IPMX, the increasing partially mapped

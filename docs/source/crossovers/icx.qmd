@@ -1,0 +1,87 @@
+# ICX: improved cycle crossover
+
+Part of [Permutation crossovers](../permutation_crossovers.qmd), position-based family (it uses the cycles of [CX](cx.qmd)).
+
+| | |
+|---|---|
+| name in `pyevolve.planning.CROSSOVERS` | `"ICX"` |
+| function | `G1DListCrossoverICX` |
+| what a child keeps | the cycles of CX, each as a run of cities in the order the cycle is followed |
+| random draws | none |
+| needs distances | no |
+| time per call (two 3500-city parents) | 1.3 ms |
+
+## How it works
+
+ICX follows the same cycles as [CX](cx.qmd), but where CX puts each city of a cycle at its position in a parent, ICX writes the cities down one after the other, in the order the cycle visits them:
+
+1. The sister starts with **dad's** first city.
+2. Find the current city in **mom**; the next city is **dad's** city at that position.
+3. Repeat step 2 until the city appended is mom's first city: the cycle is closed.
+4. If cities are left, remove the cities placed from both parents (the parents keep their order) and do steps 1 to 3 again on what is left, from its first position.
+
+The brother is made the same way with the parents swapped: he starts with mom's first city and follows each cycle the other way round, so each of his cycles is the sister's reversed.
+When the parents form a single cycle, the two children are the same tour in opposite directions.
+
+The cities of a cycle are at the same positions in both parents, so removing them in step 4 removes the same positions from both, and the cycles are those of CX; the code follows them in the full parents, from the first position not yet used, which takes linear time.
+ICX draws no random numbers: the same parents always give the same children.
+
+```{mermaid}
+flowchart LR
+  A["3<br>(dad's first city)"] -->|"mom has 3 at 2,<br>dad has 5 there"| B["5"]
+  B -->|"mom: 4, dad: 6"| C["6"]
+  C -->|"mom: 5, dad: 8"| D["8"]
+  D -->|"mom: 7, dad: 4"| E["4"]
+  E -->|"mom: 3, dad: 1"| F["1<br>(mom's first city:<br>the cycle is closed)"]
+```
+
+## Example
+
+The example crosses the two parents of the [running example](../permutation_crossovers.qmd#the-running-example):
+
+| | tour | length |
+|---|---|---:|
+| mom | `1 2 3 4 5 6 7 8` | 176 |
+| dad | `3 7 5 1 6 8 2 4` | 274 |
+
+Positions are counted from 0.
+
+- Sister, first cycle: dad's first city is 3; mom has 3 at position 2, where dad has 5; mom has 5 at position 4, where dad has 6; then 8, 4 and 1, which is mom's first city (the diagram above): `3 5 6 8 4 1`.
+- What is left is mom's `2 7` and dad's `7 2` (positions 1 and 6); the second cycle starts with dad's 7, mom has 7 at position 6, where dad has 2, which is mom's first city left: `7 2`.
+- Brother: mom's first city 1; dad has 1 at position 3, where mom has 4; then 8, 6, 5 and 3, dad's first city: `1 4 8 6 5 3`; then mom's 2 and 7: `2 7`.
+
+In the table, [blue]{.seg} cities are the first cycle (positions 0, 2, 3, 4, 5, 7) and [orange]{.fill} cities the second (positions 1 and 6):
+
+| | | | | | | | | |
+|---|---|---|---|---|---|---|---|---|
+| sister | [3]{.seg} | [5]{.seg} | [6]{.seg} | [8]{.seg} | [4]{.seg} | [1]{.seg} | [7]{.fill} | [2]{.fill} |
+| brother | [1]{.seg} | [4]{.seg} | [8]{.seg} | [6]{.seg} | [5]{.seg} | [3]{.seg} | [2]{.fill} | [7]{.fill} |
+
+| | tour | length |
+|---|---|---:|
+| sister | `3 5 6 8 4 1 7 2` | 234 |
+| brother | `1 4 8 6 5 3 2 7` | 234 |
+
+Each cycle of the brother is the sister's reversed; here the two children are even the same tour in opposite directions (the brother read backwards from his 7 is `7 2 3 5 6 8 4 1`, the sister started at 7).
+[CX](cx.qmd) puts the same cycles at their positions instead: `1 7 3 4 5 6 2 8` and `3 2 5 1 6 8 7 4`.
+
+## What it is good for
+
+Two neighbours in a child are, apart from where one cycle ends and the next starts, a city of mom and the city dad has at the same position.
+That relation has nothing to do with which cities are next to each other in the parents, so a child keeps neither the parents' edges nor their positions nor their order: on random tours of 100 and 1000 cities, ICX children share about 4 % and 0.4 % of their edges with the parents, the same as a random tour.
+Two copies of the same tour give that tour back (every city is a cycle of its own), and if dad is mom shifted by one position, the sister is mom's tour (shifted, or reversed for a shift the other way); shifted by two, she takes every second city of mom.
+
+@hussain2018 compared ICX with PMX, OX, CX and CX2 on ten TSPLIB instances, five symmetric (gr21, bays29, dantzig42, eil76, brg180) and five asymmetric (including ft53), 30 runs each, with two-sample t-tests: ICX was better than or equal to the others on most instances; CX2 was better on dantzig42.
+
+## Other versions
+
+ICX extends CX2, the modified cycle crossover of Hussain et al. (2017), which follows the same steps but builds the two children at the same time, a city for one and then a city for the other; Pyevolve3 does not have CX2 yet.
+
+The code reproduces both examples of @hussain2018 (parents `3 4 8 2 7 1 6 5` and `4 2 5 1 6 8 3 7` give `4 2 1 8 5 7 6 3` and `3 6 7 5 8 1 2 4` in one cycle; parents `1 2 3 4 5 6 7 8` and `6 8 4 3 1 2 5 7` give `6 2 8 7 5 1 4 3` and `1 5 7 8 2 6 3 4` in two); `tests/test_crossovers_literature.py` checks them, and `tests/test_crossovers_G1DListTspPermutations2.py` checks that following the cycles in the full parents gives the children of the paper's description, which removes the placed cities after each cycle.
+
+## References
+
+The improved cycle crossover is from @hussain2018.
+
+::: {#refs}
+:::
