@@ -64,7 +64,7 @@ on:
         default: "generations=1000 population_size=80 mutation_rate=0.5 sorted_share=0.2 sorted_crossover_rate=0.5 random_crossover_rate=0.9 tournament_pool=3"
       db_frequency:
         description: "Record every run for pyevolve_graph: statistics and population every N generations (0 = no database)"
-        default: "10"
+        default: "0"
       costs:
         description: "Costs, key=value pairs: coffin_violation_penalty, roll_change_cost, heat_waste_penalty (per t), carbon_change_penalty (none = heat_size x heat_waste_penalty), thickness_down_factor"
         default: "coffin_violation_penalty=50 roll_change_cost=200 heat_waste_penalty=5 carbon_change_penalty=none thickness_down_factor=2"  # costs.py
