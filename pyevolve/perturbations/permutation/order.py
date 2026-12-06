@@ -32,16 +32,12 @@ def G1DListCrossoverOX(genome, **args):
     if args["count"] >= 1:
         sister = gMom.clone()
         sister.resetStats()
-        dad_middle = set(gDad[c1:c2])  # a set: a list slice here makes the crossover O(n^2)
-        P1 = [c for c in gMom[c2:] + gMom[:c2] if c not in dad_middle]
-        sister.genomeList = P1[listSize - c2:] + gDad[c1:c2] + P1[:listSize - c2]
+        sister.genomeList = _ox_child(gDad.genomeList, gMom.genomeList, c1, c2 - 1)
 
     if args["count"] == 2:
         brother = gDad.clone()
         brother.resetStats()
-        mom_middle = set(gMom[c1:c2])
-        P2 = [c for c in gDad[c2:] + gDad[:c2] if c not in mom_middle]
-        brother.genomeList = P2[listSize - c2:] + gMom[c1:c2] + P2[:listSize - c2]
+        brother.genomeList = _ox_child(gMom.genomeList, gDad.genomeList, c1, c2 - 1)
 
     checkTspListIntegrity(gMom, gDad, sister, brother)
 
@@ -195,6 +191,14 @@ def G1DListCrossoverMPX(genome, **args):
     return (sister, brother)
 
 
+def _nwox_child(segment_parent, order_parent, c1, c2):
+    """NWOX child: ``segment_parent[c1:c2]`` stays in place, the other cities in ``order_parent``'s order, without wrapping around."""  # noqa: E501
+    segment = segment_parent[c1:c2]
+    in_segment = set(segment)  # a set: a list slice here makes the crossover O(n^2)
+    fill = [city for city in order_parent if city not in in_segment]
+    return fill[:c1] + segment + fill[c1:]
+
+
 def G1DListCrossoverOX6(genome, **kwargs):
     """The OX6 crossover for G1DList, the non-wrapping order crossover (NWOX).
 
@@ -221,20 +225,14 @@ def G1DListCrossoverOX6(genome, **kwargs):
     if kwargs["count"] >= 1:
         sister = g_mom.clone()
         sister.resetStats()
-        mom_segment = g_mom.genomeList[c1:c2]
-        in_segment = set(mom_segment)  # a set: a list slice here makes the crossover O(n^2)
-        p1 = [c for c in g_dad.genomeList if c not in in_segment]
-        sister.genomeList = p1[:c1] + mom_segment + p1[c1:]
+        sister.genomeList = _nwox_child(g_mom.genomeList, g_dad.genomeList, c1, c2)
 
         assert list_size == len(sister)
 
     if kwargs["count"] == 2:
         brother = g_dad.clone()
         brother.resetStats()
-        dad_segment = g_dad.genomeList[c1:c2]
-        in_segment = set(dad_segment)
-        p2 = [c for c in g_mom.genomeList if c not in in_segment]
-        brother.genomeList = p2[:c1] + dad_segment + p2[c1:]
+        brother.genomeList = _nwox_child(g_dad.genomeList, g_mom.genomeList, c1, c2)
         assert list_size == len(brother)
 
     return sister, brother
@@ -258,16 +256,12 @@ def G1DListCrossoverHX(genome, **kwargs):
     if kwargs["count"] >= 1:
         sister = g_mom.clone()
         sister.resetStats()
-        mom_half = g_mom.genomeList[:half_size]
-        in_half = set(mom_half)  # a set: a list slice here makes the crossover O(n^2)
-        sister.genomeList = mom_half + [c for c in g_dad.genomeList if c not in in_half]
+        sister.genomeList = _nwox_child(g_mom.genomeList, g_dad.genomeList, 0, half_size)
 
     if kwargs["count"] == 2:
         brother = g_dad.clone()
         brother.resetStats()
-        dad_half = g_dad.genomeList[:half_size]
-        in_half = set(dad_half)
-        brother.genomeList = dad_half + [c for c in g_mom.genomeList if c not in in_half]
+        brother.genomeList = _nwox_child(g_dad.genomeList, g_mom.genomeList, 0, half_size)
         assert list_size == len(brother)
 
     assert list_size == len(sister)
