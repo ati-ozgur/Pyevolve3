@@ -1,0 +1,90 @@
+# PPX: precedence preservative crossover
+
+Part of [Permutation crossovers](../permutation_crossovers.qmd), position-based family.
+
+| | |
+|---|---|
+| name in `pyevolve.planning.CROSSOVERS` | `"PPX"` |
+| function | `G1DListCrossoverPPX` |
+| what a child keeps | the order of every pair of cities from one of the parents |
+| random draws | 2 positions |
+| needs distances | no |
+| time per call (two 3500-city parents) | 0.9 ms |
+
+## How it works
+
+PPX builds a child from left to right, each time taking the first city of one parent that the child does not have yet:
+
+1. Two positions `i` and `j` are drawn from 0 to n - 1; they may be equal.
+2. For the steps from `min(i, j)` to `max(i, j)` the sister takes **dad's** next city, for all other steps **mom's**.
+3. At each step she appends the first city of that parent, read from the left, that she does not have yet.
+
+So the sister starts with mom's first `min(i, j)` cities, then takes `|i - j| + 1` cities in dad's order, then the rest in mom's order.
+The brother is made the same way with the parents swapped, with the same two positions: dad's cities, then mom's in the middle steps, then dad's again.
+
+```{mermaid}
+flowchart LR
+  A["steps 0-1: mom's next city"] --> B["steps 2-4: dad's next city"]
+  B --> C["steps 5-7: mom's next city"]
+  C --> S["sister: 1 2 3 7 5 4 6 8"]
+```
+
+## Example
+
+The example crosses the two parents of the [running example](../permutation_crossovers.qmd#the-running-example):
+
+| | tour | length |
+|---|---|---:|
+| mom | `1 2 3 4 5 6 7 8` | 176 |
+| dad | `3 7 5 1 6 8 2 4` | 274 |
+
+With positions 2 and 4 drawn, steps 2, 3 and 4 take dad's next city:
+
+| step | from | first city not yet in the sister | sister |
+|---|---|---|---|
+| 0 | mom | 1 | `1` |
+| 1 | mom | 2 | `1 2` |
+| 2 | dad | 3 | `1 2 3` |
+| 3 | dad | 7 | `1 2 3 7` |
+| 4 | dad | 5 | `1 2 3 7 5` |
+| 5 | mom | 4 (1, 2 and 3 are placed) | `1 2 3 7 5 4` |
+| 6 | mom | 6 (5 is placed) | `1 2 3 7 5 4 6` |
+| 7 | mom | 8 (7 is placed) | `1 2 3 7 5 4 6 8` |
+
+The brother takes dad's 3 and 7, mom's next three 1, 2 and 4, then dad's 5, 6 and 8.
+
+| | tour | length |
+|---|---|---:|
+| sister | `1 2 [3 7 5] 4 6 8` | 232 |
+| brother | `3 7 [1 2 4] 5 6 8` | 209 |
+
+If the two positions are equal, one city comes from the other parent; if they are 0 and n - 1, the sister is a copy of dad and the brother of mom.
+
+## What it is good for
+
+A city is always appended after the cities placed before it, and each parent is read from the left, so every pair of cities in a child is in the order one of the parents has it, and a pair that both parents have in the same order keeps that order.
+That is what matters in scheduling, where a job's position relative to the others (which comes first) decides the cost, and where precedence constraints shared by the parents should not be broken; @bierwirth1996 designed PPX for the job shop.
+In the landscape analysis of @cicirello2023, PPX beat mutation alone on precedences but on no other feature: it breaks many edges and keeps few positions; on directed edges it only began to beat mutation alone in long runs.
+@chen1999, on flow shops with sequence-dependent set-up times and earliness and tardiness costs, found its results about ten times worse than those of the uniform order-based crossover ([POS](pos.qmd)) when starting from random sequences; his explanation is that it keeps every precedence the parents share, so it converges early on those of the random first population.
+When precedence constraints from a heuristic restricted the search (and were not too tight), PPX converged much faster and was about 40 % better within his budget of 200,000 solutions, though given enough time the uniform order-based crossover could still catch up.
+
+## Other versions
+
+| version | which parent gives the next city | children | in Pyevolve3 |
+|---|---|---|---|
+| two-point, @bierwirth1996 as @cicirello2023 and Chips-n-Salsa describe it | the other parent between two drawn positions | 1 in the paper, 2 here and in Chips-n-Salsa | **PPX** (this page) |
+| uniform, @bierwirth1996; @chen1999 | a coin per step | 1 in the paper, 2 in Chips-n-Salsa | none yet |
+
+@bierwirth1996 call both versions PPX; @cicirello2023 calls the uniform one UPPX.
+We could not get the paper: the description here follows @cicirello2023 and the `PrecedencePreservativeCrossover` of Chips-n-Salsa.
+
+The code reproduces the example of @cicirello2023 and Chips-n-Salsa (parents `7 6 5 4 3 2 1 0` and `0 1 2 3 4 5 6 7` with positions 3 and 5 give `7 6 5 0 1 2 4 3` and `0 1 2 7 6 5 3 4`); `tests/test_crossovers_literature.py` checks it.
+`tests/test_permutation_invariants.py` checks that every pair of cities in a child is in the order of one of the parents.
+
+## References
+
+The precedence preservative crossover was proposed by @bierwirth1996 for the job shop scheduling problem.
+@cicirello2023 describes the two-point and uniform versions with examples and compares them on landscapes where positions, edges or precedences matter; @chen1999 describes the uniform version and uses it on flow shops.
+
+::: {#refs}
+:::

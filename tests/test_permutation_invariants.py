@@ -39,6 +39,7 @@ PERMUTATION_CROSSOVERS = (
     cycle.G1DListCrossoverICX,
     cycle.G1DListCrossoverCX2,
     mapping.G1DListCrossoverUPMX,
+    order.G1DListCrossoverPPX,
 )
 
 PERMUTATION_MUTATORS = (
@@ -409,6 +410,26 @@ class UPMXIsPMXOnASegmentTestCase(unittest.TestCase):
                 with patch.object(mapping, "rand_random", side_effect=draws):
                     upmx = mapping.G1DListCrossoverUPMX(None, mom=mom, dad=dad, count=2)
                 self.assertEqual([c.genomeList for c in upmx], [c.genomeList for c in pmx])
+
+
+PRECEDENCE_PRESERVING_CROSSOVERS = (order.G1DListCrossoverPPX,)
+
+
+class PrecedencesComeFromAParentTestCase(unittest.TestCase):
+    """PPX: every pair of cities in a child is in the order one of the parents gives it."""
+
+    def test_every_precedence_is_a_parents(self):
+        for crossover in PRECEDENCE_PRESERVING_CROSSOVERS:
+            for seed in range(150):
+                with self.subTest(crossover=crossover.__name__, seed=seed):
+                    mom, dad = _random_parents(seed)
+                    mom_at, dad_at = ({city: k for k, city in enumerate(p.genomeList)} for p in (mom, dad))
+                    random.seed(seed)
+                    for child in crossover(None, mom=mom, dad=dad, count=2):
+                        tour = child.genomeList
+                        for k, a in enumerate(tour):
+                            for b in tour[k + 1:]:
+                                self.assertTrue(mom_at[a] < mom_at[b] or dad_at[a] < dad_at[b], (a, b))
 
 
 class IPMXIsPMXWithSortedSegmentTestCase(unittest.TestCase):

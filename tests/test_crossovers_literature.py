@@ -495,3 +495,15 @@ class UPMXLiteratureTestCase(TestCase):
         self.assertEqual(brother, [1, 2, 4, 5, 3, 6, 7, 0])
         self.assertEqual(sister, [7, 6, 0, 4, 2, 5, 1, 3])
 
+
+class PPXLiteratureTestCase(TestCase):
+    """PPX, two-point: mom's cities, then dad's from the first to the second drawn position, then mom's again."""
+
+    def test_cicirello_2023_and_chips_n_salsa(self):
+        # p1 = 7 6 5 4 3 2 1 0 and p2 = 0 1 2 3 4 5 6 7 with i = 3 and j = 5:
+        # c1 = 7 6 5 0 1 2 4 3, our sister, and c2 = 0 1 2 7 6 5 3 4, our brother.
+        for draws in ([3, 5], [5, 3]):
+            sister, brother = _cross(order.G1DListCrossoverPPX, [7, 6, 5, 4, 3, 2, 1, 0], list(range(8)), draws)
+            self.assertEqual(sister, [7, 6, 5, 0, 1, 2, 4, 3])
+            self.assertEqual(brother, [0, 1, 2, 7, 6, 5, 3, 4])
+

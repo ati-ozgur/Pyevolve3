@@ -1,4 +1,4 @@
-"""Order and position based permutation crossovers: OX, OX2, OX6, POS, MPX, HX, TPX and cut and crossfill.
+"""Order and position based permutation crossovers: OX, OX2, OX6, POS, MPX, HX, TPX, cut and crossfill and PPX.
 
 Each child keeps part of one parent in place and takes the other cities in the order the other parent visits them.
 """
@@ -337,3 +337,51 @@ def G1DListCrossoverCutCrossfill(genome, **args):
         brother.genomeList = _cut_crossfill_list(gDad.genomeList, gMom.genomeList, cut, after_cut)
 
     return (sister, brother)
+
+
+def _ppx_child(first, second, from_second):
+    """PPX child: step ``k`` appends the first unplaced city of ``second`` if ``from_second[k]``, else of ``first``.
+
+    Every pair of cities keeps the order one of the parents gives it; a pair in the same order in both keeps it.
+    """
+    placed, child = set(), []
+    pointers = {False: iter(first), True: iter(second)}
+    for take_second in from_second:
+        parent = pointers[take_second]
+        city = next(parent)
+        while city in placed:
+            city = next(parent)
+        child.append(city)
+        placed.add(city)
+    return child
+
+
+def G1DListCrossoverPPX(genome, **kwargs):
+    """
+    Precedence preservative crossover (PPX) of Bierwirth, Mattfeld and Kopfer (1996), the two-point version.
+
+    Two positions ``i`` and ``j`` are drawn from 0 to n - 1 (they may be equal), and the steps from ``min(i, j)`` to ``max(i, j)`` take dad's next city, the other steps mom's: at each step the sister appends the first city of that parent she does not have yet.
+    So she starts with mom's first ``min(i, j)`` cities, then takes ``|i - j| + 1`` cities in dad's order, then the rest in mom's order.
+    The brother is made the same way with the parents swapped, with the same two positions; the paper makes one child, Cicirello (2023) both.
+
+    Reference: C. Bierwirth, D. C. Mattfeld and H. Kopfer, On permutation representations for scheduling problems, Parallel Problem Solving from Nature (PPSN IV), Lecture Notes in Computer Science 1141, 310-318, Springer, 1996.
+    """  # noqa: E501
+    g_mom, g_dad = kwargs["mom"], kwargs["dad"]
+    size = len(g_mom)
+    i, j = rand_randint(0, size - 1), rand_randint(0, size - 1)
+    low, high = min(i, j), max(i, j)
+    from_second = [low <= k <= high for k in range(size)]
+    sister, brother = None, None
+
+    if kwargs["count"] >= 1:
+        sister = g_mom.clone()
+        sister.resetStats()
+        sister.genomeList = _ppx_child(g_mom.genomeList, g_dad.genomeList, from_second)
+
+    if kwargs["count"] == 2:
+        brother = g_dad.clone()
+        brother.resetStats()
+        brother.genomeList = _ppx_child(g_dad.genomeList, g_mom.genomeList, from_second)
+
+    return sister, brother
+

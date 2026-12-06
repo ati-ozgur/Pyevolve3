@@ -7,6 +7,7 @@ from pyevolve.perturbations.permutation import (
     G1DListCrossoverCX2,
     G1DListCrossoverICX,
     G1DListCrossoverOX6,
+    G1DListCrossoverPPX,
     G1DListCrossoverSRX,
     G1DListCrossoverTPX,
     G1DListCrossoverUPMX,
@@ -378,4 +379,25 @@ class G1DListCrossoverUPMXTestCase(TestCase):
         for u in (0, 1, -0.5, 1.5):
             with self.subTest(u=u), self.assertRaises(ValueError):
                 self._cross([0.5] * 8, upmx_u=u)
+
+
+class G1DListCrossoverPPXTestCase(TestCase):
+    _genome = staticmethod(G1DListCrossoverICXTestCase._genome)
+
+    def _cross(self, draws, count=2):
+        mom, dad = self._genome([1, 2, 3, 4, 5, 6, 7, 8]), self._genome([3, 7, 5, 1, 6, 8, 2, 4])
+        with patch("pyevolve.perturbations.permutation.order.rand_randint", side_effect=draws):
+            children = G1DListCrossoverPPX(None, mom=mom, dad=dad, count=count)
+        return [None if child is None else child.genomeList for child in children]
+
+    def test_running_example(self):
+        # Positions 2 to 4: the sister takes mom's 1 2, dad's next three 3 7 5, then mom's 4 6 8.
+        self.assertEqual(self._cross([2, 4]), [[1, 2, 3, 7, 5, 4, 6, 8], [3, 7, 1, 2, 4, 5, 6, 8]])
+        self.assertEqual(self._cross([4, 2], count=1), [[1, 2, 3, 7, 5, 4, 6, 8], None])
+
+    def test_equal_positions_take_one_city_from_the_other_parent(self):
+        self.assertEqual(self._cross([4, 4]), [[1, 2, 3, 4, 7, 5, 6, 8], [3, 7, 5, 1, 2, 6, 8, 4]])
+
+    def test_all_positions_give_the_other_parent(self):
+        self.assertEqual(self._cross([0, 7]), [[3, 7, 5, 1, 6, 8, 2, 4], [1, 2, 3, 4, 5, 6, 7, 8]])
 

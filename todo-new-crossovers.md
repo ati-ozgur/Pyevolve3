@@ -140,12 +140,12 @@ Every reference of Table 6, to check for crossover operators to add; the details
 ## From Chips-n-Salsa (Cicirello)
 
 The permutation crossovers of Cicirello's Java library Chips-n-Salsa (package `org.cicirello.search.operators.permutations`, <https://chips-n-salsa.cicirello.org/>), described and compared in Cicirello (2023) (`cicirello2023` in `docs/source/references.bib`).
-Already implemented: CX (`CX1`), edge recombination (`ERX` with `erx_plain`), enhanced edge recombination (`ERX`), NWOX (`OX6`), OX2 (`OX2`, with `u` fixed at ½), PMX (`PMX`), UPMX (`UPMX`) and UOBX (`POS`, with `u` fixed at ½).
+Already implemented: CX (`CX1`), edge recombination (`ERX` with `erx_plain`), enhanced edge recombination (`ERX`), NWOX (`OX6`), OX2 (`OX2`, with `u` fixed at ½), PMX (`PMX`), UPMX (`UPMX`), PPX (`PPX`, the two-point version) and UOBX (`POS`, with `u` fixed at ½).
 
 - **PBX (position-based crossover)**, Barecke and Detyniecki, "Memetic algorithms for inexact graph matching", IEEE CEC 2007, pp. 4238-4245, doi:10.1109/CEC.2007.4425024 (`PositionBasedCrossover`).
   Not Syswerda's position-based crossover (that is `POS`): it chooses cities, each with probability ½, and a chosen city takes its position from the other parent; cities that clash try the other parent's position, and leftovers fill the empty positions from left to right, so a child inherits most positions from both parents.
   The Chips-n-Salsa example: parents `2 5 1 4 3 0` and `5 4 3 2 1 0` with cities 5 and 1 chosen give `5 2 1 4 3 0` and `4 5 3 2 1 0`.
   Read the original paper before implementing.
-- **PPX (precedence preservative crossover)**, two-point and uniform versions (`PrecedencePreservativeCrossover`, `UniformPrecedencePreservativeCrossover`): builds a child by taking the next unplaced city from one parent or the other; suits scheduling problems such as the steel sequencing.
+- **UPPX (uniform precedence preservative crossover)** (`UniformPrecedencePreservativeCrossover`): PPX with a coin per step choosing the parent, with probability `u` (½ in Bierwirth et al. 1996); the two-point version is implemented (`PPX`).
 - **OX as Cicirello describes it** (`OrderCrossover`): reads the other parent from the start, where `OX` reads it from the second cut point; both fill the free positions from the second cut point, wrapping around (see the table in `ox.qmd`); would be an option of `OX`.
 - **Parameter `u`** for `OX2` and `POS` (the probability that a position is chosen), as in Chips-n-Salsa's `OrderCrossoverTwo` and `UniformOrderBasedCrossover`.
