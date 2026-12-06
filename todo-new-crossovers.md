@@ -147,5 +147,5 @@ Already implemented: CX (`CX1`), edge recombination (`ERX` with `erx_plain`), en
   The Chips-n-Salsa example: parents `2 5 1 4 3 0` and `5 4 3 2 1 0` with cities 5 and 1 chosen give `5 2 1 4 3 0` and `4 5 3 2 1 0`.
   Read the original paper before implementing.
 - **PPX (precedence preservative crossover)**, two-point and uniform versions (`PrecedencePreservativeCrossover`, `UniformPrecedencePreservativeCrossover`): builds a child by taking the next unplaced city from one parent or the other; suits scheduling problems such as the steel sequencing.
-- **OX as Cicirello describes it** (`OrderCrossover`): fills from the second cut point, wrapping around, where `OX` fills from the start (see the table in `ox.qmd`); would be an option of `OX`.
+- **OX as Cicirello describes it** (`OrderCrossover`): reads the other parent from the start, where `OX` reads it from the second cut point; both fill the free positions from the second cut point, wrapping around (see the table in `ox.qmd`); would be an option of `OX`.
 - **Parameter `u`** for `OX2` and `POS` (the probability that a position is chosen), as in Chips-n-Salsa's `OrderCrossoverTwo` and `UniformOrderBasedCrossover`.
