@@ -41,6 +41,7 @@ PERMUTATION_CROSSOVERS = (
     mapping.G1DListCrossoverUPMX,
     order.G1DListCrossoverPPX,
     order.G1DListCrossoverUPPX,
+    order.G1DListCrossoverPBX,
 )
 
 PERMUTATION_MUTATORS = (
@@ -431,6 +432,26 @@ class PrecedencesComeFromAParentTestCase(unittest.TestCase):
                         for k, a in enumerate(tour):
                             for b in tour[k + 1:]:
                                 self.assertTrue(mom_at[a] < mom_at[b] or dad_at[a] < dad_at[b], (a, b))
+
+
+class PBXKeepsSharedPositionsTestCase(unittest.TestCase):
+    """PBX: a city at the same position in both parents is at that position in both children."""
+
+    def test_shared_positions_are_kept(self):
+        for seed in range(150):
+            with self.subTest(seed=seed):
+                mom, dad = _random_parents(seed)
+                rng = random.Random(seed)
+                moved = rng.sample(range(len(mom)), rng.randint(2, len(mom)))
+                cities = [mom.genomeList[k] for k in moved]
+                rng.shuffle(cities)
+                dad.genomeList = list(mom.genomeList)
+                for k, city in zip(moved, cities):
+                    dad.genomeList[k] = city
+                shared = [k for k in range(len(mom)) if mom.genomeList[k] == dad.genomeList[k]]
+                random.seed(seed)
+                for child in order.G1DListCrossoverPBX(None, mom=mom, dad=dad, count=2):
+                    self.assertEqual([child.genomeList[k] for k in shared], [mom.genomeList[k] for k in shared])
 
 
 class IPMXIsPMXWithSortedSegmentTestCase(unittest.TestCase):

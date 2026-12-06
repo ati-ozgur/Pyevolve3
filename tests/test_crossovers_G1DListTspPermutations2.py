@@ -7,6 +7,7 @@ from pyevolve.perturbations.permutation import (
     G1DListCrossoverCX2,
     G1DListCrossoverICX,
     G1DListCrossoverOX6,
+    G1DListCrossoverPBX,
     G1DListCrossoverPPX,
     G1DListCrossoverSRX,
     G1DListCrossoverTPX,
@@ -428,4 +429,35 @@ class G1DListCrossoverUPPXTestCase(TestCase):
         for u in (0, 1, -0.5, 1.5):
             with self.subTest(u=u), self.assertRaises(ValueError):
                 self._cross([0.5] * 8, uppx_u=u)
+
+
+class G1DListCrossoverPBXTestCase(TestCase):
+    _genome = staticmethod(G1DListCrossoverICXTestCase._genome)
+
+    def _cross(self, traversal, swapped, count=2):
+        mom, dad = self._genome([1, 2, 3, 4, 5, 6, 7, 8]), self._genome([3, 7, 5, 1, 6, 8, 2, 4])
+        draws = [0.0 if city in swapped else 0.9 for city in traversal]
+        with patch("pyevolve.perturbations.permutation.order.rand_sample", return_value=traversal), patch(
+            "pyevolve.perturbations.permutation.order.rand_random", side_effect=draws
+        ):
+            children = G1DListCrossoverPBX(None, mom=mom, dad=dad, count=count)
+        return [None if child is None else child.genomeList for child in children]
+
+    def test_running_example(self):
+        # The sister puts 2, 1 and 7 at their positions in dad, the others at theirs in mom.
+        # 4 finds its position in mom taken by 1 and its position in dad by 8, so it fills the empty position 0.
+        traversal = [5, 2, 8, 1, 6, 3, 7, 4]
+        self.assertEqual(self._cross(traversal, {2, 1, 7}), [[4, 7, 3, 1, 5, 6, 2, 8], [1, 2, 5, 3, 6, 8, 7, 4]])
+        self.assertEqual(self._cross(traversal, {2, 1, 7}, count=1), [[4, 7, 3, 1, 5, 6, 2, 8], None])
+
+    def test_a_city_whose_position_is_taken_tries_the_other_parents(self):
+        # 3 and 7 find their positions in dad taken by 1 and 2, so the sister puts them back at their positions in mom.
+        traversal = [1, 2, 3, 4, 5, 6, 7, 8]
+        self.assertEqual(self._cross(traversal, {3, 7}), [[1, 2, 3, 4, 5, 6, 7, 8], [5, 7, 3, 1, 6, 8, 2, 4]])
+
+    def test_no_city_or_every_city_chosen_gives_the_parents(self):
+        traversal = [5, 2, 8, 1, 6, 3, 7, 4]
+        parents = [[1, 2, 3, 4, 5, 6, 7, 8], [3, 7, 5, 1, 6, 8, 2, 4]]
+        self.assertEqual(self._cross(traversal, set()), parents)
+        self.assertEqual(self._cross(traversal, set(traversal)), parents[::-1])
 

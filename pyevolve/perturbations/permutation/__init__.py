@@ -1,6 +1,6 @@
 """Permutation crossovers for G1DList, for the TSP and related routing problems.
 
-One module per family: `order` (OX, OX2, OX6, POS, MPX, HX, TPX, cut and crossfill, PPX, UPPX), `mapping` (PMX, EPMX, UPMX, PropMC), `cycle` (CX, CX1, ICX, CX2), `edge` (ERX), `greedy` (GX, IGX, SCX) and `subtour` (SRX, CSOX, CSRX).
+One module per family: `order` (OX, OX2, OX6, POS, MPX, HX, TPX, cut and crossfill, PPX, UPPX, PBX), `mapping` (PMX, EPMX, UPMX, PropMC), `cycle` (CX, CX1, ICX, CX2), `edge` (ERX), `greedy` (GX, IGX, SCX) and `subtour` (SRX, CSOX, CSRX).
 Every crossover is re-exported here, so ``from pyevolve.perturbations.permutation import G1DListCrossoverPMX`` works.
 To mock a crossover's random draws, patch the ``rand_*`` names of its family module, e.g. ``pyevolve.perturbations.permutation.order.rand_randint``.
 
@@ -31,6 +31,7 @@ from .order import (
     G1DListCrossoverOX,
     G1DListCrossoverOX2,
     G1DListCrossoverOX6,
+    G1DListCrossoverPBX,
     G1DListCrossoverPOS,
     G1DListCrossoverPPX,
     G1DListCrossoverTPX,
@@ -57,6 +58,7 @@ __all__ = [
     "G1DListCrossoverOX",
     "G1DListCrossoverOX2",
     "G1DListCrossoverOX6",
+    "G1DListCrossoverPBX",
     "G1DListCrossoverPMX",
     "G1DListCrossoverPOS",
     "G1DListCrossoverPPX",

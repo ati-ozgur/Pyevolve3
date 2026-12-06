@@ -78,6 +78,7 @@ website:
               - crossovers/pos.qmd
               - crossovers/ox2.qmd
               - crossovers/ppx.qmd
+              - crossovers/pbx.qmd
               - crossovers/propmc.qmd
               - crossovers/csox.qmd
               - crossovers/erx.qmd

@@ -1,9 +1,9 @@
-"""Order and position based permutation crossovers: OX, OX2, OX6, POS, MPX, HX, TPX, cut and crossfill, PPX and UPPX.
+"""Order and position based permutation crossovers: OX, OX2, OX6, POS, MPX, HX, TPX, cut and crossfill, PPX, UPPX, PBX.
 
 Each child keeps part of one parent in place and takes the other cities in the order the other parent visits them.
 """
 
-from random import randint as rand_randint, random as rand_random
+from random import randint as rand_randint, random as rand_random, sample as rand_sample
 
 from ... import Util
 from ._common import _empty_child, _positions
@@ -415,6 +415,64 @@ def G1DListCrossoverUPPX(genome, **kwargs):
         brother = g_dad.clone()
         brother.resetStats()
         brother.genomeList = _ppx_child(g_dad.genomeList, g_mom.genomeList, from_other)
+
+    return sister, brother
+
+
+def _pbx_child(order, target, alternate):
+    """PBX child: each city of ``order`` goes to ``target[city]``, if taken later to ``alternate[city]``, else anywhere.
+
+    Step 3 of Barecke and Detyniecki puts the cities of ``order`` at their targets and keeps those that collide.
+    Step 4 tries the kept ones, in the same order, at their alternate positions.
+    Step 5 puts the rest, still in that order, into the empty positions from left to right.
+    """
+    child = [None] * len(order)
+    kept = []
+    for city in order:
+        if child[target[city]] is None:
+            child[target[city]] = city
+        else:
+            kept.append(city)
+    still_kept = []
+    for city in kept:
+        if child[alternate[city]] is None:
+            child[alternate[city]] = city
+        else:
+            still_kept.append(city)
+    empty = (position for position, city in enumerate(child) if city is None)
+    for city, position in zip(still_kept, empty):
+        child[position] = city
+    return child
+
+
+def G1DListCrossoverPBX(genome, **kwargs):
+    """
+    Position-based crossover (PBX) of Barecke and Detyniecki (2007), their "strict position based crossover".
+
+    The cities are taken in a random order, and each is chosen with probability 1/2 to swap its positions.
+    The sister puts a city at its position in mom, a chosen city at its position in dad; the brother the other way round.
+    A city whose position is taken goes, after all cities are placed, to its position in the other parent if that is free; the cities left fill the empty positions from left to right, in the random order.
+    So each child keeps the positions of about half its cities from each parent, and a city at the same position in both parents keeps it.
+
+    Reference: T. Barecke and M. Detyniecki, Memetic algorithms for inexact graph matching, 2007 IEEE Congress on Evolutionary Computation (CEC 2007), 4238-4245, doi:10.1109/CEC.2007.4425024.
+    """  # noqa: E501
+    g_mom, g_dad = kwargs["mom"], kwargs["dad"]
+    mom_at, dad_at = _positions(g_mom.genomeList), _positions(g_dad.genomeList)
+    order = rand_sample(g_mom.genomeList, len(g_mom))
+    swap = {city for city in order if rand_random() < 0.5}
+    first = {city: dad_at[city] if city in swap else mom_at[city] for city in order}
+    second = {city: mom_at[city] if city in swap else dad_at[city] for city in order}
+    sister, brother = None, None
+
+    if kwargs["count"] >= 1:
+        sister = g_mom.clone()
+        sister.resetStats()
+        sister.genomeList = _pbx_child(order, first, second)
+
+    if kwargs["count"] == 2:
+        brother = g_dad.clone()
+        brother.resetStats()
+        brother.genomeList = _pbx_child(order, second, first)
 
     return sister, brother
 

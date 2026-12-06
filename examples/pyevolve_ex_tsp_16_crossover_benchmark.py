@@ -1,7 +1,7 @@
 """TSP crossover benchmark with a fixed protocol, for results that can go into a paper.
 
 Every crossover runs on every instance with every seed under one GA budget; the tour lengths are TSPLIB lengths, so the gaps compare with the published optima.
-The default protocol: all 25 permutation crossovers of the package (the 11 ``run_tsp`` ones plus CX1, CutCrossfill, OX6, HX, SRX, PropMC, TPX, CSOX, CSRX, ICX, CX2, UPMX, PPX and UPPX) on ten TSPLIB instances of 26-105 cities, seeds 1-10, 1000 generations of 100 tours, with tournament selection and swap mutation (2500 runs, about 4-5 CPU-hours: roughly 35-40 minutes on 8 cores).
+The default protocol: all 26 permutation crossovers of the package (the 11 ``run_tsp`` ones plus CX1, CutCrossfill, OX6, HX, SRX, PropMC, TPX, CSOX, CSRX, ICX, CX2, UPMX, PPX, UPPX and PBX) on ten TSPLIB instances of 26-105 cities, seeds 1-10, 1000 generations of 100 tours, with tournament selection and swap mutation (2600 runs, about 4-5 CPU-hours: roughly 35-40 minutes on 8 cores).
 
 Runs are appended to ``<results-dir>/runs.csv`` as they finish and a rerun skips the finished ones, so an interrupted benchmark resumes where it stopped.
 At the end ``report.md``, ``table.tex`` (booktabs) and the critical difference diagram ``cd_diagram.pdf`` / ``.png`` are written (Friedman test and Nemenyi post-hoc test over the instances, Demšar 2006).

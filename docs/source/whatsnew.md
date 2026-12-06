@@ -42,6 +42,16 @@ What's new on the release 0.8:
 > 1 to n - 2 into `[0, r1)`, `[r1, r2)` and `[r2, n)`, as in the paper (2022), and no longer fails on tours of two
 > cities (tours of fewer than four cities give copies of the parents). Results of GAs using CSOX change.
 
+**New: PBX, the position-based crossover of Barecke and Detyniecki**
+
+> `G1DListCrossoverPBX` (`"PBX"` in `pyevolve.planning.CROSSOVERS`, now 26 crossovers) is the strict position based
+> crossover of Barecke and Detyniecki (2007): it takes the cities in a random order and chooses each with probability
+> 0.5; the sister puts a chosen city at its position in dad, the others at their positions in mom (the brother the
+> other way round), a city whose position is taken tries its position in the other parent, and the rest fill the
+> empty positions. A child keeps about as many positions from each parent. It is not Syswerda's position-based
+> crossover, `POS`. The examples that compare every crossover and the benchmark of example 16 (now 2600 runs)
+> include it.
+
 **New: PPX and UPPX, the precedence preservative crossovers**
 
 > `G1DListCrossoverPPX` and `G1DListCrossoverUPPX` (`"PPX"` and `"UPPX"` in `pyevolve.planning.CROSSOVERS`, now 25

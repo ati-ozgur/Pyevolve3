@@ -531,3 +531,32 @@ class UPPXLiteratureTestCase(TestCase):
         sister, _ = _uppx("bacefd", "abcdef", {0, 3, 5}, count=1)
         self.assertEqual(sister, _cities("bacedf"))
 
+
+def _pbx(mom, dad, traversal, swapped):
+    """The children of PBX as lists of numbers, with the cities in the order ``traversal`` and ``swapped`` chosen."""
+    traversal, swapped = _cities(traversal), set(_cities(swapped))
+    draws = [0.0 if city in swapped else 0.9 for city in traversal]
+    parents = {"mom": _genome(_cities(mom)), "dad": _genome(_cities(dad))}
+    sample = patch.object(order, "rand_sample", return_value=traversal)
+    with sample, patch.object(order, "rand_random", side_effect=draws):
+        sister, brother = order.G1DListCrossoverPBX(None, count=2, **parents)
+    return sister.genomeList, brother.genomeList
+
+
+class PBXLiteratureTestCase(TestCase):
+    """PBX: a chosen city goes to its position in the other parent, the others stay, and collisions are placed last."""
+
+    def test_barecke_detyniecki_2007_figure_1(self):
+        # P1 = 1 3 4 2 5 and P2 = 4 1 2 3 5, the list shuffled to 3 1 5 2 4 with 3, 1 and 4 selected:
+        # child A = 4 1 2 3 5, our sister, and child B = 1 3 2 4 5, our brother.
+        sister, brother = _pbx([1, 3, 4, 2, 5], [4, 1, 2, 3, 5], [3, 1, 5, 2, 4], [3, 1, 4])
+        self.assertEqual(sister, [4, 1, 2, 3, 5])
+        self.assertEqual(brother, [1, 3, 2, 4, 5])
+
+    def test_chips_n_salsa_position_based_crossover(self):
+        # p1 = 2 5 1 4 3 0 and p2 = 5 4 3 2 1 0, the elements in the order 3 5 0 2 1 4 with 5 and 1 chosen:
+        # c1 = 5 2 1 4 3 0, our sister, and c2 = 4 5 3 2 1 0, our brother.
+        sister, brother = _pbx([2, 5, 1, 4, 3, 0], [5, 4, 3, 2, 1, 0], [3, 5, 0, 2, 1, 4], [5, 1])
+        self.assertEqual(sister, [5, 2, 1, 4, 3, 0])
+        self.assertEqual(brother, [4, 5, 3, 2, 1, 0])
+

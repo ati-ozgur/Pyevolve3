@@ -2,10 +2,10 @@
 title: Permutation crossovers
 ---
 
-This page and its 21 sub-pages, one per crossover (CX1 shares the CX page, UPMX the PMX page, UPPX the PPX page), explain how the permutation crossovers of Pyevolve3 work, for the Traveling Salesperson Problem (TSP) and other problems whose genome is a permutation (a tour, a schedule, a slab sequence).
+This page and its 22 sub-pages, one per crossover (CX1 shares the CX page, UPMX the PMX page, UPPX the PPX page), explain how the permutation crossovers of Pyevolve3 work, for the Traveling Salesperson Problem (TSP) and other problems whose genome is a permutation (a tour, a schedule, a slab sequence).
 Every description follows the code, including where it differs from the textbook version, and every example was produced by running the code.
 
-The crossovers live in the package `pyevolve.perturbations.permutation`, one module per family: `order` (OX, OX2, OX6, POS, MPX, HX, TPX, cut and crossfill), `mapping` (PMX, EPMX, UPMX, PropMC), `cycle` (CX, CX1, ICX, CX2), `edge` (ERX), `greedy` (GX, IGX, SCX) and `subtour` (SRX, CSOX, CSRX).
+The crossovers live in the package `pyevolve.perturbations.permutation`, one module per family: `order` (OX, OX2, OX6, POS, MPX, HX, TPX, cut and crossfill, PPX, UPPX, PBX), `mapping` (PMX, EPMX, UPMX, PropMC), `cycle` (CX, CX1, ICX, CX2), `edge` (ERX), `greedy` (GX, IGX, SCX) and `subtour` (SRX, CSOX, CSRX).
 The package re-exports every crossover.
 `pyevolve.planning.CROSSOVERS` (from `pyevolve.planning.tsp_helper`) maps their short names (`"PMX"`, `"OX"`, ...) to the functions, and the experiments use those names.
 
@@ -71,6 +71,7 @@ Where a crossover draws random numbers, the example fixes them (as the tests do)
 | [OX2](crossovers/ox2.qmd) | `G1DListCrossoverOX2` | one parent, with the cities at random positions of the other put in that one's order | one coin per position | no | 3.4 |
 | [PPX](crossovers/ppx.qmd) | `G1DListCrossoverPPX` | the order of every pair of cities from one of the parents | 2 positions | no | 0.9 |
 | [UPPX](crossovers/ppx.qmd#uppx-uniform-precedence-preservative-crossover) | `G1DListCrossoverUPPX` | the order of every pair of cities from one of the parents | one draw per step | no | 1.2 |
+| [PBX](crossovers/pbx.qmd) | `G1DListCrossoverPBX` | about half its cities at their positions in each parent | an order of the cities, one coin per city | no | 3.5 |
 | [UPMX](crossovers/pmx.qmd#upmx-uniform-partially-matched-crossover) | `G1DListCrossoverUPMX` | one parent's cities at random positions, most other cities at the other's positions | one draw per position | no | 1.1 |
 | [PropMC](crossovers/propmc.qmd) | `G1DListCrossoverPropMC` | sister from PMX, brother from OX, both with the other parent's segment | 2 cut points | no | 0.9 |
 | [CSOX](crossovers/csox.qmd) | `G1DListCrossoverCSOX` | the two shortest of six OX children | 2 cut points | yes | 6.0 |
@@ -88,7 +89,7 @@ A GA makes about one call per two individuals per generation, so a crossover tha
 The crossovers fall into five families:
 
 - **segment-based** (OX, OX6, PMX, EPMX, CutCrossfill, CSRX, HX, TPX, MPX): cut the tour and keep a piece of one parent
-- **position-based** (CX, CX1, ICX, CX2, POS, OX2, PPX, UPPX, UPMX): keep cities at chosen positions (ICX and CX2 only use CX's cycles, PPX and UPPX only the parents' order)
+- **position-based** (CX, CX1, ICX, CX2, POS, OX2, PPX, UPPX, PBX, UPMX): keep cities at chosen positions (ICX and CX2 only use CX's cycles, PPX and UPPX only the parents' order)
 - **combined** (PropMC, CSOX): combine the children of other crossovers
 - **edge-based** (ERX, ER, SRX): keep which cities are next to each other
 - **distance-aware greedy** (GX, VGX, IGX, SCX): build the tour city by city, preferring the shorter edge
@@ -115,6 +116,7 @@ The crossovers fall into five families:
 - [OX2: order-based crossover](crossovers/ox2.qmd): one parent, with the cities at random positions of the other put in that one's order
 - [PPX: precedence preservative crossover](crossovers/ppx.qmd): mom's cities, then dad's next ones between two positions, then mom's again, so every pair of cities keeps a parent's order
 - [UPPX: uniform precedence preservative crossover](crossovers/ppx.qmd#uppx-uniform-precedence-preservative-crossover): PPX with a random parent for each step
+- [PBX: position-based crossover of Barecke and Detyniecki](crossovers/pbx.qmd): random cities at their positions in one parent, the others at theirs in the other, the clashes placed afterwards
 - [UPMX: uniform partially matched crossover](crossovers/pmx.qmd#upmx-uniform-partially-matched-crossover): PMX's swaps at random positions instead of a segment
 
 ## Combined crossovers

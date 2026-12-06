@@ -267,7 +267,7 @@ Place eight queens on a chessboard so that no two attack each other.
 As in the eight-queens example of Eiben and Smith (*Introduction to Evolutionary Computing*), a board is a permutation of the rows 0-7: the queen of column `i` stands in row `board[i]`, so no two queens share a row or a column, and only diagonal attacks are left.
 The penalty of a queen is the number of queens it attacks, the penalty of a board the sum over its queens (twice the number of attacking pairs), and the GA minimizes it; a board with penalty 0 is a solution.
 
-The example solves the problem with each of the 25 crossovers of `pyevolve.planning.CROSSOVERS`, with CutCrossfill as Eiben and Smith fill it (`cutcrossfill_after_cut=True`, "CutCrossfill (E&S)") and with no crossover at all ("none", children are copies of their parents), over `SEEDS` (50) runs each: population `POPULATION_SIZE` (20), crossover rate 1.0, swap mutation with probability 0.2 per child, linear ranking selection (the `GSimpleGA` default) with elitism, at most `GENERATIONS` (500) generations, stopping as soon as a board has penalty 0.
+The example solves the problem with each of the 26 crossovers of `pyevolve.planning.CROSSOVERS`, with CutCrossfill as Eiben and Smith fill it (`cutcrossfill_after_cut=True`, "CutCrossfill (E&S)") and with no crossover at all ("none", children are copies of their parents), over `SEEDS` (50) runs each: population `POPULATION_SIZE` (20), crossover rate 1.0, swap mutation with probability 0.2 per child, linear ranking selection (the `GSimpleGA` default) with elitism, at most `GENERATIONS` (500) generations, stopping as soon as a board has penalty 0.
 With a population of 100 (Eiben and Smith's) a random first population often already holds a solution (92 of the 40320 boards are solutions), and every crossover needs only a few generations; the small population makes the crossovers' differences visible.
 
 The distance-aware crossovers (GX, IGX, SCX, CSOX, SRX, CSRX) need distances between "cities", here rows: the distance from row `a` to row `b` is 1 when queens in rows `a` and `b` of neighbouring columns attack each other (`|a - b| == 1`) and 0 otherwise, so these crossovers prefer to put rows that do not attack next to each other.
@@ -585,7 +585,7 @@ Operators that keep orders mostly together, so the GA does not have to rediscove
 - `make_block_move_mutator`: moves a run of slabs of one order to another position
 - the insertion mutator moves a single slab, which is how orders get split
 
-The example compares the library's 25 permutation crossovers (`CROSSOVERS`: PMX, OX, OX2, CX, CX1, POS, MPX, ERX, EPMX, GX, IGX, SCX, CutCrossfill, OX6, HX, SRX, PropMC, TPX, CSOX, CSRX, ICX, CX2, UPMX, PPX, UPPX from `pyevolve.planning.CROSSOVERS`) wrapped by `make_order_crossover`; the distance-aware ones (GX, IGX, SCX, CSOX, SRX, CSRX) get the model's order-to-order `distance_matrix` (the transition penalties plus the expected cost of a carbon change when heats are scored).
+The example compares the library's 26 permutation crossovers (`CROSSOVERS`: PMX, OX, OX2, CX, CX1, POS, MPX, ERX, EPMX, GX, IGX, SCX, CutCrossfill, OX6, HX, SRX, PropMC, TPX, CSOX, CSRX, ICX, CX2, UPMX, PPX, UPPX, PBX from `pyevolve.planning.CROSSOVERS`) wrapped by `make_order_crossover`; the distance-aware ones (GX, IGX, SCX, CSOX, SRX, CSRX) get the model's order-to-order `distance_matrix` (the transition penalties plus the expected cost of a carbon change when heats are scored).
 The row `none` is a baseline without recombination (the children are copies of the parents): a crossover only helps if it beats `none`.
 Every crossover runs once per seed in `SEEDS` and the table shows the mean and best campaign cost.
 
@@ -620,7 +620,7 @@ Two text options set the problem, as space-separated ``key=value`` pairs (keys l
 - ``--costs``: ``coffin_violation_penalty``, ``roll_change_cost``, ``heat_waste_penalty`` (defaults: the constants of `pyevolve/planning/steel/costs.py`), ``carbon_change_penalty`` (per carbon change between heats; ``none``, the default, = one full heat of waste: ``heat_size x heat_waste_penalty``) and ``thickness_down_factor`` (thinner-next penalty relative to thicker-next, ``THICKNESS_DOWN_FACTOR``)
 
 Every CSV row records both settings, and the report shows them.
-Every crossover of `pyevolve.planning.CROSSOVERS` (PMX, OX, OX2, CX, CX1, POS, MPX, ERX, EPMX, GX, IGX, SCX, CutCrossfill, OX6, HX, SRX, PropMC, TPX, CSOX, CSRX, ICX, CX2, UPMX, PPX, UPPX) and the `none` baseline (children are copies of the parents) is run in two modes:
+Every crossover of `pyevolve.planning.CROSSOVERS` (PMX, OX, OX2, CX, CX1, POS, MPX, ERX, EPMX, GX, IGX, SCX, CutCrossfill, OX6, HX, SRX, PropMC, TPX, CSOX, CSRX, ICX, CX2, UPMX, PPX, UPPX, PBX) and the `none` baseline (children are copies of the parents) is run in two modes:
 
 - **direct**: the standard TSP crossover on the slab permutation; it may split orders anywhere
 - **order**: the same crossover wrapped by `make_order_crossover`, recombining the parents' order sequences; the children keep every order as one block
@@ -737,7 +737,7 @@ Filename: `examples/pyevolve_ex_tsp_15_steel_heats.py`
 TSP crossover benchmark with a fixed protocol, for results that can go into a paper.
 
 Every crossover runs on every instance with every seed under one GA budget; the tour lengths are TSPLIB lengths, so the gaps compare with the published optima.
-The default protocol: all 25 permutation crossovers of the package (the 11 ``run_tsp`` ones plus CX1, CutCrossfill, OX6, HX, SRX, PropMC, TPX, CSOX, CSRX, ICX, CX2, UPMX, PPX and UPPX) on ten TSPLIB instances of 26-105 cities, seeds 1-10, 1000 generations of 100 tours, with tournament selection and swap mutation (2500 runs, about 4-5 CPU-hours: roughly 35-40 minutes on 8 cores).
+The default protocol: all 26 permutation crossovers of the package (the 11 ``run_tsp`` ones plus CX1, CutCrossfill, OX6, HX, SRX, PropMC, TPX, CSOX, CSRX, ICX, CX2, UPMX, PPX, UPPX and PBX) on ten TSPLIB instances of 26-105 cities, seeds 1-10, 1000 generations of 100 tours, with tournament selection and swap mutation (2600 runs, about 4-5 CPU-hours: roughly 35-40 minutes on 8 cores).
 
 Runs are appended to ``<results-dir>/runs.csv`` as they finish and a rerun skips the finished ones, so an interrupted benchmark resumes where it stopped.
 At the end ``report.md``, ``table.tex`` (booktabs) and the critical difference diagram ``cd_diagram.pdf`` / ``.png`` are written (Friedman test and Nemenyi post-hoc test over the instances, Demšar 2006).
