@@ -75,7 +75,7 @@ Two copies of the same tour give that tour back (every city is a cycle of its ow
 
 ## Other versions
 
-ICX extends CX2, the modified cycle crossover of Hussain et al. (2017), which follows the same steps but builds the two children at the same time, a city for one and then a city for the other; Pyevolve3 does not have CX2 yet.
+ICX extends [CX2](cx2.qmd), the modified cycle crossover of @hussain2017, which builds the two children at the same time, a city for one and then a city for the other, two moves along the cycle for the brother and one for the sister.
 
 The code reproduces both examples of @hussain2018 (parents `3 4 8 2 7 1 6 5` and `4 2 5 1 6 8 3 7` give `4 2 1 8 5 7 6 3` and `3 6 7 5 8 1 2 4` in one cycle; parents `1 2 3 4 5 6 7 8` and `6 8 4 3 1 2 5 7` give `6 2 8 7 5 1 4 3` and `1 5 7 8 2 6 3 4` in two); `tests/test_crossovers_literature.py` checks them, and `tests/test_crossovers_G1DListTspPermutations2.py` checks that following the cycles in the full parents gives the children of the paper's description, which removes the placed cities after each cycle.
 

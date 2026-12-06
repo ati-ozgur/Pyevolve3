@@ -379,3 +379,69 @@ def G1DListCrossoverICX(genome, **kwargs):
         brother.genomeList = _icx_child(g_dad.genomeList, g_mom.genomeList)
 
     return sister, brother
+
+
+def _cx2_child(first, second, brother):
+    """One CX2 child of ``first`` (mom) and ``second`` (dad): the sister's cities if not ``brother``, else the brother's.
+
+    A stage starts at the first position left, with ``second``'s city ``x`` there; with ``s(c)`` the city of ``second`` at the position ``first`` has ``c``, the sister takes ``x, s3(x), s6(x), ...`` and the brother ``s2(x), s5(x), ...``, until the brother takes ``first``'s city at that position.
+    The child's cities of the stage are then removed from both parents and the next stage starts (Step 6 of Hussain et al., read for each child with its own cities).
+    A stage whose cities are a whole cycle removes the same positions from both parents, so it is followed in the parents as they are; only after a stage that takes part of a cycle (its length a multiple of 3) are the parents rebuilt.
+    """  # noqa: E501
+    child = []
+    first, second = list(first), list(second)
+    while first:
+        positions = {city: position for position, city in enumerate(first)}
+        used = [False] * len(first)
+        rebuild = False
+        for start in range(len(first)):
+            if used[start]:
+                continue
+            stage, end = [], first[start]
+            city = second[start]
+            while True:
+                two_moves = second[positions[second[positions[city]]]]
+                stage.append(two_moves if brother else city)
+                if two_moves == end:
+                    break
+                city = second[positions[two_moves]]
+            child.extend(stage)
+            taken = set(stage)
+            if all(second[positions[c]] in taken for c in stage):  # a whole cycle: the same positions in both parents
+                for c in stage:
+                    used[positions[c]] = True
+            else:
+                rebuild = True
+                break
+        if not rebuild:
+            break
+        placed = set(child)
+        first = [city for city in first if city not in placed]
+        second = [city for city in second if city not in placed]
+    return child
+
+
+def G1DListCrossoverCX2(genome, **kwargs):
+    """
+    Modified cycle crossover (CX2) of Hussain, Muhammad, Nauman Sajid, Hussain, Mohamd Shoukry and Gani (2017).
+
+    With ``s(c)`` dad's city at the position where mom has ``c``, the sister starts with dad's first city ``x`` and the brother with ``s(s(x))``; each next city of the sister is ``s`` of the brother's last city, each next city of the brother ``s(s(...))`` of the sister's last city, until the brother gets mom's first city.
+    If cities are left, each child's cities are removed from both parents and the same is done on what is left (the paper removes "the same bits" from both parents; when a cycle's length is a multiple of 3 the two children hold different cities, so each child removes its own).
+    CX2 draws no random numbers: two parents always give the same children.
+
+    Reference: A. Hussain, Y. S. Muhammad, M. Nauman Sajid, I. Hussain, A. Mohamd Shoukry and S. Gani, Genetic algorithm for traveling salesman problem with modified cycle crossover operator, Computational Intelligence and Neuroscience 2017 (2017) 7430125, <https://doi.org/10.1155/2017/7430125>.
+    """  # noqa: E501
+    g_mom, g_dad = kwargs["mom"], kwargs["dad"]
+    sister, brother = None, None
+
+    if kwargs["count"] >= 1:
+        sister = g_mom.clone()
+        sister.resetStats()
+        sister.genomeList = _cx2_child(g_mom.genomeList, g_dad.genomeList, brother=False)
+
+    if kwargs["count"] == 2:
+        brother = g_dad.clone()
+        brother.resetStats()
+        brother.genomeList = _cx2_child(g_mom.genomeList, g_dad.genomeList, brother=True)
+
+    return sister, brother

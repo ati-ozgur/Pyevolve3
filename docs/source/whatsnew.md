@@ -26,6 +26,13 @@ What's new on the release 0.8:
 > 1 to n - 2 into `[0, r1)`, `[r1, r2)` and `[r2, n)`, as in the paper (2022), and no longer fails on tours of two
 > cities (tours of fewer than four cities give copies of the parents). Results of GAs using CSOX change.
 
+**New: CX2, the modified cycle crossover**
+
+> `G1DListCrossoverCX2` (`"CX2"` in `pyevolve.planning.CROSSOVERS`, now 22 crossovers) is the crossover of Hussain et
+> al. (2017): it follows the cycles of CX and gives every third city to each child. It draws no random numbers. Where
+> the paper leaves Step 6 open (a cycle whose length is a multiple of 3), each child removes its own cities from the
+> parents. The examples that compare every crossover and the benchmark of example 16 (now 2200 runs) include it.
+
 **New: ICX, the improved cycle crossover**
 
 > `G1DListCrossoverICX` (`"ICX"` in `pyevolve.planning.CROSSOVERS`, now 21 crossovers) is the crossover of Hussain,

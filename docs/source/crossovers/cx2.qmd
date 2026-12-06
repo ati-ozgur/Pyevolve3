@@ -1,0 +1,97 @@
+# CX2: modified cycle crossover
+
+Part of [Permutation crossovers](../permutation_crossovers.qmd), position-based family (it follows the cycles of [CX](cx.qmd)).
+
+| | |
+|---|---|
+| name in `pyevolve.planning.CROSSOVERS` | `"CX2"` |
+| function | `G1DListCrossoverCX2` |
+| what a child keeps | runs of cities along the cycles of CX, every third city to each child |
+| random draws | none |
+| needs distances | no |
+| time per call (two 3500-city parents) | 5.8 ms |
+
+## How it works
+
+Write `s(c)` for **dad's** city at the position where **mom** has `c` (one "move"); following `s` from a city goes round a cycle of [CX](cx.qmd).
+CX2 builds both children together, a city for the sister and then one for the brother:
+
+1. The sister's first city is dad's first city.
+2. The brother's next city is two moves from the sister's last city: `s(s(c))`.
+3. The sister's next city is one move from the brother's last city: `s(c)`.
+4. Steps 2 and 3 are repeated until the brother gets **mom's** first city: this stage is over.
+5. If cities are left, the cities placed are removed from both parents (the parents keep their order), and steps 1 to 4 are done again on what is left.
+
+So along a cycle the sister takes every third city from dad's first city on, and the brother every third city from two moves later.
+When the cycle's length is not a multiple of 3, each child gets the whole cycle, in a different order.
+When it is a multiple of 3, the stage stops after a third of the cycle, and the two children hold different cities; the paper removes "the same bits" from both parents, which then does not exist, so the code removes from both parents the cities **of each child** and goes on separately for each child (see [Other versions](#other-versions)).
+
+CX2 draws no random numbers: the same parents always give the same children.
+
+```{mermaid}
+flowchart LR
+  X["sister: 4<br>(dad's first city)"] -->|"2 moves:<br>4 → 2 → 1"| B1["brother: 1"]
+  B1 -->|"1 move:<br>1 → 8"| S2["sister: 8"]
+  S2 -->|"2 moves:<br>8 → 5 → 7"| B2["brother: 7"]
+  B2 -->|"1 move"| S3["…"]
+```
+
+The diagram is the first example of @hussain2017: mom `3 4 8 2 7 1 6 5`, dad `4 2 5 1 6 8 3 7`, whose single cycle `4 → 2 → 1 → 8 → 5 → 7 → 6 → 3 → 4` has eight cities.
+The sister gets `4 8 6 2 5 3 1 7` and the brother `1 7 4 8 6 2 5 3`, which ends with mom's first city 3.
+
+## Example
+
+The example crosses the two parents of the [running example](../permutation_crossovers.qmd#the-running-example):
+
+| | tour | length |
+|---|---|---:|
+| mom | `1 2 3 4 5 6 7 8` | 176 |
+| dad | `3 7 5 1 6 8 2 4` | 274 |
+
+The cycle from dad's first city 3 is `3 → 5 → 6 → 8 → 4 → 1 → 3`: six cities, a multiple of 3.
+The first stage gives the sister 3 and then 8 (two moves 3 → 5 → 6 give the brother 6, one move 6 → 8 the sister 8), and the brother 6 and 1, mom's first city, which ends the stage after two of the six cities each.
+Each child then goes on with the parents without its own cities, one stage after the other:
+
+| stage | sister: parents left (mom / dad) | sister takes | brother: parents left (mom / dad) | brother takes |
+|---|---|---|---|---|
+| 1 | `1 2 3 4 5 6 7 8` / `3 7 5 1 6 8 2 4` | `3 8` | `1 2 3 4 5 6 7 8` / `3 7 5 1 6 8 2 4` | `6 1` |
+| 2 | `1 2 4 5 6 7` / `7 5 1 6 2 4` | `7` | `2 3 4 5 7 8` / `3 7 5 8 2 4` | `2` |
+| 3 | `1 2 4 5 6` / `5 1 6 2 4` | `5` | `3 4 5 7 8` / `3 7 5 8 4` | `3` |
+| 4 | `1 2 4 6` / `1 6 2 4` | `1` | `4 5 7 8` / `7 5 8 4` | `4` |
+| 5 | `2 4 6` / `6 2 4` | `6` | `5 7 8` / `7 5 8` | `7 5` |
+| 6 | `2 4` / `2 4` | `2` | `8` / `8` | `8` |
+| 7 | `4` / `4` | `4` | | |
+
+| | tour | length |
+|---|---|---:|
+| sister | `3 8 7 5 1 6 2 4` | 274 |
+| brother | `6 1 2 3 4 7 5 8` | 236 |
+
+In the second example of @hussain2017 (mom `1 2 3 4 5 6 7 8`, dad `2 7 5 8 4 1 6 3`), the first cycle `2 → 7 → 6 → 1` has four cities, so both children get all of them (`2 1 6 7` and `6 7 2 1`); what is left, mom's `3 4 5 8` and dad's `5 8 4 3`, is crossed the same way and gives `5 3 8 4` and `8 4 5 3`.
+
+## What it is good for
+
+Neighbouring cities in a child are a few moves apart along a cycle, a relation between positions of the two parents, not between neighbours in their tours: a child keeps neither the parents' edges nor their positions.
+On random tours of 100 and 1000 cities, CX2 children share about 4 % and 0.4 % of their edges with the parents, the same as a random tour.
+Two copies of the same tour give that tour back (every city is a cycle of its own).
+
+@hussain2017 proposed CX2 because CX sometimes gives children that are copies of the parents (when the parents form a single cycle, as in their first example).
+They compared it with PMX and OX on twelve TSPLIB instances, three symmetric (gr21, fri26, dantzig42) and nine asymmetric (ftv33 to rbg443), 30 runs each (population 150 and 500 generations below 100 cities, 200 and 1000 above, crossover probability 0.8, mutation probability 0.1), and report that CX2 performed better than both, especially on the larger instances.
+@hussain2018 compared it again with their [ICX](icx.qmd), PMX, OX and CX: CX2 was better than ICX on dantzig42.
+
+## Other versions
+
+The paper does not say what Step 6 does when the stage stops before a cycle is complete, which happens when the cycle's length is a multiple of 3 (for random tours, about one crossover in three at the first stage): the sister and the brother then hold different cities, and "the same bits" cannot be removed from both parents.
+The code removes each child's own cities from both parents and goes on separately for each child; where the two children hold the same cities, as in both examples of the paper, this is Step 6 as written.
+A stage that takes a whole cycle removes the same positions from both parents, so the code follows such stages in the parents as they are and rebuilds the parents only after a stage that takes part of a cycle.
+
+[ICX](icx.qmd), the improved cycle crossover of @hussain2018, follows the cycles one move at a time and builds one child after the other.
+
+The code reproduces both examples of @hussain2017, which @hussain2018 and @sharma2024 repeat; `tests/test_crossovers_literature.py` checks them, and `tests/test_crossovers_G1DListTspPermutations2.py` checks that the code gives the children of the stage-by-stage description.
+
+## References
+
+The modified cycle crossover is from @hussain2017.
+
+::: {#refs}
+:::

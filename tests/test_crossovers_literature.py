@@ -421,3 +421,20 @@ class ICXLiteratureTestCase(TestCase):
         sister, brother = _cross(tsp2, tsp2.G1DListCrossoverICX, [1, 2, 3, 4, 5, 6, 7, 8], [6, 8, 4, 3, 1, 2, 5, 7], [])
         self.assertEqual(sister, [6, 2, 8, 7, 5, 1, 4, 3])
         self.assertEqual(brother, [1, 5, 7, 8, 2, 6, 3, 4])
+
+
+class CX2LiteratureTestCase(TestCase):
+    """CX2 of Hussain et al. (2017), also restated by Hussain, Muhammad and Sajid (2018) and Sharma et al. (2024)."""
+
+    def test_hussain_2017_case_1(self):
+        # P1 = 3 4 8 2 7 1 6 5 and P2 = 4 2 5 1 6 8 3 7 give O1 = 4 8 6 2 5 3 1 7 and O2 = 1 7 4 8 6 2 5 3 (one cycle).
+        sister, brother = _cross(tsp2, tsp2.G1DListCrossoverCX2, [3, 4, 8, 2, 7, 1, 6, 5], [4, 2, 5, 1, 6, 8, 3, 7], [])
+        self.assertEqual(sister, [4, 8, 6, 2, 5, 3, 1, 7])
+        self.assertEqual(brother, [1, 7, 4, 8, 6, 2, 5, 3])
+
+    def test_hussain_2017_case_2(self):
+        # P1 = 1 2 3 4 5 6 7 8 and P2 = 2 7 5 8 4 1 6 3: the first cycle gives 2 1 6 7 and 6 7 2 1, what is left
+        # (3 4 5 8 and 5 8 4 3) gives 5 3 8 4 and 8 4 5 3, so O1 = 2 1 6 7 5 3 8 4 and O2 = 6 7 2 1 8 4 5 3.
+        sister, brother = _cross(tsp2, tsp2.G1DListCrossoverCX2, [1, 2, 3, 4, 5, 6, 7, 8], [2, 7, 5, 8, 4, 1, 6, 3], [])
+        self.assertEqual(sister, [2, 1, 6, 7, 5, 3, 8, 4])
+        self.assertEqual(brother, [6, 7, 2, 1, 8, 4, 5, 3])

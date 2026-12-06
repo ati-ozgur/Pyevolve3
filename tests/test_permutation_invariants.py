@@ -38,6 +38,7 @@ PERMUTATION_CROSSOVERS = (
     tsp2.G1DListCrossoverCSOX,
     tsp2.G1DListCrossoverCSRX,
     tsp2.G1DListCrossoverICX,
+    tsp2.G1DListCrossoverCX2,
 )
 
 PERMUTATION_MUTATORS = (

@@ -52,6 +52,7 @@ from pyevolve.perturbations.CrossoverG1DListTspPermutations2 import (
     G1DListCrossoverCSOX,
     G1DListCrossoverCSRX,
     G1DListCrossoverICX,
+    G1DListCrossoverCX2,
 )
 
 
@@ -134,6 +135,7 @@ CROSSOVERS = {
     "CSOX": G1DListCrossoverCSOX,
     "CSRX": G1DListCrossoverCSRX,
     "ICX": G1DListCrossoverICX,
+    "CX2": G1DListCrossoverCX2,
 }
 
 # The crossovers that need ``distance_matrix_list`` on the genome (they raise ValueError without it)
