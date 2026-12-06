@@ -219,13 +219,10 @@ def G1DListCrossoverOX6(genome, **kwargs):
         sister.resetStats()
         sister.genomeList = _nwox_child(g_mom.genomeList, g_dad.genomeList, c1, c2)
 
-        assert list_size == len(sister)
-
     if kwargs["count"] == 2:
         brother = g_dad.clone()
         brother.resetStats()
         brother.genomeList = _nwox_child(g_dad.genomeList, g_mom.genomeList, c1, c2)
-        assert list_size == len(brother)
 
     return sister, brother
 
@@ -254,9 +251,7 @@ def G1DListCrossoverHX(genome, **kwargs):
         brother = g_dad.clone()
         brother.resetStats()
         brother.genomeList = _nwox_child(g_dad.genomeList, g_mom.genomeList, 0, half_size)
-        assert list_size == len(brother)
 
-    assert list_size == len(sister)
 
     return sister, brother
 

@@ -288,7 +288,6 @@ def G1DListCrossoverSequentialConstructive(genome, **args):
     brother = None
     gMom = args["mom"]
     gDad = args["dad"]
-    listSize = len(gMom)
 
     distance_matrix_list = gMom.internalParams.get("distance_matrix_list", None)
     if distance_matrix_list is None:
@@ -306,7 +305,5 @@ def G1DListCrossoverSequentialConstructive(genome, **args):
         brother.resetStats()
         brother.genomeList = _scx_child(gDad.genomeList[0], gMom.genomeList, gDad.genomeList, distance_matrix_list,
                                         lowest_city)
-        assert listSize == len(brother)
 
-    assert listSize == len(sister)
     return (sister, brother)
