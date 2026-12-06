@@ -114,6 +114,9 @@ def _edge_child(parent, table, common, plain=False):
             fewest = min(len(table[c]) for c in candidates)
             curr = rand_choice(sorted(c for c in candidates if len(table[c]) == fewest))
         else:
+            # TODO erx_plain: check what Whitley et al. (1989) do when no neighbour is left;
+            # we could not get the paper.
+            # GENITOR (1990) prefers cities with no common edge, Chips-n-Salsa the fewest neighbours left.
             curr = rand_choice(unvisited)
     return child
 
