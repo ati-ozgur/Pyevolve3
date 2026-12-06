@@ -1,0 +1,110 @@
+# UHX: heuristic crossover of Vahdati et al.
+
+Part of [Permutation crossovers](../permutation_crossovers.qmd), distance-aware greedy family.
+
+| | |
+|---|---|
+| name in `pyevolve.planning.CROSSOVERS` | `"UHX"` |
+| function | `G1DListCrossoverUHX` |
+| what a child keeps | the nearest of the cities that four pointers walking the parents show |
+| random draws | 1 start per child, and 1 per tie between different cities |
+| needs distances | yes |
+| time per call (two 3500-city parents) | 17 ms (GX 8 ms, IGX 12 ms on the same machine) |
+
+## How it works
+
+UHX is the heuristic crossover of @vahdati2009; they gave it no name, and @recentcrossovers call it UHX, the unnamed heuristic crossover.
+Like [GX](gx.qmd) and [IGX](igx.qmd), it builds a child city by city, but it reads the parents with four pointers that only ever move forward.
+
+1. The sister starts at a random city of mom.
+2. Four pointers are put on that city: one going right and one going left in mom, and the same in dad.
+3. Each pointer that is on a city already in the child moves on in its direction, past every city already in the child.
+4. Of the cities the pointers show, the one nearest to the city the child took last joins the child.
+   A tie between different cities is drawn at random (in the order mom right, mom left, dad right, dad left); two pointers on the same city are no tie.
+5. Steps 3 and 4 repeat until every city is placed.
+
+So only the pointers on the chosen city move on; the others stay where they are, and may show a city far back along their parent from the current one.
+That is the difference to the four-neighbour versions of GX and to IGX, which look at the neighbours of the current city.
+The brother is built the same way from a second random start, a city of dad.
+Every pointer moves at most once round its parent, so a child takes O(n) steps.
+
+The distance is read from the row of the city the child took last (`distance_matrix_list[last][city]`), so an asymmetric matrix is read from that city to the candidate, as in the example of @vahdati2009.
+
+UHX needs the distances between the cities: `distance_matrix_list` on the genome (see [How a crossover is called](../permutation_crossovers.qmd#how-a-crossover-is-called)); it raises `ValueError` without it.
+
+```{mermaid}
+flowchart TD
+  A["the city the child took last"] --> B["move each pointer past<br>the cities in the child"]
+  B --> C["the cities the four pointers show:<br>mom right, mom left, dad right, dad left"]
+  C --> D["the nearest one joins the child<br>(a tie between different cities: random)"]
+  D --> A
+```
+
+## Example
+
+The example crosses the two parents of the [running example](../permutation_crossovers.qmd#the-running-example), with the distances of the running example (10 times the Euclidean distance, rounded):
+
+| | tour | length |
+|---|---|---:|
+| mom | `1 2 3 4 5 6 7 8` | 176 |
+| dad | `3 7 5 1 6 8 2 4` | 274 |
+
+With start position 0 the sister starts at mom's city 1:
+
+| last city | mom right | mom left | dad right | dad left | next |
+|---|---|---|---|---|---|
+| 1 | 2 (20) | 8 (28) | 6 (41) | 5 (50) | 2 |
+| 2 | 3 (22) | 8 (20) | 6 (41) | 5 (41) | 8 |
+| 8 | 3 (22) | 7 (20) | 6 (22) | 5 (22) | 7 |
+| 7 | 3 (41) | 6 (22) | 6 (22) | 5 (36) | 6 |
+| 6 | 3 (42) | 5 (20) | 4 (41) | 5 (20) | 5 |
+| 5 | 3 (32) | 4 (22) | 4 (22) | 3 (32) | 4 |
+| 4 | 3 | 3 | 3 | 3 | 3, the last city |
+
+Mom's right pointer stays on 3 from the second step on: its city is never the nearest, until the end.
+With the second start position also 0, the brother starts at dad's city 3; the random draws of its two ties are 0:
+
+| last city | mom right | mom left | dad right | dad left | next |
+|---|---|---|---|---|---|
+| 3 | 4 (22) | 2 (22) | 7 (41) | 4 (22) | 4 and 2 tie: draw 0, 4 |
+| 4 | 5 (22) | 2 (42) | 7 (51) | 2 (42) | 5 |
+| 5 | 6 (20) | 2 (41) | 7 (36) | 2 (41) | 6 |
+| 6 | 7 (22) | 2 (41) | 7 (22) | 2 (41) | 7 |
+| 7 | 8 (20) | 2 (28) | 1 (20) | 2 (28) | 8 and 1 tie: draw 0, 8 |
+| 8 | 1 (28) | 2 (20) | 1 (28) | 2 (20) | 2 |
+| 2 | 1 | 1 | 1 | 1 | 1, the last city |
+
+| | tour | length |
+|---|---|---:|
+| sister | `1 2 8 7 6 5 4 3` | 187 |
+| brother | `3 4 5 6 7 8 2 1` | 187 |
+
+The sister is the same as those of VGX and IGX from city 1, and the brother is the same tour read from another city (and backwards).
+
+## What it is good for
+
+UHX is nearly as greedy as IGX: on random tours of 100 and 1000 cities, the children of random parents were on average 58 to 62 % of their parents' length, against 56 to 59 % with IGX and 90 % with GX.
+Like the other greedy crossovers, it makes the population converge quickly, so it needs mutation or a large population to keep the diversity.
+
+In the GA of @recentcrossovers (2-opt and 3-opt local search on every child, population 50, six TSPLIB instances from eil51 to lin318), UHX had the best average tour length of their nine crossovers on eil51, kroA100 and kroA200 (0.74 % to 1.98 % above the optimum), VGX on the other three, and the GA with UHX was faster than with VGX on all six instances (DPX and GSX-2 were faster still).
+In the comparison of @ismkhan2012 it was best on kroA100 and behind [IGX](igx.qmd) on the other five instances, and its GA was slower than IGX's.
+@vahdati2009 used it with a heuristic mutation and adaptive crossover and mutation probabilities (population 100); over 30 runs their GA's tours were on average 0.3 % (kroA100) to 2.6 % (eil76) above the optimum on eil51, st70, eil76 and kroA100, after 28 to 50 generations.
+Those results belong to the whole GA, not to the crossover alone.
+
+## Other versions
+
+@vahdati2009 do not say how the second child's start relates to the first; Pyevolve3 draws it as a random city of dad.
+They break a tie between pointers at random; Pyevolve3 draws only when different cities tie, as two pointers on the same city lead to the same child.
+The paper replaces every city that joins the child by zero in both parents, and the pointers pass over the zeros, which is the same as passing over the cities already in the child.
+
+The heuristic mutation of the paper (invert the cities between a random city and its nearest city) and the adaptive probabilities of crossover and mutation are not part of Pyevolve3.
+
+The code reproduces the example of @vahdati2009 (figure 5, with the asymmetric distances of their table I: parent A `7 1 2 8 6 3 5 4`, parent B `3 1 5 6 2 7 4 8`, start 1), with one difference: figure 5 prints the child backwards, `3 5 4 6 7 8 2 1`, while the steps the paper describes give `1 2 8 7 6 4 5 3`.
+From 8 two pointers tie (7 and 5, both at 71), and the figure takes 7; `tests/test_crossovers_literature.py` checks both sides of the tie.
+
+## References
+
+The crossover was proposed by @vahdati2009 and named UHX by @recentcrossovers, who compare it with eight other crossovers; @ismkhan2012 compare it with IGX.
+
+::: {#refs}
+:::

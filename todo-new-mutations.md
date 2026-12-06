@@ -39,4 +39,6 @@ The matches below were made from the class names and one-line summaries only (De
 
 ## Other sources
 
+- **Heuristic mutation**, from Vahdati, Yaghoubi, Poostchi and Naghibi (2009, `vahdati2009` in `docs/source/references.bib`, doi [10.1109/SoCPaR.2009.33](https://doi.org/10.1109/SoCPaR.2009.33); the PDF is with the user): choose a random city c, find the city nearest to c, and reverse the cities from c to that city, clockwise.
+  It needs distances, which no Pyevolve3 mutator uses yet; the paper gives no worked example.
 - **Linear mutation**, from Sharma, Chaudhary, Rathour and Mishra (2024): listed in `todo-new-crossovers.md`, where the survey puts it.

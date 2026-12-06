@@ -305,6 +305,42 @@ class GXVersionsLiteratureTestCase(TestCase):
                     self.assertEqual(sister.genomeList[2], 3)
 
 
+class UHXLiteratureTestCase(TestCase):
+    """UHX: four pointers walk the parents from the start, and only the pointers on the nearest pointed city move on."""
+
+    # Vahdati et al. (2009), table I: an asymmetric distance matrix, cities 1 to 8 (row and column 0 unused; row = from)
+    DISTANCES = [
+        [0] * 9,
+        [0, 0, 14, 68, 75, 25, 46, 55, 80],
+        [0, 25, 0, 45, 87, 37, 70, 95, 20],
+        [0, 71, 45, 0, 50, 65, 82, 63, 74],
+        [0, 75, 65, 47, 0, 27, 43, 57, 68],
+        [0, 35, 24, 65, 27, 0, 56, 44, 71],
+        [0, 23, 70, 82, 48, 56, 0, 25, 90],
+        [0, 17, 95, 63, 57, 44, 25, 0, 34],
+        [0, 54, 20, 74, 68, 71, 90, 71, 0],
+    ]
+
+    def test_vahdati_2009_figure_5(self):
+        # Parent A (figure 2) is our mom, parent B our dad; child A starts at city 1 (mom[1]).
+        mom, dad = _genome([7, 1, 2, 8, 6, 3, 5, 4]), _genome([3, 1, 5, 6, 2, 7, 4, 8])
+        mom.setParams(distance_matrix_list=self.DISTANCES)
+        # From 1 the pointers show 2, 7, 5 and 3: 2 (14); from 2: 8 (20), 7, 5, 3; from 8:
+        # 6 (90), 7 (71), 5 (71), 3 (74), a tie between 7 and 5 that the paper settles for 7 (draw 0); from 7: 6 (25);
+        # from 6: 3 (82), 4 (48), 5 (56), 3: 4; from 4: 3 (47), 5 (27), 5, 3: 5; then 3.
+        with patch.object(greedy, "rand_randint", side_effect=[1, 0]) as rand_mock:
+            sister, _ = greedy.G1DListCrossoverUHX(None, mom=mom, dad=dad, count=1)
+        self.assertEqual(sister.genomeList, [1, 2, 8, 7, 6, 4, 5, 3])
+        self.assertEqual([call.args for call in rand_mock.call_args_list], [(0, 7), (0, 1)])
+        # Figure 5 prints the same tour backwards: CHILD_A 3 5 4 6 7 8 2 1.
+        self.assertEqual(sister.genomeList[::-1], [3, 5, 4, 6, 7, 8, 2, 1])
+        # The other side of the tie: 5; mom's left pointer still shows 7 (44), nearer than 6 (56)
+        # and 3 (65), although 4 (27) is nearer still: it lies beyond 7, where no pointer has got yet; then 6, 4 and 3.
+        with patch.object(greedy, "rand_randint", side_effect=[1, 1]):
+            sister, _ = greedy.G1DListCrossoverUHX(None, mom=mom, dad=dad, count=1)
+        self.assertEqual(sister.genomeList, [1, 2, 8, 5, 7, 6, 4, 3])
+
+
 class SCXLiteratureTestCase(TestCase):
     """SCX: the cheaper of each parent's first unvisited city after the current one."""
 

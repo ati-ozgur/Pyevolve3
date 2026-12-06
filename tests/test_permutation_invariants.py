@@ -44,6 +44,7 @@ PERMUTATION_CROSSOVERS = (
     order.G1DListCrossoverPBX,
     greedy.G1DListCrossoverDPX,
     subtour.G1DListCrossoverGSX,
+    greedy.G1DListCrossoverUHX,
 )
 
 PERMUTATION_MUTATORS = (

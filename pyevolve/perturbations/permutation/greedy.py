@@ -1,6 +1,6 @@
-"""Distance-aware constructive permutation crossovers: GX (with its versions, VGX among them), IGX, SCX and DPX.
+"""Distance-aware constructive permutation crossovers: GX (with its versions, VGX among them), IGX, UHX, SCX and DPX.
 
-GX, IGX and SCX build the child city by city, choosing among the parents' next cities by distance; DPX joins the fragments of the parents' shared edges by distance.
+GX, IGX, UHX and SCX build the child city by city, choosing among the parents' next cities by distance; DPX joins the fragments of the parents' shared edges by distance.
 They need ``distance_matrix_list`` set on the genome.
 """  # noqa: E501
 
@@ -315,6 +315,66 @@ def G1DListCrossoverIGX(genome, **args):
             start = gDad.genomeList[rand_randint(0, len(gDad.genomeList) - 1)]
             brother.genomeList = _igx_child(start, gMom.genomeList, gDad.genomeList, distance_matrix_list)
 
+    return (sister, brother)
+
+
+def _uhx_child(start, mom_list, dad_list, distance_matrix_list):
+    """Build one UHX child from ``start``: four pointers walk the parents' tours, and the nearest pointed city is next.
+
+    A pointer goes right and one left from ``start`` in mom, and the same in dad; a pointer passes over the cities already in the child.
+    The nearest of the (up to four different) cities they point to joins the child, a tie between different cities being drawn at random (pointers in the order mom right, mom left, dad right, dad left).
+    Only the pointers on the chosen city move past it, the others stay where they are.
+    """  # noqa: E501
+    size = len(mom_list)
+    mom_start, dad_start = mom_list.index(start), dad_list.index(start)
+    # [tour, position, step] of each pointer; a pointer on a placed city moves on before it is read
+    pointers = [[mom_list, mom_start, 1], [mom_list, mom_start, -1],
+                [dad_list, dad_start, 1], [dad_list, dad_start, -1]]
+    placed = {start}
+    child = [start]
+    current = start
+    while len(child) < size:
+        cities = []
+        for pointer in pointers:
+            tour, position, step = pointer
+            while tour[position] in placed:
+                position = (position + step) % size
+            pointer[1] = position
+            if tour[position] not in cities:
+                cities.append(tour[position])
+        row = distance_matrix_list[current]
+        shortest = min(row[city] for city in cities)
+        nearest = [city for city in cities if row[city] == shortest]
+        current = nearest[0] if len(nearest) == 1 else nearest[rand_randint(0, len(nearest) - 1)]
+        placed.add(current)
+        child.append(current)
+    return child
+
+
+def G1DListCrossoverUHX(genome, **args):
+    """The heuristic crossover of Vahdati et al. (2009), called UHX (unnamed heuristic crossover) by Ismkhan and Zamanifar, for G1DList.
+
+    Four pointers start at a random city, going right and left in mom and in dad; the child takes the nearest of the cities they point to (the distance from the city it last took, a tie between different cities drawn at random), and only the pointers on that city move on, past the cities already in the child.
+    The sister and the brother each start at a random city (the sister at one of mom, the brother at one of dad).
+    Vahdati, G., Yaghoubi, M., Poostchi, M. and Naghibi S., M. B. (2009), A new approach to solve traveling salesman problem using genetic algorithm based on heuristic crossover and mutation operator, SoCPaR 2009, pp. 112-116, doi:10.1109/SoCPaR.2009.33.
+    """  # noqa: E501
+    g_mom = args["mom"]
+    g_dad = args["dad"]
+    distance_matrix_list = g_mom.internalParams.get("distance_matrix_list", None)
+    if distance_matrix_list is None:
+        raise ValueError("Distance matrix list is required for the heuristic crossover (UHX)")
+
+    def child_of(parent):
+        child = parent.clone()
+        child.resetStats()
+        child.genomeList = []
+        if parent.genomeList:
+            start = parent.genomeList[rand_randint(0, len(parent.genomeList) - 1)]
+            child.genomeList = _uhx_child(start, g_mom.genomeList, g_dad.genomeList, distance_matrix_list)
+        return child
+
+    sister = child_of(g_mom) if args["count"] >= 1 else None
+    brother = child_of(g_dad) if args["count"] == 2 else None
     return (sister, brother)
 
 

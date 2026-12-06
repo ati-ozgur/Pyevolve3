@@ -16,6 +16,7 @@ from pyevolve.perturbations.permutation import (
     G1DListCrossoverPMX,
     G1DListCrossoverPOS,
     G1DListCrossoverSequentialConstructive,
+    G1DListCrossoverUHX,
 )
 
 from pyevolve.representations.G1DList import G1DList
@@ -205,6 +206,37 @@ class G1DListCrossoversTspTestCase(CrossoverTestCase):
         # gx_very_greedy=True and gx_version="very_greedy" agree
         mom, dad = self._neighbour_parents(gx_version="very_greedy", gx_very_greedy=True)
         G1DListCrossoverGreedy(None, mom=mom, dad=dad, count=2)
+
+    @patch('pyevolve.perturbations.permutation.greedy.rand_randint')
+    def test_uhx(self, rand_mock):
+        # Cities on a line at their own number; mom 0 1 2 3 4 5, dad 0 5 1 4 2 3.
+        # The sister starts at mom[0] = 0: the pointers show 1, 5 (mom) and 5, 3 (dad): 1;
+        # then mom's right pointer shows 2, the others 5, 5, 3: 2; then 3 (mom right, and dad left), 4 (mom right), 5.
+        # Two pointers on the same city are no tie, so no number is drawn after the start.
+        rand_mock.side_effect = [0, 2, 0]
+        mom, dad = G1DList(6), G1DList(6)
+        mom.genomeList = [0, 1, 2, 3, 4, 5]
+        dad.genomeList = [0, 5, 1, 4, 2, 3]
+        mom.setParams(distance_matrix_list=[[abs(a - b) for b in range(6)] for a in range(6)])
+        sister, brother = G1DListCrossoverUHX(None, mom=mom, dad=dad, count=2)
+        self.assertEqual(sister.genomeList, [0, 1, 2, 3, 4, 5])
+        # The brother starts at dad[2] = 1: mom shows 2 and 0, dad 4 and 5;
+        # 2 and 0 tie (1 away), and draw 0 takes 2 (mom right comes before mom left);
+        # from 2 the pointers show 3, 0, 4, 5: 3; then 4;
+        # from 4 dad's right pointer has passed 2 and 3 and wrapped round to 0, mom's shows 5: 5, then 0.
+        self.assertEqual(brother.genomeList, [1, 2, 3, 4, 5, 0])
+        self.assertEqual([call.args for call in rand_mock.call_args_list], [(0, 5), (0, 5), (0, 1)])
+
+    def test_uhx_needs_distances_and_handles_one_city(self):
+        mom, dad = G1DList(3), G1DList(3)
+        mom.genomeList, dad.genomeList = [0, 1, 2], [2, 1, 0]
+        with self.assertRaises(ValueError):
+            G1DListCrossoverUHX(None, mom=mom, dad=dad, count=2)
+        mom, dad = G1DList(1), G1DList(1)
+        mom.genomeList, dad.genomeList = [0], [0]
+        mom.setParams(distance_matrix_list=[[0]])
+        sister, brother = G1DListCrossoverUHX(None, mom=mom, dad=dad, count=2)
+        self.assertEqual((sister.genomeList, brother.genomeList), ([0], [0]))
 
     @patch('pyevolve.perturbations.permutation.greedy.rand_randint')
     def test_greedy_crossover_uses_zero_based_distance_matrix(self, rand_mock):

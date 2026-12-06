@@ -19,22 +19,15 @@ Ask for both PDFs before implementing.
 - **Symmetric TSP only:** EAX for the asymmetric TSP is Nagata and Soler (2012), [PDF](https://riunet.upv.es/bitstream/10251/36442/7/Nagata_definitiva.pdf).
 - **References:** the authors' code (the 2013 paper's supplement), <https://github.com/nagata-yuichi/GA-EAX>, useful for details the papers leave open if its licence allows reading it; the 2013 supplement, <https://pubsonline.informs.org/doi/suppl/10.1287/ijoc.1120.0506/suppl_file/ijoc.1120.0506-sm-ec.pdf>; a 2025 study of how much EAX depends on its AB-cycles and repair, [arXiv:2505.00803](https://arxiv.org/abs/2505.00803).
 - **Plan:** a larger, deliberate piece of work; with the 1997 and 2013 PDFs, start with EAX-Rand and EAX-Single.
-  Cheaper item to do first, if wanted: UHX.
 
 ## From Ismkhan and Zamanifar (2013)
 
 Ismkhan and Zamanifar, "Study of Some Recent Crossovers Effects on Speed and Accuracy of Genetic Algorithm, Using Symmetric Travelling Salesman Problem", *International Journal of Computer Applications* 80(6), 1-6, 2013 ([arXiv:1504.02590](https://arxiv.org/abs/1504.02590), `recentcrossovers` in `docs/source/references.bib`) compares nine crossovers in a GA with 2-opt and 3-opt local search on six TSPLIB instances (eil51, eil76, kroA100, kroA200, a280 and lin318; the text also names eil101, which Table 1 does not report).
-PMX, EPMX, the versions of GX (`GX` with `gx_version`: GX [2] `"nearest"`, GX [3][4] `"neighbours"`, GX [5] `"sample"`, VGX `"very_greedy"`, from the paper's descriptions, as the originals are not freely available), DPX (`DPX`, Freisleben and Merz 1996) and GSX-0, GSX-1 and GSX-2 (`GSX` with `gsx_version`, Nguyen et al. 2002; Ismkhan and Zamanifar's reference [9] for GSX-2 is in fact Freisleben and Merz) are implemented (December 2026); these are not.
+PMX, EPMX, the versions of GX (`GX` with `gx_version`: GX [2] `"nearest"`, GX [3][4] `"neighbours"`, GX [5] `"sample"`, VGX `"very_greedy"`, from the paper's descriptions, as the originals are not freely available), DPX (`DPX`, Freisleben and Merz 1996), GSX-0, GSX-1 and GSX-2 (`GSX` with `gsx_version`, Nguyen et al. 2002; Ismkhan and Zamanifar's reference [9] for GSX-2 is in fact Freisleben and Merz) and UHX (`UHX`, the heuristic crossover of Vahdati, Yaghoubi, Poostchi and Naghibi 2009, from their paper; its heuristic mutation is in `todo-new-mutations.md`) are implemented (December 2026); these are not.
 
 ### Still to do
 
 - **DPX for the asymmetric TSP**, Freisleben and Merz (ICEC 1996, `freisleben1996icec`): `DPX` is the symmetric version; the asymmetric one keeps the directed edges both parents share and reconnects respecting direction, but the paper does not describe its greedy reconnection in detail.
-
-### UHX (unnamed heuristic crossover)
-
-Vahdati, Yaghoubi, Poostchi and Naghibi, "A New Approach to Solve Traveling Salesman Problem Using Genetic Algorithm Based on Heuristic Crossover and Mutation Operator", SoCPaR 2009, pp. 112-116 (named UHX by Ismkhan and Zamanifar).
-It looks like four-neighbour GX but is not: it keeps four pointers (left and right in each parent), takes the nearest unplaced pointed city, and only the pointer whose city was taken moves on in its direction.
-Ismkhan and Zamanifar only summarize it; read Vahdati et al. before implementing.
 
 ## From Sharma, Chaudhary, Rathour and Mishra (2024)
 

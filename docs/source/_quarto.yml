@@ -86,6 +86,7 @@ website:
               - crossovers/gsx.qmd
               - crossovers/gx.qmd
               - crossovers/igx.qmd
+              - crossovers/uhx.qmd
               - crossovers/scx.qmd
               - crossovers/dpx.qmd
               - eight_queens.qmd

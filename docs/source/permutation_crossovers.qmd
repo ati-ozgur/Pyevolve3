@@ -2,10 +2,10 @@
 title: Permutation crossovers
 ---
 
-This page and its 24 sub-pages, one per crossover (CX1 shares the CX page, UPMX the PMX page, UPPX the PPX page), explain how the permutation crossovers of Pyevolve3 work, for the Traveling Salesperson Problem (TSP) and other problems whose genome is a permutation (a tour, a schedule, a slab sequence).
+This page and its 25 sub-pages, one per crossover (CX1 shares the CX page, UPMX the PMX page, UPPX the PPX page), explain how the permutation crossovers of Pyevolve3 work, for the Traveling Salesperson Problem (TSP) and other problems whose genome is a permutation (a tour, a schedule, a slab sequence).
 Every description follows the code, including where it differs from the textbook version, and every example was produced by running the code.
 
-The crossovers live in the package `pyevolve.perturbations.permutation`, one module per family: `order` (OX, OX2, OX6, POS, MPX, HX, TPX, cut and crossfill, PPX, UPPX, PBX), `mapping` (PMX, EPMX, UPMX, PropMC), `cycle` (CX, CX1, ICX, CX2), `edge` (ERX), `greedy` (GX, IGX, SCX, DPX) and `subtour` (SRX, CSOX, CSRX, GSX).
+The crossovers live in the package `pyevolve.perturbations.permutation`, one module per family: `order` (OX, OX2, OX6, POS, MPX, HX, TPX, cut and crossfill, PPX, UPPX, PBX), `mapping` (PMX, EPMX, UPMX, PropMC), `cycle` (CX, CX1, ICX, CX2), `edge` (ERX), `greedy` (GX, IGX, UHX, SCX, DPX) and `subtour` (SRX, CSOX, CSRX, GSX).
 The package re-exports every crossover.
 `pyevolve.planning.CROSSOVERS` (from `pyevolve.planning.tsp_helper`) maps their short names (`"PMX"`, `"OX"`, ...) to the functions, and the experiments use those names.
 
@@ -25,7 +25,7 @@ The sister starts as a copy of mom and the brother as a copy of dad, but what ea
 The parents are never changed.
 Every child is a valid permutation of the parents' cities.
 
-The **distance-aware** crossovers (`DISTANCE_AWARE_CROSSOVERS`: GX, IGX, SCX, CSOX, SRX, CSRX, DPX) also need the distances between cities, set on the genome before the GA starts; they raise `ValueError` without them:
+The **distance-aware** crossovers (`DISTANCE_AWARE_CROSSOVERS`: GX, IGX, SCX, CSOX, SRX, CSRX, DPX, UHX) also need the distances between cities, set on the genome before the GA starts; they raise `ValueError` without them:
 
 ```python
 genome.setParams(distance_matrix_list=matrix)  # matrix[a][b] = distance from city a to city b
@@ -84,6 +84,7 @@ Where a crossover draws random numbers, the example fixes them (as the tests do)
 | [VGX](crossovers/gx.qmd#vgx-very-greedy-crossover) | GX with `gx_very_greedy` | the shortest of the parents' edges at each city | 1 start | yes | 20 |
 | [GX versions](crossovers/gx.qmd#the-four-neighbour-versions) | GX with `gx_version` `"nearest"`, `"neighbours"` or `"sample"` | a short edge of the parents at each city, else a random (or the nearest of 20 random) cities | 1 start, random cities | yes | 10 to 22 |
 | [IGX](crossovers/igx.qmd) | `G1DListCrossoverIGX` | the nearest neighbour among the parents' neighbours | 1 start | yes | 13 |
+| [UHX](crossovers/uhx.qmd) | `G1DListCrossoverUHX` | the nearest of the cities four pointers walking the parents show | 1 start, ties | yes | 17 |
 | [SCX](crossovers/scx.qmd) | `G1DListCrossoverSequentialConstructive` | the cheaper of the parents' next unvisited cities | none | yes | 10 |
 | [DPX](crossovers/dpx.qmd) | `G1DListCrossoverDPX` | the parents' shared edges, joined by new short edges | 1 start | yes | 785 |
 
@@ -96,7 +97,7 @@ The crossovers fall into five families:
 - **position-based** (CX, CX1, ICX, CX2, POS, OX2, PPX, UPPX, PBX, UPMX): keep cities at chosen positions (ICX and CX2 only use CX's cycles, PPX and UPPX only the parents' order)
 - **combined** (PropMC, CSOX): combine the children of other crossovers
 - **edge-based** (ERX, ER, SRX, GSX): keep which cities are next to each other
-- **distance-aware greedy** (GX, VGX, IGX, SCX, DPX): build the tour city by city, preferring the shorter edge (DPX joins the fragments of the parents' shared edges)
+- **distance-aware greedy** (GX, VGX, IGX, UHX, SCX, DPX): build the tour city by city, preferring the shorter edge (DPX joins the fragments of the parents' shared edges)
 
 ## Segment-based crossovers
 
@@ -137,14 +138,15 @@ The crossovers fall into five families:
 
 ## Distance-aware greedy crossovers
 
-GX, VGX, IGX and SCX build a child city by city, and at every step prefer the shorter edge that one of the parents offers.
+GX, VGX, IGX, UHX and SCX build a child city by city, and at every step prefer the shorter edge that one of the parents offers.
 DPX keeps the edges both parents share and joins the fragments they leave with new short edges, avoiding the parents' other edges; it was made for a GA that improves every child by local search.
-They use `distance_matrix_list` (see [How a crossover is called](#how-a-crossover-is-called)), and the first four usually give the shortest children: on the example, both GX children and SCX's sister are at least as short as mom (176), where most blind crossovers give 200 to 300.
+They use `distance_matrix_list` (see [How a crossover is called](#how-a-crossover-is-called)), and these five usually give the shortest children: on the example, both GX children and SCX's sister are at least as short as mom (176), where most blind crossovers give 200 to 300.
 
 - [GX: greedy crossover](crossovers/gx.qmd): the shorter of the parents' next edges
 - [VGX: very greedy crossover](crossovers/gx.qmd#vgx-very-greedy-crossover): GX with `gx_very_greedy`, the nearest unvisited neighbour in either parent
 - [The four-neighbour versions of GX](crossovers/gx.qmd#the-four-neighbour-versions): GX with `gx_version`, the older versions of @grefenstette1985, @liepins1987, @suh1987 and @jog1989 between GX and VGX
 - [IGX: improved greedy crossover](crossovers/igx.qmd): the nearest neighbour among the parents' neighbours
+- [UHX: heuristic crossover of Vahdati et al.](crossovers/uhx.qmd): the nearest of the cities that four pointers, walking right and left in both parents, show
 - [SCX: sequential constructive crossover](crossovers/scx.qmd): the cheaper of the parents' next unvisited cities
 - [DPX: distance preserving crossover](crossovers/dpx.qmd): the edges the parents share, the fragments they leave joined by the nearest end through an edge that is in neither parent
 

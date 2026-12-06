@@ -52,6 +52,14 @@ What's new on the release 0.8:
 > OX2 and POS choose each position with probability `u`, the genome parameter `ox2_u` or `pos_u` (default 0.5), as in
 > Cicirello (2023). With the default they draw one coin per position as before, so their children do not change.
 
+**New: UHX, the heuristic crossover of Vahdati et al.**
+
+> `G1DListCrossoverUHX` (`"UHX"` in `pyevolve.planning.CROSSOVERS`, now 29 crossovers, and in
+> `DISTANCE_AWARE_CROSSOVERS`) is the heuristic crossover of Vahdati, Yaghoubi, Poostchi and Naghibi (2009), named
+> UHX by Ismkhan and Zamanifar: four pointers start at a random city, going right and left in both parents, and the
+> child takes the nearest of the cities they show; only the pointers on that city move on. It needs distances. The
+> examples that compare every crossover and the benchmark of example 16 (now 2900 runs) include it.
+
 **New: `gx_version`, the older four-neighbour versions of GX**
 
 > The genome parameter `gx_version` of `G1DListCrossoverGreedy` selects a version that compares the four neighbours
