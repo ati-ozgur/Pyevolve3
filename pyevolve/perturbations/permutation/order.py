@@ -6,7 +6,7 @@ Each child keeps part of one parent in place and takes the other cities in the o
 from random import randint as rand_randint
 
 from ... import Util
-from ._common import _empty_child, _positions, checkTspListIntegrity
+from ._common import _empty_child, _positions
 
 
 def G1DListCrossoverOX(genome, **args):
@@ -38,8 +38,6 @@ def G1DListCrossoverOX(genome, **args):
         brother = gDad.clone()
         brother.resetStats()
         brother.genomeList = _ox_child(gMom.genomeList, gDad.genomeList, c1, c2 - 1)
-
-    checkTspListIntegrity(gMom, gDad, sister, brother)
 
     return (sister, brother)
 
@@ -95,8 +93,6 @@ def G1DListCrossoverOX2(genome, **args):
     if args["count"] == 2:
         brother = _ox2_child(gDad, gMom, indexs)
 
-    checkTspListIntegrity(gMom, gDad, sister, brother)
-
     return (sister, brother)
 
 
@@ -134,8 +130,6 @@ def G1DListCrossoverPOS(genome, **args):
 
     if args["count"] == 2:
         brother = _pos_child(gDad, gMom, indexs)
-
-    checkTspListIntegrity(gMom, gDad, sister, brother)
 
     return (sister, brother)
 
@@ -185,8 +179,6 @@ def G1DListCrossoverMPX(genome, **args):
 
     if args["count"] == 2:
         brother = _mpx_child(gDad, gMom, indexs)
-
-    checkTspListIntegrity(gMom, gDad, sister, brother)
 
     return (sister, brother)
 
@@ -348,7 +340,5 @@ def G1DListCrossoverCutCrossfill(genome, **args):
         brother = gDad.clone()
         brother.resetStats()
         brother.genomeList = _cut_crossfill_list(gDad.genomeList, gMom.genomeList, cut, after_cut)
-
-    checkTspListIntegrity(gMom, gDad, sister, brother)
 
     return (sister, brother)

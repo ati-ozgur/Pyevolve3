@@ -6,7 +6,7 @@ They need ``distance_matrix_list`` set on the genome.
 
 from random import randint as rand_randint
 
-from ._common import _circular_links, _positions, checkTspListIntegrity
+from ._common import _circular_links, _positions
 
 try:  # optional: the very greedy crossover (GX with gx_very_greedy) uses it to find the nearest city faster
     import numpy as _numpy
@@ -114,7 +114,6 @@ def _very_greedy_crossover(gMom, gDad, position, count, distance_matrix_list):
         brother.resetStats()
         brother.genomeList = _very_greedy_child(gMom.genomeList, gDad.genomeList, gDad.genomeList[position],
                                                 distance_matrix_list)
-    checkTspListIntegrity(gMom, gDad, sister, brother)
     return (sister, brother)
 
 
@@ -160,8 +159,6 @@ def G1DListCrossoverGreedy(genome, **args):
         # Walk both tours backwards; reversed copies keep the parents untouched
         brother.genomeList = _greedy_child(gMom.genomeList[::-1], gDad.genomeList[::-1], c1Inital,
                                            distance_matrix_list)
-
-    checkTspListIntegrity(gMom, gDad, sister, brother)
 
     return (sister, brother)
 
@@ -226,8 +223,6 @@ def G1DListCrossoverIGX(genome, **args):
         if len(gMom.genomeList) > 1:
             start = gDad.genomeList[rand_randint(0, len(gDad.genomeList) - 1)]
             brother.genomeList = _igx_child(start, gMom.genomeList, gDad.genomeList, distance_matrix_list)
-
-    checkTspListIntegrity(gMom, gDad, sister, brother)
 
     return (sister, brother)
 
@@ -314,6 +309,4 @@ def G1DListCrossoverSequentialConstructive(genome, **args):
         assert listSize == len(brother)
 
     assert listSize == len(sister)
-    checkTspListIntegrity(gMom, gDad, sister, brother)
-
     return (sister, brother)

@@ -16,11 +16,15 @@ What's new on the release 0.8:
 > of `pyevolve.perturbations` are removed. The crossovers are in the new package `pyevolve.perturbations.permutation`,
 > one module per family: `order` (OX, OX2, OX6, POS, MPX, HX, TPX, CutCrossfill), `mapping` (PMX, EPMX, UPMX, PropMC),
 > `cycle` (CX, CX1, ICX, CX2), `edge` (ERX), `greedy` (GX, IGX, SCX) and `subtour` (SRX, CSOX, CSRX, with
-> `srx_sub_tours` and `connect_sub_tours`). The package re-exports every crossover and `checkTspListIntegrity`, so
+> `srx_sub_tours` and `connect_sub_tours`). The package re-exports every crossover, so
 > `from pyevolve.perturbations.CrossoverG1DListTspPermutations import G1DListCrossoverPMX` becomes
 > `from pyevolve.perturbations.permutation import G1DListCrossoverPMX`. Code that patches a crossover's random
 > functions must patch its family module, e.g. `pyevolve.perturbations.permutation.order.rand_randint`. The
-> crossovers themselves are unchanged.
+> crossovers give the same children as before.
+>
+> `checkTspListIntegrity` is removed: 13 of the crossovers called it on every call, where it took about a third of
+> the time of OX and PMX. The tests (`tests/test_permutation_invariants.py`) check that every permutation crossover
+> gives valid tours.
 
 **Backward incompatible: ERX follows edge recombination**
 

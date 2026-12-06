@@ -5,7 +5,7 @@ Every city stays at a position it has in one of the parents; the cycles of the t
 
 from random import randint as rand_randint
 
-from ._common import _empty_child, _positions, checkTspListIntegrity
+from ._common import _empty_child, _positions
 
 
 def _cycle_child(p1, p2):
@@ -69,8 +69,6 @@ def G1DListCrossoverCycle(genome, **args):
     if args["count"] == 2:
         brother = _cycle_child(gDad, gMom)
 
-    checkTspListIntegrity(gMom, gDad, sister, brother)
-
     return (sister, brother)
 
 
@@ -93,8 +91,6 @@ def G1DListCrossoverCX1(genome, **args):
 
     if args["count"] == 2:
         brother = _one_cycle_child(gDad, gMom, start)
-
-    checkTspListIntegrity(gMom, gDad, sister, brother)
 
     return (sister, brother)
 

@@ -13,7 +13,6 @@ A crossover reads the parents' tours from ``genomeList`` and returns ``(sister, 
                          18, 24, 34, 25, 42, 39, 38, 37, 33, 10, 30, 17, 46, 6, 28, 36, 43, 12, 41, 32, 35, 13, 0, 50, 20]
 """  # noqa: E501
 
-from ._common import checkTspListIntegrity
 from .cycle import G1DListCrossoverCX1, G1DListCrossoverCX2, G1DListCrossoverCycle, G1DListCrossoverICX
 from .edge import G1DListCrossoverEdge
 from .greedy import G1DListCrossoverGreedy, G1DListCrossoverIGX, G1DListCrossoverSequentialConstructive
@@ -61,5 +60,4 @@ __all__ = [
     "G1DListCrossoverSequentialConstructive",
     "G1DListCrossoverTPX",
     "G1DListCrossoverUPMX",
-    "checkTspListIntegrity",
 ]

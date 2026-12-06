@@ -5,7 +5,7 @@ They exchange cities between the parents through position-wise swaps, which keep
 
 from random import randint as rand_randint, random as rand_random
 
-from ._common import _empty_child, _positions, checkTspListIntegrity
+from ._common import _empty_child, _positions
 from .order import _ox_child
 
 
@@ -64,8 +64,6 @@ def G1DListCrossoverPMX(genome, **args):
             if child is not None:
                 child.genomeList[c1:c2] = sorted(child.genomeList[c1:c2])
 
-    checkTspListIntegrity(gMom, gDad, sister, brother)
-
     return (sister, brother)
 
 
@@ -102,8 +100,6 @@ def G1DListCrossoverEPMX(genome, **args):
         brother.resetStats()
         to_mother = dict(zip(nonrepatedofMother, nonrepatedofFather))
         brother.genomeList = fatherSublist + [to_mother.get(city, city) for city in motherSublist2]
-
-    checkTspListIntegrity(gMom, gDad, sister, brother)
 
     return (sister, brother)
 

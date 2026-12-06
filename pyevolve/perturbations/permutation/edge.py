@@ -2,7 +2,7 @@
 
 from random import choice as rand_choice
 
-from ._common import _empty_child, checkTspListIntegrity
+from ._common import _empty_child
 
 
 def _edge_table(mom, dad):
@@ -74,7 +74,5 @@ def G1DListCrossoverEdge(genome, **args):
 
     if args["count"] == 2:
         brother = _edge_child(gDad, *_edge_table(gMom.genomeList, gDad.genomeList), plain)
-
-    checkTspListIntegrity(gMom, gDad, sister, brother)
 
     return (sister, brother)

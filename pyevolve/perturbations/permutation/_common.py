@@ -3,26 +3,6 @@
 from math import fsum
 
 
-def checkTspListIntegrity(gMom, gDad, sister, brother):
-    listSize = len(set(gMom.getInternalList()))
-
-    assert len(set(gDad.getInternalList())) == listSize, "Dad contains duplicate cities"
-    assert sum(gDad.getInternalList()) == sum(gMom.getInternalList())
-
-    mom_set = set(gMom.getInternalList())
-
-    # Ensure parents themselves are permutations of the same cities
-    assert set(gDad.getInternalList()) == mom_set, "Dad contains different cities than Mom"
-
-    for offspring in (sister, brother):
-        if offspring is None:
-            continue
-        # Ensure offspring contain the exact same set of unique cities
-        assert len(set(offspring.getInternalList())) == listSize, "Offspring contains duplicate cities"
-        assert sum(offspring.getInternalList()) == sum(gMom.getInternalList())
-        assert set(offspring.getInternalList()) == mom_set, "Offspring has different cities than its parents"
-
-
 def _empty_child(parent):
     """Clone ``parent`` with reset stats and an all-``None`` genome list, ready to be filled in."""
     child = parent.clone()
