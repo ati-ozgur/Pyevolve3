@@ -88,8 +88,11 @@ def _edge_table(mom, dad):
     return table, common
 
 
-def _edge_child(parent, table, common):
-    """Build one ERX child starting at ``parent``'s first city; ``table`` and ``common`` are consumed."""
+def _edge_child(parent, table, common, plain=False):
+    """Build one ERX child starting at ``parent``'s first city; ``table`` and ``common`` are consumed.
+
+    With ``plain`` (Whitley et al. 1989), common edges get no priority.
+    """
     child = _empty_child(parent)
     genes = child.genomeList
     unvisited = list(parent.genomeList)
@@ -106,7 +109,7 @@ def _edge_child(parent, table, common):
             common[neighbour].discard(curr)
         if not unvisited:
             break
-        candidates = common[curr] or table[curr]
+        candidates = table[curr] if plain else common[curr] or table[curr]
         if candidates:
             fewest = min(len(table[c]) for c in candidates)
             curr = rand_choice(sorted(c for c in candidates if len(table[c]) == fewest))
@@ -122,18 +125,21 @@ def G1DListCrossoverEdge(genome, **args):
     A child starts at the first city of a parent (the sister mom's, the brother dad's) and moves on to an unvisited neighbour of the current city: one it is next to in both parents if there is one (the enhanced version of Starkweather et al. 1991), else any, preferring the neighbour with the fewest unvisited neighbours left and breaking ties at random.
     If the current city has no unvisited neighbour left, the next city is a random unvisited one.
 
+    With the genome parameter ``erx_plain`` it is the original edge recombination of Whitley et al. (1989): common edges get no priority, every unvisited neighbour is a candidate.
+
     See the [Edge Recombination Operator](http://en.wikipedia.org/wiki/Edge_recombination_operator) Wikipedia entry.
     """  # noqa: E501
     sister = None
     brother = None
     gMom = args["mom"]
     gDad = args["dad"]
+    plain = bool(gMom.getParam("erx_plain", False))
 
     if args["count"] >= 1:
-        sister = _edge_child(gMom, *_edge_table(gMom.genomeList, gDad.genomeList))
+        sister = _edge_child(gMom, *_edge_table(gMom.genomeList, gDad.genomeList), plain)
 
     if args["count"] == 2:
-        brother = _edge_child(gDad, *_edge_table(gMom.genomeList, gDad.genomeList))
+        brother = _edge_child(gDad, *_edge_table(gMom.genomeList, gDad.genomeList), plain)
 
     checkTspListIntegrity(gMom, gDad, sister, brother)
 

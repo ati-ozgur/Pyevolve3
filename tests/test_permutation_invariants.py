@@ -144,6 +144,46 @@ class VeryGreedyInvariantsTestCase(unittest.TestCase):
                 self.assertEqual(children[0], children[1])
 
 
+class ERXPlainInvariantsTestCase(unittest.TestCase):
+    """ERX with ``erx_plain`` (Whitley et al. 1989) is not in the registry: valid tours, and the rule of the paper."""
+
+    @staticmethod
+    def _reference_child(mom_list, dad_list, start):
+        # The plain rule written out: the unvisited neighbour with the fewest unvisited neighbours, else any unvisited
+        # city; ``min`` stands in for every random choice.
+        neighbours = {city: set() for city in mom_list}
+        for parent in (mom_list, dad_list):
+            for i, city in enumerate(parent):
+                neighbours[city] |= {parent[i - 1], parent[(i + 1) % len(parent)]}
+        child, visited = [start], {start}
+        while len(child) < len(mom_list):
+            candidates = neighbours[child[-1]] - visited
+            if candidates:
+                fewest = min(len(neighbours[c] - visited) for c in candidates)
+                city = min(c for c in candidates if len(neighbours[c] - visited) == fewest)
+            else:
+                city = min(c for c in mom_list if c not in visited)
+            child.append(city)
+            visited.add(city)
+        return child
+
+    def test_children_are_tours_and_follow_the_plain_rule(self):
+        for seed in range(150):
+            with self.subTest(seed=seed):
+                mom, dad = _random_parents(seed)
+                for genome in (mom, dad):
+                    genome.setParams(erx_plain=True)
+                mom_list, dad_list = list(mom.genomeList), list(dad.genomeList)
+                with patch.object(tsp, "rand_choice", side_effect=min):
+                    sister, brother = tsp.G1DListCrossoverEdge(None, mom=mom, dad=dad, count=2)
+                    only_sister, no_brother = tsp.G1DListCrossoverEdge(None, mom=mom, dad=dad, count=1)
+                self.assertEqual(sister.genomeList, self._reference_child(mom_list, dad_list, mom_list[0]))
+                self.assertEqual(brother.genomeList, self._reference_child(mom_list, dad_list, dad_list[0]))
+                self.assertEqual(only_sister.genomeList, sister.genomeList)
+                self.assertIsNone(no_brother)
+                self.assertEqual((mom.genomeList, dad.genomeList), (mom_list, dad_list))
+
+
 class CrossoverRegistryTestCase(unittest.TestCase):
     def test_old_registry_name_is_removed(self):
         from pyevolve import planning

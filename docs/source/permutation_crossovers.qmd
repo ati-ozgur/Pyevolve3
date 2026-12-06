@@ -71,6 +71,7 @@ Where a crossover draws random numbers, the example fixes them (as the tests do)
 | [PropMC](crossovers/propmc.qmd) | `G1DListCrossoverPropMC` | sister from PMX, brother from OX, both with the other parent's segment | 2 cut points | no | 0.9 |
 | [CSOX](crossovers/csox.qmd) | `G1DListCrossoverCSOX` | the two shortest of six OX children | 2 cut points | yes | 6.0 |
 | [ERX](crossovers/erx.qmd) | `G1DListCrossoverEdge` | the parents' edges (which city is next to which) | ties | no | 20 |
+| [ER](crossovers/erx.qmd#plain-edge-recombination-erx_plain) | ERX with `erx_plain` | the parents' edges, common ones without priority | ties | no | 20 |
 | [SRX](crossovers/srx.qmd) | `G1DListCrossoverSRX` | short sub-tours of both parents, joined nearest end first | start cities | yes | 110 |
 | [GX](crossovers/gx.qmd) | `G1DListCrossoverGreedy` | the shorter of the parents' next edges | 1 start, random cities | yes | 9 |
 | [VGX](crossovers/gx.qmd#vgx-very-greedy-crossover) | GX with `gx_very_greedy` | the shortest of the parents' edges at each city | 1 start | yes | 20 |
@@ -85,7 +86,7 @@ The crossovers fall into five families:
 - **segment-based** (OX, OX6, PMX, EPMX, CutCrossfill, CSRX, HX, TPX, MPX): cut the tour and keep a piece of one parent
 - **position-based** (CX, CX1, ICX, CX2, POS, OX2): keep cities at chosen positions (ICX and CX2 only use CX's cycles)
 - **combined** (PropMC, CSOX): combine the children of other crossovers
-- **edge-based** (ERX, SRX): keep which cities are next to each other
+- **edge-based** (ERX, ER, SRX): keep which cities are next to each other
 - **distance-aware greedy** (GX, VGX, IGX, SCX): build the tour city by city, preferring the shorter edge
 
 ## Segment-based crossovers
@@ -117,6 +118,7 @@ The crossovers fall into five families:
 ## Edge-based crossovers
 
 - [ERX: edge recombination](crossovers/erx.qmd): the parents' edges (which city is next to which)
+- [ER: plain edge recombination](crossovers/erx.qmd#plain-edge-recombination-erx_plain): ERX with `erx_plain`, the original version of @whitley1989 without the priority for common edges
 - [SRX: sub-tour recombination](crossovers/srx.qmd): short sub-tours of both parents, joined nearest end first
 
 ## Distance-aware greedy crossovers

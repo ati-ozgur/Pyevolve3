@@ -87,21 +87,57 @@ It is also slower than the segment-based crossovers: about 20 ms per call on 350
 
 | version | edge table | next city | in Pyevolve3 |
 |---|---|---|---|
-| @whitley1989, Wikipedia | neighbours in either parent | the fewest neighbours left, ties at random | none |
+| @whitley1989, Wikipedia | neighbours in either parent | the fewest neighbours left, ties at random | [ERX with `erx_plain`](#plain-edge-recombination-erx_plain) |
 | enhanced, @starkweather1991 | common edges marked | a common edge first, then the fewest neighbours left | **ERX** (this page) |
 
 Wikipedia's example (parents `A B C E F D` and `C A B D E F`) shows the difference: after `A B D F` the plain version may continue with C, but E-F is a common edge, so ERX takes E and builds `A B D F E C`, which has no new edge, where Wikipedia's `A B D F C E` has one (A-E).
 @starkweather1991 mark common edges by negating the table entries and give priority to the negated entry that starts a common sub-tour; giving every common edge priority, as here, keeps the same sub-tours together.
 Wikipedia starts at the first city of a random parent; here the sister starts with mom's and the brother with dad's.
 
-The code reproduces the edge recombination example of @starkweather1991 (figure 1: `a j i h d c f e b g`, with the paper's random choices); `tests/test_crossovers_literature.py` checks it.
+Implementations also differ in where a child starts and in what it does when the current city has no unvisited neighbour left:
+
+| implementation | start | no unvisited neighbour left |
+|---|---|---|
+| Pyevolve3 (ERX and `erx_plain`) | the sister at mom's first city, the brother at dad's | a random unvisited city |
+| GENITOR (Whitley, 1990; enhanced, as copied into PostgreSQL's `geqo_erx.c`) | a random city | a random unvisited city, preferably one with no common edge |
+| Chips-n-Salsa, `EdgeRecombination` and `EnhancedEdgeRecombination` of @cicirello2023 | as Pyevolve3 | the unvisited city with the fewest unvisited neighbours left, ties at random |
+
+@starkweather1991, summing up @whitley1989, start at a parent's first city or at one of the cities with the fewest entries in the edge table, and do not say what happens when no neighbour is left.
+
+## Plain edge recombination: `erx_plain`
+
+The original edge recombination of @whitley1989 (ER) gives common edges no priority: every unvisited neighbour of the current city is a candidate, and the one with the fewest unvisited neighbours left is chosen, ties at random.
+It is ERX with the genome parameter `erx_plain`:
+
+```python
+genome.setParams(erx_plain=True)
+genome.crossover.set(CrossoverG1DListTspPermutations.G1DListCrossoverEdge)
+```
+
+| | |
+|---|---|
+| function | `G1DListCrossoverEdge` with `erx_plain=True` (not a separate name in `CROSSOVERS`) |
+| random draws | ties between equally good next cities |
+| needs distances | no |
+
+Everything else is as in ERX: the same edge table, the same start cities, and a random unvisited city when no neighbour is left.
+The two versions differ only when the current city has a common neighbour that is not among those with the fewest neighbours left.
+Wikipedia's example (parents `A B C E F D` and `C A B D E F`) shows it: after `A B D F`, the candidates are C and E, both with one unvisited neighbour left; ERX takes E, the common edge E-F, while ER may take C and build `A B D F C E`, with the new edge E-A.
+On the [running example](../permutation_crossovers.qmd#the-running-example) both give the same children, since its only common edge, 3-4, is also the fewest-neighbours choice.
+
+The priority matters little when the parents share few edges: on random tours of 50 to 200 cities, 3.0 % of a child's edges are new with either version.
+With parents that share most of their edges (one a copy of the other with five random segments reversed), 0.8 % of ER's edges are new against 0.6 % of ERX's.
+
+## Worked examples in the literature
+
+The code reproduces the edge recombination example of @starkweather1991 (figure 1: `a j i h d c f e b g`, with the paper's random choices), and, with `erx_plain`, Wikipedia's `A B D F C E` and the example of Chips-n-Salsa's `EdgeRecombination` (parents `3 0 2 1 4` and `4 3 2 1 0`, ties broken towards 4, 1 and 0: `3 4 1 0 2`); `tests/test_crossovers_literature.py` checks them.
 
 Up to December 2026 the edge table of Pyevolve3 kept only one neighbour per city and parent, city 0 counted as "no city", and the next city was chosen at random rather than by the fewest neighbours left: about 20 % of a child's edges were new.
 Results recorded before the fix, such as the ERX rows of the steel comparison, came from that version.
 
 ## References
 
-The edge recombination crossover was proposed by @whitley1989.
+The edge recombination crossover was proposed by @whitley1989 (ER, `erx_plain`).
 @starkweather1991 describe the enhanced version with a worked example and compare it with five other crossovers; @cicirello2023 compares edge recombination on landscapes where positions, edges or precedences matter.
 
 ::: {#refs}

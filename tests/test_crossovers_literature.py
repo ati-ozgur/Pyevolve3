@@ -90,6 +90,30 @@ class ERXLiteratureTestCase(TestCase):
             )
         self.assertEqual(sister.genomeList, expected)
 
+    def _plain(self, mom, dad, steps):
+        """The sister of ERX with ``erx_plain``; ``steps`` gives the next city at every choice, among the candidates."""
+        steps = iter(steps)
+
+        def choose(candidates):
+            city = next(steps)
+            self.assertIn(city, candidates)
+            return city
+
+        mom, dad = _genome(_cities(mom)), _genome(_cities(dad))
+        mom.setParams(erx_plain=True)
+        with patch.object(tsp, "rand_choice", side_effect=choose):
+            sister, _ = tsp.G1DListCrossoverEdge(None, mom=mom, dad=dad, count=1)
+        return sister.genomeList
+
+    def test_chips_n_salsa_edge_recombination(self):
+        # Cicirello's EdgeRecombination example: from 3, ties between 2 and 4, then 0 and 1, then 0 and 2.
+        self.assertEqual(self._plain([3, 0, 2, 1, 4], [4, 3, 2, 1, 0], [4, 1, 0, 2]), [3, 4, 1, 0, 2])
+
+    def test_wikipedia_plain_takes_c_after_f(self):
+        # Wikipedia's example: after A B D F the plain version may take C (ERX takes E, the common edge E-F).
+        sister = self._plain("ABCEFD", "CABDEF", _cities("BDFCE"))
+        self.assertEqual(sister, _cities("ABDFCE"))
+
 
 def _coins(size, positions):
     """The coin flips (one per position) that choose ``positions`` for OX2 and POS."""
