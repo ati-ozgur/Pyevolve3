@@ -134,6 +134,78 @@ class G1DListCrossoversTspTestCase(CrossoverTestCase):
                 self.assertEqual(sister.genomeList[0], 3)
                 self.assertEqual(brother.genomeList[0], 2)
 
+    def _neighbour_parents(self, **params):
+        # The parents of test_very_greedy_crossover; the neighbours of each city in both parents are
+        # 0: 2 3 5 6, 1: 3 4 6, 2: 0 4 5, 3: 0 1 6, 4: 1 2 5, 5: 0 2 4, 6: 0 1 3.
+        mom, dad = G1DList(7), G1DList(7)
+        mom.genomeList = [0, 3, 6, 1, 4, 2, 5]
+        dad.genomeList = [0, 2, 5, 4, 1, 3, 6]
+        mom.setParams(distance_matrix_list=[[abs(a - b) for b in range(7)] for a in range(7)], **params)
+        return mom, dad
+
+    @patch('pyevolve.perturbations.permutation.greedy.rand_randint')
+    def test_greedy_crossover_version_nearest(self, rand_mock):
+        # gx_version="nearest" (Grefenstette et al. 1985 as Ismkhan and Zamanifar read it).
+        # From 0 the nearest neighbour is 2; from 2 it is 0, placed,
+        # so a random unvisited city is drawn (index 0 of 5 3 6 1 4: 5); from 5 the nearest is 4;
+        # from 4 it is 5, placed: index 1 of 1 3 6, 3;
+        # from 3 the nearest is 1; from 1 it is 3, placed, and 6 is left.
+        rand_mock.side_effect = [0, 0, 1, 0]
+        mom, dad = self._neighbour_parents(gx_version="nearest")
+        sister, brother = G1DListCrossoverGreedy(None, mom=mom, dad=dad, count=1)
+        self.assertEqual(sister.genomeList, [0, 2, 5, 4, 3, 1, 6])
+        self.assertIsNone(brother)
+        self.assertEqual([call.args for call in rand_mock.call_args_list], [(0, 6), (0, 4), (0, 2), (0, 0)])
+
+    @patch('pyevolve.perturbations.permutation.greedy.rand_randint')
+    def test_greedy_crossover_version_neighbours(self, rand_mock):
+        # gx_version="neighbours" (Liepins et al. 1987, Suh and Van Gucht 1987): as VGX up to 0 2 4 5;
+        # 5's neighbours are all placed, so a random unvisited city is drawn (index 0 of 1 3 6: 1),
+        # where VGX takes the nearest, 6; then 3 (nearer than 6), then 6.
+        rand_mock.side_effect = [0, 0]
+        mom, dad = self._neighbour_parents(gx_version="neighbours")
+        sister, _ = G1DListCrossoverGreedy(None, mom=mom, dad=dad, count=1)
+        self.assertEqual(sister.genomeList, [0, 2, 4, 5, 1, 3, 6])
+        self.assertEqual([call.args for call in rand_mock.call_args_list], [(0, 6), (0, 2)])
+
+    @patch('pyevolve.perturbations.permutation.greedy.rand_randint')
+    def test_greedy_crossover_version_sample(self, rand_mock):
+        # gx_version="sample" (Jog et al. 1989) with gx_sample_size=2: as "neighbours" up to 0 2 4 5;
+        # then 2 random unvisited cities of 1 3 6 are drawn by a partial shuffle (indices 0 and 1: 1 and 3),
+        # and the nearer to 5 is taken, 3 (VGX would take 6); then 1 (nearer than 6), then 6.
+        rand_mock.side_effect = [0, 0, 1]
+        mom, dad = self._neighbour_parents(gx_version="sample", gx_sample_size=2)
+        sister, _ = G1DListCrossoverGreedy(None, mom=mom, dad=dad, count=1)
+        self.assertEqual(sister.genomeList, [0, 2, 4, 5, 3, 1, 6])
+        self.assertEqual([call.args for call in rand_mock.call_args_list], [(0, 6), (0, 2), (1, 2)])
+        # Drawing index 2 first puts 6 into the sample: 6 and 3, and 6 is the nearer.
+        rand_mock.reset_mock()
+        rand_mock.side_effect = [0, 2, 1]
+        sister, _ = G1DListCrossoverGreedy(None, mom=mom, dad=dad, count=1)
+        self.assertEqual(sister.genomeList, [0, 2, 4, 5, 6, 3, 1])
+
+    @patch('pyevolve.perturbations.permutation.greedy.rand_randint')
+    def test_greedy_crossover_versions_start_the_brother_at_dad(self, rand_mock):
+        for version in ("nearest", "neighbours", "sample", "very_greedy"):
+            with self.subTest(version=version):
+                # position 1: the sister starts at mom's 3, the brother at dad's 2
+                rand_mock.side_effect = [1] + [0] * 20
+                mom, dad = self._neighbour_parents(gx_version=version)
+                sister, brother = G1DListCrossoverGreedy(None, mom=mom, dad=dad, count=2)
+                self.assertEqual(sister.genomeList[0], 3)
+                self.assertEqual(brother.genomeList[0], 2)
+
+    def test_greedy_crossover_refuses_unknown_versions(self):
+        for params in ({"gx_version": "fastest"}, {"gx_version": "nearest", "gx_very_greedy": True},
+                       {"gx_version": "sample", "gx_sample_size": 0}):
+            with self.subTest(params=params):
+                mom, dad = self._neighbour_parents(**params)
+                with self.assertRaises(ValueError):
+                    G1DListCrossoverGreedy(None, mom=mom, dad=dad, count=2)
+        # gx_very_greedy=True and gx_version="very_greedy" agree
+        mom, dad = self._neighbour_parents(gx_version="very_greedy", gx_very_greedy=True)
+        G1DListCrossoverGreedy(None, mom=mom, dad=dad, count=2)
+
     @patch('pyevolve.perturbations.permutation.greedy.rand_randint')
     def test_greedy_crossover_uses_zero_based_distance_matrix(self, rand_mock):
         class NonNegativeMatrix(list):

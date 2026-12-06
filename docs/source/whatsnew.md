@@ -52,6 +52,15 @@ What's new on the release 0.8:
 > OX2 and POS choose each position with probability `u`, the genome parameter `ox2_u` or `pos_u` (default 0.5), as in
 > Cicirello (2023). With the default they draw one coin per position as before, so their children do not change.
 
+**New: `gx_version`, the older four-neighbour versions of GX**
+
+> The genome parameter `gx_version` of `G1DListCrossoverGreedy` selects a version that compares the four neighbours
+> of the current city in both parents: `"nearest"` (Grefenstette et al. 1985 as Ismkhan and Zamanifar 2013 read it:
+> the nearest neighbour, or a random city if it is placed), `"neighbours"` (Liepins et al. 1987, Suh and Van Gucht
+> 1987: the nearest unvisited neighbour, or a random city), `"sample"` (Jog, Suh and Van Gucht 1989: as
+> `"neighbours"`, but the nearest of `gx_sample_size`, 20, random cities) or `"very_greedy"` (VGX, the same as
+> `gx_very_greedy=True`). The default, `"next"`, is GX as before.
+
 **New: `mpx_sjx`, the Stefan Jakobs crossover**
 
 > With the genome parameter `mpx_sjx`, MPX is the Stefan Jakobs crossover (SJX) as Söke and Bingül (2004) describe

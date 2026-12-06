@@ -1,4 +1,4 @@
-"""Distance-aware constructive permutation crossovers: GX (and VGX), IGX, SCX and DPX.
+"""Distance-aware constructive permutation crossovers: GX (with its versions, VGX among them), IGX, SCX and DPX.
 
 GX, IGX and SCX build the child city by city, choosing among the parents' next cities by distance; DPX joins the fragments of the parents' shared edges by distance.
 They need ``distance_matrix_list`` set on the genome.
@@ -61,17 +61,23 @@ def _vgx_numpy_matrix(distance_matrix_list):
     return cached[1]
 
 
+def _neighbour_sets(mom_list, dad_list):
+    """The neighbours of every city in both parents: the city before and the one after it in mom and in dad."""
+    size = len(mom_list)
+    neighbours = {city: set() for city in mom_list}
+    for parent in (mom_list, dad_list):
+        for i, city in enumerate(parent):
+            neighbours[city].update((parent[i - 1], parent[(i + 1) % size]))
+    return neighbours
+
+
 def _very_greedy_child(mom_list, dad_list, start, distance_matrix_list):
     """Build one VGX child (Julstrom 1995) starting at ``start``.
 
     From the current city, the child goes to the nearest unvisited of its neighbours in both parents (the city before and the one after it in mom and in dad); if all are visited, to the nearest unvisited city.
     Ties go to the lowest city number, so the numpy and the pure Python search give the same child.
     """  # noqa: E501
-    size = len(mom_list)
-    neighbours = {city: set() for city in mom_list}
-    for parent in (mom_list, dad_list):
-        for i, city in enumerate(parent):
-            neighbours[city].update((parent[i - 1], parent[(i + 1) % size]))
+    neighbours = _neighbour_sets(mom_list, dad_list)
     unvisited = set(mom_list)
     matrix = mask = None
     if _numpy is not None:
@@ -99,22 +105,92 @@ def _very_greedy_child(mom_list, dad_list, start, distance_matrix_list):
     return child
 
 
-def _very_greedy_crossover(gMom, gDad, position, count, distance_matrix_list):
-    """VGX children: the sister starts at mom's city at ``position``, the brother at dad's.
+def _neighbour_child(neighbours, start, distance_matrix_list, version, sample_size):
+    """Build one child of a four-neighbour version of GX other than VGX, starting at ``start``.
+
+    The candidates are the current city's neighbours in both parents (``neighbours``, from ``_neighbour_sets``), ties going to the lowest city number.
+    ``"nearest"`` (Grefenstette et al. 1985 as Ismkhan and Zamanifar read it) goes to the nearest of them, visited or not, and if it is visited, to a random unvisited city.
+    ``"neighbours"`` (Liepins et al. 1987, Suh and Van Gucht 1987) goes to the nearest unvisited one, and if all are visited, to a random unvisited city.
+    ``"sample"`` (Jog et al. 1989) is ``"neighbours"``, but if all are visited, goes to the nearest of ``sample_size`` random unvisited cities.
+    """  # noqa: E501
+    # the unvisited cities in a list (for the random draws) and their places in it; a visited city is swapped out
+    unvisited = list(neighbours)
+    where = {city: i for i, city in enumerate(unvisited)}
+
+    def visit(city):
+        i, last = where.pop(city), unvisited.pop()
+        if last != city:
+            unvisited[i], where[last] = last, i
+
+    curr = start
+    child = [curr]
+    visit(curr)
+    while unvisited:
+        row = distance_matrix_list[curr]
+        if version == "nearest":
+            nearest = min(neighbours[curr], key=lambda city: (row[city], city))
+            curr = nearest if nearest in where else None
+        else:
+            candidates = [city for city in neighbours[curr] if city in where]
+            curr = min(candidates, key=lambda city: (row[city], city)) if candidates else None
+        if curr is None and version == "sample":
+            # a partial Fisher-Yates shuffle moves sample_size random unvisited cities to the front of the list
+            size = min(sample_size, len(unvisited))
+            for i in range(size):
+                j = rand_randint(i, len(unvisited) - 1)
+                unvisited[i], unvisited[j] = unvisited[j], unvisited[i]
+                where[unvisited[i]], where[unvisited[j]] = i, j
+            curr = min(unvisited[:size], key=lambda city: (row[city], city))
+        elif curr is None:
+            curr = unvisited[rand_randint(0, len(unvisited) - 1)]
+        child.append(curr)
+        visit(curr)
+    return child
+
+
+GX_VERSIONS = ("next", "nearest", "neighbours", "sample", "very_greedy")
+
+
+def _gx_version(genome):
+    """The GX version that the genome parameters ``gx_version`` and ``gx_very_greedy`` select, ``"next"`` by default."""
+    version = genome.getParam("gx_version", None)
+    if version is not None and version not in GX_VERSIONS:
+        raise ValueError(f"gx_version must be one of {GX_VERSIONS}, not {version!r}")
+    if genome.getParam("gx_very_greedy", False):
+        if version not in (None, "very_greedy"):
+            raise ValueError(f"gx_very_greedy=True selects VGX, which contradicts gx_version={version!r}")
+        return "very_greedy"
+    sample_size = genome.getParam("gx_sample_size", 20)
+    if not isinstance(sample_size, int) or sample_size < 1:
+        raise ValueError(f"gx_sample_size must be a positive integer, not {sample_size!r}")
+    return version or "next"
+
+
+def _neighbour_crossover(gMom, gDad, position, count, version):
+    """Children of a four-neighbour version of GX: the sister starts at mom's city at ``position``, the brother at dad's.
 
     Neighbours have no direction, so reading the parents backwards (as GX does for the brother) would change nothing.
-    """
+    """  # noqa: E501
+    mom_list, dad_list = gMom.genomeList, gDad.genomeList
+    distance_matrix_list = gMom.internalParams["distance_matrix_list"]
+    if version == "very_greedy":
+        def build(start):
+            return _very_greedy_child(mom_list, dad_list, start, distance_matrix_list)
+    else:
+        neighbours = _neighbour_sets(mom_list, dad_list)
+        sample_size = gMom.getParam("gx_sample_size", 20)
+
+        def build(start):
+            return _neighbour_child(neighbours, start, distance_matrix_list, version, sample_size)
     sister = brother = None
     if count >= 1:
         sister = gMom.clone()
         sister.resetStats()
-        sister.genomeList = _very_greedy_child(gMom.genomeList, gDad.genomeList, gMom.genomeList[position],
-                                               distance_matrix_list)
+        sister.genomeList = build(mom_list[position])
     if count == 2:
         brother = gDad.clone()
         brother.resetStats()
-        brother.genomeList = _very_greedy_child(gMom.genomeList, gDad.genomeList, gDad.genomeList[position],
-                                                distance_matrix_list)
+        brother.genomeList = build(dad_list[position])
     return (sister, brother)
 
 
@@ -125,6 +201,19 @@ def G1DListCrossoverGreedy(genome, **args):
         A child starts at a random city of mom and moves on to the nearer of the cities that follow the current one in
         mom and in dad, or the other one if the nearer is already in the child; if both are, to a random unvisited city.
         The brother is built the same way on both parents read backwards.
+
+        The genome parameter ``gx_version`` selects another version; all of them compare the four neighbours of the
+        current city (the city before and the one after it in mom and in dad), and the brother starts at dad's city at
+        the start position:
+
+        - ``"nearest"``: the nearest neighbour; if it is in the child, a random unvisited city (Grefenstette et al.
+          1985 as Ismkhan and Zamanifar 2013 read it).
+        - ``"neighbours"``: the nearest unvisited neighbour; if all four are in the child, a random unvisited city
+          (Liepins et al. 1987; Suh and Van Gucht 1987).
+        - ``"sample"``: as ``"neighbours"``, but the nearest of ``gx_sample_size`` (20) random unvisited cities
+          (Jog, Suh and Van Gucht 1989).
+        - ``"very_greedy"`` (or ``gx_very_greedy=True``): as ``"neighbours"``, but the nearest of all unvisited cities,
+          the very greedy crossover (VGX) of Julstrom 1995.
 
         See more information in the following papers:
         J. J. Grefenstette, R. Gopal, B. Rosmaita, D. Van Gucht, "Genetic algorithms for the traveling salesman
@@ -144,10 +233,11 @@ def G1DListCrossoverGreedy(genome, **args):
     if distance_matrix_list is None:
         raise ValueError("Distance matrix list is required for  Greedy Crossover(GX) ")
 
+    version = _gx_version(gMom)
     c1Inital = rand_randint(0, len(gMom.genomeList) - 1)
 
-    if gMom.getParam("gx_very_greedy", False):
-        return _very_greedy_crossover(gMom, gDad, c1Inital, args["count"], distance_matrix_list)
+    if version != "next":
+        return _neighbour_crossover(gMom, gDad, c1Inital, args["count"], version)
 
     if args["count"] >= 1:
         sister = gMom.clone()

@@ -82,10 +82,10 @@ They differ in what they compare and in what they do when every candidate is alr
 | version | candidates | when the candidates are placed | in Pyevolve3 |
 |---|---|---|---|
 | @grefenstette1985, as @er2013 describes it | the next city in each parent, the nearer first | both placed: a random unvisited city | **GX** (this page) |
-| @grefenstette1985, as @ismkhan2012 review it | the nearest of the four neighbours (both neighbours in both parents) | the nearest placed: a random unvisited city | none |
-| Liepins et al. (1987), Suh and Van Gucht (1987) | the four neighbours, nearest first | all four placed: a random unvisited city | none |
-| Jog, Suh and Van Gucht (1989) | the four neighbours, nearest first | all four placed: the nearest of 20 random unvisited cities | none |
-| very greedy crossover (VGX), @julstrom1995 | the four neighbours, nearest first | all four placed: the nearest of all unvisited cities | [GX with `gx_very_greedy`](#vgx-very-greedy-crossover) |
+| @grefenstette1985, as @ismkhan2012 review it | the nearest of the four neighbours (both neighbours in both parents) | the nearest placed: a random unvisited city | [GX with `gx_version="nearest"`](#the-four-neighbour-versions) |
+| @liepins1987, @suh1987 | the four neighbours, nearest first | all four placed: a random unvisited city | [GX with `gx_version="neighbours"`](#the-four-neighbour-versions) |
+| @jog1989 | the four neighbours, nearest first | all four placed: the nearest of 20 random unvisited cities | [GX with `gx_version="sample"`](#the-four-neighbour-versions) |
+| very greedy crossover (VGX), @julstrom1995 | the four neighbours, nearest first | all four placed: the nearest of all unvisited cities | [GX with `gx_version="very_greedy"` or `gx_very_greedy`](#vgx-very-greedy-crossover) |
 | @ismkhan2012 | the neighbours in both parents, visited ones removed | the nearest | [IGX](igx.qmd) |
 
 The two readings of the original differ: @er2013 compares only the cities that follow the current one, as the code does, while @ismkhan2012 count both neighbours in both parents.
@@ -93,6 +93,55 @@ The two readings of the original differ: @er2013 compares only the cities that f
 The worked example of @er2013 takes the nearest unvisited city where its text says a random one, and its cost table does not match the costs its text uses, so the code cannot replay it.
 
 Up to December 2026, where both next cities were placed, GX stepped forward along mom and compared the cities after those, instead of taking a random city; this happened for about 17 % of a child's cities, and results recorded before then (such as the steel comparison) used that version.
+
+## The four-neighbour versions
+
+The genome parameter `gx_version` selects a version of the table above; the default, `"next"`, is GX as described at the top of this page:
+
+```python
+genome.crossover.set(G1DListCrossoverGreedy)
+genome.setParams(distance_matrix_list=distances, gx_version="sample")  # gx_sample_size=20 by default
+```
+
+| `gx_version` | after | candidates | when the candidates are placed | random draws |
+|---|---|---|---|---|
+| `"next"` (default) | @grefenstette1985, @er2013 | the next city in each parent, the nearer first | both placed: a random unvisited city | 1 start, and 1 per random city |
+| `"nearest"` | @grefenstette1985 as @recentcrossovers read it | the nearest of the four neighbours | it is placed: a random unvisited city | 1 start, and 1 per random city |
+| `"neighbours"` | @liepins1987, @suh1987 | the four neighbours, nearest first | all four placed: a random unvisited city | 1 start, and 1 per random city |
+| `"sample"` | @jog1989 | the four neighbours, nearest first | all four placed: the nearest of `gx_sample_size` (20) random unvisited cities | 1 start, and up to 20 per sample |
+| `"very_greedy"` | @julstrom1995 | the four neighbours, nearest first | all four placed: the nearest of all unvisited cities | 1 start ([VGX](#vgx-very-greedy-crossover)) |
+
+The four neighbours of a city are the city before and the city after it, in mom and in dad (fewer where they coincide), and ties go to the lowest city number.
+As in VGX, the sister starts at mom's city at the start position and the brother at dad's.
+The original papers are not freely available, so these versions follow the descriptions of @recentcrossovers (section 2.2, figure 3).
+@recentcrossovers also say that @liepins1987 and @suh1987 always start at the same city; here every version starts at a random one.
+
+The example of @recentcrossovers (figure 3, with the distances of their figure 1) shows the difference: the child starts at city 1 and goes to its nearest neighbour 2; the neighbours of 2 are 3, 1, 6 and 4, and the nearest, 1, is already in the child.
+There `"nearest"` takes a random unvisited city, while the other versions take 3, the nearest of the other three; the code reproduces these steps (the paper shows no complete child).
+
+On the running example (start position 0), `"neighbours"` and `"sample"` never find all four neighbours placed, so they give the children of VGX (below).
+`"nearest"` finds its nearest neighbour placed at four of its seven steps; with the random draws fixed at 0:
+
+| current city | neighbours (distance) | nearest | next |
+|---|---|---|---|
+| 1 | 2 (20), 5 (50), 6 (41), 8 (28) | 2 | 2 |
+| 2 | 1 (20), 3 (22), 4 (42), 8 (20) | 1, placed | random: index 0 of `8 7 3 4 5 6`, 8 |
+| 8 | 1 (28), 2 (20), 6 (22), 7 (20) | 2, placed | random: index 0 of `6 7 3 4 5`, 6 |
+| 6 | 1 (41), 5 (20), 7 (22), 8 (22) | 5 | 5 |
+| 5 | 1 (50), 4 (22), 6 (20), 7 (36) | 6, placed | random: index 0 of `4 7 3`, 4 |
+| 4 | 2 (42), 3 (22), 5 (22) | 3 | 3 |
+| 3 | 2 (22), 4 (22), 7 (41) | 2, placed | random: 7, the only city left |
+
+| | tour | length |
+|---|---|---:|
+| sister | `1 2 8 6 5 4 3 7` | 187 |
+| brother | `3 2 1 6 5 4 8 7` | 218 |
+
+(The unvisited cities are kept in a list from which a placed city is swapped out, so their order is not the tour's order.)
+
+On random tours of 100 and 1000 cities, the children of random parents were on average 90 % of their parents' length with `"next"`, 81 % with `"nearest"` and `"neighbours"`, and 70 to 73 % with `"sample"` and `"very_greedy"`.
+In the GA of @recentcrossovers (with 2-opt and 3-opt local search), `"nearest"` was very poor: its average tours were 75 % to 561 % above the optimum, where no other crossover averaged more than 41 %.
+`"sample"` beat `"neighbours"` on all six instances but trailed VGX on each of them.
 
 ## VGX: very greedy crossover
 

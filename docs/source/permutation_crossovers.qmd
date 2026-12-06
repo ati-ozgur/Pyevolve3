@@ -82,6 +82,7 @@ Where a crossover draws random numbers, the example fixes them (as the tests do)
 | [GSX](crossovers/gsx.qmd) | `G1DListCrossoverGSX` | the longest subtour grown from one city in both parents, the rest in the other parent's order | 1 start | no | 2.2 |
 | [GX](crossovers/gx.qmd) | `G1DListCrossoverGreedy` | the shorter of the parents' next edges | 1 start, random cities | yes | 9 |
 | [VGX](crossovers/gx.qmd#vgx-very-greedy-crossover) | GX with `gx_very_greedy` | the shortest of the parents' edges at each city | 1 start | yes | 20 |
+| [GX versions](crossovers/gx.qmd#the-four-neighbour-versions) | GX with `gx_version` `"nearest"`, `"neighbours"` or `"sample"` | a short edge of the parents at each city, else a random (or the nearest of 20 random) cities | 1 start, random cities | yes | 10 to 22 |
 | [IGX](crossovers/igx.qmd) | `G1DListCrossoverIGX` | the nearest neighbour among the parents' neighbours | 1 start | yes | 13 |
 | [SCX](crossovers/scx.qmd) | `G1DListCrossoverSequentialConstructive` | the cheaper of the parents' next unvisited cities | none | yes | 10 |
 | [DPX](crossovers/dpx.qmd) | `G1DListCrossoverDPX` | the parents' shared edges, joined by new short edges | 1 start | yes | 785 |
@@ -142,6 +143,7 @@ They use `distance_matrix_list` (see [How a crossover is called](#how-a-crossove
 
 - [GX: greedy crossover](crossovers/gx.qmd): the shorter of the parents' next edges
 - [VGX: very greedy crossover](crossovers/gx.qmd#vgx-very-greedy-crossover): GX with `gx_very_greedy`, the nearest unvisited neighbour in either parent
+- [The four-neighbour versions of GX](crossovers/gx.qmd#the-four-neighbour-versions): GX with `gx_version`, the older versions of @grefenstette1985, @liepins1987, @suh1987 and @jog1989 between GX and VGX
 - [IGX: improved greedy crossover](crossovers/igx.qmd): the nearest neighbour among the parents' neighbours
 - [SCX: sequential constructive crossover](crossovers/scx.qmd): the cheaper of the parents' next unvisited cities
 - [DPX: distance preserving crossover](crossovers/dpx.qmd): the edges the parents share, the fragments they leave joined by the nearest end through an edge that is in neither parent

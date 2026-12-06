@@ -278,6 +278,33 @@ class IGXLiteratureTestCase(TestCase):
         self.assertEqual(brother.genomeList, sister.genomeList)
 
 
+class GXVersionsLiteratureTestCase(TestCase):
+    """The four-neighbour versions of GX, in the first steps of the example of Ismkhan and Zamanifar (2013)."""
+
+    def test_ismkhan_zamanifar_2013_figure_3(self):
+        # Figure 1 of the 2013 paper has the distances of figure 1 of the 2012 one.
+        # The father is our dad, the mother our mom; the child starts at city 1 (mom[1]).
+        # The four neighbours of 1 are 2, 6, 5 and 7, and 2 is the nearest (12), so every version goes to 2.
+        # The neighbours of 2 are 3, 1, 6 and 4; the nearest, 1, is in the child.
+        mom, dad = _genome([5, 1, 7, 3, 6, 2, 4, 8]), _genome([4, 5, 7, 3, 2, 1, 6, 8])
+        for version in ("nearest", "neighbours", "sample", "very_greedy"):
+            with self.subTest(version=version):
+                mom.setParams(distance_matrix_list=IGXLiteratureTestCase.DISTANCES, gx_version=version)
+                # the start position, then (for "nearest") a random city: index 4 of 5 8 7 3 6 4; the lowest later on
+                draws = iter([1, 4] if version == "nearest" else [1])
+                with patch.object(greedy, "rand_randint", side_effect=lambda a, b: next(draws, a)) as rand_mock:
+                    sister, _ = greedy.G1DListCrossoverGreedy(None, mom=mom, dad=dad, count=1)
+                self.assertEqual(sister.genomeList[:2], [1, 2])
+                self.assertEqual(sorted(sister.genomeList), list(range(1, 9)))
+                if version == "nearest":
+                    # GX [2] "selects next node randomly"
+                    self.assertEqual(rand_mock.call_args_list[1].args, (0, 5))
+                    self.assertEqual(sister.genomeList[2], 6)
+                else:
+                    # GX [3][4], GX [5] and VGX consider the other three neighbours: 3 (15) is the nearest
+                    self.assertEqual(sister.genomeList[2], 3)
+
+
 class SCXLiteratureTestCase(TestCase):
     """SCX: the cheaper of each parent's first unvisited city after the current one."""
 

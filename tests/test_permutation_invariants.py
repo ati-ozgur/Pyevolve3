@@ -149,6 +149,41 @@ class VeryGreedyInvariantsTestCase(unittest.TestCase):
                 self.assertEqual(children[0], children[1])
 
 
+class GXVersionsInvariantsTestCase(unittest.TestCase):
+    """The other versions of GX (``gx_version``) are not in the registry either: valid tours, and count 1 works."""
+
+    def test_children_are_tours(self):
+        for version in ("nearest", "neighbours", "sample"):
+            for seed in range(150):
+                with self.subTest(version=version, seed=seed):
+                    mom, dad = _random_parents(seed)
+                    mom.setParams(gx_version=version, gx_sample_size=3)  # a small sample, so it is drawn often
+                    mom_list, dad_list = list(mom.genomeList), list(dad.genomeList)
+                    random.seed(seed)
+                    sister, brother = greedy.G1DListCrossoverGreedy(None, mom=mom, dad=dad, count=2)
+                    random.seed(seed)
+                    only_sister, no_brother = greedy.G1DListCrossoverGreedy(None, mom=mom, dad=dad, count=1)
+                    self.assertEqual(sorted(sister.genomeList), sorted(mom_list))
+                    self.assertEqual(sorted(brother.genomeList), sorted(mom_list))
+                    self.assertEqual(only_sister.genomeList, sister.genomeList)
+                    self.assertIsNone(no_brother)
+                    self.assertEqual((mom.genomeList, dad.genomeList), (mom_list, dad_list))
+
+    def test_a_sample_of_every_city_is_vgx(self):
+        # With a sample as large as the tour, the nearest sampled city is the nearest unvisited one, as in VGX.
+        for seed in range(100):
+            with self.subTest(seed=seed):
+                mom, dad = _random_parents(seed)
+                mom.setParams(gx_version="sample", gx_sample_size=len(mom.genomeList))
+                random.seed(seed)
+                sample_children = greedy.G1DListCrossoverGreedy(None, mom=mom, dad=dad, count=2)
+                mom.setParams(gx_version="very_greedy")
+                random.seed(seed)
+                vgx_children = greedy.G1DListCrossoverGreedy(None, mom=mom, dad=dad, count=2)
+                self.assertEqual([child.genomeList for child in sample_children],
+                                 [child.genomeList for child in vgx_children])
+
+
 class ERXPlainInvariantsTestCase(unittest.TestCase):
     """ERX with ``erx_plain`` (Whitley et al. 1989) is not in the registry: valid tours, and the rule of the paper."""
 
