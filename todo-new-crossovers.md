@@ -140,9 +140,8 @@ Every reference of Table 6, to check for crossover operators to add; the details
 ## From Chips-n-Salsa (Cicirello)
 
 The permutation crossovers of Cicirello's Java library Chips-n-Salsa (package `org.cicirello.search.operators.permutations`, <https://chips-n-salsa.cicirello.org/>), described and compared in Cicirello (2023) (`cicirello2023` in `docs/source/references.bib`).
-Already implemented: CX (`CX1`), edge recombination (`ERX` with `erx_plain`), enhanced edge recombination (`ERX`), NWOX (`OX6`), OX2 (`OX2`, with `u` fixed at ½), PMX (`PMX`), UPMX (`UPMX`), PPX (`PPX`), UPPX (`UPPX`), PBX (`PBX`) and UOBX (`POS`, with `u` fixed at ½).
+Already implemented: CX (`CX1`), edge recombination (`ERX` with `erx_plain`), enhanced edge recombination (`ERX`), NWOX (`OX6`), OX2 (`OX2`, `u` as `ox2_u`), PMX (`PMX`), UPMX (`UPMX`), PPX (`PPX`), UPPX (`UPPX`), PBX (`PBX`) and UOBX (`POS`, `u` as `pos_u`).
 
 - **OX as Cicirello describes it** (`OrderCrossover`): reads the other parent from the start, where `OX` reads it from the second cut point; both fill the free positions from the second cut point, wrapping around (see the table in `ox.qmd`); would be an option of `OX`.
 - **Check PPX and UPPX against Bierwirth, Mattfeld and Kopfer (1996)** (`bierwirth1996`, Springer, doi:10.1007/3-540-61723-X_995), which we could not get: they follow Cicirello (2023), Chips-n-Salsa and, for UPPX, Chen (1999).
   In particular, how the paper draws the two points of the two-point version (here two positions from 0 to n - 1, possibly equal).
-- **Parameter `u`** for `OX2` and `POS` (the probability that a position is chosen), as in Chips-n-Salsa's `OrderCrossoverTwo` and `UniformOrderBasedCrossover`.

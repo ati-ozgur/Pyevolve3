@@ -232,6 +232,34 @@ class G1DListCrossoversTspMappingTestCase(CrossoverTestCase):
         self.assertBothCounts(G1DListCrossoverPOS, rand_mock, [0, 1, 0, 0, 1, 0, 1, 0],
                               [0, 7, 1, 3, 6, 4, 2, 5], [3, 1, 7, 5, 4, 0, 6, 2])
 
+    def test_ox2_and_pos_u(self):
+        # With u = 0.3 a position is chosen when its draw is below 0.3: positions 1, 4, 6 again, as in the tests above.
+        draws = [0.5, 0.1, 0.3, 0.5, 0.2, 0.9, 0.29, 0.4]
+        cases = ((G1DListCrossoverOX2, "ox2_u", [3, 7, 5, 1, 4, 0, 2, 6], [0, 1, 7, 3, 4, 5, 6, 2]),
+                 (G1DListCrossoverPOS, "pos_u", [0, 7, 1, 3, 6, 4, 2, 5], [3, 1, 7, 5, 4, 0, 6, 2]))
+        for crossover, param, sister, brother in cases:
+            with self.subTest(param=param):
+                self.mom.setParams(**{param: 0.3})
+                with patch('pyevolve.perturbations.permutation.order.rand_random') as random_mock:
+                    self.assertBothCounts(crossover, random_mock, draws, sister, brother)
+
+    @patch('pyevolve.perturbations.permutation.order.rand_randint')
+    def test_ox2_and_pos_u_one_half_keeps_the_coin(self, rand_mock):
+        # u = 0.5, given or not, draws one coin per position, so the children recorded before u stay the same.
+        for crossover, param in ((G1DListCrossoverOX2, "ox2_u"), (G1DListCrossoverPOS, "pos_u")):
+            with self.subTest(param=param):
+                self.mom.setParams(**{param: 0.5})
+                rand_mock.side_effect = [0, 1, 0, 0, 1, 0, 1, 0]
+                with patch('pyevolve.perturbations.permutation.order.rand_random', side_effect=AssertionError):
+                    crossover(None, mom=self.mom, dad=self.dad, count=2)
+
+    def test_ox2_and_pos_u_must_be_a_probability(self):
+        for crossover, param in ((G1DListCrossoverOX2, "ox2_u"), (G1DListCrossoverPOS, "pos_u")):
+            for u in (0, 1, -0.5, 1.5):
+                with self.subTest(param=param, u=u), self.assertRaises(ValueError):
+                    self.mom.setParams(**{param: u})
+                    crossover(None, mom=self.mom, dad=self.dad, count=2)
+
     @patch('pyevolve.perturbations.permutation.order.rand_randint')
     def test_mpx_crossover(self, rand_mock):
         # length 4 (n // 2 on 8 cities), start 2 -> copied segment is positions 2..5

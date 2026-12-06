@@ -15,13 +15,21 @@ Part of [Permutation crossovers](../permutation_crossovers.qmd), position-based 
 
 A child is a copy of one parent in which some cities are put into the order the other parent gives them:
 
-1. Each position, 0 to n - 1, is chosen with probability ½ (one coin per position).
+1. Each position, 0 to n - 1, is chosen with probability `u`, the genome parameter `ox2_u` (default ½, one coin per position).
 2. The cities **mom** has at the chosen positions are looked up in **dad**.
 3. The sister is a copy of dad in which those cities, at the places they hold in dad, are put in the order they have in mom.
 
 The brother is made the same way with the parents swapped: a copy of mom in which the cities dad has at the chosen positions are put in dad's order.
 Both children use the same positions.
 Every other city keeps its position from the parent that is copied.
+
+Any `u` between 0 and 1 (exclusive) can be set on the genome; the larger `u`, the more of the other parent's order the sister takes:
+
+```python
+genome.setParams(ox2_u=0.2)  # about a fifth of the positions chosen
+```
+
+With `u` = ½ each position takes a coin, `rand_randint(0, 1)`, as before `ox2_u` existed, so the same seed gives the same children; with another `u` it takes `rand_random() < u`.
 
 ```{mermaid}
 flowchart LR
@@ -64,7 +72,7 @@ With one coin per position this is rare for longer tours: on 8 cities it happens
 ## What it is good for
 
 Every pair of cities in a child keeps its relative order (which comes first) from one of the parents, and the cities that are not reordered keep their position from the copied parent.
-In the landscape analysis of @cicirello2023, OX2 beat mutation alone on precedences and cyclic precedences; it did worse than mutation alone on positions and no better on edges, though Cicirello suggests that a tuned probability of choosing a position might help with both.
+In the landscape analysis of @cicirello2023, OX2 beat mutation alone on precedences and cyclic precedences; it did worse than mutation alone on positions and no better on edges, though Cicirello suggests that a tuned probability of choosing a position, `ox2_u` here, might help with both.
 On a 30-city TSP, @starkweather1991 found the optimum in 18 of 30 runs with OX2 once tuned (9 of 30 untuned), behind enhanced edge recombination ([ERX](erx.qmd)) and [OX](ox.qmd).
 On their warehouse scheduling problem, where the relative order of the orders matters, OX2 and [POS](pos.qmd), the two crossovers of Syswerda, did best.
 So OX2 suits scheduling problems, where what comes before what matters more than which city is next to which.
@@ -74,7 +82,7 @@ So OX2 suits scheduling problems, where what comes before what matters more than
 | version | positions | in Pyevolve3 |
 |---|---|---|
 | @syswerda1991, as read by @cicirello2023 | each with probability ½ | **OX2** (this page) |
-| @cicirello2023, Chips-n-Salsa | each with probability `u` | OX2 with `u` = ½ |
+| @cicirello2023, Chips-n-Salsa | each with probability `u` | OX2 with `ox2_u` |
 | @starkweather1991 | "several key positions", one child only | OX2's sister |
 
 @syswerda1991 called it the order-based crossover; @starkweather1991 named it order crossover #2 to tell it from [OX](ox.qmd), and the name OX2 stuck.

@@ -15,11 +15,19 @@ Part of [Permutation crossovers](../permutation_crossovers.qmd), position-based 
 
 A child takes the cities at some positions from one parent and fills the other positions in the order of the other parent:
 
-1. Each position, 0 to n - 1, is chosen with probability ½ (one coin per position), as for [OX2](ox2.qmd).
+1. Each position, 0 to n - 1, is chosen with probability `u`, the genome parameter `pos_u` (default ½, one coin per position), as for [OX2](ox2.qmd).
 2. The sister gets **dad's** cities at the chosen positions.
 3. The other cities are read in **mom's** order, skipping those already placed, and fill the free positions from left to right.
 
 The brother is made the same way with the parents swapped: mom's cities at the same positions, the rest in dad's order.
+
+Any `u` between 0 and 1 (exclusive) can be set on the genome; the larger `u`, the more of dad's positions the sister keeps:
+
+```python
+genome.setParams(pos_u=0.8)  # about four fifths of the positions chosen
+```
+
+With `u` = ½ each position takes a coin, `rand_randint(0, 1)`, as before `pos_u` existed, so the same seed gives the same children; with another `u` it takes `rand_random() < u`.
 
 ```{mermaid}
 flowchart LR
@@ -68,7 +76,7 @@ So POS suits scheduling problems, where what comes before what matters more than
 
 ## Other names: UOBX and UX
 
-POS is the same operator as the uniform order-based crossover (UOBX) as @cicirello2023 describes it: keep one parent's cities at random positions, each with probability ½, and fill the rest in the other parent's order.
+POS is the same operator as the uniform order-based crossover (UOBX) as @cicirello2023 describes it: keep one parent's cities at random positions, each with probability `u`, and fill the rest in the other parent's order; `pos_u` is that `u`.
 Pyevolve3 had it twice, as POS and as UX (`G1DListCrossoverUX`, which kept a parent's cities where its coin was 0 rather than 1, with sister and brother swapped), so both gave the same pairs of children with the same probabilities.
 UX was removed in December 2026; `G1DListCrossoverPOS` replaces it.
 

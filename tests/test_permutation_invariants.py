@@ -187,6 +187,45 @@ class ERXPlainInvariantsTestCase(unittest.TestCase):
                 self.assertEqual((mom.genomeList, dad.genomeList), (mom_list, dad_list))
 
 
+class OX2AndPOSWithUInvariantsTestCase(unittest.TestCase):
+    """OX2 and POS with ``ox2_u`` / ``pos_u`` other than 1/2: valid tours, and a share ``u`` of positions chosen."""
+
+    CASES = ((order.G1DListCrossoverOX2, "ox2_u"), (order.G1DListCrossoverPOS, "pos_u"))
+
+    def test_children_are_tours(self):
+        for crossover, param in self.CASES:
+            for u in (0.1, 0.3, 0.9):
+                for seed in range(50):
+                    with self.subTest(param=param, u=u, seed=seed):
+                        mom, dad = _random_parents(seed)
+                        mom.setParams(**{param: u})
+                        mom_list, dad_list = list(mom.genomeList), list(dad.genomeList)
+                        random.seed(seed)
+                        sister, brother = crossover(None, mom=mom, dad=dad, count=2)
+                        random.seed(seed)
+                        only_sister, no_brother = crossover(None, mom=mom, dad=dad, count=1)
+                        self.assertEqual(sorted(sister.genomeList), sorted(mom_list))
+                        self.assertEqual(sorted(brother.genomeList), sorted(mom_list))
+                        self.assertEqual(only_sister.genomeList, sister.genomeList)
+                        self.assertIsNone(no_brother)
+                        self.assertEqual((mom.genomeList, dad.genomeList), (mom_list, dad_list))
+
+    def test_share_of_chosen_positions(self):
+        # POS gives the sister dad's cities at the chosen positions:
+        # with dad mom shifted by one, almost no other city of the sister is at its position in dad.
+        size = 2000
+        mom, dad = _random_parents(0, min_size=size, max_size=size)
+        mom.genomeList = list(range(size))
+        dad.genomeList = list(range(1, size)) + [0]
+        for u in (0.1, 0.3, 0.9):
+            with self.subTest(u=u):
+                mom.setParams(pos_u=u)
+                random.seed(u)
+                sister, _ = order.G1DListCrossoverPOS(None, mom=mom, dad=dad, count=2)
+                share = sum(a == b for a, b in zip(sister.genomeList, dad.genomeList)) / size
+                self.assertAlmostEqual(share, u, delta=0.04)
+
+
 class CrossoverRegistryTestCase(unittest.TestCase):
     def test_old_registry_name_is_removed(self):
         from pyevolve import planning

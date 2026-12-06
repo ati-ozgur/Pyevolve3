@@ -56,9 +56,21 @@ def _ox_child(segment_parent, order_parent, pos1, pos2):
     return fill[right:] + segment + fill[:right]
 
 
-def _random_positions(size):
-    """The positions OX2 and POS keep: each of ``0 .. size - 1`` with probability 1/2 (Syswerda 1991), in order."""
-    return [i for i in range(size) if rand_randint(0, 1)]
+RANDOM_POSITIONS_DEFAULT_U = 0.5  # Syswerda (1991): each position with probability 1/2
+
+
+def _random_positions(genome, size, param):
+    """The positions OX2 and POS choose: each of ``0 .. size - 1`` with probability ``u``, in order.
+
+    ``u`` is the genome parameter ``param`` (``ox2_u`` or ``pos_u``), default 1/2 as in Syswerda (1991); Cicirello (2023) adds it.
+    With ``u`` = 1/2 each position takes a coin, ``rand_randint(0, 1)``, so the children and draws stay those of the versions without ``u``; otherwise it takes ``rand_random() < u``.
+    """  # noqa: E501
+    u = genome.getParam(param, RANDOM_POSITIONS_DEFAULT_U)
+    if not 0 < u < 1:
+        raise ValueError("%s must be between 0 and 1 (exclusive), got %r" % (param, u))
+    if u == RANDOM_POSITIONS_DEFAULT_U:
+        return [i for i in range(size) if rand_randint(0, 1)]
+    return [i for i in range(size) if rand_random() < u]
 
 
 def _ox2_child(p1, p2, indexs):
@@ -76,6 +88,9 @@ def G1DListCrossoverOX2(genome, **args):
     """
         Order-based (OX2) Crossover for G1DList  (Order-based (OX2) Crossover)
 
+        Each position is chosen with probability ``u``, the genome parameter ``ox2_u`` (default 0.5).
+        The sister is dad with the cities mom has at the chosen positions put into mom's order.
+
         See more information in the [Order-based (OX2) Crossover Operator](https://www.researchgate.net/publication/335991207_Izmir_Iktisat_Dergisi_Gezgin_Satici_Probleminin_Genetik_Algoritmalar_Kullanarak_Cozumunde_Caprazlama_Operatorlerinin_Ornek_Olaylar_Bazli_Incelenmesi_Investigation_Of_Crossover_Operators_Using_Genetic_)
     """
 
@@ -85,7 +100,7 @@ def G1DListCrossoverOX2(genome, **args):
     gDad = args["dad"]
     listSize = len(gMom)
 
-    indexs = _random_positions(listSize)
+    indexs = _random_positions(gMom, listSize, "ox2_u")
 
     if args["count"] >= 1:
         sister = _ox2_child(gMom, gDad, indexs)
@@ -114,6 +129,9 @@ def G1DListCrossoverPOS(genome, **args):
     """
         Position-Based crossover (POS) Crossover for G1DList  (Position-Based (POS) Crossover)
 
+        Each position is chosen with probability ``u``, the genome parameter ``pos_u`` (default 0.5).
+        The sister takes dad's cities at the chosen positions and fills the others in mom's order.
+
         See more information in the [Position-Based (POS) Crossover Operator](https://www.researchgate.net/publication/335991207_Izmir_Iktisat_Dergisi_Gezgin_Satici_Probleminin_Genetik_Algoritmalar_Kullanarak_Cozumunde_Caprazlama_Operatorlerinin_Ornek_Olaylar_Bazli_Incelenmesi_Investigation_Of_Crossover_Operators_Using_Genetic_)
     """
 
@@ -123,7 +141,7 @@ def G1DListCrossoverPOS(genome, **args):
     gDad = args["dad"]
     listSize = len(gMom)
 
-    indexs = _random_positions(listSize)
+    indexs = _random_positions(gMom, listSize, "pos_u")
 
     if args["count"] >= 1:
         sister = _pos_child(gMom, gDad, indexs)
