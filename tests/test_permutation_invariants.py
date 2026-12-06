@@ -9,37 +9,36 @@ from unittest.mock import patch
 
 from pyevolve import Consts, GSimpleGA
 from pyevolve.initializations.InitializationPermutations import G1DListTSPInitializatorRandom
-from pyevolve.perturbations import CrossoverG1DListTspPermutations as tsp
-from pyevolve.perturbations import CrossoverG1DListTspPermutations2 as tsp2
+from pyevolve.perturbations.permutation import cycle, edge, greedy, mapping, order, subtour
 from pyevolve.perturbations import MutatorG1DListPermutations as mutators
-from pyevolve.perturbations.G1DListCrossoverSRX_Helper import connect_sub_tours, srx_sub_tours
+from pyevolve.perturbations.permutation.subtour import connect_sub_tours, srx_sub_tours
 from pyevolve.planning.tsp_helper import DISTANCE_AWARE_CROSSOVERS, CROSSOVERS
 from pyevolve.representations.G1DList import G1DList
 
 PERMUTATION_CROSSOVERS = (
-    tsp.G1DListCrossoverOX,
-    tsp.G1DListCrossoverEdge,
-    tsp.G1DListCrossoverCutCrossfill,
-    tsp.G1DListCrossoverPMX,
-    tsp.G1DListCrossoverCycle,
-    tsp.G1DListCrossoverCX1,
-    tsp.G1DListCrossoverOX2,
-    tsp.G1DListCrossoverPOS,
-    tsp.G1DListCrossoverMPX,
-    tsp.G1DListCrossoverEPMX,
-    tsp.G1DListCrossoverGreedy,
-    tsp.G1DListCrossoverIGX,
-    tsp.G1DListCrossoverSequentialConstructive,
-    tsp2.G1DListCrossoverOX6,
-    tsp2.G1DListCrossoverHX,
-    tsp2.G1DListCrossoverSRX,
-    tsp2.G1DListCrossoverPropMC,
-    tsp2.G1DListCrossoverTPX,
-    tsp2.G1DListCrossoverCSOX,
-    tsp2.G1DListCrossoverCSRX,
-    tsp2.G1DListCrossoverICX,
-    tsp2.G1DListCrossoverCX2,
-    tsp2.G1DListCrossoverUPMX,
+    order.G1DListCrossoverOX,
+    edge.G1DListCrossoverEdge,
+    order.G1DListCrossoverCutCrossfill,
+    mapping.G1DListCrossoverPMX,
+    cycle.G1DListCrossoverCycle,
+    cycle.G1DListCrossoverCX1,
+    order.G1DListCrossoverOX2,
+    order.G1DListCrossoverPOS,
+    order.G1DListCrossoverMPX,
+    mapping.G1DListCrossoverEPMX,
+    greedy.G1DListCrossoverGreedy,
+    greedy.G1DListCrossoverIGX,
+    greedy.G1DListCrossoverSequentialConstructive,
+    order.G1DListCrossoverOX6,
+    order.G1DListCrossoverHX,
+    subtour.G1DListCrossoverSRX,
+    mapping.G1DListCrossoverPropMC,
+    order.G1DListCrossoverTPX,
+    subtour.G1DListCrossoverCSOX,
+    subtour.G1DListCrossoverCSRX,
+    cycle.G1DListCrossoverICX,
+    cycle.G1DListCrossoverCX2,
+    mapping.G1DListCrossoverUPMX,
 )
 
 PERMUTATION_MUTATORS = (
@@ -130,12 +129,12 @@ class VeryGreedyInvariantsTestCase(unittest.TestCase):
                 mom.setParams(gx_very_greedy=True)  # the parents share their params dict
                 mom_list, dad_list = list(mom.genomeList), list(dad.genomeList)
                 children = []
-                for numpy_module in (tsp._numpy, None):
-                    with patch.object(tsp, "_numpy", numpy_module):
+                for numpy_module in (greedy._numpy, None):
+                    with patch.object(greedy, "_numpy", numpy_module):
                         random.seed(seed)
-                        sister, brother = tsp.G1DListCrossoverGreedy(None, mom=mom, dad=dad, count=2)
+                        sister, brother = greedy.G1DListCrossoverGreedy(None, mom=mom, dad=dad, count=2)
                         random.seed(seed)
-                        only_sister, no_brother = tsp.G1DListCrossoverGreedy(None, mom=mom, dad=dad, count=1)
+                        only_sister, no_brother = greedy.G1DListCrossoverGreedy(None, mom=mom, dad=dad, count=1)
                     children.append((sister.genomeList, brother.genomeList))
                     self.assertEqual(sorted(sister.genomeList), sorted(mom_list))
                     self.assertEqual(sorted(brother.genomeList), sorted(mom_list))
@@ -175,9 +174,9 @@ class ERXPlainInvariantsTestCase(unittest.TestCase):
                 for genome in (mom, dad):
                     genome.setParams(erx_plain=True)
                 mom_list, dad_list = list(mom.genomeList), list(dad.genomeList)
-                with patch.object(tsp, "rand_choice", side_effect=min):
-                    sister, brother = tsp.G1DListCrossoverEdge(None, mom=mom, dad=dad, count=2)
-                    only_sister, no_brother = tsp.G1DListCrossoverEdge(None, mom=mom, dad=dad, count=1)
+                with patch.object(edge, "rand_choice", side_effect=min):
+                    sister, brother = edge.G1DListCrossoverEdge(None, mom=mom, dad=dad, count=2)
+                    only_sister, no_brother = edge.G1DListCrossoverEdge(None, mom=mom, dad=dad, count=1)
                 self.assertEqual(sister.genomeList, self._reference_child(mom_list, dad_list, mom_list[0]))
                 self.assertEqual(brother.genomeList, self._reference_child(mom_list, dad_list, dad_list[0]))
                 self.assertEqual(only_sister.genomeList, sister.genomeList)
@@ -312,7 +311,7 @@ class SRXHelperTestCase(unittest.TestCase):
         # in dad, 8 sits between 3 and 5, both copied, so it stays alone;
         # mom's sub-tour from 0 grows to 1 and 9 but stops at 2 and 8; dad's last sub-tour is 7.
         mom, dad = list(range(10)), [0, 3, 8, 5, 1, 2, 4, 6, 7, 9]
-        with patch("pyevolve.perturbations.G1DListCrossoverSRX_Helper.rand_randint", side_effect=[4, 3, 0, 0]):
+        with patch("pyevolve.perturbations.permutation.subtour.rand_randint", side_effect=[4, 3, 0, 0]):
             sub_tours = srx_sub_tours(mom, dad, 5)
         self.assertEqual(sub_tours, [[2, 3, 4, 5, 6], [8], [9, 0, 1], [7]])
 
@@ -358,7 +357,7 @@ class SCXLowestCityInvariantsTestCase(unittest.TestCase):
                 mom.setParams(scx_lowest_city=True)  # the parents share their params dict
                 mom_list, dad_list = list(mom.genomeList), list(dad.genomeList)
                 distances = mom.getParam("distance_matrix_list")
-                sister, brother = tsp.G1DListCrossoverSequentialConstructive(None, mom=mom, dad=dad, count=2)
+                sister, brother = greedy.G1DListCrossoverSequentialConstructive(None, mom=mom, dad=dad, count=2)
                 self.assertEqual(sister.genomeList, self._reference_child(mom_list[0], mom_list, dad_list, distances))
                 self.assertEqual(brother.genomeList, self._reference_child(dad_list[0], mom_list, dad_list, distances))
                 self.assertEqual((mom.genomeList, dad.genomeList), (mom_list, dad_list))
@@ -373,10 +372,10 @@ class CutCrossfillIsOX6FromTheStartTestCase(unittest.TestCase):
             with self.subTest(seed=seed):
                 mom, dad = _random_parents(seed)
                 cut = random.Random(seed).randint(1, len(mom) - 1)
-                with patch.object(tsp, "rand_randint", side_effect=[cut]):
-                    cut_crossfill = tsp.G1DListCrossoverCutCrossfill(None, mom=mom, dad=dad, count=2)
-                with patch.object(tsp2, "rand_randint", side_effect=[0, cut]):
-                    ox6 = tsp2.G1DListCrossoverOX6(None, mom=mom, dad=dad, count=2)
+                with patch.object(order, "rand_randint", side_effect=[cut]):
+                    cut_crossfill = order.G1DListCrossoverCutCrossfill(None, mom=mom, dad=dad, count=2)
+                with patch.object(order, "rand_randint", side_effect=[0, cut]):
+                    ox6 = order.G1DListCrossoverOX6(None, mom=mom, dad=dad, count=2)
                 self.assertEqual([child.genomeList for child in cut_crossfill], [child.genomeList for child in ox6])
 
 
@@ -390,10 +389,10 @@ class CutCrossfillAfterCutIsOXFromTheStartTestCase(unittest.TestCase):
                 for genome in (mom, dad):
                     genome.setParams(cutcrossfill_after_cut=True)
                 cut = random.Random(seed).randint(1, len(mom) - 1)
-                with patch.object(tsp, "rand_randint", side_effect=[cut]):
-                    sister, brother = tsp.G1DListCrossoverCutCrossfill(None, mom=mom, dad=dad, count=2)
-                self.assertEqual(sister.genomeList, tsp2._ox_child(mom.genomeList, dad.genomeList, 0, cut - 1))
-                self.assertEqual(brother.genomeList, tsp2._ox_child(dad.genomeList, mom.genomeList, 0, cut - 1))
+                with patch.object(order, "rand_randint", side_effect=[cut]):
+                    sister, brother = order.G1DListCrossoverCutCrossfill(None, mom=mom, dad=dad, count=2)
+                self.assertEqual(sister.genomeList, order._ox_child(mom.genomeList, dad.genomeList, 0, cut - 1))
+                self.assertEqual(brother.genomeList, order._ox_child(dad.genomeList, mom.genomeList, 0, cut - 1))
 
 
 class UPMXIsPMXOnASegmentTestCase(unittest.TestCase):
@@ -404,11 +403,11 @@ class UPMXIsPMXOnASegmentTestCase(unittest.TestCase):
             with self.subTest(seed=seed):
                 mom, dad = _random_parents(seed)
                 c1, c2 = sorted(random.Random(seed).sample(range(1, len(mom)), 2))
-                with patch.object(tsp, "rand_randint", side_effect=[c1, c2]):
-                    pmx = tsp.G1DListCrossoverPMX(None, mom=mom, dad=dad, count=2)
+                with patch.object(mapping, "rand_randint", side_effect=[c1, c2]):
+                    pmx = mapping.G1DListCrossoverPMX(None, mom=mom, dad=dad, count=2)
                 draws = [0.0 if c1 <= k < c2 else 0.5 for k in range(len(mom))]
-                with patch.object(tsp2, "rand_random", side_effect=draws):
-                    upmx = tsp2.G1DListCrossoverUPMX(None, mom=mom, dad=dad, count=2)
+                with patch.object(mapping, "rand_random", side_effect=draws):
+                    upmx = mapping.G1DListCrossoverUPMX(None, mom=mom, dad=dad, count=2)
                 self.assertEqual([c.genomeList for c in upmx], [c.genomeList for c in pmx])
 
 
@@ -421,13 +420,13 @@ class IPMXIsPMXWithSortedSegmentTestCase(unittest.TestCase):
                 mom, dad = _random_parents(seed)
                 draw = random.Random(seed)
                 c1, c2 = sorted(draw.sample(range(1, len(mom)), 2))
-                with patch.object(tsp, "rand_randint", side_effect=[c1, c2]):
-                    pmx = tsp.G1DListCrossoverPMX(None, mom=mom, dad=dad, count=2)
+                with patch.object(mapping, "rand_randint", side_effect=[c1, c2]):
+                    pmx = mapping.G1DListCrossoverPMX(None, mom=mom, dad=dad, count=2)
                 for genome in (mom, dad):
                     genome.setParams(pmx_sorted_segment=True)
                 for count in (1, 2):
-                    with patch.object(tsp, "rand_randint", side_effect=[c1, c2]):
-                        ipmx = tsp.G1DListCrossoverPMX(None, mom=mom, dad=dad, count=count)
+                    with patch.object(mapping, "rand_randint", side_effect=[c1, c2]):
+                        ipmx = mapping.G1DListCrossoverPMX(None, mom=mom, dad=dad, count=count)
                     for plain, sorted_child in zip(pmx[:count], ipmx):
                         expected = list(plain.genomeList)
                         expected[c1:c2] = sorted(expected[c1:c2])
@@ -444,8 +443,8 @@ class HXIsCutCrossfillInTheMiddleTestCase(unittest.TestCase):
         for seed in range(100):
             with self.subTest(seed=seed):
                 mom, dad = _random_parents(seed)
-                hx = tsp2.G1DListCrossoverHX(None, mom=mom, dad=dad, count=2)
-                with patch.object(tsp, "rand_randint", side_effect=[len(mom) // 2]):
-                    cut_crossfill = tsp.G1DListCrossoverCutCrossfill(None, mom=mom, dad=dad, count=2)
+                hx = order.G1DListCrossoverHX(None, mom=mom, dad=dad, count=2)
+                with patch.object(order, "rand_randint", side_effect=[len(mom) // 2]):
+                    cut_crossfill = order.G1DListCrossoverCutCrossfill(None, mom=mom, dad=dad, count=2)
                 self.assertEqual([child.genomeList for child in hx], [child.genomeList for child in cut_crossfill])
 

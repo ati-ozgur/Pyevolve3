@@ -10,6 +10,18 @@ What's new on the release 0.8:
 > renamed to `Selectors.GRankBestSelector`; the name `GRankSelector` is removed, so code that uses it must
 > switch to `GRankBestSelector`. Every GA that relies on the default selector now gives different results.
 
+**Backward incompatible: the permutation crossovers moved to `pyevolve.perturbations.permutation`**
+
+> The modules `CrossoverG1DListTspPermutations`, `CrossoverG1DListTspPermutations2` and `G1DListCrossoverSRX_Helper`
+> of `pyevolve.perturbations` are removed. The crossovers are in the new package `pyevolve.perturbations.permutation`,
+> one module per family: `order` (OX, OX2, OX6, POS, MPX, HX, TPX, CutCrossfill), `mapping` (PMX, EPMX, UPMX, PropMC),
+> `cycle` (CX, CX1, ICX, CX2), `edge` (ERX), `greedy` (GX, IGX, SCX) and `subtour` (SRX, CSOX, CSRX, with
+> `srx_sub_tours` and `connect_sub_tours`). The package re-exports every crossover and `checkTspListIntegrity`, so
+> `from pyevolve.perturbations.CrossoverG1DListTspPermutations import G1DListCrossoverPMX` becomes
+> `from pyevolve.perturbations.permutation import G1DListCrossoverPMX`. Code that patches a crossover's random
+> functions must patch its family module, e.g. `pyevolve.perturbations.permutation.order.rand_randint`. The
+> crossovers themselves are unchanged.
+
 **Backward incompatible: ERX follows edge recombination**
 
 > The edge recombination crossover (`G1DListCrossoverEdge`, `"ERX"`, the default crossover of `run_tsp`) kept

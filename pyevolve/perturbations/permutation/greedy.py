@@ -1,0 +1,319 @@
+"""Distance-aware constructive permutation crossovers: GX (and VGX), IGX and SCX.
+
+The child is built city by city, choosing among the parents' next cities by distance.
+They need ``distance_matrix_list`` set on the genome.
+"""
+
+from random import randint as rand_randint
+
+from ._common import _circular_links, _positions, checkTspListIntegrity
+
+try:  # optional: the very greedy crossover (GX with gx_very_greedy) uses it to find the nearest city faster
+    import numpy as _numpy
+except ImportError:  # pragma: no cover - numpy is not a dependency of the core library
+    _numpy = None
+
+
+def _greedy_child(mom_list, dad_list, c1, distance_matrix_list):
+    """Build one GX child starting at ``mom_list[c1]`` (both lists are walked forwards).
+
+    From the current city, the city after it in mom and the one after it in dad are compared, and the one with the shorter edge is taken (dad's on a tie), or the other one if it is already in the child.
+    If both are, the next city is a random unvisited one (Grefenstette et al. 1985).
+    """  # noqa: E501
+    listSize = len(mom_list)
+    mom_next = {city: mom_list[(i + 1) % listSize] for i, city in enumerate(mom_list)}
+    dad_next = {city: dad_list[(i + 1) % listSize] for i, city in enumerate(dad_list)}
+    unvisited = list(mom_list)
+    where = {city: i for i, city in enumerate(unvisited)}
+
+    def visit(city):
+        i, last = where.pop(city), unvisited.pop()
+        if last != city:
+            unvisited[i], where[last] = last, i
+
+    curr = mom_list[c1]
+    child = [curr]
+    visit(curr)
+    while unvisited:
+        m, d = mom_next[curr], dad_next[curr]
+        # the parent with the shorter edge is tried first, the other one second
+        preferred = (m, d) if distance_matrix_list[curr][m] < distance_matrix_list[curr][d] else (d, m)
+        curr = next((city for city in preferred if city in where), None)
+        if curr is None:
+            curr = unvisited[rand_randint(0, len(unvisited) - 1)]
+        child.append(curr)
+        visit(curr)
+    return child
+
+
+_vgx_matrix_cache = {}
+
+
+def _vgx_numpy_matrix(distance_matrix_list):
+    """The distance matrix as a numpy array, converted once per matrix object (the GA passes the same one each call)."""
+    key = id(distance_matrix_list)
+    cached = _vgx_matrix_cache.get(key)
+    if cached is None or cached[0] is not distance_matrix_list:
+        _vgx_matrix_cache.clear()
+        cached = (distance_matrix_list, _numpy.asarray(distance_matrix_list, dtype=float))
+        _vgx_matrix_cache[key] = cached
+    return cached[1]
+
+
+def _very_greedy_child(mom_list, dad_list, start, distance_matrix_list):
+    """Build one VGX child (Julstrom 1995) starting at ``start``.
+
+    From the current city, the child goes to the nearest unvisited of its neighbours in both parents (the city before and the one after it in mom and in dad); if all are visited, to the nearest unvisited city.
+    Ties go to the lowest city number, so the numpy and the pure Python search give the same child.
+    """  # noqa: E501
+    size = len(mom_list)
+    neighbours = {city: set() for city in mom_list}
+    for parent in (mom_list, dad_list):
+        for i, city in enumerate(parent):
+            neighbours[city].update((parent[i - 1], parent[(i + 1) % size]))
+    unvisited = set(mom_list)
+    matrix = mask = None
+    if _numpy is not None:
+        matrix = _vgx_numpy_matrix(distance_matrix_list)
+        mask = _numpy.zeros(len(matrix), dtype=bool)
+        mask[list(mom_list)] = True
+    curr = start
+    child = [curr]
+    unvisited.discard(curr)
+    if mask is not None:
+        mask[curr] = False
+    while unvisited:
+        row = distance_matrix_list[curr]
+        candidates = [city for city in neighbours[curr] if city in unvisited]
+        if candidates:
+            curr = min(candidates, key=lambda city: (row[city], city))
+        elif mask is not None:
+            curr = int(_numpy.argmin(_numpy.where(mask, matrix[curr], _numpy.inf)))
+        else:
+            curr = min(unvisited, key=lambda city: (row[city], city))
+        child.append(curr)
+        unvisited.discard(curr)
+        if mask is not None:
+            mask[curr] = False
+    return child
+
+
+def _very_greedy_crossover(gMom, gDad, position, count, distance_matrix_list):
+    """VGX children: the sister starts at mom's city at ``position``, the brother at dad's.
+
+    Neighbours have no direction, so reading the parents backwards (as GX does for the brother) would change nothing.
+    """
+    sister = brother = None
+    if count >= 1:
+        sister = gMom.clone()
+        sister.resetStats()
+        sister.genomeList = _very_greedy_child(gMom.genomeList, gDad.genomeList, gMom.genomeList[position],
+                                               distance_matrix_list)
+    if count == 2:
+        brother = gDad.clone()
+        brother.resetStats()
+        brother.genomeList = _very_greedy_child(gMom.genomeList, gDad.genomeList, gDad.genomeList[position],
+                                                distance_matrix_list)
+    checkTspListIntegrity(gMom, gDad, sister, brother)
+    return (sister, brother)
+
+
+def G1DListCrossoverGreedy(genome, **args):
+    """
+        The Greedy Crossover(GX) for G1DList  (Greedy Crossover)
+
+        A child starts at a random city of mom and moves on to the nearer of the cities that follow the current one in
+        mom and in dad, or the other one if the nearer is already in the child; if both are, to a random unvisited city.
+        The brother is built the same way on both parents read backwards.
+
+        See more information in the following papers:
+        J. J. Grefenstette, R. Gopal, B. Rosmaita, D. Van Gucht, "Genetic algorithms for the traveling salesman
+        problem", ICGA 1985, pages 160-168; see also
+
+        - [Greedy crossover](https://polen.itu.edu.tr/bitstream/11527/413/1/13612.pdf)
+        - [Developing Improved Greedy Crossover to Solve Symmetric Traveling Salesman Problem](https://arxiv.org/abs/1209.5339)
+        - [Study of Some Recent Crossovers Effects on Speed and Accuracy of Genetic Algorithm, using Symmetric Travelling Salesman Problem](https://www.researchgate.net/publication/260973230_Study_of_Some_Recent_Crossovers_Effects_on_Speed_and_Accuracy_of_Genetic_Algorithm_Using_Symmetric_Travelling_Salesman_Problem)
+    """  # noqa: E501
+
+    sister = None
+    brother = None
+    gMom = args["mom"]
+    gDad = args["dad"]
+
+    distance_matrix_list = gMom.internalParams.get("distance_matrix_list", None)
+    if distance_matrix_list is None:
+        raise ValueError("Distance matrix list is required for  Greedy Crossover(GX) ")
+
+    c1Inital = rand_randint(0, len(gMom.genomeList) - 1)
+
+    if gMom.getParam("gx_very_greedy", False):
+        return _very_greedy_crossover(gMom, gDad, c1Inital, args["count"], distance_matrix_list)
+
+    if args["count"] >= 1:
+        sister = gMom.clone()
+        sister.resetStats()
+        sister.genomeList = _greedy_child(gMom.genomeList, gDad.genomeList, c1Inital, distance_matrix_list)
+
+    if args["count"] == 2:
+        brother = gDad.clone()
+        brother.resetStats()
+        # Walk both tours backwards; reversed copies keep the parents untouched
+        brother.genomeList = _greedy_child(gMom.genomeList[::-1], gDad.genomeList[::-1], c1Inital,
+                                           distance_matrix_list)
+
+    checkTspListIntegrity(gMom, gDad, sister, brother)
+
+    return (sister, brother)
+
+
+def _igx_child(first, mom_list, dad_list, distance_matrix_list):
+    """Build one IGX child: start at ``first`` and always go to the nearest neighbour (in either parent) still left.
+
+    The neighbours are looked up in circular versions of both parents from which the visited cities are removed (dad's previous and next city first, then mom's).
+    """  # noqa: E501
+    dad_previous, dad_next = _circular_links(dad_list)
+    mom_previous, mom_next = _circular_links(mom_list)
+
+    def remove(previous, following, city):
+        before, after = previous[city], following[city]
+        following[before], previous[after] = after, before
+
+    genome = [first]
+    current = first
+    for _ in range(len(mom_list) - 1):
+        candidates = (dad_previous[current], dad_next[current], mom_previous[current], mom_next[current])
+        distances = distance_matrix_list[current]
+        vertice = candidates[0]
+        for candidate in candidates[1:]:
+            if distances[candidate] < distances[vertice]:
+                vertice = candidate
+        remove(dad_previous, dad_next, current)
+        remove(mom_previous, mom_next, current)
+        genome.append(vertice)
+        current = vertice
+    return genome
+
+
+def G1DListCrossoverIGX(genome, **args):
+    """The improved greedy crossover (IGX) for G1DList.
+
+    From the current city the child goes to the nearest of its four neighbours in the parents (before and after it, in dad and in mom, ties in that order), with the visited cities removed from both parents' circular tours.
+    The sister starts at a random city of mom, the brother at a random city of dad.
+    Ismkhan, H. and Zamanifar, K. (2012), Developing improved greedy crossover to solve symmetric traveling salesman problem, arXiv:1209.5339.
+    """  # noqa: E501
+
+    sister = None
+    brother = None
+    gMom = args["mom"]
+    gDad = args["dad"]
+
+    distance_matrix_list = gMom.internalParams.get("distance_matrix_list", None)
+    if distance_matrix_list is None:
+        raise ValueError("Distance matrix list is required for Impoved Greedy Crossover (IGX) Crossover Operator")
+
+    if args["count"] >= 1:
+        sister = gMom.clone()
+        sister.resetStats()
+        sister.genomeList = []
+        if len(gMom.genomeList) > 1:
+            start = gMom.genomeList[rand_randint(0, len(gMom.genomeList) - 1)]
+            sister.genomeList = _igx_child(start, gMom.genomeList, gDad.genomeList, distance_matrix_list)
+
+    if args["count"] == 2:
+        brother = gDad.clone()
+        brother.resetStats()
+        brother.genomeList = []
+        if len(gMom.genomeList) > 1:
+            start = gDad.genomeList[rand_randint(0, len(gDad.genomeList) - 1)]
+            brother.genomeList = _igx_child(start, gMom.genomeList, gDad.genomeList, distance_matrix_list)
+
+    checkTspListIntegrity(gMom, gDad, sister, brother)
+
+    return (sister, brother)
+
+
+def _first_free_position(skip, position):
+    """Return the first position from ``position`` on whose city is not placed; ``skip`` points placed positions onward.
+
+    ``skip[i]`` is ``i`` for a free position and a later position for a placed one; the end of the list (``len(skip) - 1``) is never placed, and the pointers are shortened on the way (path halving).
+    """  # noqa: E501
+    while skip[position] != position:
+        skip[position] = skip[skip[position]]
+        position = skip[position]
+    return position
+
+
+def _next_legitimate_city(parent, positions, skip, city, fallback):
+    """Return the first city after ``city`` in ``parent`` not yet placed, else ``fallback()``."""
+    position = _first_free_position(skip, positions[city] + 1)
+    return parent[position] if position < len(parent) else fallback()
+
+
+def _scx_child(start, mom_list, dad_list, distance_matrix_list, lowest_city=False):
+    """Build one SCX child from ``start``: take the cheaper of the next legitimate cities in mom and dad.
+
+    A parent with no unplaced city after the current one offers its first unplaced city (Ahmed 2014, 2020), or, with ``lowest_city``, the lowest-numbered unplaced city (Ahmed 2010).
+    """  # noqa: E501
+    lists = [mom_list, dad_list]
+    if lowest_city:
+        lists.append(sorted(mom_list))
+    positions = [_positions(cities) for cities in lists]
+    skips = [list(range(len(cities) + 1)) for cities in lists]
+
+    def place(city):
+        for city_positions, skip in zip(positions, skips):
+            skip[city_positions[city]] = city_positions[city] + 1
+
+    def first_unplaced(index):
+        return lambda: lists[index][_first_free_position(skips[index], 0)]
+
+    mom_fallback = first_unplaced(2 if lowest_city else 0)
+    dad_fallback = first_unplaced(2 if lowest_city else 1)
+    child = [start]
+    place(start)
+    city = start
+    while len(child) < len(mom_list):
+        alfa = _next_legitimate_city(mom_list, positions[0], skips[0], city, mom_fallback)
+        beta = _next_legitimate_city(dad_list, positions[1], skips[1], city, dad_fallback)
+        city = (beta, alfa)[distance_matrix_list[city][alfa] < distance_matrix_list[city][beta]]
+        child.append(city)
+        place(city)
+    return child
+
+
+def G1DListCrossoverSequentialConstructive(genome, **args):
+    """The sequential constructive crossover (SCX) for G1DList.
+
+    From the current city, each parent offers its first unplaced city after the current one (or, if there is none, its first unplaced city from the start, as in Ahmed 2014 and 2020); the child takes the cheaper of the two, dad's on a tie.
+    With the genome parameter ``scx_lowest_city`` set (``genome.setParams(scx_lowest_city=True)``), a parent with no unplaced city after the current one offers the lowest-numbered unplaced city instead, as in Ahmed (2010).
+    The sister starts at mom's first city, the brother at dad's; no random numbers are drawn.
+    Ahmed, Z. H. (2010), Genetic algorithm for the traveling salesman problem using sequential constructive crossover operator, International Journal of Biometrics and Bioinformatics 3(6), 96-105.
+    """  # noqa: E501
+    sister = None
+    brother = None
+    gMom = args["mom"]
+    gDad = args["dad"]
+    listSize = len(gMom)
+
+    distance_matrix_list = gMom.internalParams.get("distance_matrix_list", None)
+    if distance_matrix_list is None:
+        raise ValueError("Distance matrix list is required for Sequential Constructive Crossover SCX")
+    lowest_city = gMom.getParam("scx_lowest_city", False)
+
+    if args["count"] >= 1:
+        sister = gMom.clone()
+        sister.resetStats()
+        sister.genomeList = _scx_child(gMom.genomeList[0], gMom.genomeList, gDad.genomeList, distance_matrix_list,
+                                       lowest_city)
+
+    if args["count"] == 2:
+        brother = gDad.clone()
+        brother.resetStats()
+        brother.genomeList = _scx_child(gDad.genomeList[0], gMom.genomeList, gDad.genomeList, distance_matrix_list,
+                                        lowest_city)
+        assert listSize == len(brother)
+
+    assert listSize == len(sister)
+    checkTspListIntegrity(gMom, gDad, sister, brother)
+
+    return (sister, brother)

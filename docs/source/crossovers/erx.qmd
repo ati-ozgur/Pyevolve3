@@ -111,7 +111,7 @@ It is ERX with the genome parameter `erx_plain`:
 
 ```python
 genome.setParams(erx_plain=True)
-genome.crossover.set(CrossoverG1DListTspPermutations.G1DListCrossoverEdge)
+genome.crossover.set(G1DListCrossoverEdge)  # from pyevolve.perturbations.permutation
 ```
 
 | | |

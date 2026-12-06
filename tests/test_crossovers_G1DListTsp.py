@@ -4,7 +4,7 @@ import unittest
 import pytest
 from unittest.mock import patch
 
-from pyevolve.perturbations.CrossoverG1DListTspPermutations import (
+from pyevolve.perturbations.permutation import (
     G1DListCrossoverCutCrossfill,
     G1DListCrossoverCycle,
     G1DListCrossoverEdge,
@@ -48,7 +48,7 @@ class G1DListCrossoversTspTestCase(CrossoverTestCase):
             crossover_extra_kwargs={'count': 2}
         )
 
-    @patch('pyevolve.perturbations.CrossoverG1DListTspPermutations.rand_randint')
+    @patch('pyevolve.perturbations.permutation.order.rand_randint')
     def test_crossfill_crossover(self, rand_mock):
         rand_mock.return_value = 1
         self.assertCrossoverResultsEqual(
@@ -64,7 +64,7 @@ class G1DListCrossoversTspTestCase(CrossoverTestCase):
             crossover_extra_kwargs={'count': 2}
         )
 
-    @patch('pyevolve.perturbations.CrossoverG1DListTspPermutations.rand_randint')
+    @patch('pyevolve.perturbations.permutation.order.rand_randint')
     def test_crossfill_cut_crossover(self, rand_mock):
         rand_mock.return_value = 1
         self.assertCrossoverResultsEqual(
@@ -80,7 +80,7 @@ class G1DListCrossoversTspTestCase(CrossoverTestCase):
             crossover_extra_kwargs={'count': 2}
         )
 
-    @patch('pyevolve.perturbations.CrossoverG1DListTspPermutations.rand_choice')
+    @patch('pyevolve.perturbations.permutation.edge.rand_choice')
     def test_edge_crossover(self, rand_mock):
         rand_mock.side_effect = lambda u: u[0]
         # Mom and dad are the same cycle, so every edge is common; each child follows its parent from its first city
@@ -91,7 +91,7 @@ class G1DListCrossoversTspTestCase(CrossoverTestCase):
             crossover_extra_kwargs={'count': 2}
         )
 
-    @patch('pyevolve.perturbations.CrossoverG1DListTspPermutations.rand_randint')
+    @patch('pyevolve.perturbations.permutation.greedy.rand_randint')
     def test_greedy_crossover_takes_a_random_city_when_both_next_cities_are_placed(self, rand_mock):
         # Cities on a line at their own number.
         # From 0: mom's 1 is nearer than dad's 3; from 1: dad's 2 is nearer than mom's 3;
@@ -107,7 +107,7 @@ class G1DListCrossoversTspTestCase(CrossoverTestCase):
         self.assertEqual(sister.genomeList, [0, 1, 2, 4, 5, 3])
         self.assertEqual([call.args for call in rand_mock.call_args_list], [(0, 5), (0, 2), (0, 0)])
 
-    @patch('pyevolve.perturbations.CrossoverG1DListTspPermutations.rand_randint')
+    @patch('pyevolve.perturbations.permutation.greedy.rand_randint')
     def test_very_greedy_crossover(self, rand_mock):
         # gx_very_greedy (VGX).
         # Cities on a line at their own number.
@@ -117,9 +117,9 @@ class G1DListCrossoversTspTestCase(CrossoverTestCase):
         # then 3 (nearer than 1), then 1.
         # The brother starts at dad's city at the same position, 0 again.
         # The numpy search for the nearest city (when numpy is installed) and the pure Python one agree.
-        from pyevolve.perturbations import CrossoverG1DListTspPermutations as tsp
-        for numpy_module in {tsp._numpy, None}:
-            with self.subTest(numpy=numpy_module is not None), patch.object(tsp, '_numpy', numpy_module):
+        from pyevolve.perturbations.permutation import greedy
+        for numpy_module in {greedy._numpy, None}:
+            with self.subTest(numpy=numpy_module is not None), patch.object(greedy, '_numpy', numpy_module):
                 rand_mock.side_effect = [0]
                 mom, dad = G1DList(7), G1DList(7)
                 mom.genomeList = [0, 3, 6, 1, 4, 2, 5]
@@ -134,7 +134,7 @@ class G1DListCrossoversTspTestCase(CrossoverTestCase):
                 self.assertEqual(sister.genomeList[0], 3)
                 self.assertEqual(brother.genomeList[0], 2)
 
-    @patch('pyevolve.perturbations.CrossoverG1DListTspPermutations.rand_randint')
+    @patch('pyevolve.perturbations.permutation.greedy.rand_randint')
     def test_greedy_crossover_uses_zero_based_distance_matrix(self, rand_mock):
         class NonNegativeMatrix(list):
             def __getitem__(self, index):
@@ -214,25 +214,25 @@ class G1DListCrossoversTspMappingTestCase(CrossoverTestCase):
         self.assertEqual(self.mom.genomeList, [0, 1, 2, 3, 4, 5, 6, 7])
         self.assertEqual(self.dad.genomeList, [3, 7, 5, 1, 6, 0, 2, 4])
 
-    @patch('pyevolve.perturbations.CrossoverG1DListTspPermutations.rand_randint')
+    @patch('pyevolve.perturbations.permutation.mapping.rand_randint')
     def test_pmx_crossover(self, rand_mock):
         # cut points c1=2, c2=5
         self.assertBothCounts(G1DListCrossoverPMX, rand_mock, [2, 5],
                               [1, 7, 2, 3, 4, 0, 5, 6], [0, 3, 5, 1, 6, 2, 4, 7])
 
-    @patch('pyevolve.perturbations.CrossoverG1DListTspPermutations.rand_randint')
+    @patch('pyevolve.perturbations.permutation.order.rand_randint')
     def test_ox2_crossover(self, rand_mock):
         # one coin per position: positions 1, 4, 6
         self.assertBothCounts(G1DListCrossoverOX2, rand_mock, [0, 1, 0, 0, 1, 0, 1, 0],
                               [3, 7, 5, 1, 4, 0, 2, 6], [0, 1, 7, 3, 4, 5, 6, 2])
 
-    @patch('pyevolve.perturbations.CrossoverG1DListTspPermutations.rand_randint')
+    @patch('pyevolve.perturbations.permutation.order.rand_randint')
     def test_pos_crossover(self, rand_mock):
         # one coin per position: positions 1, 4, 6
         self.assertBothCounts(G1DListCrossoverPOS, rand_mock, [0, 1, 0, 0, 1, 0, 1, 0],
                               [0, 7, 1, 3, 6, 4, 2, 5], [3, 1, 7, 5, 4, 0, 6, 2])
 
-    @patch('pyevolve.perturbations.CrossoverG1DListTspPermutations.rand_randint')
+    @patch('pyevolve.perturbations.permutation.order.rand_randint')
     def test_mpx_crossover(self, rand_mock):
         # length 4 (n // 2 on 8 cities), start 2 -> copied segment is positions 2..5
         self.assertBothCounts(G1DListCrossoverMPX, rand_mock, [4, 2],
@@ -241,7 +241,7 @@ class G1DListCrossoversTspMappingTestCase(CrossoverTestCase):
         G1DListCrossoverMPX(None, mom=self.mom, dad=self.dad, count=2)
         self.assertEqual([c.args for c in rand_mock.call_args_list[-2:]], [(4, 4), (0, 4)])
 
-    @patch('pyevolve.perturbations.CrossoverG1DListTspPermutations.rand_randint')
+    @patch('pyevolve.perturbations.permutation.order.rand_randint')
     def test_mpx_segment_length_follows_the_paper(self, rand_mock):
         # Muhlenbein et al. (1988): from 10 to n / 2 cities; the start may be the first or the last possible position
         mom, dad = _tour(list(range(40))), _tour(list(range(39, -1, -1)))
@@ -365,7 +365,7 @@ class G1DListCrossoverIGXTestCase(unittest.TestCase):
     # Cities on a line: 0 at 0, 1 at 10, 2 at 11, 3 at 30, 4 at 31
     POSITIONS = [0, 10, 11, 30, 31]
 
-    @patch('pyevolve.perturbations.CrossoverG1DListTspPermutations.rand_randint')
+    @patch('pyevolve.perturbations.permutation.greedy.rand_randint')
     def test_first_step_picks_nearest_neighbour_for_both_children(self, rand_mock):
         rand_mock.side_effect = [2, 1]  # both children start at city 2: mom[2] and dad[1]
         mom = _tour([0, 1, 2, 3, 4])  # neighbours of 2: 1 (distance 1), 3 (19)
@@ -383,7 +383,7 @@ class G1DListCrossoverGreedyTestCase(unittest.TestCase):
     # Cities on a line: 0 at 0, 1 at 10, 2 at 11, 3 at 30, 4 at 31
     POSITIONS = [0, 10, 11, 30, 31]
 
-    @patch('pyevolve.perturbations.CrossoverG1DListTspPermutations.rand_randint')
+    @patch('pyevolve.perturbations.permutation.greedy.rand_randint')
     def test_sister_follows_shorter_parent_edge(self, rand_mock):
         rand_mock.return_value = 0  # sister starts at mom[0] = city 2
         mom = _tour([2, 3, 4, 0, 1])  # mom's edge from 2 goes to 3 (distance 19)

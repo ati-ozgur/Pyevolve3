@@ -131,11 +131,14 @@ quartodoc:
       contents:
         - perturbations.CrossoverBinary
         - perturbations.CrossoverG1DList
-        - perturbations.CrossoverG1DListTspPermutations
-        - perturbations.CrossoverG1DListTspPermutations2
+        - perturbations.permutation.order
+        - perturbations.permutation.mapping
+        - perturbations.permutation.cycle
+        - perturbations.permutation.edge
+        - perturbations.permutation.greedy
+        - perturbations.permutation.subtour
         - perturbations.CrossoverG2DList
         - perturbations.CrossoverTree
-        - perturbations.G1DListCrossoverSRX_Helper
         - perturbations.MutatorBinary
         - perturbations.MutatorG1DList
         - perturbations.MutatorG1DListPermutations

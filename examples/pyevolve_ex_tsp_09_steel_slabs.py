@@ -19,7 +19,7 @@ from pathlib import Path
 
 from pyevolve import Consts, GSimpleGA
 from pyevolve.initializations.InitializationPermutations import G1DListTSPInitializatorRandom
-from pyevolve.perturbations.CrossoverG1DListTspPermutations import G1DListCrossoverOX
+from pyevolve.perturbations.permutation import G1DListCrossoverOX
 from pyevolve.perturbations.MutatorG1DListPermutations import G1DListMutatorSwap
 from pyevolve.planning.steel import load_steel_slabs, slabs_to_tsp
 from pyevolve.planning.tsplib import parse_tsplib

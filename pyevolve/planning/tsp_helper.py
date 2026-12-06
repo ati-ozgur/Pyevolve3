@@ -28,7 +28,7 @@ from pyevolve.initializations.InitializationPermutations import (
 from pyevolve.planning.datasets import load_tsp_problem
 
 
-from pyevolve.perturbations.CrossoverG1DListTspPermutations import (
+from pyevolve.perturbations.permutation import (
     G1DListCrossoverPMX,
     G1DListCrossoverOX,
     G1DListCrossoverOX2,
@@ -43,7 +43,7 @@ from pyevolve.perturbations.CrossoverG1DListTspPermutations import (
     G1DListCrossoverSequentialConstructive,
     G1DListCrossoverCutCrossfill,
 )
-from pyevolve.perturbations.CrossoverG1DListTspPermutations2 import (
+from pyevolve.perturbations.permutation import (
     G1DListCrossoverOX6,
     G1DListCrossoverHX,
     G1DListCrossoverSRX,

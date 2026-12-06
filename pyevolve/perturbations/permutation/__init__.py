@@ -1,0 +1,65 @@
+"""Permutation crossovers for G1DList, for the TSP and related routing problems.
+
+One module per family: `order` (OX, OX2, OX6, POS, MPX, HX, TPX, cut and crossfill), `mapping` (PMX, EPMX, UPMX, PropMC), `cycle` (CX, CX1, ICX, CX2), `edge` (ERX), `greedy` (GX, IGX, SCX) and `subtour` (SRX, CSOX, CSRX).
+Every crossover is re-exported here, so ``from pyevolve.perturbations.permutation import G1DListCrossoverPMX`` works.
+To mock a crossover's random draws, patch the ``rand_*`` names of its family module, e.g. ``pyevolve.perturbations.permutation.order.rand_randint``.
+
+A crossover reads the parents' tours from ``genomeList`` and returns ``(sister, brother)``, clones of the parents whose ``genomeList`` holds the child tour:
+
+    g_mom.genomeList = [27, 30, 36, 50, 39, 6, 24, 9, 13, 43, 10, 20, 29, 22, 40, 7, 33, 1, 34, 28, 31, 26, 16, 25, 12, 8,
+                        45, 4, 2, 49, 0, 44, 17, 41, 32, 21, 48, 19, 37, 35, 42, 47, 15, 46, 3, 23, 11, 38, 14, 5, 18]
+    sister = g_mom.clone()
+    sister.genomeList = [22, 40, 7, 31, 26, 16, 45, 2, 49, 44, 47, 15, 3, 23, 19, 48, 14, 8, 5, 1, 27, 29, 11, 4, 21, 9,
+                         18, 24, 34, 25, 42, 39, 38, 37, 33, 10, 30, 17, 46, 6, 28, 36, 43, 12, 41, 32, 35, 13, 0, 50, 20]
+"""  # noqa: E501
+
+from ._common import checkTspListIntegrity
+from .cycle import G1DListCrossoverCX1, G1DListCrossoverCX2, G1DListCrossoverCycle, G1DListCrossoverICX
+from .edge import G1DListCrossoverEdge
+from .greedy import G1DListCrossoverGreedy, G1DListCrossoverIGX, G1DListCrossoverSequentialConstructive
+from .mapping import (
+    UPMX_DEFAULT_U,
+    G1DListCrossoverEPMX,
+    G1DListCrossoverPMX,
+    G1DListCrossoverPropMC,
+    G1DListCrossoverUPMX,
+)
+from .order import (
+    G1DListCrossoverCutCrossfill,
+    G1DListCrossoverHX,
+    G1DListCrossoverMPX,
+    G1DListCrossoverOX,
+    G1DListCrossoverOX2,
+    G1DListCrossoverOX6,
+    G1DListCrossoverPOS,
+    G1DListCrossoverTPX,
+)
+from .subtour import G1DListCrossoverCSOX, G1DListCrossoverCSRX, G1DListCrossoverSRX
+
+__all__ = [
+    "UPMX_DEFAULT_U",
+    "G1DListCrossoverCSOX",
+    "G1DListCrossoverCSRX",
+    "G1DListCrossoverCX1",
+    "G1DListCrossoverCX2",
+    "G1DListCrossoverCutCrossfill",
+    "G1DListCrossoverCycle",
+    "G1DListCrossoverEPMX",
+    "G1DListCrossoverEdge",
+    "G1DListCrossoverGreedy",
+    "G1DListCrossoverHX",
+    "G1DListCrossoverICX",
+    "G1DListCrossoverIGX",
+    "G1DListCrossoverMPX",
+    "G1DListCrossoverOX",
+    "G1DListCrossoverOX2",
+    "G1DListCrossoverOX6",
+    "G1DListCrossoverPMX",
+    "G1DListCrossoverPOS",
+    "G1DListCrossoverPropMC",
+    "G1DListCrossoverSRX",
+    "G1DListCrossoverSequentialConstructive",
+    "G1DListCrossoverTPX",
+    "G1DListCrossoverUPMX",
+    "checkTspListIntegrity",
+]

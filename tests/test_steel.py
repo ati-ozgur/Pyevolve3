@@ -524,14 +524,14 @@ class SteelOperatorsTestCase(TestCase):
         mom.setInternalList([0, 1, 2, 3, 4])  # orders 0, 1, 2
         dad.setInternalList([4, 2, 0, 3, 1])  # orders 2, 1 (split), 0 (split) -> order sequence 2, 1, 0
         crossover = make_order_crossover(orders)
-        with patch("pyevolve.perturbations.CrossoverG1DListTspPermutations.rand_randint", side_effect=[1, 2]):
+        with patch("pyevolve.perturbations.permutation.order.rand_randint", side_effect=[1, 2]):
             sister, brother = crossover(None, mom=mom, dad=dad, count=2)
         # sister: dad's middle order (1) at position 1, the rest in mom's order from c2: 2, 0 -> [0, 1, 2]
         self.assertEqual(sister.getInternalList(), [0, 1, 2, 3, 4])
         # brother: mom's middle order (1) at position 1, the rest in dad's order from c2: 0, 2 -> [2, 1, 0]
         self.assertEqual(brother.getInternalList(), [4, 2, 3, 0, 1])
         self.assertEqual(orders.count_splits(brother.getInternalList()), 0)
-        with patch("pyevolve.perturbations.CrossoverG1DListTspPermutations.rand_randint", side_effect=[2, 1]):
+        with patch("pyevolve.perturbations.permutation.order.rand_randint", side_effect=[2, 1]):
             sister, brother = crossover(None, mom=mom, dad=dad, count=1)
         self.assertIsNone(brother)
 

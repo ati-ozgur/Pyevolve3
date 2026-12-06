@@ -74,7 +74,9 @@ The package version comes from `pyevolve.__version__`.
 ### Operator packages
 
 - `perturbations/` — crossovers and mutators, one module per genome type.
-  TSP/permutation work lives in `CrossoverG1DListTspPermutations.py` (OX, OX2, PMX, EPMX, Cycle, POS, MPX, Edge, CutCrossfill, Greedy, IGX, Sequential Constructive, …), `CrossoverG1DListTspPermutations2.py`, `MutatorG1DListPermutations.py`, with helper `G1DListCrossoverSRX_Helper.py`.
+  TSP/permutation crossovers live in the subpackage `perturbations/permutation/`, one module per family: `order.py` (OX, OX2, OX6, POS, MPX, HX, TPX, CutCrossfill), `mapping.py` (PMX/IPMX, EPMX, UPMX, PropMC), `cycle.py` (CX, CX1, ICX, CX2), `edge.py` (ERX), `greedy.py` (GX/VGX, IGX, SCX) and `subtour.py` (SRX with its sub-tour helpers, CSOX, CSRX); `_common.py` holds shared helpers that draw no random numbers (`checkTspListIntegrity`, `_empty_child`, `_positions`, ...), and `__init__.py` re-exports every crossover.
+  A helper that draws random numbers lives in the module of the crossover that calls it, so a test patches one module per crossover (e.g. `pyevolve.perturbations.permutation.order.rand_randint`); a new crossover goes into its family's module (and its module into `docs/source/_quarto.yml` and `module_crossovers.md` if it starts a new family).
+  Permutation mutators are in `MutatorG1DListPermutations.py`.
   Permutation crossovers must produce valid tours (`checkTspListIntegrity`).
   `docs/source/permutation_crossovers.qmd` is the overview and `docs/source/crossovers/<name>.md` explains each one with a worked example (produced by running the code); update them when a crossover's behaviour changes, and add a page for a new one.
   `tests/test_crossovers_G1DListTsp_golden.py` replays recorded outputs (`tests/data/tsp_crossover_golden.json`): a speed-up of a crossover must keep its children and its random draws identical.

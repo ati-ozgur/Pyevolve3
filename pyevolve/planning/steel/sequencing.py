@@ -16,7 +16,8 @@ from random import randrange as rand_randrange
 from random import sample as rand_sample
 from typing import Optional
 
-from pyevolve.perturbations.CrossoverG1DListTspPermutations import G1DListCrossoverOX, _igx_child
+from pyevolve.perturbations.permutation import G1DListCrossoverOX
+from pyevolve.perturbations.permutation.greedy import _igx_child
 from pyevolve.planning.steel.costs import (
     COFFIN_VIOLATION_PENALTY,
     HEAT_WASTE_PENALTY,

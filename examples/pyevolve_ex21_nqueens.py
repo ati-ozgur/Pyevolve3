@@ -3,7 +3,7 @@ This example shows the use of GA to solve the n-queens problem for a chess board
 
 """
 from pyevolve.representations import G1DList
-from pyevolve.perturbations.CrossoverG1DListTspPermutations import G1DListCrossoverCutCrossfill
+from pyevolve.perturbations.permutation import G1DListCrossoverCutCrossfill
 from pyevolve.perturbations.MutatorG1DList import G1DListMutatorSwap
 
 from pyevolve import Consts, GSimpleGA

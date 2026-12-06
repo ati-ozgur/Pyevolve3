@@ -1,7 +1,7 @@
 from unittest import TestCase
 from unittest.mock import patch
 
-from pyevolve.perturbations.CrossoverG1DListTspPermutations2 import (
+from pyevolve.perturbations.permutation import (
     G1DListCrossoverCSOX,
     G1DListCrossoverCSRX,
     G1DListCrossoverCX2,
@@ -23,7 +23,7 @@ class G1DListCrossoverOX6TestCase(CrossoverTestCase):
         self.dad = G1DList(6)
         self.dad.genomeList = [3, 6, 1, 5, 2, 4]
 
-    @patch('pyevolve.perturbations.CrossoverG1DListTspPermutations2.rand_randint')
+    @patch('pyevolve.perturbations.permutation.order.rand_randint')
     def test_ox6_one_child(self, rand_mock):
         rand_mock.side_effect = [1, 4]
         self.assertCrossoverResultsEqual(
@@ -33,7 +33,7 @@ class G1DListCrossoverOX6TestCase(CrossoverTestCase):
             crossover_extra_kwargs={'count': 1}
         )
 
-    @patch('pyevolve.perturbations.CrossoverG1DListTspPermutations2.rand_randint')
+    @patch('pyevolve.perturbations.permutation.order.rand_randint')
     def test_ox6_two_children(self, rand_mock):
         rand_mock.side_effect = [1, 4]
         self.assertCrossoverResultsEqual(
@@ -43,7 +43,7 @@ class G1DListCrossoverOX6TestCase(CrossoverTestCase):
             crossover_extra_kwargs={'count': 2}
         )
 
-    @patch('pyevolve.perturbations.CrossoverG1DListTspPermutations2.rand_randint')
+    @patch('pyevolve.perturbations.permutation.order.rand_randint')
     def test_ox6_equal_cut_points_redrawn_and_swapped(self, rand_mock):
         # c1 == c2 forces a redraw of c2; c1 > c2 is then swapped to (1, 4)
         rand_mock.side_effect = [4, 4, 1]
@@ -54,7 +54,7 @@ class G1DListCrossoverOX6TestCase(CrossoverTestCase):
             crossover_extra_kwargs={'count': 2}
         )
 
-    @patch('pyevolve.perturbations.CrossoverG1DListTspPermutations2.rand_randint')
+    @patch('pyevolve.perturbations.permutation.order.rand_randint')
     def test_ox6_whole_tour_redrawn_and_last_position_can_be_kept(self, rand_mock):
         # 6 and 0 would keep the whole tour, so c2 is drawn again; 6 and 3 keep positions 3 to 5, the last included
         rand_mock.side_effect = [6, 0, 3]
@@ -89,7 +89,7 @@ class PermutationCrossoversTestCase(CrossoverTestCase):
         self.dad = G1DList(6)
         self.dad.genomeList = [3, 6, 1, 5, 2, 4]
 
-    @patch('pyevolve.perturbations.CrossoverG1DListTspPermutations2.rand_randint')
+    @patch('pyevolve.perturbations.permutation.order.rand_randint')
     def test_tpx_reorders_the_middle_segment(self, rand_mock):
         # cut points 1 and 4: the sister keeps mom's 1 | . . . | 5 6 and puts 2 3 4 in dad's order (3 2 4)
         rand_mock.side_effect = [4, 1]
@@ -100,7 +100,7 @@ class PermutationCrossoversTestCase(CrossoverTestCase):
             crossover_extra_kwargs={'count': 2}
         )
 
-    @patch('pyevolve.perturbations.CrossoverG1DListTspPermutations2.rand_randint')
+    @patch('pyevolve.perturbations.permutation.order.rand_randint')
     def test_tpx_whole_tour_redrawn_and_last_position_can_be_reordered(self, rand_mock):
         # 6 and 0 would reorder the whole tour, so c2 is drawn again; 6 and 3 reorder positions 3 to 5, the last one too
         rand_mock.side_effect = [6, 0, 3]
@@ -112,7 +112,7 @@ class PermutationCrossoversTestCase(CrossoverTestCase):
         )
         self.assertEqual(rand_mock.call_count, 3)
 
-    @patch('pyevolve.perturbations.CrossoverG1DListTspPermutations2.rand_randint')
+    @patch('pyevolve.perturbations.permutation.subtour.rand_randint')
     def test_csox_returns_the_two_shortest_of_six(self, rand_mock):
         # Cities on a line at their own number.
         # Cut points 2 and 4 give the sub-tours [0, 2), [2, 4), [4, 6) and the six OX children (tour length):
@@ -129,7 +129,7 @@ class PermutationCrossoversTestCase(CrossoverTestCase):
             crossover_extra_kwargs={'count': 2}
         )
 
-    @patch('pyevolve.perturbations.CrossoverG1DListTspPermutations2.rand_randint')
+    @patch('pyevolve.perturbations.permutation.subtour.rand_randint')
     def test_csox_draws_two_different_cut_points(self, rand_mock):
         distances = [[abs(a - b) for b in range(7)] for a in range(7)]
         self.mom.setParams(distance_matrix_list=distances)
@@ -166,7 +166,7 @@ class G1DListCrossoverSRXTestCase(TestCase):
         genome.setParams(distance_matrix_list=distances)
         return genome
 
-    @patch('pyevolve.perturbations.G1DListCrossoverSRX_Helper.rand_randint')
+    @patch('pyevolve.perturbations.permutation.subtour.rand_randint')
     def test_running_example(self, rand_mock):
         # sister: mom's 2 3 4 (from 3), dad's 1 6 8 (from 6), mom's 5, dad's 7; joined 2 3 4 5 8 6 1 7
         # brother: dad's 7 5 1 (from 5), mom's 2 3 4 (from 2), dad's 6 8; joined 7 5 1 2 3 4 8 6
@@ -190,7 +190,7 @@ class G1DListCrossoverCSRXTestCase(TestCase):
     COORDINATES = G1DListCrossoverSRXTestCase.COORDINATES
     _genome = G1DListCrossoverSRXTestCase._genome
 
-    @patch('pyevolve.perturbations.CrossoverG1DListTspPermutations2.rand_randint')
+    @patch('pyevolve.perturbations.permutation.subtour.rand_randint')
     def test_running_example(self, rand_mock):
         # cut 3: the sister continues after 3 in dad reversed (194, against 251 along dad),
         # the brother after 5 along mom (231, against 253 against mom)
@@ -283,7 +283,7 @@ class G1DListCrossoverICXTestCase(TestCase):
         self.assertIsNone(brother)
 
     def test_draws_no_random_numbers(self):
-        with patch("pyevolve.perturbations.CrossoverG1DListTspPermutations2.rand_randint") as draw:
+        with patch("pyevolve.perturbations.permutation.cycle.rand_randint") as draw:
             G1DListCrossoverICX(None, mom=self._genome([0, 1, 2, 3]), dad=self._genome([1, 3, 0, 2]), count=2)
         draw.assert_not_called()
 
@@ -348,7 +348,7 @@ class G1DListCrossoverCX2TestCase(TestCase):
         self.assertIsNone(brother)
 
     def test_draws_no_random_numbers(self):
-        with patch("pyevolve.perturbations.CrossoverG1DListTspPermutations2.rand_randint") as draw:
+        with patch("pyevolve.perturbations.permutation.cycle.rand_randint") as draw:
             G1DListCrossoverCX2(None, mom=self._genome([0, 1, 2, 3]), dad=self._genome([1, 3, 0, 2]), count=2)
         draw.assert_not_called()
 
@@ -359,7 +359,7 @@ class G1DListCrossoverUPMXTestCase(TestCase):
     def _cross(self, draws, count=2, **params):
         mom, dad = self._genome([1, 2, 3, 4, 5, 6, 7, 8]), self._genome([3, 7, 5, 1, 6, 8, 2, 4])
         mom.setParams(**params)
-        with patch("pyevolve.perturbations.CrossoverG1DListTspPermutations2.rand_random", side_effect=draws):
+        with patch("pyevolve.perturbations.permutation.mapping.rand_random", side_effect=draws):
             children = G1DListCrossoverUPMX(None, mom=mom, dad=dad, count=count)
         return [None if child is None else child.genomeList for child in children]
 

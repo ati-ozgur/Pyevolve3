@@ -3,11 +3,11 @@
 The crossover pages (docs/source/crossovers/) say which examples the code reproduces; these tests keep that true.
 """
 
+import sys
 from unittest import TestCase
 from unittest.mock import patch
 
-from pyevolve.perturbations import CrossoverG1DListTspPermutations as tsp
-from pyevolve.perturbations import CrossoverG1DListTspPermutations2 as tsp2
+from pyevolve.perturbations.permutation import cycle, edge, greedy, mapping, order, subtour
 from pyevolve.representations.G1DList import G1DList
 
 
@@ -22,15 +22,15 @@ def _cities(tour):
     return [ord(c.lower()) - ord("a") if isinstance(c, str) else c for c in tour]
 
 
-def _cross(module, crossover, mom, dad, draws):
+def _cross(crossover, mom, dad, draws):
     """Return the (sister, brother) of ``crossover`` with its random draws fixed, both as lists of numbers."""
-    with patch.object(module, "rand_randint", side_effect=draws):
+    with patch.object(sys.modules[crossover.__module__], "rand_randint", side_effect=draws):
         sister, brother = crossover(None, mom=_genome(_cities(mom)), dad=_genome(_cities(dad)), count=2)
     return sister.genomeList, brother.genomeList
 
 
 def _pmx(mom, dad, c1, c2):
-    return _cross(tsp, tsp.G1DListCrossoverPMX, mom, dad, [c1, c2])
+    return _cross(mapping.G1DListCrossoverPMX, mom, dad, [c1, c2])
 
 
 class CXLiteratureTestCase(TestCase):
@@ -38,13 +38,13 @@ class CXLiteratureTestCase(TestCase):
 
     def test_apache_commons_math_cycle_crossover(self):
         p1, p2 = [8, 4, 7, 3, 6, 2, 5, 1, 9, 0], list(range(10))
-        sister, brother = _cross(tsp, tsp.G1DListCrossoverCycle, p1, p2, [])
+        sister, brother = _cross(cycle.G1DListCrossoverCycle, p1, p2, [])
         self.assertEqual(sister, [8, 1, 2, 3, 4, 5, 6, 7, 9, 0])
         self.assertEqual(brother, [0, 4, 7, 3, 6, 2, 5, 1, 8, 9])
 
     def test_starkweather_1991_figure_6(self):
         # Two cycles; the figure's offspring takes the cycle through position 0 from Parent 2, so Parent 2 is mom.
-        sister, _ = _cross(tsp, tsp.G1DListCrossoverCycle, "cfajhdigbe", "abcdefghij", [])
+        sister, _ = _cross(cycle.G1DListCrossoverCycle, "cfajhdigbe", "abcdefghij", [])
         self.assertEqual(sister, _cities("cbadefghij"))
 
 
@@ -55,20 +55,20 @@ class CX1LiteratureTestCase(TestCase):
         # Any position of the cycle {0, 2, 4} gives the same children; Cicirello's c1 is our brother.
         p1, p2 = [0, 1, 2, 3, 4, 5], [2, 1, 4, 5, 0, 3]
         for start in (0, 2, 4):
-            sister, brother = _cross(tsp, tsp.G1DListCrossoverCX1, p1, p2, [start])
+            sister, brother = _cross(cycle.G1DListCrossoverCX1, p1, p2, [start])
             self.assertEqual(brother, [2, 1, 4, 3, 0, 5])
             self.assertEqual(sister, [0, 1, 2, 5, 4, 3])
 
     def test_starkweather_1991_figure_6(self):
         # The cycle starts at position 4 (counted from 1), the d of Parent 1.
-        sister, _ = _cross(tsp, tsp.G1DListCrossoverCX1, "abcdefghij", "cfajhdigbe", [3])
+        sister, _ = _cross(cycle.G1DListCrossoverCX1, "abcdefghij", "cfajhdigbe", [3])
         self.assertEqual(sister, _cities("cbadefghij"))
 
     def test_cx_random_cycle_parameter(self):
         mom, dad = _genome([0, 1, 2, 3, 4, 5]), _genome([2, 1, 4, 5, 0, 3])
         mom.setParams(cx_random_cycle=True)
-        with patch.object(tsp, "rand_randint", side_effect=[0]):
-            sister, brother = tsp.G1DListCrossoverCycle(None, mom=mom, dad=dad, count=2)
+        with patch.object(cycle, "rand_randint", side_effect=[0]):
+            sister, brother = cycle.G1DListCrossoverCycle(None, mom=mom, dad=dad, count=2)
         self.assertEqual(sister.genomeList, [0, 1, 2, 5, 4, 3])
         self.assertEqual(brother.genomeList, [2, 1, 4, 3, 0, 5])
 
@@ -84,8 +84,8 @@ class ERXLiteratureTestCase(TestCase):
             self.assertIn(city, candidates)
             return city
 
-        with patch.object(tsp, "rand_choice", side_effect=choose):
-            sister, _ = tsp.G1DListCrossoverEdge(
+        with patch.object(edge, "rand_choice", side_effect=choose):
+            sister, _ = edge.G1DListCrossoverEdge(
                 None, mom=_genome(_cities("abcdefghij")), dad=_genome(_cities("cfajhdigbe")), count=1
             )
         self.assertEqual(sister.genomeList, expected)
@@ -101,8 +101,8 @@ class ERXLiteratureTestCase(TestCase):
 
         mom, dad = _genome(_cities(mom)), _genome(_cities(dad))
         mom.setParams(erx_plain=True)
-        with patch.object(tsp, "rand_choice", side_effect=choose):
-            sister, _ = tsp.G1DListCrossoverEdge(None, mom=mom, dad=dad, count=1)
+        with patch.object(edge, "rand_choice", side_effect=choose):
+            sister, _ = edge.G1DListCrossoverEdge(None, mom=mom, dad=dad, count=1)
         return sister.genomeList
 
     def test_chips_n_salsa_edge_recombination(self):
@@ -125,13 +125,13 @@ class OX2LiteratureTestCase(TestCase):
 
     def test_starkweather_1991_figure_3(self):
         # Key positions 3, 4, 7 and 9 (counted from 1); Parent 2's order is imposed on Parent 1, so Parent 1 is dad.
-        sister, _ = _cross(tsp, tsp.G1DListCrossoverOX2, "cfajhdigbe", "abcdefghij", _coins(10, {2, 3, 6, 8}))
+        sister, _ = _cross(order.G1DListCrossoverOX2, "cfajhdigbe", "abcdefghij", _coins(10, {2, 3, 6, 8}))
         self.assertEqual(sister, _cities("ajcdefghib"))
 
     def test_cicirello_2023(self):
         # Cicirello's c1 is p1 rearranged into p2's order, so p1 is dad: c1 is our sister.
         p1, p2 = [1, 0, 3, 2, 5, 4, 7, 6], [6, 7, 4, 5, 2, 3, 0, 1]
-        sister, brother = _cross(tsp, tsp.G1DListCrossoverOX2, p2, p1, _coins(8, {1, 2, 6, 7}))
+        sister, brother = _cross(order.G1DListCrossoverOX2, p2, p1, _coins(8, {1, 2, 6, 7}))
         self.assertEqual(sister, [7, 4, 3, 2, 5, 0, 1, 6])
         self.assertEqual(brother, [0, 3, 4, 5, 2, 7, 6, 1])
 
@@ -141,7 +141,7 @@ class POSLiteratureTestCase(TestCase):
 
     def test_starkweather_1991_figure_7(self):
         # Positions 2, 3, 6 and 9 (counted from 1) come from Parent 1, the rest in Parent 2's order: our brother.
-        _, brother = _cross(tsp, tsp.G1DListCrossoverPOS, "abcdefghij", "cfajhdigbe", _coins(10, {1, 2, 5, 8}))
+        _, brother = _cross(order.G1DListCrossoverPOS, "abcdefghij", "cfajhdigbe", _coins(10, {1, 2, 5, 8}))
         self.assertEqual(brother, _cities("abcjhfdgie"))
 
 
@@ -149,20 +149,20 @@ class OXLiteratureTestCase(TestCase):
     """OX: the sister gets dad's segment, the rest in mom's cyclic order from the second cut point."""
 
     def test_starkweather_1991_figure_2(self):
-        sister, _ = _cross(tsp, tsp.G1DListCrossoverOX, "abcdefghij", "cfajhdigbe", [2, 7])
+        sister, _ = _cross(order.G1DListCrossoverOX, "abcdefghij", "cfajhdigbe", [2, 7])
         self.assertEqual(sister, _cities("fgajhdibce"))
 
     def test_apache_commons_math_ordered_crossover(self):
         # The Javadoc's p1 donates the segment (positions 3 to 7), so it is dad; its c1 is our sister.
         p1, p2 = [8, 4, 7, 3, 6, 2, 5, 1, 9, 0], list(range(10))
-        sister, _ = _cross(tsp, tsp.G1DListCrossoverOX, p2, p1, [3, 8])
+        sister, _ = _cross(order.G1DListCrossoverOX, p2, p1, [3, 8])
         self.assertEqual(sister, [0, 4, 7, 3, 6, 2, 5, 1, 8, 9])
 
 
 class OX6LiteratureTestCase(TestCase):
     def test_cicirello_2023_nwox(self):
         p1, p2 = [0, 1, 2, 3, 4, 5, 6, 7], [1, 2, 0, 5, 6, 7, 4, 3]
-        sister, brother = _cross(tsp2, tsp2.G1DListCrossoverOX6, p1, p2, [2, 5])
+        sister, brother = _cross(order.G1DListCrossoverOX6, p1, p2, [2, 5])
         self.assertEqual(sister, [1, 0, 2, 3, 4, 5, 6, 7])
         self.assertEqual(brother, [1, 2, 0, 5, 6, 3, 4, 7])
 
@@ -171,13 +171,13 @@ class OX6LiteratureTestCase(TestCase):
         # They print 7 1 2 4 9 6 8 (the 4 not removed) and the child 7 1 3 4 5 2 4 9 8 (no 6).
         # Their mom is not given; any mom with 3 4 5 at positions 2 to 4 gives this sister.
         mom, dad = [1, 2, 3, 4, 5, 6, 7, 8, 9], [7, 1, 2, 4, 9, 3, 6, 8, 5]
-        sister, _ = _cross(tsp2, tsp2.G1DListCrossoverOX6, mom, dad, [2, 5])
+        sister, _ = _cross(order.G1DListCrossoverOX6, mom, dad, [2, 5])
         self.assertEqual(sister, [7, 1, 3, 4, 5, 2, 9, 6, 8])
 
 
 class CutCrossfillLiteratureTestCase(TestCase):
     def test_davis_1985_modified_crossover(self):
-        sister, _ = _cross(tsp, tsp.G1DListCrossoverCutCrossfill, [3, 1, 2, 6, 4, 5], [4, 1, 6, 5, 2, 3], [2])
+        sister, _ = _cross(order.G1DListCrossoverCutCrossfill, [3, 1, 2, 6, 4, 5], [4, 1, 6, 5, 2, 3], [2])
         self.assertEqual(sister, [3, 1, 4, 6, 5, 2])
 
     def test_eiben_2002_eight_queens(self):
@@ -188,11 +188,11 @@ class CutCrossfillLiteratureTestCase(TestCase):
         mom, dad = _genome([1, 3, 5, 2, 6, 4, 7, 8]), _genome([8, 7, 6, 5, 4, 3, 2, 1])
         for genome in (mom, dad):
             genome.setParams(cutcrossfill_after_cut=True)
-        with patch.object(tsp, "rand_randint", side_effect=[3]):
-            sister, brother = tsp.G1DListCrossoverCutCrossfill(None, mom=mom, dad=dad, count=2)
+        with patch.object(order, "rand_randint", side_effect=[3]):
+            sister, brother = order.G1DListCrossoverCutCrossfill(None, mom=mom, dad=dad, count=2)
         self.assertEqual(sister.genomeList, [1, 3, 5, 4, 2, 8, 7, 6])
         self.assertEqual(brother.genomeList, [8, 7, 6, 2, 4, 1, 3, 5])
-        davis = _cross(tsp, tsp.G1DListCrossoverCutCrossfill, [1, 3, 5, 2, 6, 4, 7, 8], [8, 7, 6, 5, 4, 3, 2, 1], [3])
+        davis = _cross(order.G1DListCrossoverCutCrossfill, [1, 3, 5, 2, 6, 4, 7, 8], [8, 7, 6, 5, 4, 3, 2, 1], [3])
         self.assertEqual(davis, ([1, 3, 5, 8, 7, 6, 4, 2], [8, 7, 6, 1, 3, 5, 2, 4]))
 
 
@@ -224,8 +224,8 @@ class IPMXLiteratureTestCase(TestCase):
         mom, dad = _genome([1, 2, 3, 4, 5, 6, 7, 8]), _genome([2, 7, 5, 8, 4, 1, 6, 3])
         for genome in (mom, dad):
             genome.setParams(pmx_sorted_segment=True)
-        with patch.object(tsp, "rand_randint", side_effect=[2, 6]):
-            sister, brother = tsp.G1DListCrossoverPMX(None, mom=mom, dad=dad, count=2)
+        with patch.object(mapping, "rand_randint", side_effect=[2, 6]):
+            sister, brother = mapping.G1DListCrossoverPMX(None, mom=mom, dad=dad, count=2)
         self.assertEqual(brother.genomeList, [6, 2, 1, 4, 5, 8, 7, 3])
         self.assertEqual(sister.genomeList, [2, 7, 3, 4, 5, 6, 1, 8])
         # Plain PMX keeps the segments' order.
@@ -253,8 +253,8 @@ class IGXLiteratureTestCase(TestCase):
         # The father of figure 2 is our dad, the mother our mom; both children start at city 4 (mom[6], dad[0]).
         mom, dad = _genome([5, 1, 7, 3, 6, 2, 4, 8]), _genome([4, 5, 7, 3, 2, 1, 6, 8])
         mom.setParams(distance_matrix_list=self.DISTANCES)
-        with patch.object(tsp, "rand_randint", side_effect=[6, 0]):
-            sister, brother = tsp.G1DListCrossoverIGX(None, mom=mom, dad=dad, count=2)
+        with patch.object(greedy, "rand_randint", side_effect=[6, 0]):
+            sister, brother = greedy.G1DListCrossoverIGX(None, mom=mom, dad=dad, count=2)
         # The figure stops at 4 5 1 2; from 1, the father's 2 wins the tie with the mother's 8 (both 12).
         self.assertEqual(sister.genomeList[:4], [4, 5, 1, 2])
         # The rest: 3 (15), 7 (35, a tie with 6 that goes to dad's previous city), 8 (14), 6.
@@ -283,7 +283,7 @@ class SCXLiteratureTestCase(TestCase):
         # P1 is our mom and P2 our dad; both start with city 1, so both children are the paper's offspring.
         mom, dad = _genome([1, 2, 3, 4, 6, 9, 5, 7, 8]), _genome([1, 3, 5, 7, 8, 9, 4, 2, 6])
         mom.setParams(distance_matrix_list=self.COSTS)
-        sister, brother = tsp.G1DListCrossoverSequentialConstructive(None, mom=mom, dad=dad, count=2)
+        sister, brother = greedy.G1DListCrossoverSequentialConstructive(None, mom=mom, dad=dad, count=2)
         self.assertEqual(sister.genomeList, [1, 2, 6, 9, 4, 5, 7, 8, 3])  # cost 72
         self.assertEqual(brother.genomeList, sister.genomeList)
 
@@ -302,7 +302,7 @@ class SCXLiteratureTestCase(TestCase):
     def _cross_2010(self, **params):
         mom, dad = _genome([1, 5, 7, 3, 6, 4, 2]), _genome([1, 6, 2, 4, 3, 5, 7])
         mom.setParams(distance_matrix_list=self.COSTS_2010, **params)
-        sister, _ = tsp.G1DListCrossoverSequentialConstructive(None, mom=mom, dad=dad, count=2)
+        sister, _ = greedy.G1DListCrossoverSequentialConstructive(None, mom=mom, dad=dad, count=2)
         return sister.genomeList
 
     def test_ahmed_2010_example_with_scx_lowest_city(self):
@@ -319,7 +319,7 @@ class CSOXLiteratureTestCase(TestCase):
 
     def test_toathom_champrasert_2022_figure_2(self):
         # Cut points 2 and 5: sub-tours (a) [2, 5), (b) [0, 2), (c) [5, 9); offspring O1 to O6 of figure 2.
-        children = tsp2._csox_children([3, 5, 8, 2, 1, 9, 4, 6, 7], [8, 1, 5, 7, 3, 4, 6, 2, 9], 2, 5)
+        children = subtour._csox_children([3, 5, 8, 2, 1, 9, 4, 6, 7], [8, 1, 5, 7, 3, 4, 6, 2, 9], 2, 5)
         self.assertEqual(children, [
             [7, 3, 8, 2, 1, 4, 6, 9, 5], [2, 1, 5, 7, 3, 9, 4, 6, 8],
             [3, 5, 7, 4, 6, 2, 9, 8, 1], [8, 1, 2, 9, 4, 6, 7, 3, 5],
@@ -332,8 +332,8 @@ class CSOXLiteratureTestCase(TestCase):
         costs = [[0 if a == b else 1 for b in range(10)] for a in range(10)]
         costs[7][3] = costs[3][7] = 0
         mom.setParams(distance_matrix_list=costs)
-        with patch.object(tsp2, "rand_randint", side_effect=[5, 2]):
-            sister, brother = tsp2.G1DListCrossoverCSOX(None, mom=mom, dad=dad, count=2)
+        with patch.object(subtour, "rand_randint", side_effect=[5, 2]):
+            sister, brother = subtour.G1DListCrossoverCSOX(None, mom=mom, dad=dad, count=2)
         self.assertEqual(sister.genomeList, [7, 3, 8, 2, 1, 4, 6, 9, 5])
         self.assertEqual(brother.genomeList, [2, 1, 5, 7, 3, 9, 4, 6, 8])
 
@@ -345,7 +345,7 @@ class EPMXLiteratureTestCase(TestCase):
         # A = 1234567891 and B = 1428956371 (closed tours: the last 1 is the return to the start), cut after 5 cities.
         # Identical cities 1, 2, 4; the rest pair in order, 3 <-> 8 and 5 <-> 9: A'' = 12345|96871, B'' = 14289|67351.
         a, b = [1, 2, 3, 4, 5, 6, 7, 8, 9], [1, 4, 2, 8, 9, 5, 6, 3, 7]
-        sister, brother = _cross(tsp, tsp.G1DListCrossoverEPMX, a, b, [5])
+        sister, brother = _cross(mapping.G1DListCrossoverEPMX, a, b, [5])
         self.assertEqual(sister, [1, 2, 3, 4, 5, 9, 6, 8, 7])
         self.assertEqual(brother, [1, 4, 2, 8, 9, 6, 7, 3, 5])
 
@@ -355,7 +355,7 @@ class HXLiteratureTestCase(TestCase):
 
     def test_osaba_2013(self):
         # P = (1 2 3 4 | 5 6 7 8) and M = (2 4 6 8 | 7 5 3 1) give P = (1 2 3 4 | 6 8 7 5) and M = (2 4 6 8 | 1 3 5 7).
-        sister, brother = _cross(tsp2, tsp2.G1DListCrossoverHX, [1, 2, 3, 4, 5, 6, 7, 8], [2, 4, 6, 8, 7, 5, 3, 1], [])
+        sister, brother = _cross(order.G1DListCrossoverHX, [1, 2, 3, 4, 5, 6, 7, 8], [2, 4, 6, 8, 7, 5, 3, 1], [])
         self.assertEqual(sister, [1, 2, 3, 4, 6, 8, 7, 5])
         self.assertEqual(brother, [2, 4, 6, 8, 1, 3, 5, 7])
 
@@ -365,7 +365,7 @@ class TPXLiteratureTestCase(TestCase):
 
     def test_murata_ishibuchi_tanaka_1996_figure_1b(self):
         # Two-point crossover, version I: A B | C D E F | G H keeps A B and G H; C D E F in Parent 2's order, E D C F.
-        sister, _ = _cross(tsp2, tsp2.G1DListCrossoverTPX, "abcdefgh", "ehadbcgf", [2, 6])
+        sister, _ = _cross(order.G1DListCrossoverTPX, "abcdefgh", "ehadbcgf", [2, 6])
         self.assertEqual(sister, _cities("abedcfgh"))
 
 
@@ -376,7 +376,7 @@ class MPXLiteratureTestCase(TestCase):
     def test_larranaga_1999(self):
         # (1 2 3 4 5 6 7 8) and (2 4 6 8 7 5 3 1) with the substring (3 4 5) give (3 4 5 2 6 8 7 1).
         # The draws are the length 3 and the start 2; on 8 cities the code itself always takes 4 cities (n / 2).
-        sister, _ = _cross(tsp, tsp.G1DListCrossoverMPX, [1, 2, 3, 4, 5, 6, 7, 8], [2, 4, 6, 8, 7, 5, 3, 1], [3, 2])
+        sister, _ = _cross(order.G1DListCrossoverMPX, [1, 2, 3, 4, 5, 6, 7, 8], [2, 4, 6, 8, 7, 5, 3, 1], [3, 2])
         self.assertEqual(sister, [3, 4, 5, 2, 6, 8, 7, 1])
 
 
@@ -392,7 +392,7 @@ class CSRXLiteratureTestCase(TestCase):
 
     def test_uray_wintersteller_huber_2023_figure_1(self):
         # CSX: pi1 = 0 1 2 3 4 5 7 6 and pi2 = 4 3 1 2 0 7 6 5 split after 4 cities give pi3 = 0 1 2 3 7 6 5 4.
-        child = tsp2._csx_child([0, 1, 2, 3, 4, 5, 7, 6], [4, 3, 1, 2, 0, 7, 6, 5], 4)
+        child = subtour._csx_child([0, 1, 2, 3, 4, 5, 7, 6], [4, 3, 1, 2, 0, 7, 6, 5], 4)
         self.assertEqual(child, [0, 1, 2, 3, 7, 6, 5, 4])
 
     def test_uray_wintersteller_huber_2023_figure_2(self):
@@ -400,13 +400,13 @@ class CSRXLiteratureTestCase(TestCase):
         # CSX with pi2 gives pi3 = 0 1 2 3 7 6 5 4, with pi2 reversed pi4 = 0 1 2 3 4 5 6 7;
         # CSRX keeps the fitter pi4, which restores pi1.
         pi1, pi2 = [0, 1, 2, 3, 4, 5, 6, 7], [4, 3, 2, 1, 0, 7, 6, 5]
-        self.assertEqual(tsp2._csx_child(pi1, pi2, 4), [0, 1, 2, 3, 7, 6, 5, 4])
-        self.assertEqual(tsp2._csx_child(pi1, pi2[::-1], 4), pi1)
+        self.assertEqual(subtour._csx_child(pi1, pi2, 4), [0, 1, 2, 3, 7, 6, 5, 4])
+        self.assertEqual(subtour._csx_child(pi1, pi2[::-1], 4), pi1)
         mom, dad = _genome(pi1), _genome(pi2)
         for genome in (mom, dad):
             genome.setParams(distance_matrix_list=self._octagon())
-        with patch.object(tsp2, "rand_randint", side_effect=[4]):
-            sister, _ = tsp2.G1DListCrossoverCSRX(None, mom=mom, dad=dad, count=2)
+        with patch.object(subtour, "rand_randint", side_effect=[4]):
+            sister, _ = subtour.G1DListCrossoverCSRX(None, mom=mom, dad=dad, count=2)
         self.assertEqual(sister.genomeList, pi1)
 
 
@@ -417,7 +417,7 @@ class PropMCLiteratureTestCase(TestCase):
         # Parent1 4 3 6 2 5 1 9 7 8 and Parent2 6 4 7 1 5 2 9 8 3 with crossover sites 2 and 6:
         # PMX Child1 4 3 7 1 5 2 9 6 8 and OX Child1 3 6 7 1 5 2 9 8 4,
         # which are the children of the proposed crossover.
-        sister, brother = _cross(tsp2, tsp2.G1DListCrossoverPropMC, [4, 3, 6, 2, 5, 1, 9, 7, 8],
+        sister, brother = _cross(mapping.G1DListCrossoverPropMC, [4, 3, 6, 2, 5, 1, 9, 7, 8],
                                  [6, 4, 7, 1, 5, 2, 9, 8, 3], [2, 6])
         self.assertEqual(sister, [4, 3, 7, 1, 5, 2, 9, 6, 8])
         self.assertEqual(brother, [3, 6, 7, 1, 5, 2, 9, 8, 4])
@@ -428,9 +428,9 @@ class PropMCLiteratureTestCase(TestCase):
         # and PMX's / OX's own children with the same cut points are the four of the paper
         p1, p2 = [4, 3, 6, 2, 5, 1, 9, 7, 8], [6, 4, 7, 1, 5, 2, 9, 8, 3]
         self.assertEqual(_pmx(p1, p2, 2, 6), ([7, 4, 6, 2, 5, 1, 9, 8, 3], [4, 3, 7, 1, 5, 2, 9, 6, 8]))
-        self.assertEqual(_cross(tsp, tsp.G1DListCrossoverOX, p1, p2, [2, 6]),
+        self.assertEqual(_cross(order.G1DListCrossoverOX, p1, p2, [2, 6]),
                          ([3, 6, 7, 1, 5, 2, 9, 8, 4], [4, 7, 6, 2, 5, 1, 9, 8, 3]))
-        self.assertEqual(_cross(tsp2, tsp2.G1DListCrossoverPropMC, p2, p1, [2, 6]),
+        self.assertEqual(_cross(mapping.G1DListCrossoverPropMC, p2, p1, [2, 6]),
                          ([7, 4, 6, 2, 5, 1, 9, 8, 3], [4, 7, 6, 2, 5, 1, 9, 8, 3]))
 
 
@@ -439,7 +439,7 @@ class ICXLiteratureTestCase(TestCase):
 
     def test_hussain_2018_one_stage(self):
         # P1 = 3 4 8 2 7 1 6 5 and P2 = 4 2 5 1 6 8 3 7 give O1 = 4 2 1 8 5 7 6 3 and O2 = 3 6 7 5 8 1 2 4 (Figure 2).
-        sister, brother = _cross(tsp2, tsp2.G1DListCrossoverICX, [3, 4, 8, 2, 7, 1, 6, 5], [4, 2, 5, 1, 6, 8, 3, 7], [])
+        sister, brother = _cross(cycle.G1DListCrossoverICX, [3, 4, 8, 2, 7, 1, 6, 5], [4, 2, 5, 1, 6, 8, 3, 7], [])
         self.assertEqual(sister, [4, 2, 1, 8, 5, 7, 6, 3])
         self.assertEqual(brother, [3, 6, 7, 5, 8, 1, 2, 4])
 
@@ -447,7 +447,7 @@ class ICXLiteratureTestCase(TestCase):
         # P1 = 1 2 3 4 5 6 7 8 and P2 = 6 8 4 3 1 2 5 7:
         # stage one gives 6 2 8 7 5 1, stage two on what is left (3 4 and 4 3) gives 4 3, so O1 = 6 2 8 7 5 1 4 3;
         # O2 = 1 5 7 8 2 6 3 4 (Figure 3).
-        sister, brother = _cross(tsp2, tsp2.G1DListCrossoverICX, [1, 2, 3, 4, 5, 6, 7, 8], [6, 8, 4, 3, 1, 2, 5, 7], [])
+        sister, brother = _cross(cycle.G1DListCrossoverICX, [1, 2, 3, 4, 5, 6, 7, 8], [6, 8, 4, 3, 1, 2, 5, 7], [])
         self.assertEqual(sister, [6, 2, 8, 7, 5, 1, 4, 3])
         self.assertEqual(brother, [1, 5, 7, 8, 2, 6, 3, 4])
 
@@ -457,7 +457,7 @@ class CX2LiteratureTestCase(TestCase):
 
     def test_hussain_2017_case_1(self):
         # P1 = 3 4 8 2 7 1 6 5 and P2 = 4 2 5 1 6 8 3 7 give O1 = 4 8 6 2 5 3 1 7 and O2 = 1 7 4 8 6 2 5 3 (one cycle).
-        sister, brother = _cross(tsp2, tsp2.G1DListCrossoverCX2, [3, 4, 8, 2, 7, 1, 6, 5], [4, 2, 5, 1, 6, 8, 3, 7], [])
+        sister, brother = _cross(cycle.G1DListCrossoverCX2, [3, 4, 8, 2, 7, 1, 6, 5], [4, 2, 5, 1, 6, 8, 3, 7], [])
         self.assertEqual(sister, [4, 8, 6, 2, 5, 3, 1, 7])
         self.assertEqual(brother, [1, 7, 4, 8, 6, 2, 5, 3])
 
@@ -465,7 +465,7 @@ class CX2LiteratureTestCase(TestCase):
         # P1 = 1 2 3 4 5 6 7 8 and P2 = 2 7 5 8 4 1 6 3:
         # the first cycle gives 2 1 6 7 and 6 7 2 1, what is left (3 4 5 8 and 5 8 4 3) gives 5 3 8 4 and 8 4 5 3,
         # so O1 = 2 1 6 7 5 3 8 4 and O2 = 6 7 2 1 8 4 5 3.
-        sister, brother = _cross(tsp2, tsp2.G1DListCrossoverCX2, [1, 2, 3, 4, 5, 6, 7, 8], [2, 7, 5, 8, 4, 1, 6, 3], [])
+        sister, brother = _cross(cycle.G1DListCrossoverCX2, [1, 2, 3, 4, 5, 6, 7, 8], [2, 7, 5, 8, 4, 1, 6, 3], [])
         self.assertEqual(sister, [2, 1, 6, 7, 5, 3, 8, 4])
         self.assertEqual(brother, [6, 7, 2, 1, 8, 4, 5, 3])
 
@@ -473,8 +473,8 @@ class CX2LiteratureTestCase(TestCase):
 def _upmx(mom, dad, positions):
     """The (sister, brother) of UPMX with the default u = 1/3 and ``positions`` chosen (0 draws below u, 0.5 above)."""
     draws = [0.0 if k in positions else 0.5 for k in range(len(mom))]
-    with patch.object(tsp2, "rand_random", side_effect=draws):
-        sister, brother = tsp2.G1DListCrossoverUPMX(None, mom=_genome(mom), dad=_genome(dad), count=2)
+    with patch.object(mapping, "rand_random", side_effect=draws):
+        sister, brother = mapping.G1DListCrossoverUPMX(None, mom=_genome(mom), dad=_genome(dad), count=2)
     return sister.genomeList, brother.genomeList
 
 

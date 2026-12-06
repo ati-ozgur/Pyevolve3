@@ -5,7 +5,8 @@ title: Permutation crossovers
 This page and its 20 sub-pages, one per crossover (CX1 shares the CX page, UPMX the PMX page), explain how the permutation crossovers of Pyevolve3 work, for the Traveling Salesperson Problem (TSP) and other problems whose genome is a permutation (a tour, a schedule, a slab sequence).
 Every description follows the code, including where it differs from the textbook version, and every example was produced by running the code.
 
-The crossovers live in `pyevolve.perturbations.CrossoverG1DListTspPermutations` and `pyevolve.perturbations.CrossoverG1DListTspPermutations2`.
+The crossovers live in the package `pyevolve.perturbations.permutation`, one module per family: `order` (OX, OX2, OX6, POS, MPX, HX, TPX, cut and crossfill), `mapping` (PMX, EPMX, UPMX, PropMC), `cycle` (CX, CX1, ICX, CX2), `edge` (ERX), `greedy` (GX, IGX, SCX) and `subtour` (SRX, CSOX, CSRX).
+The package re-exports every crossover.
 `pyevolve.planning.CROSSOVERS` (from `pyevolve.planning.tsp_helper`) maps their short names (`"PMX"`, `"OX"`, ...) to the functions, and the experiments use those names.
 
 ## How a crossover is called
@@ -13,7 +14,7 @@ The crossovers live in `pyevolve.perturbations.CrossoverG1DListTspPermutations` 
 A crossover is a plain function assigned to the genome's crossover slot:
 
 ```python
-from pyevolve.perturbations.CrossoverG1DListTspPermutations import G1DListCrossoverOX
+from pyevolve.perturbations.permutation import G1DListCrossoverOX
 
 genome.crossover.set(G1DListCrossoverOX)
 ```
