@@ -2,10 +2,10 @@
 title: Permutation crossovers
 ---
 
-This page and its 23 sub-pages, one per crossover (CX1 shares the CX page, UPMX the PMX page, UPPX the PPX page), explain how the permutation crossovers of Pyevolve3 work, for the Traveling Salesperson Problem (TSP) and other problems whose genome is a permutation (a tour, a schedule, a slab sequence).
+This page and its 24 sub-pages, one per crossover (CX1 shares the CX page, UPMX the PMX page, UPPX the PPX page), explain how the permutation crossovers of Pyevolve3 work, for the Traveling Salesperson Problem (TSP) and other problems whose genome is a permutation (a tour, a schedule, a slab sequence).
 Every description follows the code, including where it differs from the textbook version, and every example was produced by running the code.
 
-The crossovers live in the package `pyevolve.perturbations.permutation`, one module per family: `order` (OX, OX2, OX6, POS, MPX, HX, TPX, cut and crossfill, PPX, UPPX, PBX), `mapping` (PMX, EPMX, UPMX, PropMC), `cycle` (CX, CX1, ICX, CX2), `edge` (ERX), `greedy` (GX, IGX, SCX, DPX) and `subtour` (SRX, CSOX, CSRX).
+The crossovers live in the package `pyevolve.perturbations.permutation`, one module per family: `order` (OX, OX2, OX6, POS, MPX, HX, TPX, cut and crossfill, PPX, UPPX, PBX), `mapping` (PMX, EPMX, UPMX, PropMC), `cycle` (CX, CX1, ICX, CX2), `edge` (ERX), `greedy` (GX, IGX, SCX, DPX) and `subtour` (SRX, CSOX, CSRX, GSX).
 The package re-exports every crossover.
 `pyevolve.planning.CROSSOVERS` (from `pyevolve.planning.tsp_helper`) maps their short names (`"PMX"`, `"OX"`, ...) to the functions, and the experiments use those names.
 
@@ -31,7 +31,7 @@ The **distance-aware** crossovers (`DISTANCE_AWARE_CROSSOVERS`: GX, IGX, SCX, CS
 genome.setParams(distance_matrix_list=matrix)  # matrix[a][b] = distance from city a to city b
 ```
 
-The other 15 are **blind**: they only look at the order of the cities in the parents.
+The others are **blind**: they only look at the order of the cities in the parents.
 
 ## The running example
 
@@ -78,6 +78,7 @@ Where a crossover draws random numbers, the example fixes them (as the tests do)
 | [ERX](crossovers/erx.qmd) | `G1DListCrossoverEdge` | the parents' edges (which city is next to which) | ties | no | 20 |
 | [ER](crossovers/erx.qmd#plain-edge-recombination-erx_plain) | ERX with `erx_plain` | the parents' edges, common ones without priority | ties | no | 20 |
 | [SRX](crossovers/srx.qmd) | `G1DListCrossoverSRX` | short sub-tours of both parents, joined nearest end first | start cities | yes | 110 |
+| [GSX](crossovers/gsx.qmd) | `G1DListCrossoverGSX` | the longest subtour grown from one city in both parents, the rest in the other parent's order | 1 start | no | 2.2 |
 | [GX](crossovers/gx.qmd) | `G1DListCrossoverGreedy` | the shorter of the parents' next edges | 1 start, random cities | yes | 9 |
 | [VGX](crossovers/gx.qmd#vgx-very-greedy-crossover) | GX with `gx_very_greedy` | the shortest of the parents' edges at each city | 1 start | yes | 20 |
 | [IGX](crossovers/igx.qmd) | `G1DListCrossoverIGX` | the nearest neighbour among the parents' neighbours | 1 start | yes | 13 |
@@ -92,7 +93,7 @@ The crossovers fall into five families:
 - **segment-based** (OX, OX6, PMX, EPMX, CutCrossfill, CSRX, HX, TPX, MPX): cut the tour and keep a piece of one parent
 - **position-based** (CX, CX1, ICX, CX2, POS, OX2, PPX, UPPX, PBX, UPMX): keep cities at chosen positions (ICX and CX2 only use CX's cycles, PPX and UPPX only the parents' order)
 - **combined** (PropMC, CSOX): combine the children of other crossovers
-- **edge-based** (ERX, ER, SRX): keep which cities are next to each other
+- **edge-based** (ERX, ER, SRX, GSX): keep which cities are next to each other
 - **distance-aware greedy** (GX, VGX, IGX, SCX, DPX): build the tour city by city, preferring the shorter edge (DPX joins the fragments of the parents' shared edges)
 
 ## Segment-based crossovers
@@ -130,6 +131,7 @@ The crossovers fall into five families:
 - [ERX: edge recombination](crossovers/erx.qmd): the parents' edges (which city is next to which)
 - [ER: plain edge recombination](crossovers/erx.qmd#plain-edge-recombination-erx_plain): ERX with `erx_plain`, the original version of @whitley1989 without the priority for common edges
 - [SRX: sub-tour recombination](crossovers/srx.qmd): short sub-tours of both parents, joined nearest end first
+- [GSX: greedy subtour crossover](crossovers/gsx.qmd): a subtour grown from a random city, to the right in one parent and to the left in the other, the rest in the other parent's order (GSX-0, GSX-1 and GSX-2 with `gsx_version`)
 
 ## Distance-aware greedy crossovers
 

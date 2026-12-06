@@ -82,7 +82,7 @@ In the table, [blue]{.seg} cities come from sub-tours of mom and [orange]{.fill}
 
 @kuroda2010 designed SRX for a hybrid GA in which every child is improved by the Lin–Kernighan heuristic.
 Their argument: long sub-tours inherited from parents that Lin–Kernighan has already improved leave it little to do, and very short ones do not carry the parents' characteristics, so the sub-tours should be about `sqrt(N)` cities long, which preliminary experiments confirmed.
-On ten instances from dj38 to ch71009 (population 30, ranking selection, no mutation, 10 runs), SRX found shorter tours in less time than variants of MPX, the greedy sub-tour crossover GSX and ERX; on the five largest instances its average gap to the optimum was 0.17 to 0.27 %, against 0.95 to 1.78 % for the others.
+On ten instances from dj38 to ch71009 (population 30, ranking selection, no mutation, 10 runs), SRX found shorter tours in less time than variants of MPX, the greedy sub-tour crossover [GSX](gsx.qmd) and ERX; on the five largest instances its average gap to the optimum was 0.17 to 0.27 %, against 0.95 to 1.78 % for the others.
 
 Without a local search, the nearest-end joining is what makes SRX useful: it keeps short runs of both parents and links them with short edges.
 With random parents, most of the late sub-tours are single cities, so the child is then largely a nearest-neighbour tour; as the population converges, the parents share more edges and the sub-tours get longer.

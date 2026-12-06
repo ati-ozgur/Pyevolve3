@@ -1,5 +1,5 @@
 # Runs examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py in the cloud: the permutation crossovers of the
-# crossovers input (all 27 with "all"), applied directly and wrapped by make_order_crossover, plus the no-crossover
+# crossovers input (all 28 with "all"), applied directly and wrapped by make_order_crossover, plus the no-crossover
 # baseline none and the heat-aware crossovers heat and heatIGX (both in both modes), on the datasets of the datasets
 # input ("article": the 38 generated article datasets and the 2 csp datasets), every seed and both GA setups.
 # The selected runs are split into the number of the shards input of nearly equal parts (--shard K/N: every N-th run,

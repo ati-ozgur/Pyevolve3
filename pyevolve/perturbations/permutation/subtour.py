@@ -1,13 +1,14 @@
-"""Sub-tour based permutation crossovers: SRX, CSOX and CSRX.
+"""Sub-tour based permutation crossovers: SRX, CSOX, CSRX and GSX.
 
-SRX is the sub-tour recombination crossover of Kuroda, Yamamori, Munetomo, Yasunaga and Yoshihara (2010).
-They need ``distance_matrix_list`` set on the genome.
-"""
+SRX is the sub-tour recombination crossover of Kuroda, Yamamori, Munetomo, Yasunaga and Yoshihara (2010), GSX the greedy subtour crossover of Sengoku and Yoshihara (1998) and its improvements.
+SRX, CSOX and CSRX need ``distance_matrix_list`` set on the genome; GSX does not.
+"""  # noqa: E501
 
 from random import randint as rand_randint
+from random import shuffle as rand_shuffle
 from typing import List, Sequence
 
-from ._common import _tour_length
+from ._common import _positions, _tour_length
 from .order import _ox_child
 
 
@@ -235,3 +236,112 @@ def G1DListCrossoverCSRX(genome, **kwargs):
             brother.genomeList = _csrx_child(g_dad.genomeList, g_mom.genomeList, cut, distance_matrix_list)
 
     return sister, brother
+
+
+GSX_VERSIONS = (0, 1, 2)
+
+
+def _gsx_step(first, second, start, version):
+    """The direction (-1 left, 1 right) in which GSX reads ``second``.
+
+    Left, except in GSX-2 when ``second`` holds the neighbours of ``start`` the other way round from ``first``.
+    """
+    if version == 2:
+        i1, i2 = first.index(start), second.index(start)
+        x, y = first[i1 - 1], first[(i1 + 1) % len(first)]
+        p, q = second[i2 - 1], second[(i2 + 1) % len(second)]
+        if x == q or y == p:
+            return 1
+    return -1
+
+
+def _gsx_grow(first, second, start, step, exchangeable):
+    """Step 2 of GSX: add ``first``'s cities to the right of ``start`` and ``second``'s to its left, alternately.
+
+    It stops when the next city is already in the child, or, with ``exchangeable``, after a city of ``first`` when the right part (``start`` to the right end) and the cities of ``second`` from ``start`` against its direction are exchangeable subtours: the same cities with the same two ends, in a different order.
+    Returns ``(left, right, in_child, i2)``, ``i2`` being the position in ``second`` of the left end.
+    """  # noqa: E501
+    size = len(first)
+    i1, i2 = first.index(start), second.index(start)
+    origin, positions = i2, _positions(second)
+    in_child = {start}
+    left, right = [], []
+    farthest, same_order = 0, True
+    while True:
+        city = first[(i1 + 1) % size]
+        if city in in_child:
+            break
+        i1 += 1
+        right.append(city)
+        in_child.add(city)
+        if exchangeable:
+            reach = (positions[city] - origin) * -step % size  # steps from start in second, against its direction
+            farthest = max(farthest, reach)
+            same_order = same_order and reach == len(right)
+            if reach == farthest == len(right) and not same_order:
+                break
+        city = second[(i2 + step) % size]
+        if city in in_child:
+            break
+        i2 += step
+        left.append(city)
+        in_child.add(city)
+    return left, right, in_child, i2
+
+
+def _gsx_child(first, second, start, version):
+    """One GSX child of parent ``first`` (to the right) and parent ``second`` (to the left), grown from ``start``.
+
+    The rest of the cities go to the right end of the child in random order in GSX-0 (as Sengoku and Yoshihara add them), and to its left end in GSX-1 and GSX-2, in the order ``second`` goes on in its direction.
+    """  # noqa: E501
+    step = _gsx_step(first, second, start, version)
+    left, right, in_child, i2 = _gsx_grow(first, second, start, step, version == 2)
+    if version == 0:
+        rest = [city for city in first if city not in in_child]
+        rand_shuffle(rest)
+        right.extend(rest)
+    else:
+        for _ in range(len(second)):
+            i2 += step
+            city = second[i2 % len(second)]
+            if city not in in_child:
+                left.append(city)
+                in_child.add(city)
+    left.reverse()
+    return left + [start] + right
+
+
+def G1DListCrossoverGSX(genome, **kwargs):
+    """The greedy subtour crossover (GSX) for G1DList, by default its improved version GSX-2.
+
+    From a random city, the sister takes mom's cities to its right and dad's to its left, alternately, until the next city is already in the child; the rest follow dad on the left.
+    GSX-2 reads dad to the right instead when he holds the neighbours of the city the other way round, and stops early once the right part and a part of dad are exchangeable subtours (same cities, same ends), so that no new edge is needed.
+    The genome parameter ``gsx_version`` (``genome.setParams(gsx_version=1)``) selects GSX-1 (Takeda et al. 1999: no direction rule, no exchangeable subtours) or GSX-0 (Sengoku and Yoshihara 1998: GSX-1 with the rest in random order).
+    The brother is built the same way with the parents' roles swapped, from a random city of his own.
+    Nguyen, H. D., Yoshihara, I., Yamamori, K. and Yasunaga, M. (2002), Greedy genetic algorithms for symmetric and asymmetric TSPs, IPSJ Transactions on Mathematical Modeling and Its Applications 43(SIG 10), 165-175.
+    """  # noqa: E501
+    sister = None
+    brother = None
+    g_mom = kwargs["mom"]
+    g_dad = kwargs["dad"]
+    version = g_mom.getParam("gsx_version", 2)
+    if version not in GSX_VERSIONS:
+        raise ValueError(f"gsx_version must be one of {GSX_VERSIONS}, not {version!r}")
+    size = len(g_mom.genomeList)
+
+    if kwargs["count"] >= 1:
+        sister = g_mom.clone()
+        sister.resetStats()
+        if size >= 2:
+            start = g_mom.genomeList[rand_randint(0, size - 1)]
+            sister.genomeList = _gsx_child(g_mom.genomeList, g_dad.genomeList, start, version)
+
+    if kwargs["count"] == 2:
+        brother = g_dad.clone()
+        brother.resetStats()
+        if size >= 2:
+            start = g_dad.genomeList[rand_randint(0, size - 1)]
+            brother.genomeList = _gsx_child(g_dad.genomeList, g_mom.genomeList, start, version)
+
+    return (sister, brother)
+

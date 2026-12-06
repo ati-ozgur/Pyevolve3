@@ -52,6 +52,15 @@ What's new on the release 0.8:
 > OX2 and POS choose each position with probability `u`, the genome parameter `ox2_u` or `pos_u` (default 0.5), as in
 > Cicirello (2023). With the default they draw one coin per position as before, so their children do not change.
 
+**New: GSX, the greedy subtour crossover**
+
+> `G1DListCrossoverGSX` (`"GSX"` in `pyevolve.planning.CROSSOVERS`, now 28 crossovers) grows a subtour from a random
+> city, to the right with mom's cities and to the left with dad's, until the next city is already in the child, and
+> adds the rest in the order dad goes on. By default it is GSX-2 of Nguyen, Yoshihara, Yamamori and Yasunaga (2002),
+> which reads dad the same way round as mom and stops at exchangeable subtours; the genome parameter `gsx_version`
+> selects GSX-1 (Takeda et al. 1999) or GSX-0 (Sengoku and Yoshihara 1998, the rest in random order). It needs no
+> distances. The examples that compare every crossover and the benchmark of example 16 (now 2800 runs) include it.
+
 **New: DPX, the distance preserving crossover of Freisleben and Merz**
 
 > `G1DListCrossoverDPX` (`"DPX"` in `pyevolve.planning.CROSSOVERS`, now 27 crossovers, and in

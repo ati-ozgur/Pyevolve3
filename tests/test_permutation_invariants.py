@@ -43,6 +43,7 @@ PERMUTATION_CROSSOVERS = (
     order.G1DListCrossoverUPPX,
     order.G1DListCrossoverPBX,
     greedy.G1DListCrossoverDPX,
+    subtour.G1DListCrossoverGSX,
 )
 
 PERMUTATION_MUTATORS = (
@@ -548,6 +549,42 @@ class DPXKeepsSharedEdgesTestCase(unittest.TestCase):
             sister, brother = greedy.G1DListCrossoverDPX(None, mom=mom, dad=dad, count=2)
         self.assertEqual(sister.genomeList, mom.genomeList)
         self.assertEqual(brother.genomeList, dad.genomeList)
+
+
+class GSXVersionsTestCase(unittest.TestCase):
+    """GSX-0 and GSX-1 (``gsx_version``) give valid tours too, and other versions are refused."""
+
+    def test_versions_give_valid_tours(self):
+        for version in subtour.GSX_VERSIONS:
+            for seed in range(100):
+                with self.subTest(version=version, seed=seed):
+                    mom, dad = _random_parents(seed, min_size=2)
+                    mom.setParams(gsx_version=version)
+                    before = (list(mom.genomeList), list(dad.genomeList))
+                    random.seed(seed)
+                    sister, brother = subtour.G1DListCrossoverGSX(None, mom=mom, dad=dad, count=2)
+                    self.assertEqual(sorted(sister.genomeList), sorted(mom.genomeList))
+                    self.assertEqual(sorted(brother.genomeList), sorted(mom.genomeList))
+                    self.assertEqual((mom.genomeList, dad.genomeList), before)
+
+    def test_gsx2_children_of_identical_tours_are_copies(self):
+        # Reversed or rotated, a tour has the edges of the other: GSX-2 reads dad the same way round as mom.
+        for seed in range(50):
+            with self.subTest(seed=seed):
+                mom, dad = _random_parents(seed)
+                dad.genomeList = mom.genomeList[2:] + mom.genomeList[:2]
+                dad.genomeList.reverse()
+                random.seed(seed)
+                sister, _ = subtour.G1DListCrossoverGSX(None, mom=mom, dad=dad, count=2)
+                start = sister.genomeList.index(mom.genomeList[0])
+                rotated = sister.genomeList[start:] + sister.genomeList[:start]
+                self.assertEqual(rotated, mom.genomeList)
+
+    def test_unknown_version(self):
+        mom, dad = _random_parents(seed=1)
+        mom.setParams(gsx_version=3)
+        with self.assertRaises(ValueError):
+            subtour.G1DListCrossoverGSX(None, mom=mom, dad=dad, count=2)
 
 
 class IPMXIsPMXWithSortedSegmentTestCase(unittest.TestCase):

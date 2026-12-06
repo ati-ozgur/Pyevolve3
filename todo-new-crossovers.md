@@ -6,14 +6,10 @@ For each one, follow the usual process: get the original paper (ask for the PDF 
 ## From Ismkhan and Zamanifar (2013)
 
 Ismkhan and Zamanifar, "Study of Some Recent Crossovers Effects on Speed and Accuracy of Genetic Algorithm, Using Symmetric Travelling Salesman Problem", *International Journal of Computer Applications* 80(6), 1-6, 2013 ([arXiv:1504.02590](https://arxiv.org/abs/1504.02590), `recentcrossovers` in `docs/source/references.bib`) compares nine crossovers on eil51, eil76 and kroA100.
-PMX, EPMX, VGX (`GX` with `gx_very_greedy`) and DPX (`DPX`, Freisleben and Merz 1996, December 2026) are implemented; these are not.
+PMX, EPMX, VGX (`GX` with `gx_very_greedy`), DPX (`DPX`, Freisleben and Merz 1996) and GSX-0, GSX-1 and GSX-2 (`GSX` with `gsx_version`, Nguyen et al. 2002; Ismkhan and Zamanifar's reference [9] for GSX-2 is in fact Freisleben and Merz) are implemented (December 2026); these are not.
 
-### Suggested first
+### Still to do
 
-- **GSX-2 (improved greedy subtour crossover)**, the GSX family of Takeda, Yamada, Sugawara, Yoshihara and Abe (GSX-0, GSX-1, GSX-2; the paper's references [6]-[9]).
-  Non-heuristic, no distances: from a random city it grows a sub-tour to the right in one parent and to the left in the other until it meets a city already in the child; GSX-0 fills the rest randomly, GSX-1 in the order of a parent (which can give repeated tours), and GSX-2 chooses the direction by looking at the neighbours of the first city.
-  It was the fastest crossover in the paper's runs after DPX.
-  The original GSX-2 paper is needed for the details of filling the remaining cities.
 - **DPX for the asymmetric TSP**, Freisleben and Merz (ICEC 1996, `freisleben1996icec`): `DPX` is the symmetric version; the asymmetric one keeps the directed edges both parents share and reconnects respecting direction, but the paper does not describe its greedy reconnection in detail.
 
 ### Other versions of GX
@@ -53,8 +49,7 @@ Already implemented: OX and OX1 (`OX`), OX2 (Davis) (`OX2`), PBX (`POS`), PMX, C
 ### Crossovers in Tables 2-5 that are not implemented
 
 - **Inver-over**, [22] Tao and Michalewicz 1998: inverts a segment of one tour, guided by a randomly chosen other tour; more an inversion operator than a two-parent crossover.
-- **GSX**, [20] Li and Zhang 2007 and [26] Sengoku and Yoshihara 1998; the GSX-1 row has no studies in the partial table.
-  See GSX-2 above.
+- **GSX**, [20] Li and Zhang 2007 and [26] Sengoku and Yoshihara 1998: implemented (`GSX`, with GSX-0, GSX-1 and GSX-2).
 - **CS1, CE1, CS2, CE2, PC1**, [9] Allaoua and Brahim 2015, "A Mono Crossover Genetic Algorithm for TSP": five variants from one paper; "mono" suggests a single parent; the abbreviations are not explained in the survey.
 - **MCX and SX**, [1] Majumdar and Bhunia 2011 (asymmetric TSP with imprecise travel times); the abbreviations are not explained in the survey.
 - **Modified OX**, [1], [6], [10] and [40]: probably different operators under one name; [10] is Gopal et al. 2015, "Enhanced Order Crossover for Permutation Problems", and [40] Ray et al. 2005, likely their modified order crossover.
@@ -88,14 +83,14 @@ Every reference of Table 6, to check for crossover operators to add; the details
 | 17 | Starkweather, McDaniel, Mathias, Whitley and Whitley (1991), "A Comparison of Genetic Sequencing Operators", ICGA, 69-76 | cited (`starkweather1991`); OX, OX2, POS, CX, ERX implemented |
 | 18 | Maekawa, Mori, Tamaki, Kita and Nishikawa (1997), "A Genetic Solution for the Traveling Salesman Problem by means of a Thermodynamical Selection Rule", *Transactions of the Society of Instrument and Control Engineers* 33(9), 939-946 | investigate; title suggests selection |
 | 19 | Tang and Leung (1994), "A Modified Edge Recombination Operator for the Travelling Salesman Problem", PPSN III, 180-188 | investigate: modified edge recombination |
-| 20 | Li and Zhang (2007), "An Improved Genetic Algorithm for the Traveling Salesman Problem", ICIC 2007, 208-216 | investigate: GSX |
+| 20 | Li and Zhang (2007), "An Improved Genetic Algorithm for the Traveling Salesman Problem", ICIC 2007, 208-216 | GSX implemented (`GSX`) |
 | 21 | Tsai, Yang, Tsai and Kao (2004), "Some Issues of Designing Genetic Algorithms for Traveling Salesman Problems", *Soft Computing* 8(10), 689-697 | investigate |
 | 22 | Tao and Michalewicz (1998), "Inver-Over Operator for the TSP", PPSN V, 803-812 | investigate: inver-over |
 | 23 | Merz and Freisleben (1997), "Genetic Local Search for the TSP: New Results", ICEC'97, 159-164 | investigate; free copy at <https://www.cse.unr.edu/~sushil/class/gas/papers/GeneticLocalSearchForTSP.pdf> |
 | 24 | Freisleben and Merz (1996), "A Genetic Local Search Algorithm for Solving Symmetric and Asymmetric Traveling Salesman Problems", IEEE ICEC 1996, 616-621 | implemented (`DPX`, `freisleben1996icec`) |
 | 25 | Contreras-Bolton and Parada (2015), "Automatic Combination of Operators in a Genetic Algorithm to Solve the Traveling Salesman Problem", *PLoS ONE* 10(9) | investigate |
-| 26 | Sengoku and Yoshihara (1998), "A Fast TSP Solver Using GA on JAVA", AROB III'98, 283-288 | investigate: GSX |
-| 27 | Nguyen, Yoshihara, Yamamori and Yasunaga (2002), "Greedy Genetic Algorithms for Symmetric and Asymmetric TSPs", *IPSJ Transactions on Mathematical Modeling and Its Applications* 43(10), 165-175 | investigate; greedy crossover versions, see GX above |
+| 26 | Sengoku and Yoshihara (1998), "A Fast TSP Solver Using GA on JAVA", AROB III'98, 283-288 | GSX implemented (`GSX`) |
+| 27 | Nguyen, Yoshihara, Yamamori and Yasunaga (2002), "Greedy Genetic Algorithms for Symmetric and Asymmetric TSPs", *IPSJ Transactions on Mathematical Modeling and Its Applications* 43(10), 165-175 | GSX-2 implemented (`GSX`, `nguyen2002`); its GX versions: see GX above |
 | 28 | Abdoun, Abouchabaka and Tajani (2012), "Analyzing the Performance of Mutation Operators to Solve the Travelling Salesman Problem", *International Journal of Emerging Sciences* 2(1), 61-77 | title suggests mutation |
 | 29 | Heymendran, Priyatharsan and Hemija (2015), "A Representation with Novel Crossover Technique of the Genetic Algorithm for the Travelling Salesmen Problem", *Research Journal of Mathematical and Statistical Sciences* 3(2), 1-3 | investigate |
 | 30 | Jyotishree (2012), "Novel Knowledge Based Tabu Crossover in Genetic Algorithms", *International Journal* 2(8) | investigate: tabu crossover |

@@ -619,3 +619,59 @@ class DPXLiteratureTestCase(TestCase):
     def test_every_join_in_a_parent(self):
         # From 4 only 8 is left, and (4, 8) is an edge of parent 2: it is taken anyway.
         self.assertEqual(_dpx(7, [(7, 9), (5, 6), (0, 1)]), [7, 9, 3, 5, 6, 0, 1, 2, 4, 8])
+
+
+def _gsx(first, second, start, version, rest=None):
+    """The GSX sister of parent ``first`` and parent ``second`` from city ``start``, as letters, read from its first letter.
+
+    ``rest`` is the random order GSX-0 gives the remaining cities.
+    """  # noqa: E501
+    mom, dad = _genome(_cities(first)), _genome(_cities(second))
+    mom.setParams(gsx_version=version)
+
+    def fixed_order(cities):
+        cities[:] = _cities(rest or "")
+
+    shuffle = patch.object(subtour, "rand_shuffle", side_effect=fixed_order)
+    with shuffle, patch.object(subtour, "rand_randint", return_value=first.index(start)):
+        sister, _ = subtour.G1DListCrossoverGSX(None, mom=mom, dad=dad, count=1)
+    return "".join(chr(ord("A") + city) for city in sister.genomeList)
+
+
+def _from(tour, city):
+    """The closed tour ``tour`` read from ``city``."""
+    return tour[tour.index(city):] + tour[:tour.index(city)]
+
+
+class GSXLiteratureTestCase(TestCase):
+    """GSX grows the child from a random city with mom to the right and dad to the left; the rest follow dad."""
+
+    # Figures 1 to 3 of Nguyen, Yoshihara, Yamamori and Yasunaga (2002), crossover city B
+    PARENT_1, PARENT_2 = "DCIBAHGEFKLMNOJ", "GFLOMKNEDJICBHA"
+
+    def test_nguyen_2002_figure_1_gsx0(self):
+        # Both parents add cities until dad's E is already in the child: D J I C B A H G E F, the rest at random.
+        child = _gsx(self.PARENT_1, self.PARENT_2, "B", 0, rest="LNMKO")
+        self.assertEqual(_from(child, "M"), "MKODJICBAHGEFLN")
+
+    def test_nguyen_2002_figure_2_gsx1(self):
+        # The rest in the order dad goes on to the left after E: N K M O L.
+        self.assertEqual(_from(_gsx(self.PARENT_1, self.PARENT_2, "B", 1), "M"), "MKNDJICBAHGEFLO")
+
+    def test_nguyen_2002_figure_3_gsx2(self):
+        # B A H G of parent 1 and B H A G of parent 2 are exchangeable: it stops after G, and dad goes on from J.
+        self.assertEqual(_from(_gsx(self.PARENT_1, self.PARENT_2, "B", 2), "K"), "KNEDJICBAHGFLOM")
+
+    def test_sengoku_yoshihara_1998_figure_3(self):
+        # ga = D H B A C F G E and gb = B C D G H F E A, town C, child H B A C D G and then E, F at random.
+        # The paper grows ga to the left and gb to the right; with both parents reversed GSX grows them the same way.
+        child = _gsx("DHBACFGE"[::-1], "BCDGHFEA"[::-1], "C", 0, rest="EF")
+        self.assertEqual(_from(child[::-1], "H"), "HBACDGFE")
+
+    def test_nguyen_2002_reversed_subtour(self):
+        # Parent 1 has A B C and parent 2 C B A, crossover city B:
+        # GSX-1 stops after B C, as parent 2's C is taken, and the rest follow parent 2,
+        # so the child is mostly parent 2; GSX-2 reads parent 2 to the right.
+        self.assertEqual(_gsx("ABCDEFG", "GFEDCBA", "B", 1), "AGFEDBC")
+        self.assertEqual(_from(_gsx("ABCDEFG", "GFEDCBA", "B", 2), "A"), "ABCDEFG")
+
