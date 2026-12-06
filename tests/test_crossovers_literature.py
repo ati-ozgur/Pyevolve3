@@ -507,3 +507,27 @@ class PPXLiteratureTestCase(TestCase):
             self.assertEqual(sister, [7, 6, 5, 0, 1, 2, 4, 3])
             self.assertEqual(brother, [0, 1, 2, 7, 6, 5, 3, 4])
 
+
+def _uppx(mom, dad, own_steps, count=2):
+    """The children of UPPX as lists of numbers, with u = 0.5 and the child's own parent at ``own_steps``."""
+    draws = [0.0 if k in own_steps else 0.9 for k in range(len(mom))]
+    with patch.object(order, "rand_random", side_effect=draws):
+        children = order.G1DListCrossoverUPPX(None, mom=_genome(_cities(mom)), dad=_genome(_cities(dad)), count=count)
+    return [None if child is None else child.genomeList for child in children]
+
+
+class UPPXLiteratureTestCase(TestCase):
+    """UPPX: at each step a child appends the first city it does not have yet of its own parent or of the other."""
+
+    def test_cicirello_2023_and_chips_n_salsa(self):
+        # p1 = 7 6 5 4 3 2 1 0 and p2 = 0 1 2 3 4 5 6 7 with the array 0 1 0 0 0 1 0 1 (1: the child's own parent):
+        # c1 = 0 7 1 2 3 6 4 5, our sister, and c2 = 7 0 6 5 4 1 3 2, our brother.
+        sister, brother = _uppx([7, 6, 5, 4, 3, 2, 1, 0], list(range(8)), {1, 5, 7})
+        self.assertEqual(sister, [0, 7, 1, 2, 3, 6, 4, 5])
+        self.assertEqual(brother, [7, 0, 6, 5, 4, 1, 3, 2])
+
+    def test_chen_1999_figure_2(self):
+        # Parent 1 b a c e f d, Parent 2 a b c d e f and the mask 0 1 1 0 1 0 (0: Parent 1) give b a c e d f.
+        sister, _ = _uppx("bacefd", "abcdef", {0, 3, 5}, count=1)
+        self.assertEqual(sister, _cities("bacedf"))
+

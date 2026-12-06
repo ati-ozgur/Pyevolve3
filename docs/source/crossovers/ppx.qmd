@@ -73,13 +73,57 @@ When precedence constraints from a heuristic restricted the search (and were not
 | version | which parent gives the next city | children | in Pyevolve3 |
 |---|---|---|---|
 | two-point, @bierwirth1996 as @cicirello2023 and Chips-n-Salsa describe it | the other parent between two drawn positions | 1 in the paper, 2 here and in Chips-n-Salsa | **PPX** (this page) |
-| uniform, @bierwirth1996; @chen1999 | a coin per step | 1 in the paper, 2 in Chips-n-Salsa | none yet |
+| uniform, @bierwirth1996; @chen1999 | a coin per step | 1 in the paper, 2 here and in Chips-n-Salsa | [UPPX](#uppx-uniform-precedence-preservative-crossover) |
 
 @bierwirth1996 call both versions PPX; @cicirello2023 calls the uniform one UPPX.
-We could not get the paper: the description here follows @cicirello2023 and the `PrecedencePreservativeCrossover` of Chips-n-Salsa.
+We could not get the paper: the description here follows @cicirello2023 and the `PrecedencePreservativeCrossover` and `UniformPrecedencePreservativeCrossover` of Chips-n-Salsa, and for the uniform version also @chen1999.
 
 The code reproduces the example of @cicirello2023 and Chips-n-Salsa (parents `7 6 5 4 3 2 1 0` and `0 1 2 3 4 5 6 7` with positions 3 and 5 give `7 6 5 0 1 2 4 3` and `0 1 2 7 6 5 3 4`); `tests/test_crossovers_literature.py` checks it.
 `tests/test_permutation_invariants.py` checks that every pair of cities in a child is in the order of one of the parents.
+
+## UPPX: uniform precedence preservative crossover
+
+UPPX is the uniform version of PPX: a random number per step, not two positions, decides which parent gives the next city.
+
+| | |
+|---|---|
+| name in `pyevolve.planning.CROSSOVERS` | `"UPPX"` |
+| function | `G1DListCrossoverUPPX` |
+| what a child keeps | the order of every pair of cities from one of the parents |
+| random draws | one per step |
+| needs distances | no |
+| time per call (two 3500-city parents) | 1.2 ms |
+
+1. For each step, 0 to n - 1, a random number decides the parent: with probability `u`, the genome parameter `uppx_u` (default ½), the child's own parent, otherwise the other one.
+2. At each step the sister appends the first city she does not have yet of mom (her own parent) or of dad.
+
+The brother uses the same draws with the parents swapped: his own parent is dad.
+@bierwirth1996 draw a random vector of 1s and 2s, both equally likely, and make one child; @cicirello2023 make two and add `u`, which they suggest tuning: with `u` far from ½ a child takes longer runs of cities from one parent, which keeps more edges.
+
+```python
+genome.setParams(uppx_u=0.7)  # 70 % of the steps from the child's own parent
+```
+
+With the running example and the own parent drawn at steps 0, 1, 4 and 6:
+
+| step | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|---|
+| sister takes from | mom | mom | dad | dad | mom | dad | mom | dad |
+| sister | 1 | 2 | 3 | 7 | 4 | 5 | 6 | 8 |
+| brother takes from | dad | dad | mom | mom | dad | mom | dad | mom |
+| brother | 3 | 7 | 1 | 2 | 5 | 4 | 6 | 8 |
+
+At step 4 mom's first city the sister does not have is 4 (1, 2 and 3 are placed); at step 7 dad's is 8.
+
+| | tour | length |
+|---|---|---:|
+| sister | `1 2 3 7 4 5 6 8` | 226 |
+| brother | `3 7 1 2 5 4 6 8` | 229 |
+
+In the landscape analysis of @cicirello2023 (with `u` = ½), UPPX beat mutation alone on precedences, and on directed edges in long runs, but not on positions; they suggest a tuned `u` might make it useful for edges too.
+@chen1999 used this version on flow shops (see [what PPX is good for](#what-it-is-good-for)).
+
+The code reproduces the example of @cicirello2023 and Chips-n-Salsa (parents `7 6 5 4 3 2 1 0` and `0 1 2 3 4 5 6 7` with the array `0 1 0 0 0 1 0 1`, 1 meaning the child's own parent, give `0 7 1 2 3 6 4 5` and `7 0 6 5 4 1 3 2`) and that of @chen1999 (figure 2: `b a c e f d` and `a b c d e f` with the mask `0 1 1 0 1 0`, 0 meaning Parent 1, give `b a c e d f`); `tests/test_crossovers_literature.py` checks them.
 
 ## References
 

@@ -11,6 +11,7 @@ from pyevolve.perturbations.permutation import (
     G1DListCrossoverSRX,
     G1DListCrossoverTPX,
     G1DListCrossoverUPMX,
+    G1DListCrossoverUPPX,
 )
 from pyevolve.representations.G1DList import G1DList
 
@@ -400,4 +401,31 @@ class G1DListCrossoverPPXTestCase(TestCase):
 
     def test_all_positions_give_the_other_parent(self):
         self.assertEqual(self._cross([0, 7]), [[3, 7, 5, 1, 6, 8, 2, 4], [1, 2, 3, 4, 5, 6, 7, 8]])
+
+
+class G1DListCrossoverUPPXTestCase(TestCase):
+    _genome = staticmethod(G1DListCrossoverICXTestCase._genome)
+
+    def _cross(self, draws, count=2, **params):
+        mom, dad = self._genome([1, 2, 3, 4, 5, 6, 7, 8]), self._genome([3, 7, 5, 1, 6, 8, 2, 4])
+        mom.setParams(**params)
+        with patch("pyevolve.perturbations.permutation.order.rand_random", side_effect=draws):
+            children = G1DListCrossoverUPPX(None, mom=mom, dad=dad, count=count)
+        return [None if child is None else child.genomeList for child in children]
+
+    def test_running_example(self):
+        # Draws below 0.5 (own parent) at steps 0, 1, 4 and 6: the sister takes mom, mom, dad, dad, mom, dad, mom, dad.
+        draws = [0.1, 0.1, 0.9, 0.9, 0.1, 0.9, 0.1, 0.9]
+        self.assertEqual(self._cross(draws), [[1, 2, 3, 7, 4, 5, 6, 8], [3, 7, 1, 2, 5, 4, 6, 8]])
+        self.assertEqual(self._cross(draws, count=1), [[1, 2, 3, 7, 4, 5, 6, 8], None])
+
+    def test_uppx_u_sets_the_probability(self):
+        # A draw of 0.6 takes the other parent with the default u = 0.5, the own parent with u = 0.7.
+        self.assertEqual(self._cross([0.6] * 8), [[3, 7, 5, 1, 6, 8, 2, 4], [1, 2, 3, 4, 5, 6, 7, 8]])
+        self.assertEqual(self._cross([0.6] * 8, uppx_u=0.7), [[1, 2, 3, 4, 5, 6, 7, 8], [3, 7, 5, 1, 6, 8, 2, 4]])
+
+    def test_uppx_u_must_be_a_probability(self):
+        for u in (0, 1, -0.5, 1.5):
+            with self.subTest(u=u), self.assertRaises(ValueError):
+                self._cross([0.5] * 8, uppx_u=u)
 

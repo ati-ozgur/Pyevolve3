@@ -42,13 +42,14 @@ What's new on the release 0.8:
 > 1 to n - 2 into `[0, r1)`, `[r1, r2)` and `[r2, n)`, as in the paper (2022), and no longer fails on tours of two
 > cities (tours of fewer than four cities give copies of the parents). Results of GAs using CSOX change.
 
-**New: PPX, the precedence preservative crossover**
+**New: PPX and UPPX, the precedence preservative crossovers**
 
-> `G1DListCrossoverPPX` (`"PPX"` in `pyevolve.planning.CROSSOVERS`, now 24 crossovers) is the two-point version of
-> the crossover of Bierwirth, Mattfeld and Kopfer (1996): each child takes the next unplaced city of one parent, then
-> of the other between two drawn positions, then of the first again, so every pair of cities keeps the order of one
-> of the parents. The examples that compare every crossover and the benchmark of example 16 (now 2400 runs) include
-> it.
+> `G1DListCrossoverPPX` and `G1DListCrossoverUPPX` (`"PPX"` and `"UPPX"` in `pyevolve.planning.CROSSOVERS`, now 25
+> crossovers) are the two-point and uniform versions of the crossover of Bierwirth, Mattfeld and Kopfer (1996): each
+> child takes the next unplaced city of its own parent or of the other, so every pair of cities keeps the order of
+> one of the parents. PPX takes the other parent's cities between two drawn positions, UPPX at random steps (with
+> probability `1 - uppx_u`, a genome parameter, default 0.5). The examples that compare every crossover and the
+> benchmark of example 16 (now 2500 runs) include them.
 
 **New: UPMX, the uniform partially matched crossover**
 

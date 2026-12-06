@@ -1,9 +1,9 @@
-"""Order and position based permutation crossovers: OX, OX2, OX6, POS, MPX, HX, TPX, cut and crossfill and PPX.
+"""Order and position based permutation crossovers: OX, OX2, OX6, POS, MPX, HX, TPX, cut and crossfill, PPX and UPPX.
 
 Each child keeps part of one parent in place and takes the other cities in the order the other parent visits them.
 """
 
-from random import randint as rand_randint
+from random import randint as rand_randint, random as rand_random
 
 from ... import Util
 from ._common import _empty_child, _positions
@@ -382,6 +382,39 @@ def G1DListCrossoverPPX(genome, **kwargs):
         brother = g_dad.clone()
         brother.resetStats()
         brother.genomeList = _ppx_child(g_dad.genomeList, g_mom.genomeList, from_second)
+
+    return sister, brother
+
+
+UPPX_DEFAULT_U = 0.5  # Bierwirth et al. (1996): each parent equally likely
+
+
+def G1DListCrossoverUPPX(genome, **kwargs):
+    """
+    Uniform precedence preservative crossover (UPPX), the uniform version of PPX of Bierwirth, Mattfeld and Kopfer (1996).
+
+    One random number per step decides which parent gives the next city: with probability ``u``, the genome parameter ``uppx_u`` (default 0.5, as in the paper), the child's own parent, otherwise the other one.
+    At each step the sister appends the first city she does not have yet of mom (her own parent) or of dad; the brother, with the same draws, of dad (his own) or of mom.
+    So every pair of cities in a child is in the order one of the parents gives it; the paper makes one child, Cicirello (2023) both and adds ``u``.
+
+    Reference: C. Bierwirth, D. C. Mattfeld and H. Kopfer, On permutation representations for scheduling problems, Parallel Problem Solving from Nature (PPSN IV), Lecture Notes in Computer Science 1141, 310-318, Springer, 1996.
+    """  # noqa: E501
+    g_mom, g_dad = kwargs["mom"], kwargs["dad"]
+    u = g_mom.getParam("uppx_u", UPPX_DEFAULT_U)
+    if not 0 < u < 1:
+        raise ValueError("uppx_u must be between 0 and 1 (exclusive), got %r" % (u,))
+    from_other = [rand_random() >= u for _ in range(len(g_mom))]
+    sister, brother = None, None
+
+    if kwargs["count"] >= 1:
+        sister = g_mom.clone()
+        sister.resetStats()
+        sister.genomeList = _ppx_child(g_mom.genomeList, g_dad.genomeList, from_other)
+
+    if kwargs["count"] == 2:
+        brother = g_dad.clone()
+        brother.resetStats()
+        brother.genomeList = _ppx_child(g_dad.genomeList, g_mom.genomeList, from_other)
 
     return sister, brother
 
