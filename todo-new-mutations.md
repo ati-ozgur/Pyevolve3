@@ -1,0 +1,42 @@
+# New mutations to-do
+
+Permutation mutations from the literature that Pyevolve3 does not implement yet, and checks of the ones it has.
+For each one, follow the usual process: get the original paper (ask for the PDF if it cannot be downloaded), implement it as the paper describes in `pyevolve/perturbations/MutatorG1DListPermutations.py` with module-level `rand_*` imports so tests can mock them, add it to `PERMUTATION_MUTATORS` in `tests/test_permutation_invariants.py`, and add tests for the paper's worked examples.
+
+## From Chips-n-Salsa (Cicirello)
+
+The permutation mutations of Cicirello's Java library Chips-n-Salsa (package `org.cicirello.search.operators.permutations`, <https://chips-n-salsa.cicirello.org/>; the crossovers of the same package are all implemented, see `todo-new-crossovers.md`).
+The matches below were made from the class names and one-line summaries only (December 2026), not from the papers or the Java source.
+
+### Already implemented, to check against their definitions
+
+- **SwapMutation**: `G1DListMutatorSwap`.
+- **InsertionMutation**: `G1DListMutatorInsertion`.
+- **ReversalMutation**: `G1DListMutatorSimpleInversion`.
+- **ScrambleMutation**: `G1DListMutatorScramble`.
+- **BlockMoveMutation**: probably `G1DListMutatorDisplacement`.
+  Ours can pick an empty block or put the block back where it was, so it sometimes changes nothing; check what the library does.
+
+`G1DListMutatorInversion` (move a block and reverse it) has no counterpart in the library.
+
+### Not implemented
+
+- **CycleMutation**, Cycle(kmax), and **CycleAlphaMutation**, Cycle(α): cycle mutation, which induces a random permutation cycle; Cicirello, "Cycle Mutation: Evolving Permutations via Cycle Induction", *Applied Sciences* 12(11), 5506, 2022.
+  Suggested first, with block interchange and uniform scramble: they are the furthest from what Pyevolve3 has.
+- **BlockInterchangeMutation**: swaps two random non-overlapping blocks.
+- **UniformScrambleMutation**: scrambles a random set of positions that need not be next to each other.
+- **AdjacentSwapMutation**: swaps two neighbouring elements.
+- **RotationMutation**: a random circular rotation of the whole permutation.
+- **TwoChangeMutation**: the classic 2-change (2-opt move) as a mutation; close to `G1DListMutatorSimpleInversion`, but it always changes two edges of the cyclic tour.
+- **ThreeOptMutation**: the classic 3-opt neighbourhood as a mutation.
+- **Window-limited versions** of swap, insertion, reversal, scramble and block move (`WindowLimitedSwapMutation`, `WindowLimitedInsertionMutation`, `WindowLimitedReversalMutation`, `WindowLimitedScrambleMutation`, `WindowLimitedBlockMoveMutation`): the positions they change must lie within a window; Cicirello, "On the effects of window-limits on the distance profiles of permutation neighborhood operators", BICT 2014, 28-35.
+  These would be a window parameter of the existing mutators rather than new ones.
+
+### Not needed
+
+- **UndoableScrambleMutation**, **UndoableUniformScrambleMutation** and **WindowLimitedUndoableScrambleMutation**: the same mutations with an undo, for simulated annealing in that library.
+- **PermutationInitializer**: random initial permutations, which `pyevolve/initializations/InitializationPermutations.py` already gives.
+
+## Other sources
+
+- **Linear mutation**, from Sharma, Chaudhary, Rathour and Mishra (2024): listed in `todo-new-crossovers.md`, where the survey puts it.
