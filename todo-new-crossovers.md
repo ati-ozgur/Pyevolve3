@@ -137,7 +137,7 @@ Nothing from this library is left; PPX and UPPX were checked against Bierwirth, 
 
 ## Not planned
 
-Crossovers that need data of a particular problem beyond a tour (and distances), or that are not permutation crossovers; the priority is permutation crossovers for the TSP and related routing problems, so these are only recorded so that they are not looked at again.
+Crossovers that need data of a particular problem beyond a tour (and distances), that are not permutation crossovers, or whose papers leave too much open to implement them faithfully; the priority is permutation crossovers for the TSP and related routing problems, so these are only recorded so that they are not looked at again.
 
 - **ATCS-based crossover**, Kırlık, Kartal and Hasgül, "A New Crossover Operator for Single Machine Total Weighted Tardiness Problem with Sequence Dependent Setup Times", *Gazi University Journal of Science* 25(1), 127-136, 2012 (<https://dergipark.org.tr/en/pub/gujs/article/97344>, open access).
   PMX's segment and holes, with the holes filled from left to right by the job of highest priority under the ATCS rule of Lee et al. (1997), which needs processing times, weights, due dates, a setup-time matrix and the instance parameters k1 and k2; compared only with PMX, on Cicirello's 120 instances of 60 jobs.
@@ -146,4 +146,10 @@ Crossovers that need data of a particular problem beyond a tour (and distances),
 - **Differential evolution rules as the crossover of MOEA/D**, Altınöz, "Best Member Detection and Using as Differential Evolution Crossover Operator in Decomposition-based Multiobjective Optimization Algorithm", *Computer Science* (IDAP-2022), 52-67, 2022, doi [10.53070/bbd.1173588](https://doi.org/10.53070/bbd.1173588) (<https://dergipark.org.tr/en/pub/bbd/article/1173588>).
   Not a permutation crossover: in the multiobjective MOEA/D on real-valued vectors, SBX is replaced by DE/best/1, DE/best/2, DE/current-to-best/1 and DE/current-to-best/2 (e.g. `x_best + F (x_r1 - x_r2)`), with three ways of choosing the "best" member when there are several objectives.
   Pyevolve3 has no multiobjective algorithm, MOEA/D or differential evolution (only SBX, `G1DListCrossoverRealSBX`, for real-valued `G1DList`), and its crossover slot gets two parents, not the several individuals and best member the DE rules need.
-
+- **Pointer based crossover (PBX) and its ants**, Ismkhan and Zamanifar, "Using Ants as a Genetic Crossover Operator in GLS to Solve STSP", SoCPaR 2010, pp. 344-348 (`ismkhan2010` in `docs/source/references.bib`; the PDF is with the user).
+  From a random city c, "three (or more)" pointers on each parent; the child takes the nearest pointed city, only its pointer moves on, and a pointer that reaches another's starting position is removed, so the pointers walk the segments between them.
+  The paper leaves open where the pointers go: the text puts one on c's right neighbour in each parent, but figure 5 puts them at positions 1, 2 and 4 of both parents, so none of the mother's is on 4's right neighbour; nor does it say what a pointer does at the end of the list or on a city already in the child, or how ties are broken.
+  Its example shows two steps only, and the second picks 1 but prints the child as `4 5 2`.
+  The "ant" of the title chooses among the pointed cities with the ant colony system rule, so it needs a pheromone matrix updated at every step and by the best tour of every generation, state that a crossover function does not keep.
+  Its name clashes with `PBX` (Barecke and Detyniecki), and it is weak: in the authors' IGX paper (Ismkhan and Zamanifar 2012, their reference [12] "PBX"), its average tours were 2.3 % to 13.8 % above the optimum, behind UHX, VGX, DPX and IGX on all six instances, and its GA was slower than IGX's.
+  If wanted, it could be an option of `UHX` with written choices for the open points (e.g. pointers on c's neighbours and at random positions).

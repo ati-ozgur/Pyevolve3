@@ -75,7 +75,7 @@ IGX is the greediest of the greedy crossovers here: on random tours of 100 and 1
 It is also fast, as it never searches the unvisited cities: about 13 ms per call on 3500 cities, against 9 ms for GX and 20 to 55 ms for VGX.
 Like the other greedy crossovers, it makes the population converge quickly, so it needs mutation or a large population to keep the diversity.
 
-@ismkhan2012 compared IGX with EPMX, GSX-2, an unnamed heuristic crossover ([UHX](uhx.qmd)), VGX, DPX and PBX in a steady-state GA that improved every child with 2-opt and 3-opt (30 runs on six TSPLIB instances from eil51 to lin318, population 50).
+@ismkhan2012 compared IGX with EPMX, GSX-2, an unnamed heuristic crossover ([UHX](uhx.qmd)), VGX, DPX and their own pointer based crossover of @ismkhan2010, which they also call PBX (not the [position-based PBX](pbx.qmd) of Pyevolve3), in a steady-state GA that improved every child with 2-opt and 3-opt (30 runs on six TSPLIB instances from eil51 to lin318, population 50).
 IGX had the best average tour length on five of the six instances (0.66 % to 3.47 % above the optimum; UHX was best on kroA100), and its GA took 45 to 60 % of the time of VGX's on the four instances from kroA100 up, UHX being slower still.
 As every child was improved by local search, the comparison is between crossovers that start a local search, not between the crossovers alone.
 
