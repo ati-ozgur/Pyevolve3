@@ -7,6 +7,8 @@ import sys
 from unittest import TestCase
 from unittest.mock import patch
 
+from pyevolve import Util
+from pyevolve.perturbations import CrossoverG1DList, MutatorG1DListPermutations
 from pyevolve.perturbations.permutation import cycle, edge, greedy, mapping, order, subtour
 from pyevolve.representations.G1DList import G1DList
 
@@ -722,4 +724,32 @@ class SokeBingul2004LiteratureTestCase(TestCase):
             sister, _ = order.G1DListCrossoverMPX(None, mom=mom, dad=dad, count=1)
         self.assertEqual(sister.genomeList, [3, 4, 5, 6, 9, 10, 1, 2, 8, 7])
         self.assertEqual([call.args for call in randint.call_args_list], [(0, 9), (1, 8)])
+
+
+class YilmazKuvvetli2024LiteratureTestCase(TestCase):
+    """The operators of Yılmaz and Kuvvetli (2024), figures 2 to 4: one-point crossover, order crossover and swap mutation."""  # noqa: E501
+
+    def test_figure_2_one_point_crossover(self):
+        # Cut after the fourth gene: each child keeps its parent's first four genes and takes the other's last two.
+        mom, dad = _genome([1, 1, 0, 1, 0, 0]), _genome([0, 1, 0, 0, 1, 1])
+        with patch.object(CrossoverG1DList, "rand_randint", return_value=4):
+            sister, brother = CrossoverG1DList.G1DListCrossoverSinglePoint(None, mom=mom, dad=dad, count=2)
+        self.assertEqual(sister.genomeList, [1, 1, 0, 1, 1, 1])
+        self.assertEqual(brother.genomeList, [0, 1, 0, 0, 0, 0])
+
+    def test_figure_3_order_crossover(self):
+        # Cut points 2 and 5: children 7 1 3 4 5 6 8 2 (parent 1's segment 3 4 5) and 4 5 2 7 1 6 8 3.
+        # OX puts dad's segment into the sister, so the paper's first child is our brother.
+        sister, brother = _cross(order.G1DListCrossoverOX, [1, 2, 3, 4, 5, 6, 7, 8], [5, 8, 2, 7, 1, 4, 6, 3], [2, 5])
+        self.assertEqual(brother, [7, 1, 3, 4, 5, 6, 8, 2])
+        self.assertEqual(sister, [4, 5, 2, 7, 1, 6, 8, 3])
+
+    def test_figure_4_random_selection_mutation_is_swap(self):
+        # The genes at positions 1 and 7 (2 and 8) are exchanged.
+        genome = _genome([1, 2, 3, 4, 5, 6, 7, 8])
+        with patch.object(Util, "randomFlipCoin", return_value=True), \
+                patch.object(MutatorG1DListPermutations, "rand_randint", side_effect=[1, 7]):
+            mutations = MutatorG1DListPermutations.G1DListMutatorSwap(genome, pmut=1.0)
+        self.assertEqual(mutations, 1)
+        self.assertEqual(genome.genomeList, [1, 8, 3, 4, 5, 6, 7, 2])
 

@@ -100,7 +100,7 @@ The default reads the other parent from the position where it starts filling, so
 Both take the other parent's cities in its cyclic order, as one run cut at a different place, so they keep the same pairs of neighbours from it but one.
 The cut points are drawn as for the default.
 
-The code reproduces the order crossover example of @starkweather1991 [figure 2: `f g a j h d i b c e`] and the first child of the Apache Commons Math example; `tests/test_crossovers_literature.py` checks both.
+The code reproduces the order crossover example of @starkweather1991 [figure 2: `f g a j h d i b c e`], the first child of the Apache Commons Math example and both children of @yilmaz2024 (figure 3, a GA for course timetabling: `1 2 3 4 5 6 7 8` and `5 8 2 7 1 4 6 3` with cut points 2 and 5 give `7 1 3 4 5 6 8 2`, our brother, and `4 5 2 7 1 6 8 3`, our sister); `tests/test_crossovers_literature.py` checks them.
 
 ## References
 
