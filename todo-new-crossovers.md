@@ -153,11 +153,15 @@ Already implemented: OX (`OX` with `ox_read_from_start`), CX (`CX1`), edge recom
 
 Nothing from this library is left; PPX and UPPX were checked against Bierwirth, Mattfeld and Kopfer (1996) in December 2026.
 
-## Not planned: problem-specific crossovers
+## Not planned
 
-Crossovers that need data of a particular problem beyond a tour (and distances); the priority is permutation crossovers for the TSP and related routing problems, so these are only recorded so that they are not looked at again.
+Crossovers that need data of a particular problem beyond a tour (and distances), or that are not permutation crossovers; the priority is permutation crossovers for the TSP and related routing problems, so these are only recorded so that they are not looked at again.
 
 - **ATCS-based crossover**, Kırlık, Kartal and Hasgül, "A New Crossover Operator for Single Machine Total Weighted Tardiness Problem with Sequence Dependent Setup Times", *Gazi University Journal of Science* 25(1), 127-136, 2012 (<https://dergipark.org.tr/en/pub/gujs/article/97344>, open access).
   PMX's segment and holes, with the holes filled from left to right by the job of highest priority under the ATCS rule of Lee et al. (1997), which needs processing times, weights, due dates, a setup-time matrix and the instance parameters k1 and k2; compared only with PMX, on Cicirello's 120 instances of 60 jobs.
   Pyevolve3 has no single machine tardiness problem; the equations are garbled in the PDF's text, β is not given, and figure 2's O2 holds job 13 twice and lacks job 6.
   The reusable idea, PMX with the holes filled greedily by a priority function (for the TSP: the nearest city to the previous one), could be a small option of PMX; the steel slab sequencing (`pyevolve.planning.steel`) has sequence-dependent costs but no due dates or weights.
+- **Differential evolution rules as the crossover of MOEA/D**, Altınöz, "Best Member Detection and Using as Differential Evolution Crossover Operator in Decomposition-based Multiobjective Optimization Algorithm", *Computer Science* (IDAP-2022), 52-67, 2022, doi [10.53070/bbd.1173588](https://doi.org/10.53070/bbd.1173588) (<https://dergipark.org.tr/en/pub/bbd/article/1173588>).
+  Not a permutation crossover: in the multiobjective MOEA/D on real-valued vectors, SBX is replaced by DE/best/1, DE/best/2, DE/current-to-best/1 and DE/current-to-best/2 (e.g. `x_best + F (x_r1 - x_r2)`), with three ways of choosing the "best" member when there are several objectives.
+  Pyevolve3 has no multiobjective algorithm, MOEA/D or differential evolution (only SBX, `G1DListCrossoverRealSBX`, for real-valued `G1DList`), and its crossover slot gets two parents, not the several individuals and best member the DE rules need.
+
