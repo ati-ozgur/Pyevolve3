@@ -13,6 +13,7 @@
 # (MainAtillaUbuntu): one job at a time per registered runner, every job using all its CPU cores (--workers default).
 
 name: Steel crossover shortlist
+run-name: "Steel crossover shortlist: seeds ${{ inputs.seeds }}, ${{ inputs.datasets }} (${{ github.ref_name }})"
 
 on:
   workflow_dispatch:
