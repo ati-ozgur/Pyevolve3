@@ -23,10 +23,9 @@ import math
 
 
 # This is the Schaffer F6 Function
-# This function has been conceived by Schaffer, it's a
-# multimodal function and it's hard for GAs due to the
-# large number of local minima, the global minimum is
-# at x=0,y=0 and there are many local minima around it
+# This function has been conceived by Schaffer, it's a multimodal function
+# and it's hard for GAs due to the large number of local minima, the global minimum is at x=0,y=0
+# and there are many local minima around it
 def schafferF6(genome):
     t1 = math.sin(math.sqrt(genome[0]**2 + genome[1]**2))
     t2 = 1.0 + 0.001 * (genome[0]**2 + genome[1]**2)
@@ -54,8 +53,7 @@ def run_main():
     ga.setPopulationSize(100)
     ga.terminationCriteria.set(GSimpleGA.RawScoreCriteria)
 
-    # Do the evolution, with stats dump
-    # frequency of 10 generations
+    # Do the evolution, with stats dump frequency of 10 generations
     ga.evolve(freq_stats=250)
 
     # Best individual

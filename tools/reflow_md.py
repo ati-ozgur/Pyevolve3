@@ -4,6 +4,8 @@ Lines inside a paragraph or list item are joined, then split again at sentence e
 Fenced and indented code, front matter, headings, tables, images, HTML, blockquotes, Quarto divs and shortcodes are left untouched, and hard line breaks (two trailing spaces or a backslash) are kept.
 
 For a `.py` file the docstrings are reflowed (they are Markdown, rendered into the docs by quartodoc and docs/source/generate_examples.py); doctest lines, reST directives (`.. note::`) and fields (`:param x:`) are kept.
+Its `#` comments follow the same rule: wrapped prose lines are joined and split again after `.`, `?` or `!`; a sentence too long for one line is split after `;` or `:`, else before a connecting word (and, but, or, while, ...), leaving at least 40 characters before the break and 20 after it.
+Only full-line comments are touched, and conservatively: a line is not joined to the next when that one starts with a capital letter or a label (`sister: ...`), every break after `.`, `?`, `!`, `;` or `:` is kept, no break is made inside brackets, a comment that would get a line over the limit is left as it was, and commented-out code, lists, separators, directives (`noqa`, `type:`, ...) and todo notes are left as they are.
 
 Usage:
     python tools/reflow_md.py FILE...            # rewrite the files in place
@@ -12,8 +14,11 @@ Usage:
 
 import argparse
 import ast
+import io
 import re
 import sys
+import tokenize
+import warnings
 
 MAX_LINE_LENGTH = 120  # ruff line-length in pyproject.toml
 NOQA = "  # noqa: E501"
@@ -186,7 +191,7 @@ def reflow_docstring(lines, expr):
 
 
 def reflow_python(source):
-    """Reflow the Markdown in every module, class and function docstring.
+    """Reflow the Markdown in every module, class and function docstring, and the prose of the comments.
 
     A docstring with lines over ruff's limit gets `# noqa: E501` after its closing quotes.
     """
@@ -196,7 +201,134 @@ def reflow_python(source):
         new_lines = reflow_docstring(lines, expr)
         if new_lines is not None:
             lines[expr.lineno - 1 : expr.end_lineno] = new_lines
-    return "\n".join(lines)
+    return reflow_comments("\n".join(lines))
+
+
+COMMENT_PREFIX = re.compile(r"^(\s*)(#:?)( ?)(.*)$")
+COMMENT_KEEP = re.compile(
+    r"^(\s|[-*+]\s|\d+[.)]\s|[-=#*~_]{3,}|!|(noqa|type|pragma|fmt|isort|ruff|pylint|mypy)\b|-\*-"
+    r"|(todo|fixme|xxx|note|hack)\b|print\s+[A-Za-z_][\w.]*\()|#\s*noqa",
+    re.IGNORECASE,
+)
+KEEPS_BREAK = re.compile(r"[.?!;:][\"')\]*_`]*$")
+LABEL = re.compile(r"^[\w' .-]{1,20}:\s")  # "sister: ...", "cut 3: ..." start a new line
+CONNECTING_WORDS = ("and", "but", "or", "nor", "so", "while", "whereas", "which", "where", "because", "then", "since")
+COMMENT_BREAK_KINDS = (  # in order of preference: (pattern of the break, whether the line breaks after the match)
+    (re.compile(r"[;:](?= )"), True),
+    (re.compile(r" (?=(?:%s) )" % "|".join(CONNECTING_WORDS)), False),
+)
+MIN_HEAD, MIN_TAIL = 40, 20  # a break leaves at least this many characters before and after it
+
+
+CODE_HINT = re.compile(r"[()\[\]{}=.:]|^(def|class|import|from|return|raise|assert|del|pass|global)\b")
+
+
+def is_comment_code(text):
+    """Whether a comment's text looks like commented-out code.
+
+    It must have a code character and compile, perhaps as the head of a block; prose such as "this is wrapped" compiles.
+    """
+    if not CODE_HINT.search(text):
+        return False
+    for candidate in (text, text + "\n    pass"):
+        try:
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")  # e.g. "'list' object is not callable" for prose like "[a](b)"
+                compile(candidate, "<comment>", "exec")
+            return True
+        except (SyntaxError, ValueError):
+            pass
+    return False
+
+
+def is_comment_prose(text):
+    return bool(text.strip()) and not COMMENT_KEEP.search(text) and not is_comment_code(text)
+
+
+def outside_brackets(text):
+    """The positions of ``text`` that are not inside parentheses or brackets."""
+    depth, positions = 0, set()
+    for k, char in enumerate(text):
+        if not depth:
+            positions.add(k)
+        depth = max(depth + (char in "([{") - (char in ")]}"), 0)
+    if not depth:
+        positions.add(len(text))
+    return positions
+
+
+def best_cut(sentence, width):
+    """Where to split a sentence too long for ``width``: the last fitting break of the most preferred kind."""
+    masked = CODE_SPAN.sub(lambda m: m.group(1) + "x" * len(m.group(2)) + m.group(3), sentence)
+    allowed = outside_brackets(masked)
+    for pattern, after in COMMENT_BREAK_KINDS:
+        cuts = [m.end() if after else m.start() for m in pattern.finditer(masked)]
+        fitting = [c for c in cuts if c in allowed and MIN_HEAD <= c <= width and len(sentence) - c >= MIN_TAIL]
+        if fitting:
+            return max(fitting)
+    return None
+
+
+def split_long_sentence(sentence, width):
+    """Split a sentence longer than ``width`` after ``;`` or ``:``, else before a connecting word."""
+    lines = []
+    while len(sentence) > width:
+        cut = best_cut(sentence, width)
+        if cut is None:
+            break  # no break point fits: the caller keeps the comment as it was
+        lines.append(sentence[:cut].rstrip())
+        sentence = sentence[cut:].lstrip()
+    return lines + [sentence]
+
+
+def reflow_comment_block(texts, width):
+    """Reflow the texts of consecutive prose comment lines; return the new texts (the old ones if a line won't fit)."""
+    segments = [texts[0]]
+    for text in texts[1:]:
+        if KEEPS_BREAK.search(segments[-1]) or text[:1].isupper() or LABEL.match(text):
+            segments.append(text)
+        else:
+            segments[-1] += " " + text
+    out = []
+    for segment in segments:
+        for sentence in split_sentences(segment):
+            out.extend(split_long_sentence(sentence, width) if len(sentence) > width else [sentence])
+    return texts if any(len(text) > width for text in out) else out
+
+
+def comment_lines(source):
+    """Indexes of the lines that hold only a comment."""
+    lines = source.split("\n")
+    indexes = set()
+    for token in tokenize.generate_tokens(io.StringIO(source).readline):
+        if token.type == tokenize.COMMENT and not lines[token.start[0] - 1][: token.start[1]].strip():
+            indexes.add(token.start[0] - 1)
+    return indexes
+
+
+def reflow_comments(source):
+    """Reflow the prose of every run of full-line comments with the same indentation and prefix (``#`` or ``#:``)."""
+    lines = source.split("\n")
+    full = comment_lines(source)
+    out, i = [], 0
+    while i < len(lines):
+        match = COMMENT_PREFIX.match(lines[i]) if i in full else None
+        if not match or not is_comment_prose(match.group(4)):
+            out.append(lines[i])
+            i += 1
+            continue
+        indent, marker = match.group(1), match.group(2)
+        texts, end = [match.group(4).rstrip()], i + 1
+        while end in full:
+            nxt = COMMENT_PREFIX.match(lines[end])
+            if not nxt or nxt.group(1) != indent or nxt.group(2) != marker or not is_comment_prose(nxt.group(4)):
+                break
+            texts.append(nxt.group(4).rstrip())
+            end += 1
+        prefix = indent + marker + " "
+        out.extend(prefix + text for text in reflow_comment_block(texts, MAX_LINE_LENGTH - len(prefix)))
+        i = end
+    return "\n".join(out)
 
 
 def main(argv=None):

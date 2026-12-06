@@ -5,8 +5,7 @@ from pyevolve.initializations.InitializationG1DList import G1DListInitializatorA
 from pyevolve.representations import GAllele
 
 
-# This function is the evaluation function, we want
-# to give high score to more zero'ed chromosomes
+# This function is the evaluation function, we want to give high score to more zero'ed chromosomes
 def eval_func(chromosome):
     score = 0.0
 
@@ -15,13 +14,11 @@ def eval_func(chromosome):
         if value == 0:
             score += 0.5
 
-    # Remember from the allele set defined above
-    # this value 'a' is possible at this position
+    # Remember from the allele set defined above this value 'a' is possible at this position
     if chromosome[18] == 'a':
         score += 1.0
 
-    # Remember from the allele set defined above
-    # this value 'xxx' is possible at this position
+    # Remember from the allele set defined above this value 'xxx' is possible at this position
     if chromosome[12] == 'xxx':
         score += 1.0
 
@@ -32,17 +29,14 @@ def run_main():
     # Genome instance
     setOfAlleles = GAllele.GAlleles()
 
-    # From 0 to 10 we can have only some
-    # defined ranges of integers
+    # From 0 to 10 we can have only some defined ranges of integers
     for i in range(11):
         a = GAllele.GAlleleRange(0, i)
         setOfAlleles.add(a)
 
-    # From 11 to 19 we can have a set
-    # of elements
+    # From 11 to 19 we can have a set of elements
     for i in range(11, 20):
-        # You can even add objects instead of strings or
-        # primitive values
+        # You can even add objects instead of strings or primitive values
         a = GAllele.GAlleleList(['a', 'b', 'xxx', 666, 0])
         setOfAlleles.add(a)
 
@@ -62,8 +56,7 @@ def run_main():
     ga = GSimpleGA.GSimpleGA(genome)
     ga.setGenerations(40)
 
-    # Do the evolution, with stats dump
-    # frequency of 10 generations
+    # Do the evolution, with stats dump frequency of 10 generations
     ga.evolve(freq_stats=5)
 
     # Best individual

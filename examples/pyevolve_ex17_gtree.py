@@ -5,9 +5,7 @@ from pyevolve.perturbations.CrossoverTree import GTreeCrossoverSinglePointStrict
 
 def eval_func(chromosome):
     score = 0.0
-    # If you want to add score values based
-    # in the height of the Tree, the extra
-    # code is commented.
+    # If you want to add score values based in the height of the Tree, the extra code is commented.
 
     # height = chromosome.getHeight()
 

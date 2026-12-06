@@ -48,8 +48,7 @@ def run_main():
     # sqlite_adapter = DBAdapters.DBSQLite(identify="ackley")
     # ga.setDBAdapter(sqlite_adapter)
 
-    # Do the evolution, with stats dump
-    # frequency of 10 generations
+    # Do the evolution, with stats dump frequency of 10 generations
     ga.evolve(freq_stats=50)
 
     # Best individual

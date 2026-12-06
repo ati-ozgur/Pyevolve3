@@ -52,8 +52,7 @@ def run_main():
     ga.setPopulationSize(100)
     ga.terminationCriteria.set(GSimpleGA.RawScoreCriteria)
 
-    # Do the evolution, with stats dump
-    # frequency of 10 generations
+    # Do the evolution, with stats dump frequency of 10 generations
     ga.evolve(freq_stats=250)
 
     # Best individual

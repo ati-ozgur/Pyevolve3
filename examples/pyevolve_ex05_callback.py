@@ -6,8 +6,7 @@ from pyevolve import GSimpleGA
 from pyevolve.selections import Selectors
 
 
-# The step callback function, this function
-# will be called every step (generation) of the GA evolution
+# The step callback function, this function will be called every step (generation) of the GA evolution
 def evolve_callback(ga_engine):
     generation = ga_engine.getCurrentGeneration()
     if generation % 100 == 0:
@@ -16,8 +15,7 @@ def evolve_callback(ga_engine):
     return False
 
 
-# This function is the evaluation function, we want
-# to give high score to more zero'ed chromosomes
+# This function is the evaluation function, we want to give high score to more zero'ed chromosomes
 def eval_func(genome):
     score = 0.0
     # iterate over the chromosome

@@ -425,8 +425,9 @@ class SteelCampaignTestCase(TestCase):
             result = model.details(sequence)
             self.assertEqual(result.splits, orders.count_splits(sequence))
             self.assertEqual(result.total, model.walk(sequence))
-        # splitting order 1 around order 0 costs only what the sequence itself costs: widths 1500 -> 1600 -> 1500 ->
-        # 1700 = three transitions and one coffin violation (the last widening is in the body), no split penalty
+        # splitting order 1 around order 0 costs only what the sequence itself costs:
+        # widths 1500 -> 1600 -> 1500 -> 1700 = three transitions
+        # and one coffin violation (the last widening is in the body), no split penalty
         whole, split = model.details([0, 1, 2, 3, 4]), model.details([2, 0, 1, 3, 4])
         self.assertEqual((whole.splits, split.splits, split.violations), (0, 1, 1))
         heads, rules = orders.heads, model.rules
@@ -736,16 +737,16 @@ class SteelHeatTestCase(TestCase):
         dad.setInternalList([5, 0, 6, 3, 7, 1, 4, 2])  # grades alternate: every slab its own heat
         crossover = make_heat_crossover(orders)
         target = "pyevolve.planning.steel.sequencing.rand_randint"
-        # sister: mom's heats 1..2 = [3 4] [5 6 7]; the rest of dad is [0 1 2]; the run starts with 0.05, so it goes
-        # after [0 1 2] (grade matches on the left)
+        # sister: mom's heats 1..2 = [3 4] [5 6 7]; the rest of dad is [0 1 2];
+        # the run starts with 0.05, so it goes after [0 1 2] (grade matches on the left)
         with patch(target, side_effect=[1, 3]):
             sister, brother = crossover(None, mom=mom, dad=dad, count=1)
         self.assertEqual(sister.getInternalList(), [0, 1, 2, 3, 4, 5, 6, 7])
         self.assertIsNone(brother)
         # sister: mom's heat 0 = [0 1 2] (0.05); rest of dad [5 6 | 3 | 7 | 4]: one-side matches at 2, 3, 4, 5;
         # the nearest to the run's donor position 0 is 2 -> [5 6 0 1 2 3 7 4]
-        # brother: dad's heats 2..3 = [6] [3] (0.10 ... 0.05); rest of mom [0 1 2 | 4 | 5 7]: one-side matches at 0,
-        # 3 and 6; the nearest to the run's donor position 2 is 3 -> [0 1 2 6 3 4 5 7]
+        # brother: dad's heats 2..3 = [6] [3] (0.10 ... 0.05); rest of mom [0 1 2 | 4 | 5 7]:
+        # one-side matches at 0, 3 and 6; the nearest to the run's donor position 2 is 3 -> [0 1 2 6 3 4 5 7]
         with patch(target, side_effect=[0, 1, 2, 4]):
             sister, brother = crossover(None, mom=mom, dad=dad, count=2)
         self.assertEqual(sister.getInternalList(), [5, 6, 0, 1, 2, 3, 7, 4])
@@ -799,8 +800,8 @@ class SteelHeatTestCase(TestCase):
         with patch(target, side_effect=[0, 1]):
             plain = make_heat_crossover(orders)(None, mom=mom, dad=dad, count=1)[0]
         self.assertEqual([slab for slab in plain.getInternalList() if slab > 1], [5, 3, 4, 2])
-        # with the matrix the rest is chained IGX-like from 5 (5 -> 4 -> 3 -> 2); of the heat boundaries 0 and 4 the
-        # run adds the least distance at 4
+        # with the matrix the rest is chained IGX-like from 5 (5 -> 4 -> 3 -> 2);
+        # of the heat boundaries 0 and 4 the run adds the least distance at 4
         with patch(target, side_effect=[0, 1]):
             aware = make_heat_crossover(orders, distance_matrix=distances)(None, mom=mom, dad=dad, count=1)[0]
         self.assertEqual(aware.getInternalList(), [5, 4, 3, 2, 0, 1])
@@ -968,8 +969,9 @@ class SteelHeatTestCase(TestCase):
 
         aware = make_heat_mutator(orders, campaign_rules=rules)
         unaware = make_heat_mutator(orders)
-        # heats [0 1] [5] | [2] [6] [3] | [7] [4]; top up [2] (index 2): its campaign is full (170 t), so only [3]
-        # from the same campaign moves; unaware, [4] from the last campaign moves too
+        # heats [0 1] [5] | [2] [6] [3] | [7] [4]; top up [2] (index 2):
+        # its campaign is full (170 t), so only [3] from the same campaign moves;
+        # unaware, [4] from the last campaign moves too
         self.assertEqual(mutate(aware, 0.9, [2]), [0, 1, 5, 2, 3, 6, 7, 4])
         self.assertEqual(mutate(unaware, 0.9, [2]), [0, 1, 5, 2, 3, 4, 6, 7])
         # move heat [3] (index 4): its partners [0 1], [2], [4]; aware picks the one in its campaign, [2]

@@ -113,8 +113,9 @@ class PermutationCrossoversTestCase(CrossoverTestCase):
 
     @patch('pyevolve.perturbations.CrossoverG1DListTspPermutations2.rand_randint')
     def test_csox_returns_the_two_shortest_of_six(self, rand_mock):
-        # Cities on a line at their own number. Cut points 2 and 4 give the sub-tours [0, 2), [2, 4), [4, 6)
-        # and the six OX children (tour length): [1, 5, 3, 4, 2, 6] (18), [3, 4, 1, 5, 6, 2] (14),
+        # Cities on a line at their own number.
+        # Cut points 2 and 4 give the sub-tours [0, 2), [2, 4), [4, 6) and the six OX children (tour length):
+        # [1, 5, 3, 4, 2, 6] (18), [3, 4, 1, 5, 6, 2] (14),
         # [1, 2, 5, 4, 3, 6] (14), [3, 6, 4, 5, 1, 2] (12), [3, 1, 2, 4, 5, 6] (10), [1, 3, 5, 6, 2, 4] (14)
         distances = [[abs(a - b) for b in range(7)] for a in range(7)]
         self.mom.setParams(distance_matrix_list=distances)
@@ -168,7 +169,7 @@ class G1DListCrossoverSRXTestCase(TestCase):
     def test_running_example(self, rand_mock):
         # sister: mom's 2 3 4 (from 3), dad's 1 6 8 (from 6), mom's 5, dad's 7; joined 2 3 4 5 8 6 1 7
         # brother: dad's 7 5 1 (from 5), mom's 2 3 4 (from 2), dad's 6 8; joined 7 5 1 2 3 4 8 6
-        # the draws index the cities not yet copied
+        # The draws index the cities not yet copied.
         rand_mock.side_effect = [2, 3, 0, 0, 2, 2, 1]
         sister, brother = G1DListCrossoverSRX(None, mom=self._genome([1, 2, 3, 4, 5, 6, 7, 8]),
                                               dad=self._genome([3, 7, 5, 1, 6, 8, 2, 4]), count=2)
@@ -326,8 +327,8 @@ class G1DListCrossoverCX2TestCase(TestCase):
                 self.assertEqual(brother.genomeList, self._staged(mom_list, dad_list, True))
 
     def test_cycle_length_a_multiple_of_3(self):
-        # the cycle 1 -> 2 -> 3 has three cities: the first stage gives the sister 2 and the brother 1, so each child
-        # goes on with the parents without its own cities
+        # the cycle 1 -> 2 -> 3 has three cities: the first stage gives the sister 2 and the brother 1,
+        # so each child goes on with the parents without its own cities
         sister, brother = G1DListCrossoverCX2(None, mom=self._genome([1, 2, 3, 4, 5, 6]),
                                               dad=self._genome([2, 3, 1, 5, 6, 4]), count=2)
         self.assertEqual(sister.genomeList, [2, 3, 1, 5, 6, 4])

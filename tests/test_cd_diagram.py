@@ -7,8 +7,8 @@ from unittest import TestCase
 from pyevolve import Consts
 from pyevolve import cd_diagram
 
-# Scores of four algorithms on 14 problems (higher is better), made up so that the
-# average ranks are those of the worked example in Demšar (2006), Section 3.2.4:
+# Scores of four algorithms on 14 problems (higher is better), made up
+# so that the average ranks are those of the worked example in Demšar (2006), Section 3.2.4:
 # 3.143, 2.000, 2.893, 1.964 (rank sums 44, 28, 40.5, 27.5)
 DEMSAR_ALGORITHMS = ("C4.5", "C4.5+m", "C4.5+cf", "C4.5+m+cf")
 DEMSAR_AUC = {

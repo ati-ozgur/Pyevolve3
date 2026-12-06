@@ -136,8 +136,8 @@ def test_boltzmann_scaling_parameters():
 
 @pytest.mark.parametrize("offset", [0, 10 ** 5, -10 ** 5])
 def test_boltzmann_scaling_of_large_scores(offset):
-    # exp(score / T) overflowed for scores above about 700 * T, e.g. TSP tour lengths; shifting every score
-    # by the same offset does not change the fitness
+    # exp(score / T) overflowed for scores above about 700 * T, e.g. TSP tour lengths;
+    # shifting every score by the same offset does not change the fitness
     scores = [offset + delta for delta in (0, 1, 2, 3)]
     population = _population(scores)
     Scaling.BoltzmannScaling(population)

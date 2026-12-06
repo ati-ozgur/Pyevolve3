@@ -7,8 +7,7 @@ from pyevolve.selections import Selectors
 from pyevolve.perturbations.MutatorBinary import G1DBinaryStringMutatorFlip
 
 
-# This function is the evaluation function, we want
-# to give high score to more zero'ed chromosomes
+# This function is the evaluation function, we want to give high score to more zero'ed chromosomes
 def eval_func(chromosome):
     score = 0.0
 
@@ -33,8 +32,7 @@ def run_main():
     ga.selector.set(Selectors.GTournamentSelector)
     ga.setGenerations(70)
 
-    # Do the evolution, with stats dump
-    # frequency of 10 generations
+    # Do the evolution, with stats dump frequency of 10 generations
     ga.evolve(freq_stats=20)
 
     # Best individual

@@ -115,8 +115,8 @@ def test_roulette_wheel_cache_is_per_population():
     assert Selectors.GRouletteWheel(large).score in (5.0, 6.0, 7.0, 8.0, 9.0)  # popID is optional
 
 
-# Before 0.8 the wheel favoured the worst when every score was negative, and with scores of both signs it always
-# picked the second best.
+# Before 0.8 the wheel favoured the worst when every score was negative,
+# and with scores of both signs it always picked the second best.
 
 
 def test_roulette_wheel_negative_scores_maximize():

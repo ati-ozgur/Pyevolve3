@@ -3,8 +3,7 @@ from pyevolve import GSimpleGA
 from pyevolve.selections import Selectors
 
 
-# This function is the evaluation function, we want
-# to give high score to more zero'ed chromosomes
+# This function is the evaluation function, we want to give high score to more zero'ed chromosomes
 def eval_func(genome):
     score = 0.0
 
@@ -46,8 +45,7 @@ def run_main():
     # Genetic Algorithm Instance
     ga = GSimpleGA.GSimpleGA(genome)
 
-    # Set the Roulette Wheel selector method, the number of generations and
-    # the termination criteria
+    # Set the Roulette Wheel selector method, the number of generations and the termination criteria
     ga.selector.set(Selectors.GRouletteWheel)
     ga.setGenerations(500)
     ga.terminationCriteria.set(GSimpleGA.ConvergenceCriteria)
@@ -56,8 +54,7 @@ def run_main():
 
     ga.getPopulation().setInitialPopulation(init_population)
 
-    # Do the evolution, with stats dump
-    # frequency of 20 generations
+    # Do the evolution, with stats dump frequency of 20 generations
     best_individual = ga.evolve(freq_stats=20)
 
     # Best individual

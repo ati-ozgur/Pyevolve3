@@ -28,7 +28,8 @@ ruff check .                                   # the CI gate
 
 # Markdown and docstrings: one sentence per line, breaks only after . ? ! (no column wrapping); CI fails otherwise.
 # A docstring with a line over 120 characters gets `# noqa: E501` after its closing quotes (the tool adds it).
-# `#` comments follow the same rule (not checked by the tool): a new line after . ? ! or, in a long sentence, after ; or a connecting word.
+# `#` comments follow the same rule: a new line after . ? ! or, in a long sentence, after ; or : or before a connecting word (and, but, while, ...).
+# The tool joins wrapped comment prose and splits it so; it leaves code, lists, separators, labels (`sister: ...`) and todo notes alone, and a comment it cannot fit in 120 characters as it is.
 python tools/reflow_md.py --check $(git ls-files '*.md' '*.py')   # what CI runs
 python tools/reflow_md.py FILE.md pyevolve/Util.py   # reflow in place (.py: its docstrings)
 

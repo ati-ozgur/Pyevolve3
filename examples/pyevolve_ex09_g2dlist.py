@@ -7,8 +7,7 @@ from pyevolve.perturbations.MutatorG2DList import G2DListMutatorIntegerRange
 from pyevolve.perturbations.CrossoverG2DList import G2DListCrossoverSingleHPoint
 
 
-# This function is the evaluation function, we want
-# to give high score to more zero'ed chromosomes
+# This function is the evaluation function, we want to give high score to more zero'ed chromosomes
 def eval_func(chromosome):
     score = 0.0
 
@@ -35,8 +34,7 @@ def run_main():
     ga = GSimpleGA.GSimpleGA(genome)
     ga.setGenerations(800)
 
-    # Do the evolution, with stats dump
-    # frequency of 10 generations
+    # Do the evolution, with stats dump frequency of 10 generations
     ga.evolve(freq_stats=100)
 
     # Best individual

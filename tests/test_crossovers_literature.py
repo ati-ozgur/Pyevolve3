@@ -167,9 +167,9 @@ class OX6LiteratureTestCase(TestCase):
         self.assertEqual(brother, [1, 2, 0, 5, 6, 3, 4, 7])
 
     def test_rani_kumar_2014(self):
-        # Rani and Kumar keep 3 4 5 at positions 2 to 4 and fill dad's other cities, 7 1 2 9 6 8, from the left. They
-        # print 7 1 2 4 9 6 8 (the 4 not removed) and the child 7 1 3 4 5 2 4 9 8 (no 6). Their mom is not given; any
-        # mom with 3 4 5 at positions 2 to 4 gives this sister.
+        # Rani and Kumar keep 3 4 5 at positions 2 to 4 and fill dad's other cities, 7 1 2 9 6 8, from the left.
+        # They print 7 1 2 4 9 6 8 (the 4 not removed) and the child 7 1 3 4 5 2 4 9 8 (no 6).
+        # Their mom is not given; any mom with 3 4 5 at positions 2 to 4 gives this sister.
         mom, dad = [1, 2, 3, 4, 5, 6, 7, 8, 9], [7, 1, 2, 4, 9, 3, 6, 8, 5]
         sister, _ = _cross(tsp2, tsp2.G1DListCrossoverOX6, mom, dad, [2, 5])
         self.assertEqual(sister, [7, 1, 3, 4, 5, 2, 9, 6, 8])
@@ -181,9 +181,10 @@ class CutCrossfillLiteratureTestCase(TestCase):
         self.assertEqual(sister, [3, 1, 4, 6, 5, 2])
 
     def test_eiben_2002_eight_queens(self):
-        # Eiben, Introduction to EC II (EvoNet Summer School 2002), slide 18: the second part is filled from the other
-        # parent "beginning after crossover point": 1 3 5 | 2 6 4 7 8 and 8 7 6 | 5 4 3 2 1 give 1 3 5 4 2 8 7 6 and
-        # 8 7 6 2 4 1 3 5 (by default, scanning from the start as Davis does, 1 3 5 8 7 6 4 2 and 8 7 6 1 3 5 2 4).
+        # Eiben, Introduction to EC II (EvoNet Summer School 2002), slide 18:
+        # the second part is filled from the other parent "beginning after crossover point":
+        # 1 3 5 | 2 6 4 7 8 and 8 7 6 | 5 4 3 2 1 give 1 3 5 4 2 8 7 6
+        # and 8 7 6 2 4 1 3 5 (by default, scanning from the start as Davis does, 1 3 5 8 7 6 4 2 and 8 7 6 1 3 5 2 4).
         mom, dad = _genome([1, 3, 5, 2, 6, 4, 7, 8]), _genome([8, 7, 6, 5, 4, 3, 2, 1])
         for genome in (mom, dad):
             genome.setParams(cutcrossfill_after_cut=True)
@@ -395,8 +396,9 @@ class CSRXLiteratureTestCase(TestCase):
         self.assertEqual(child, [0, 1, 2, 3, 7, 6, 5, 4])
 
     def test_uray_wintersteller_huber_2023_figure_2(self):
-        # pi1 = 0 1 2 3 4 5 6 7 and pi2 = 4 3 2 1 0 7 6 5 (pi1 reversed and shifted): CSX with pi2 gives
-        # pi3 = 0 1 2 3 7 6 5 4, with pi2 reversed pi4 = 0 1 2 3 4 5 6 7; CSRX keeps the fitter pi4, which restores pi1.
+        # pi1 = 0 1 2 3 4 5 6 7 and pi2 = 4 3 2 1 0 7 6 5 (pi1 reversed and shifted):
+        # CSX with pi2 gives pi3 = 0 1 2 3 7 6 5 4, with pi2 reversed pi4 = 0 1 2 3 4 5 6 7;
+        # CSRX keeps the fitter pi4, which restores pi1.
         pi1, pi2 = [0, 1, 2, 3, 4, 5, 6, 7], [4, 3, 2, 1, 0, 7, 6, 5]
         self.assertEqual(tsp2._csx_child(pi1, pi2, 4), [0, 1, 2, 3, 7, 6, 5, 4])
         self.assertEqual(tsp2._csx_child(pi1, pi2[::-1], 4), pi1)
@@ -412,16 +414,18 @@ class PropMCLiteratureTestCase(TestCase):
     """PropMC: the PMX child and the OX child that keep dad's segment, with the same cut points."""
 
     def test_kumar_gopal_kumar_2013(self):
-        # Parent1 4 3 6 2 5 1 9 7 8 and Parent2 6 4 7 1 5 2 9 8 3 with crossover sites 2 and 6: PMX Child1
-        # 4 3 7 1 5 2 9 6 8 and OX Child1 3 6 7 1 5 2 9 8 4, which are the children of the proposed crossover.
+        # Parent1 4 3 6 2 5 1 9 7 8 and Parent2 6 4 7 1 5 2 9 8 3 with crossover sites 2 and 6:
+        # PMX Child1 4 3 7 1 5 2 9 6 8 and OX Child1 3 6 7 1 5 2 9 8 4,
+        # which are the children of the proposed crossover.
         sister, brother = _cross(tsp2, tsp2.G1DListCrossoverPropMC, [4, 3, 6, 2, 5, 1, 9, 7, 8],
                                  [6, 4, 7, 1, 5, 2, 9, 8, 3], [2, 6])
         self.assertEqual(sister, [4, 3, 7, 1, 5, 2, 9, 6, 8])
         self.assertEqual(brother, [3, 6, 7, 1, 5, 2, 9, 8, 4])
 
     def test_children_are_pmx_and_ox_children(self):
-        # the paper's other children: PMX Child2 7 4 6 2 5 1 9 8 3 and OX Child2 4 7 6 2 5 1 9 8 3 come with the
-        # parents swapped, and PMX's / OX's own children with the same cut points are the four of the paper
+        # the paper's other children: PMX Child2 7 4 6 2 5 1 9 8 3
+        # and OX Child2 4 7 6 2 5 1 9 8 3 come with the parents swapped,
+        # and PMX's / OX's own children with the same cut points are the four of the paper
         p1, p2 = [4, 3, 6, 2, 5, 1, 9, 7, 8], [6, 4, 7, 1, 5, 2, 9, 8, 3]
         self.assertEqual(_pmx(p1, p2, 2, 6), ([7, 4, 6, 2, 5, 1, 9, 8, 3], [4, 3, 7, 1, 5, 2, 9, 6, 8]))
         self.assertEqual(_cross(tsp, tsp.G1DListCrossoverOX, p1, p2, [2, 6]),
@@ -440,8 +444,9 @@ class ICXLiteratureTestCase(TestCase):
         self.assertEqual(brother, [3, 6, 7, 5, 8, 1, 2, 4])
 
     def test_hussain_2018_two_stages(self):
-        # P1 = 1 2 3 4 5 6 7 8 and P2 = 6 8 4 3 1 2 5 7: stage one gives 6 2 8 7 5 1, stage two on what is left
-        # (3 4 and 4 3) gives 4 3, so O1 = 6 2 8 7 5 1 4 3; O2 = 1 5 7 8 2 6 3 4 (Figure 3).
+        # P1 = 1 2 3 4 5 6 7 8 and P2 = 6 8 4 3 1 2 5 7:
+        # stage one gives 6 2 8 7 5 1, stage two on what is left (3 4 and 4 3) gives 4 3, so O1 = 6 2 8 7 5 1 4 3;
+        # O2 = 1 5 7 8 2 6 3 4 (Figure 3).
         sister, brother = _cross(tsp2, tsp2.G1DListCrossoverICX, [1, 2, 3, 4, 5, 6, 7, 8], [6, 8, 4, 3, 1, 2, 5, 7], [])
         self.assertEqual(sister, [6, 2, 8, 7, 5, 1, 4, 3])
         self.assertEqual(brother, [1, 5, 7, 8, 2, 6, 3, 4])
@@ -457,8 +462,9 @@ class CX2LiteratureTestCase(TestCase):
         self.assertEqual(brother, [1, 7, 4, 8, 6, 2, 5, 3])
 
     def test_hussain_2017_case_2(self):
-        # P1 = 1 2 3 4 5 6 7 8 and P2 = 2 7 5 8 4 1 6 3: the first cycle gives 2 1 6 7 and 6 7 2 1, what is left
-        # (3 4 5 8 and 5 8 4 3) gives 5 3 8 4 and 8 4 5 3, so O1 = 2 1 6 7 5 3 8 4 and O2 = 6 7 2 1 8 4 5 3.
+        # P1 = 1 2 3 4 5 6 7 8 and P2 = 2 7 5 8 4 1 6 3:
+        # the first cycle gives 2 1 6 7 and 6 7 2 1, what is left (3 4 5 8 and 5 8 4 3) gives 5 3 8 4 and 8 4 5 3,
+        # so O1 = 2 1 6 7 5 3 8 4 and O2 = 6 7 2 1 8 4 5 3.
         sister, brother = _cross(tsp2, tsp2.G1DListCrossoverCX2, [1, 2, 3, 4, 5, 6, 7, 8], [2, 7, 5, 8, 4, 1, 6, 3], [])
         self.assertEqual(sister, [2, 1, 6, 7, 5, 3, 8, 4])
         self.assertEqual(brother, [6, 7, 2, 1, 8, 4, 5, 3])

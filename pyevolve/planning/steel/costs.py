@@ -217,12 +217,12 @@ def scale_penalty_table(table, factor):
     return tuple((bound, points * factor) for bound, points in table)
 
 
-#: Penalty multiplier for an outward (widening) width jump relative to an inward one; the article's Table 1 only
-#: defines inward jumps.
+#: Penalty multiplier for an outward (widening) width jump relative to an inward one;
+#: the article's Table 1 only defines inward jumps.
 WIDTH_OUTWARD_FACTOR = 3
 
-#: Penalty points for an outward (widening) width jump: :data:`WIDTH_INWARD_PENALTY_TABLE` scaled by
-#: :data:`WIDTH_OUTWARD_FACTOR`.
+#: Penalty points for an outward (widening) width jump:
+#: :data:`WIDTH_INWARD_PENALTY_TABLE` scaled by :data:`WIDTH_OUTWARD_FACTOR`.
 WIDTH_OUTWARD_PENALTY_TABLE = scale_penalty_table(WIDTH_INWARD_PENALTY_TABLE, WIDTH_OUTWARD_FACTOR)
 
 
@@ -286,8 +286,8 @@ width_penalty_transition_cost = make_width_penalty_cost()
 #: Penalty points for an excess end thickness jump to a thicker slab: ``(upper bound in inches, points)``, as printed.
 #: Source: Table 3 "Gauge penalty structure" (column "gauge jump up"; gauge is the end thickness) in
 #: Kosiba, Wright & Cobbs 1992 (see :data:`WIDTH_INWARD_PENALTY_TABLE_INCHES`).
-#: The table rows are 0.0001-0.0100, 0.0101-0.0200, ...; an excess between two printed rows (e.g. 0.01005) falls
-#: into the higher row.
+#: The table rows are 0.0001-0.0100, 0.0101-0.0200, ...;
+#: an excess between two printed rows (e.g. 0.01005) falls into the higher row.
 THICKNESS_UP_PENALTY_TABLE_INCHES = (
     (0.0100, 3),
     (0.0200, 7),
@@ -321,12 +321,12 @@ THICKNESS_UP_PENALTY_TABLE = (
     (25, 199),
 )
 
-#: Penalty multiplier for a thickness jump down (to a thinner slab) relative to a jump up; the article's Table 3
-#: "gauge jump down" column is exactly twice its "gauge jump up" column.
+#: Penalty multiplier for a thickness jump down (to a thinner slab) relative to a jump up;
+#: the article's Table 3 "gauge jump down" column is exactly twice its "gauge jump up" column.
 THICKNESS_DOWN_FACTOR = 2
 
-#: Penalty points for an excess end thickness jump to a thinner slab: :data:`THICKNESS_UP_PENALTY_TABLE` scaled by
-#: :data:`THICKNESS_DOWN_FACTOR` (Table 3, column "gauge jump down").
+#: Penalty points for an excess end thickness jump to a thinner slab:
+#: :data:`THICKNESS_UP_PENALTY_TABLE` scaled by :data:`THICKNESS_DOWN_FACTOR` (Table 3, column "gauge jump down").
 THICKNESS_DOWN_PENALTY_TABLE = scale_penalty_table(THICKNESS_UP_PENALTY_TABLE, THICKNESS_DOWN_FACTOR)
 
 
@@ -455,8 +455,8 @@ COFFIN_VIOLATION_PENALTY = 50
 #: Cost of one rolling campaign (a roll change); the default of ``CampaignRules.roll_change_cost``.
 ROLL_CHANGE_COST = 200
 
-#: Cost per unused tonne of heat capacity (heat size minus the heat's tonnage); the default of
-#: ``CampaignRules.heat_waste_penalty``.
+#: Cost per unused tonne of heat capacity (heat size minus the heat's tonnage);
+#: the default of ``CampaignRules.heat_waste_penalty``.
 HEAT_WASTE_PENALTY = 5
 
 
@@ -563,8 +563,9 @@ def make_combined_penalty_cost(width=width_penalty_transition_cost, thickness=th
 #: Width + thickness + hardness penalty with the default settings of :func:`make_combined_penalty_cost`.
 combined_penalty_transition_cost = make_combined_penalty_cost()
 
-#: Transition penalty inside a rolling campaign: the article's tables, with widening looked up like narrowing because
-#: the coffin rule (``CampaignRules.coffin_violation_penalty``) decides when widening is acceptable.
+#: Transition penalty inside a rolling campaign:
+#: the article's tables, with widening looked up like narrowing
+#: because the coffin rule (``CampaignRules.coffin_violation_penalty``) decides when widening is acceptable.
 coffin_transition_cost = make_combined_penalty_cost(width=make_width_penalty_cost(outward_factor=1))
 
 #: Named transition costs usable from the command line or by string in :func:`slabs_to_tsp`.

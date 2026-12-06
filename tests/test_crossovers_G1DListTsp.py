@@ -93,9 +93,10 @@ class G1DListCrossoversTspTestCase(CrossoverTestCase):
 
     @patch('pyevolve.perturbations.CrossoverG1DListTspPermutations.rand_randint')
     def test_greedy_crossover_takes_a_random_city_when_both_next_cities_are_placed(self, rand_mock):
-        # Cities on a line at their own number. From 0: mom's 1 is nearer than dad's 3; from 1: dad's 2 is nearer
-        # than mom's 3; from 2 both parents go back to 0, so a random unvisited city is drawn (index 0 of the
-        # unvisited list 4 5 3); from 4 both go to 5; from 5 both next cities are placed again, and 3 is left.
+        # Cities on a line at their own number.
+        # From 0: mom's 1 is nearer than dad's 3; from 1: dad's 2 is nearer than mom's 3;
+        # from 2 both parents go back to 0, so a random unvisited city is drawn (index 0 of the unvisited list 4 5 3);
+        # from 4 both go to 5; from 5 both next cities are placed again, and 3 is left.
         rand_mock.side_effect = [0, 0, 0]  # start position, then the two random cities
         self.mom = G1DList(6)
         self.mom.genomeList = [0, 1, 3, 4, 5, 2]
@@ -108,10 +109,13 @@ class G1DListCrossoversTspTestCase(CrossoverTestCase):
 
     @patch('pyevolve.perturbations.CrossoverG1DListTspPermutations.rand_randint')
     def test_very_greedy_crossover(self, rand_mock):
-        # gx_very_greedy (VGX). Cities on a line at their own number. The sister starts at mom's 0; its neighbours in
-        # both parents are 2, 3, 5 and 6, and 2 is the nearest; from 2 the unvisited neighbours are 4 and 5 (4 is
-        # nearer); from 4, 1 and 5 (5); 5's neighbours 0, 2 and 4 are all visited, so the nearest unvisited city is
-        # taken, 6; then 3 (nearer than 1), then 1. The brother starts at dad's city at the same position, 0 again.
+        # gx_very_greedy (VGX).
+        # Cities on a line at their own number.
+        # The sister starts at mom's 0; its neighbours in both parents are 2, 3, 5 and 6, and 2 is the nearest;
+        # from 2 the unvisited neighbours are 4 and 5 (4 is nearer); from 4, 1 and 5 (5);
+        # 5's neighbours 0, 2 and 4 are all visited, so the nearest unvisited city is taken, 6;
+        # then 3 (nearer than 1), then 1.
+        # The brother starts at dad's city at the same position, 0 again.
         # The numpy search for the nearest city (when numpy is installed) and the pure Python one agree.
         from pyevolve.perturbations import CrossoverG1DListTspPermutations as tsp
         for numpy_module in {tsp._numpy, None}:

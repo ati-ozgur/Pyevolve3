@@ -306,9 +306,10 @@ class SRXHelperTestCase(unittest.TestCase):
                 self.assertEqual((mom_list, dad_list), (mom.genomeList, dad.genomeList))
 
     def test_sub_tour_stops_at_copied_cities(self):
-        # The draws index the cities not yet copied. Mom's sub-tour from 4 grows 5, 3, 6, 2 (at most 5 cities);
-        # in dad, 8 sits between 3 and 5, both copied, so it stays alone; mom's sub-tour from 0 grows to 1 and 9
-        # but stops at 2 and 8; dad's last sub-tour is 7.
+        # The draws index the cities not yet copied.
+        # Mom's sub-tour from 4 grows 5, 3, 6, 2 (at most 5 cities);
+        # in dad, 8 sits between 3 and 5, both copied, so it stays alone;
+        # mom's sub-tour from 0 grows to 1 and 9 but stops at 2 and 8; dad's last sub-tour is 7.
         mom, dad = list(range(10)), [0, 3, 8, 5, 1, 2, 4, 6, 7, 9]
         with patch("pyevolve.perturbations.G1DListCrossoverSRX_Helper.rand_randint", side_effect=[4, 3, 0, 0]):
             sub_tours = srx_sub_tours(mom, dad, 5)

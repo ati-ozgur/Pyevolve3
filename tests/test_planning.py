@@ -73,8 +73,8 @@ class PlanningTspDistanceMatrixTestCase(TestCase):
                 self.assertEqual(matrix_dict[0, len(nodes) - 1], problem.get_weight(nodes[0], nodes[-1]))
 
     def test_run_tsp_scores_euc_2d_instances_with_tsplib_distances(self):
-        # The bundled optimal pcb442 tour is 50778 long with the TSPLIB (rounded) EUC_2D distances; run_tsp used
-        # unrounded Euclidean distances (50783.5) before
+        # The bundled optimal pcb442 tour is 50778 long with the TSPLIB (rounded) EUC_2D distances;
+        # run_tsp used unrounded Euclidean distances (50783.5) before
         coordinates, matrix_dict, matrix_list = _problem_distances("pcb442", None)
         text = (resources.files("pyevolve.planning") / "data" / "tsp" / "pcb442.opt.tour").read_text()
         tour = [int(token) - 1 for token in text.split("TOUR_SECTION")[1].split() if token.isdigit() and token != "0"]

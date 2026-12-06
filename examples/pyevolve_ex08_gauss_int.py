@@ -6,8 +6,7 @@ from pyevolve import GSimpleGA
 from pyevolve.perturbations.MutatorG1DList import G1DListMutatorIntegerGaussian
 
 
-# This function is the evaluation function, we want
-# to give high score to more zero'ed chromosomes
+# This function is the evaluation function, we want to give high score to more zero'ed chromosomes
 def eval_func(chromosome):
     score = 0.0
 
@@ -22,8 +21,8 @@ def run_main():
     # Genome instance
     genome = G1DList.G1DList(40)
 
-    # The gauss_mu and gauss_sigma is used to the Gaussian Mutator, but
-    # if you don't specify, the mutator will use the defaults
+    # The gauss_mu and gauss_sigma is used to the Gaussian Mutator,
+    # but if you don't specify, the mutator will use the defaults
     genome.setParams(rangemin=0, rangemax=10, gauss_mu=4, gauss_sigma=6)
     genome.mutator.set(G1DListMutatorIntegerGaussian)
 
@@ -35,8 +34,7 @@ def run_main():
     # ga.selector.set(Selectors.GRouletteWheel)
     ga.setGenerations(800)
 
-    # Do the evolution, with stats dump
-    # frequency of 10 generations
+    # Do the evolution, with stats dump frequency of 10 generations
     ga.evolve(freq_stats=150)
 
     # Best individual

@@ -4,8 +4,7 @@ from pyevolve.perturbations.CrossoverBinary import G2DBinaryStringXSingleHPoint
 from pyevolve.perturbations.MutatorBinary import G2DBinaryStringMutatorSwap
 
 
-# This function is the evaluation function, we want
-# to give high score to more zero'ed chromosomes
+# This function is the evaluation function, we want to give high score to more zero'ed chromosomes
 def eval_func(chromosome):
     score = 0.0
 
@@ -30,8 +29,7 @@ genome.mutator.set(G2DBinaryStringMutatorSwap)
 ga = GSimpleGA.GSimpleGA(genome)
 ga.setGenerations(200)
 
-# Do the evolution, with stats dump
-# frequency of 10 generations
+# Do the evolution, with stats dump frequency of 10 generations
 ga.evolve(freq_stats=10)
 
 # Best individual

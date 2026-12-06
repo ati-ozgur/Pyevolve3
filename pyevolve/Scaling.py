@@ -7,9 +7,9 @@
 import math
 import logging
 
-# The lowest score SaturatedScaling scales as it is. e^(-score) overflows below about -709.78, and fitness values
-# near the float limit overflow when summed (population average, roulette wheel); at -690 the fitness is about
-# -1e299, which leaves room for sums over populations of up to about 1e8 individuals.
+# The lowest score SaturatedScaling scales as it is. e^(-score) overflows below about -709.78,
+# and fitness values near the float limit overflow when summed (population average, roulette wheel);
+# at -690 the fitness is about -1e299, which leaves room for sums over populations of up to about 1e8 individuals.
 SATURATED_MIN_SCORE = -690.0
 
 
