@@ -72,6 +72,8 @@ POS is the same operator as the uniform order-based crossover (UOBX) as @cicirel
 Pyevolve3 had it twice, as POS and as UX (`G1DListCrossoverUX`, which kept a parent's cities where its coin was 0 rather than 1, with sister and brother swapped), so both gave the same pairs of children with the same probabilities.
 UX was removed in December 2026; `G1DListCrossoverPOS` replaces it.
 
+The position-based crossover (PBX) of Chips-n-Salsa, the library of @cicirello2023, is a different operator, from Barecke and Detyniecki (2007): it chooses cities rather than positions, and a chosen city takes its position from the other parent, so a child inherits most positions from both parents; Pyevolve3 does not have it.
+
 Up to December 2026, POS drew the number of positions uniformly from 1 to n - 1 and the positions from 1 to n - 1, so the city at position 0 always came from the other parent's order; results recorded before then used that draw.
 
 The code reproduces the example of @starkweather1991 (figure 7: positions 2, 3, 6 and 9, counted from 1, from Parent 1 give `a b c j h f d g i e`, our brother); `tests/test_crossovers_literature.py` checks it.
