@@ -42,6 +42,7 @@ PERMUTATION_CROSSOVERS = (
     order.G1DListCrossoverPPX,
     order.G1DListCrossoverUPPX,
     order.G1DListCrossoverPBX,
+    greedy.G1DListCrossoverDPX,
 )
 
 PERMUTATION_MUTATORS = (
@@ -516,6 +517,37 @@ class PBXKeepsSharedPositionsTestCase(unittest.TestCase):
                 random.seed(seed)
                 for child in order.G1DListCrossoverPBX(None, mom=mom, dad=dad, count=2):
                     self.assertEqual([child.genomeList[k] for k in shared], [mom.genomeList[k] for k in shared])
+
+
+class DPXKeepsSharedEdgesTestCase(unittest.TestCase):
+    """DPX: every edge both parents have is in both children, and identical tours give copies."""
+
+    def test_shared_edges_are_kept(self):
+        def edges(tour):
+            return {frozenset((tour[i - 1], tour[i])) for i in range(len(tour))}
+
+        for seed in range(150):
+            with self.subTest(seed=seed):
+                mom, dad = _random_parents(seed)
+                rng = random.Random(seed)
+                # dad: mom with a few segments reversed, so the parents share most of their edges
+                dad.genomeList = list(mom.genomeList)
+                for _ in range(rng.randint(1, 3)):
+                    i, j = sorted(rng.sample(range(len(mom) + 1), 2))
+                    dad.genomeList[i:j] = dad.genomeList[i:j][::-1]
+                shared = edges(mom.genomeList) & edges(dad.genomeList)
+                random.seed(seed)
+                for child in greedy.G1DListCrossoverDPX(None, mom=mom, dad=dad, count=2):
+                    self.assertLessEqual(shared, edges(child.genomeList))
+
+    def test_identical_parents_give_copies(self):
+        mom, dad = _random_parents(seed=5)
+        dad.genomeList = mom.genomeList[3:] + mom.genomeList[:3]
+        dad.genomeList.reverse()
+        with patch.object(greedy, "rand_randint", side_effect=AssertionError("no draw expected")):
+            sister, brother = greedy.G1DListCrossoverDPX(None, mom=mom, dad=dad, count=2)
+        self.assertEqual(sister.genomeList, mom.genomeList)
+        self.assertEqual(brother.genomeList, dad.genomeList)
 
 
 class IPMXIsPMXWithSortedSegmentTestCase(unittest.TestCase):

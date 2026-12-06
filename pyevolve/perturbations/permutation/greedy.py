@@ -1,9 +1,10 @@
-"""Distance-aware constructive permutation crossovers: GX (and VGX), IGX and SCX.
+"""Distance-aware constructive permutation crossovers: GX (and VGX), IGX, SCX and DPX.
 
-The child is built city by city, choosing among the parents' next cities by distance.
+GX, IGX and SCX build the child city by city, choosing among the parents' next cities by distance; DPX joins the fragments of the parents' shared edges by distance.
 They need ``distance_matrix_list`` set on the genome.
-"""
+"""  # noqa: E501
 
+from heapq import nsmallest
 from random import randint as rand_randint
 
 from ._common import _circular_links, _positions
@@ -305,5 +306,101 @@ def G1DListCrossoverSequentialConstructive(genome, **args):
         brother.resetStats()
         brother.genomeList = _scx_child(gDad.genomeList[0], gMom.genomeList, gDad.genomeList, distance_matrix_list,
                                         lowest_city)
+
+    return (sister, brother)
+
+
+def _dpx_fragments(tour, other_previous, other_next):
+    """Cut ``tour`` at every edge that the other tour does not have; return the fragments in the order of ``tour``.
+
+    Returns ``None`` when no edge is cut (both tours have the same edges).
+    """
+    size = len(tour)
+    cuts = [i for i in range(size) if tour[i - 1] not in (other_previous[tour[i]], other_next[tour[i]])]
+    if not cuts:
+        return None
+    return [[tour[i % size] for i in range(start, end)] for start, end in zip(cuts, cuts[1:] + [cuts[0] + size])]
+
+
+def _dpx_endpoints(fragments):
+    """The ends of the fragments in their order, first then last (a fragment of one city once)."""
+    return [city for fragment in fragments for city in (fragment[0], fragment[-1])[:min(len(fragment), 2)]]
+
+
+def _dpx_child(fragments, start, parent_links, distance_matrix_list):
+    """Join the fragments greedily into one tour, beginning with the fragment that ends in ``start``.
+
+    From the end of the tour so far, the nearest end of a fragment not yet in the tour is taken (the first in fragment order on a tie), provided that the edge to it is in neither parent; the fragment is then walked from that end to its other end.
+    If every such edge is in a parent, the nearest end is taken anyway (the one-pass DPX of Merz and Freisleben 2001, which does not backtrack).
+    The closing edge from the last city back to ``start`` is not checked either.
+    A city has at most four neighbours in the parents, so the allowed end is among the five nearest.
+    """  # noqa: E501
+    fragment_of = {}
+    for index, fragment in enumerate(fragments):
+        fragment_of[fragment[0]] = fragment_of[fragment[-1]] = index
+    ends = _dpx_endpoints(fragments)  # the ends of the unused fragments, in fragment order
+
+    def use(fragment):
+        ends.remove(fragment[0])
+        if len(fragment) > 1:
+            ends.remove(fragment[-1])
+
+    first = fragments[fragment_of[start]]
+    child = list(first) if first[0] == start else first[::-1]
+    use(first)
+    while ends:
+        current = child[-1]
+        distance = distance_matrix_list[current].__getitem__
+        neighbours = {links[current] for links in parent_links}
+        city = min(ends, key=distance)
+        if city in neighbours:
+            city = next((end for end in nsmallest(5, ends, key=distance) if end not in neighbours), city)
+        fragment = fragments[fragment_of[city]]
+        child.extend(fragment if fragment[0] == city else fragment[::-1])
+        use(fragment)
+    return child
+
+
+def _dpx(tour, other_links, parent_links, distance_matrix_list):
+    """One DPX child: ``tour`` cut where the other parent differs, rejoined from a random fragment end."""
+    fragments = _dpx_fragments(tour, *other_links)
+    if fragments is None:
+        return list(tour)
+    ends = _dpx_endpoints(fragments)
+    start = ends[rand_randint(0, len(ends) - 1)]
+    return _dpx_child(fragments, start, parent_links, distance_matrix_list)
+
+
+def G1DListCrossoverDPX(genome, **args):
+    """The distance preserving crossover (DPX) for G1DList.
+
+    The child keeps the edges the parents share and joins the fragments they leave greedily with new edges.
+    Mom's tour is cut at every edge that dad does not have; from a random end of a fragment, the tour so far is extended by the nearest end of an unused fragment whose edge to it is in neither parent (if there is none, by the nearest end anyway), until every fragment is used.
+    The brother is built the same way from dad, with a random end of his own: both parents have the same fragments, read in the order of the parent.
+    Parents with the same edges give copies of themselves, and no random number is drawn for them.
+    Freisleben, B. and Merz, P. (1996), A genetic local search algorithm for solving symmetric and asymmetric traveling salesman problems, IEEE ICEC 1996, 616-621; New genetic local search operators for the traveling salesman problem, PPSN IV, 890-899.
+    """  # noqa: E501
+    sister = None
+    brother = None
+    gMom = args["mom"]
+    gDad = args["dad"]
+
+    distance_matrix_list = gMom.internalParams.get("distance_matrix_list", None)
+    if distance_matrix_list is None:
+        raise ValueError("Distance matrix list is required for Distance Preserving Crossover (DPX)")
+
+    mom_links = _circular_links(gMom.genomeList)
+    dad_links = _circular_links(gDad.genomeList)
+    parent_links = mom_links + dad_links
+
+    if args["count"] >= 1:
+        sister = gMom.clone()
+        sister.resetStats()
+        sister.genomeList = _dpx(gMom.genomeList, dad_links, parent_links, distance_matrix_list)
+
+    if args["count"] == 2:
+        brother = gDad.clone()
+        brother.resetStats()
+        brother.genomeList = _dpx(gDad.genomeList, mom_links, parent_links, distance_matrix_list)
 
     return (sister, brother)

@@ -2,10 +2,10 @@
 title: Permutation crossovers
 ---
 
-This page and its 22 sub-pages, one per crossover (CX1 shares the CX page, UPMX the PMX page, UPPX the PPX page), explain how the permutation crossovers of Pyevolve3 work, for the Traveling Salesperson Problem (TSP) and other problems whose genome is a permutation (a tour, a schedule, a slab sequence).
+This page and its 23 sub-pages, one per crossover (CX1 shares the CX page, UPMX the PMX page, UPPX the PPX page), explain how the permutation crossovers of Pyevolve3 work, for the Traveling Salesperson Problem (TSP) and other problems whose genome is a permutation (a tour, a schedule, a slab sequence).
 Every description follows the code, including where it differs from the textbook version, and every example was produced by running the code.
 
-The crossovers live in the package `pyevolve.perturbations.permutation`, one module per family: `order` (OX, OX2, OX6, POS, MPX, HX, TPX, cut and crossfill, PPX, UPPX, PBX), `mapping` (PMX, EPMX, UPMX, PropMC), `cycle` (CX, CX1, ICX, CX2), `edge` (ERX), `greedy` (GX, IGX, SCX) and `subtour` (SRX, CSOX, CSRX).
+The crossovers live in the package `pyevolve.perturbations.permutation`, one module per family: `order` (OX, OX2, OX6, POS, MPX, HX, TPX, cut and crossfill, PPX, UPPX, PBX), `mapping` (PMX, EPMX, UPMX, PropMC), `cycle` (CX, CX1, ICX, CX2), `edge` (ERX), `greedy` (GX, IGX, SCX, DPX) and `subtour` (SRX, CSOX, CSRX).
 The package re-exports every crossover.
 `pyevolve.planning.CROSSOVERS` (from `pyevolve.planning.tsp_helper`) maps their short names (`"PMX"`, `"OX"`, ...) to the functions, and the experiments use those names.
 
@@ -25,7 +25,7 @@ The sister starts as a copy of mom and the brother as a copy of dad, but what ea
 The parents are never changed.
 Every child is a valid permutation of the parents' cities.
 
-The **distance-aware** crossovers (`DISTANCE_AWARE_CROSSOVERS`: GX, IGX, SCX, CSOX, SRX, CSRX) also need the distances between cities, set on the genome before the GA starts; they raise `ValueError` without them:
+The **distance-aware** crossovers (`DISTANCE_AWARE_CROSSOVERS`: GX, IGX, SCX, CSOX, SRX, CSRX, DPX) also need the distances between cities, set on the genome before the GA starts; they raise `ValueError` without them:
 
 ```python
 genome.setParams(distance_matrix_list=matrix)  # matrix[a][b] = distance from city a to city b
@@ -82,6 +82,7 @@ Where a crossover draws random numbers, the example fixes them (as the tests do)
 | [VGX](crossovers/gx.qmd#vgx-very-greedy-crossover) | GX with `gx_very_greedy` | the shortest of the parents' edges at each city | 1 start | yes | 20 |
 | [IGX](crossovers/igx.qmd) | `G1DListCrossoverIGX` | the nearest neighbour among the parents' neighbours | 1 start | yes | 13 |
 | [SCX](crossovers/scx.qmd) | `G1DListCrossoverSequentialConstructive` | the cheaper of the parents' next unvisited cities | none | yes | 10 |
+| [DPX](crossovers/dpx.qmd) | `G1DListCrossoverDPX` | the parents' shared edges, joined by new short edges | 1 start | yes | 785 |
 
 "ms per call" is the time of one call making both children of two random 3500-city parents (one machine, best of three).
 A GA makes about one call per two individuals per generation, so a crossover that takes 100 ms adds hours to a 1000-generation run on large instances.
@@ -92,7 +93,7 @@ The crossovers fall into five families:
 - **position-based** (CX, CX1, ICX, CX2, POS, OX2, PPX, UPPX, PBX, UPMX): keep cities at chosen positions (ICX and CX2 only use CX's cycles, PPX and UPPX only the parents' order)
 - **combined** (PropMC, CSOX): combine the children of other crossovers
 - **edge-based** (ERX, ER, SRX): keep which cities are next to each other
-- **distance-aware greedy** (GX, VGX, IGX, SCX): build the tour city by city, preferring the shorter edge
+- **distance-aware greedy** (GX, VGX, IGX, SCX, DPX): build the tour city by city, preferring the shorter edge (DPX joins the fragments of the parents' shared edges)
 
 ## Segment-based crossovers
 
@@ -132,13 +133,15 @@ The crossovers fall into five families:
 
 ## Distance-aware greedy crossovers
 
-These three build a child city by city, and at every step prefer the shorter edge that one of the parents offers.
-They use `distance_matrix_list` (see [How a crossover is called](#how-a-crossover-is-called)), and they usually give the shortest children: on the example, both GX children and SCX's sister are at least as short as mom (176), where most blind crossovers give 200 to 300.
+GX, VGX, IGX and SCX build a child city by city, and at every step prefer the shorter edge that one of the parents offers.
+DPX keeps the edges both parents share and joins the fragments they leave with new short edges, avoiding the parents' other edges; it was made for a GA that improves every child by local search.
+They use `distance_matrix_list` (see [How a crossover is called](#how-a-crossover-is-called)), and the first four usually give the shortest children: on the example, both GX children and SCX's sister are at least as short as mom (176), where most blind crossovers give 200 to 300.
 
 - [GX: greedy crossover](crossovers/gx.qmd): the shorter of the parents' next edges
 - [VGX: very greedy crossover](crossovers/gx.qmd#vgx-very-greedy-crossover): GX with `gx_very_greedy`, the nearest unvisited neighbour in either parent
 - [IGX: improved greedy crossover](crossovers/igx.qmd): the nearest neighbour among the parents' neighbours
 - [SCX: sequential constructive crossover](crossovers/scx.qmd): the cheaper of the parents' next unvisited cities
+- [DPX: distance preserving crossover](crossovers/dpx.qmd): the edges the parents share, the fragments they leave joined by the nearest end through an edge that is in neither parent
 
 ## Eight queens
 
@@ -151,7 +154,7 @@ They use `distance_matrix_list` (see [How a crossover is called](#how-a-crossove
 - **Which child gets what.**
   The sister starts as a copy of mom, but OX and POS put dad's segment or positions into her and OX2 builds her from dad, while PMX, OX6, TPX and most others keep mom's part.
 - **Speed.**
-  SRX takes about 110 ms per call on two random 3500-city parents, against 0.3 to 2 ms for HX, OX6, TPX, OX, CutCrossfill, MPX, EPMX and PMX.
+  DPX takes about 785 ms per call on two random 3500-city parents (7 ms on parents that share most of their edges, its intended use), SRX about 110 ms, against 0.3 to 2 ms for HX, OX6, TPX, OX, CutCrossfill, MPX, EPMX and PMX.
 
 ## Steel slab sequencing: direct and order mode
 

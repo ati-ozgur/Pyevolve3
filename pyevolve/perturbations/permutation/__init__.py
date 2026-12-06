@@ -1,6 +1,6 @@
 """Permutation crossovers for G1DList, for the TSP and related routing problems.
 
-One module per family: `order` (OX, OX2, OX6, POS, MPX, HX, TPX, cut and crossfill, PPX, UPPX, PBX), `mapping` (PMX, EPMX, UPMX, PropMC), `cycle` (CX, CX1, ICX, CX2), `edge` (ERX), `greedy` (GX, IGX, SCX) and `subtour` (SRX, CSOX, CSRX).
+One module per family: `order` (OX, OX2, OX6, POS, MPX, HX, TPX, cut and crossfill, PPX, UPPX, PBX), `mapping` (PMX, EPMX, UPMX, PropMC), `cycle` (CX, CX1, ICX, CX2), `edge` (ERX), `greedy` (GX, IGX, SCX, DPX) and `subtour` (SRX, CSOX, CSRX).
 Every crossover is re-exported here, so ``from pyevolve.perturbations.permutation import G1DListCrossoverPMX`` works.
 To mock a crossover's random draws, patch the ``rand_*`` names of its family module, e.g. ``pyevolve.perturbations.permutation.order.rand_randint``.
 
@@ -15,7 +15,12 @@ A crossover reads the parents' tours from ``genomeList`` and returns ``(sister, 
 
 from .cycle import G1DListCrossoverCX1, G1DListCrossoverCX2, G1DListCrossoverCycle, G1DListCrossoverICX
 from .edge import G1DListCrossoverEdge
-from .greedy import G1DListCrossoverGreedy, G1DListCrossoverIGX, G1DListCrossoverSequentialConstructive
+from .greedy import (
+    G1DListCrossoverDPX,
+    G1DListCrossoverGreedy,
+    G1DListCrossoverIGX,
+    G1DListCrossoverSequentialConstructive,
+)
 from .mapping import (
     UPMX_DEFAULT_U,
     G1DListCrossoverEPMX,
@@ -48,6 +53,7 @@ __all__ = [
     "G1DListCrossoverCX2",
     "G1DListCrossoverCutCrossfill",
     "G1DListCrossoverCycle",
+    "G1DListCrossoverDPX",
     "G1DListCrossoverEPMX",
     "G1DListCrossoverEdge",
     "G1DListCrossoverGreedy",

@@ -1,0 +1,112 @@
+# DPX: distance preserving crossover
+
+Part of [Permutation crossovers](../permutation_crossovers.qmd), distance-aware greedy family.
+
+| | |
+|---|---|
+| name in `pyevolve.planning.CROSSOVERS` | `"DPX"` |
+| function | `G1DListCrossoverDPX` |
+| what a child keeps | the edges both parents share, joined by new short edges |
+| random draws | 1 start per child |
+| needs distances | yes |
+| time per call (two 3500-city parents) | 785 ms for random parents, 7 ms for parents that share most edges |
+
+## How it works
+
+DPX keeps exactly the edges that the two parents share and replaces all the others with new edges, found greedily.
+The distance between two tours is the number of edges of one that are not in the other; DPX aims at a child that is as far from each parent as the parents are from each other, hence its name.
+
+1. Mom's tour is cut at every edge that dad does not have (in either direction).
+   This leaves fragments: runs of cities joined by shared edges, some of them single cities.
+2. The child starts with the fragment at a random fragment end, walked from that end to its other end.
+3. From the last city of the child, DPX looks at the ends of the fragments not yet in the child and takes the nearest one whose edge to the last city is in neither parent (a tie goes to the end that comes first in mom).
+   The fragment is added from that end to its other end.
+4. Step 3 repeats until every fragment is in the child.
+
+If at step 3 every edge to a free fragment end is in a parent, DPX takes the nearest end anyway.
+Nor is the closing edge, from the last city back to the first, checked.
+In those cases a parent edge gets into the child and the child is one edge closer to that parent.
+@merz2001 call this the one-pass DPX: avoiding it needs backtracking, which they found rare and not worth its time, and they used the one-pass version in their experiments.
+
+The brother is built the same way from dad, from a random fragment end of his own.
+Both parents have the same fragments, as the shared edges are the same; dad only lists them in his order, which decides the ties.
+Parents with the same edges (the same tour, perhaps from another city or in the other direction) give copies of themselves, and no random number is drawn.
+
+DPX needs the distances between the cities: `distance_matrix_list` on the genome (see [How a crossover is called](../permutation_crossovers.qmd#how-a-crossover-is-called)); it raises `ValueError` without it.
+
+```{mermaid}
+flowchart TD
+  A["cut mom at every edge<br>dad does not have"] --> B["start with the fragment<br>at a random fragment end"]
+  B --> C["from the last city: the nearest free fragment end<br>whose edge is in neither parent<br>(none: the nearest free end)"]
+  C --> D["add its fragment,<br>from that end to the other"]
+  D --> E{"fragments left?"}
+  E -- yes --> C
+  E -- no --> F["child"]
+```
+
+## Example
+
+The example crosses the two parents of the [running example](../permutation_crossovers.qmd#the-running-example), with the distances of the running example (10 times the Euclidean distance, rounded):
+
+| | tour | length |
+|---|---|---:|
+| mom | `1 2 3 4 5 6 7 8` | 176 |
+| dad | `3 7 5 1 6 8 2 4` | 274 |
+
+The parents share a single edge, 3-4, so mom falls into the fragments `1`, `2`, `3 4`, `5`, `6`, `7` and `8`, and the parents are at distance 7.
+With the sister starting at fragment end 4 (the table lists the free fragment ends by distance; "parent" marks an edge that is in a parent):
+
+| last city | free fragment ends (distance) | added |
+|---|---|---|
+| 3 | 2 (22, parent), 8 (22), 5 (32), 1 (41), 7 (41, parent), 6 (42) | `8` |
+| 8 | 2 (20, parent), 7 (20, parent), 5 (22), 6 (22, parent), 1 (28, parent) | `5` |
+| 5 | 6 (20, parent), 7 (36, parent), 2 (41), 1 (50, parent) | `2` |
+| 2 | 1 (20, parent), 7 (28), 6 (41) | `7` |
+| 7 | 1 (20), 6 (22, parent) | `1` |
+| 1 | 6 (41, parent) | `6`, the only end left |
+
+The first fragment is `3 4`, walked from 4, so the child starts `4 3`.
+The last step has to take 6, although 1-6 is an edge of dad.
+
+With the brother starting at fragment end 8 of dad's fragments (the same fragments, listed `7`, `5`, `1`, `6`, `8`, `2`, `4 3`), he goes 8, 5, `3 4`, 6, 2, 7, 1, and his closing edge 1-8 is an edge of mom:
+
+| | tour | length | distance to mom | distance to dad |
+|---|---|---:|---:|---:|
+| sister | `4 3 8 5 2 7 1 6` | 237 | 7 | 6 |
+| brother | `8 5 3 4 6 2 7 1` | 234 | 6 | 7 |
+
+These are the children of `random.seed(4)`.
+Both are longer than mom: with a single shared edge, DPX throws almost all of mom's good edges away.
+It was made for parents that are local optima, which share most of their edges, and for a GA that improves every child by local search.
+
+## What it is good for
+
+DPX was designed for a genetic local search: in @freisleben1996icec and @freisleben1996ppsn, every tour of the population is a local optimum of the Lin-Kernighan heuristic, two parents are chosen at random, and the child of DPX is improved by Lin-Kernighan again.
+Local optima of the TSP share many edges and lie about as far from each other as from the global optimum, which is why the papers want a child at the same distance from both parents: far enough to leave the basin of attraction of a parent, but in the region the parents span.
+Choosing new edges that are in neither parent makes the local search less likely to fall back into one of the parents' local optima.
+With this setup @freisleben1996ppsn found the optimum of lin318, att532, rat783 and fl1400 and came within one unit of it on pcb1173, with population 20 and at most 200 generations.
+
+Without local search DPX is a different operator.
+On random parents, which share almost no edges, nearly every city is a fragment of its own and DPX builds a nearest-neighbour tour: on random tours of 100 and 1000 cities, its children were on average 22 % and 6 % of their parents' length, against 55 to 58 % with [IGX](igx.qmd) and 89 to 90 % with [GX](gx.qmd).
+So it shortens a random population in a few generations, but the children of any two parents are nearest-neighbour tours, and the population loses its diversity quickly; it needs mutation or local search.
+
+It is fast when the parents share most of their edges (7 ms per call on 3500 cities), and slow on random parents (785 ms), as each step looks at every free fragment end.
+
+## Other versions
+
+The papers build one child, from parent 1; Pyevolve3 builds two, the sister from mom's fragments and the brother from dad's.
+They do not say how ties are broken; here the first fragment end in the parent's order wins.
+They choose "a city" at random as the start of the reconnection, and their example starts at city 6, the end of fragment `0 6`; here the start is a random fragment end, so a city inside a fragment cannot be the start.
+
+@freisleben1996icec also give a DPX for the asymmetric TSP, whose reconnection respects the direction of the edges; it is not implemented.
+@merz2001 compare DPX with MPX, mutation and their own generic greedy recombination (also called GX, but not the [GX](gx.qmd) of Grefenstette et al.) in memetic algorithms with 2-opt or Lin-Kernighan local search; the generic greedy recombination with a good setting did best, and DPX was close, best on fl1577 with Lin-Kernighan.
+
+The code reproduces the example of @freisleben1996icec and @freisleben1996ppsn (figure 3 and figure 2: parents `5 3 9 1 2 8 0 6 7 4` and `1 2 5 3 9 4 8 6 0 7`, fragments `5 3 9`, `1 2`, `8`, `0 6`, `7`, `4`, start 6, child `6 0 5 3 9 8 7 2 1 4`), and the case of @merz2001 in which the closing edge (4, 5) is an edge of parent A (child `5 3 9 7 8 1 2 0 6 4`); `tests/test_crossovers_literature.py` checks both.
+The papers give no distances, only which city is nearest at each step, so the tests set those pairs of cities close together.
+
+## References
+
+The distance preserving crossover was proposed by @freisleben1996icec and @freisleben1996ppsn; @merz2001 describe the one-pass version used here.
+
+::: {#refs}
+:::

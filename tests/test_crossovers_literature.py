@@ -586,3 +586,36 @@ class PBXLiteratureTestCase(TestCase):
         self.assertEqual(sister, [5, 2, 1, 4, 3, 0])
         self.assertEqual(brother, [4, 5, 3, 2, 1, 0])
 
+
+def _dpx(start, near):
+    """The DPX sister of the parents of Freisleben and Merz (1996), Fig. 2, from fragment end ``start``.
+
+    The papers give no coordinates, only which city is nearest; ``near`` lists the pairs of cities at distance 1, all other pairs are at distance 100.
+    """  # noqa: E501
+    distances = [[100] * 10 for _ in range(10)]
+    for a, b in near:
+        distances[a][b] = distances[b][a] = 1
+    mom, dad = _genome([5, 3, 9, 1, 2, 8, 0, 6, 7, 4]), _genome([1, 2, 5, 3, 9, 4, 8, 6, 0, 7])
+    mom.setParams(distance_matrix_list=distances)
+    # the fragments of mom are 5 3 9 - 1 2 - 8 - 0 6 - 7 - 4, so the fragment ends are 5 9 1 2 8 0 6 7 4
+    with patch.object(greedy, "rand_randint", return_value=[5, 9, 1, 2, 8, 0, 6, 7, 4].index(start)):
+        sister, _ = greedy.G1DListCrossoverDPX(None, mom=mom, dad=dad, count=1)
+    return sister.genomeList
+
+
+class DPXLiteratureTestCase(TestCase):
+    """DPX keeps the shared edges and joins the fragments by the nearest fragment end not linked to it in a parent."""
+
+    def test_freisleben_merz_1996_figure_2(self):
+        # From city 6: 0 is joined to 5 (8 and 7 are its neighbours in the parents),
+        # then 9 to 8 (of 2, 8, 7), and so on.
+        self.assertEqual(_dpx(6, [(0, 5), (9, 8), (8, 7)]), [6, 0, 5, 3, 9, 8, 7, 2, 1, 4])
+
+    def test_merz_freisleben_2001_closing_edge_from_a_parent(self):
+        # Edges (2, 0), (6, 4), (7, 8), (7, 9) and (1, 8) are inserted, and the closing edge (4, 5) is one of parent A:
+        # the one-pass DPX keeps it, so the child is at distance 5 from parent A and 6 from parent B.
+        self.assertEqual(_dpx(5, [(9, 7), (7, 8), (2, 0)]), [5, 3, 9, 7, 8, 1, 2, 0, 6, 4])
+
+    def test_every_join_in_a_parent(self):
+        # From 4 only 8 is left, and (4, 8) is an edge of parent 2: it is taken anyway.
+        self.assertEqual(_dpx(7, [(7, 9), (5, 6), (0, 1)]), [7, 9, 3, 5, 6, 0, 1, 2, 4, 8])

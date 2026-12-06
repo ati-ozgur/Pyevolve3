@@ -52,6 +52,16 @@ What's new on the release 0.8:
 > OX2 and POS choose each position with probability `u`, the genome parameter `ox2_u` or `pos_u` (default 0.5), as in
 > Cicirello (2023). With the default they draw one coin per position as before, so their children do not change.
 
+**New: DPX, the distance preserving crossover of Freisleben and Merz**
+
+> `G1DListCrossoverDPX` (`"DPX"` in `pyevolve.planning.CROSSOVERS`, now 27 crossovers, and in
+> `DISTANCE_AWARE_CROSSOVERS`) is the distance preserving crossover of Freisleben and Merz (1996): it keeps the edges
+> both parents share and joins the fragments they leave from a random fragment end, each time to the nearest free
+> fragment end whose edge is in neither parent (the nearest one anyway if there is none, the one-pass DPX of Merz and
+> Freisleben 2001). It was made for a GA that improves every child by local search; on random parents it builds
+> nearly a nearest-neighbour tour. The examples that compare every crossover and the benchmark of example 16 (now
+> 2700 runs) include it.
+
 **New: PBX, the position-based crossover of Barecke and Detyniecki**
 
 > `G1DListCrossoverPBX` (`"PBX"` in `pyevolve.planning.CROSSOVERS`, now 26 crossovers) is the strict position based
