@@ -23,7 +23,7 @@ Ask for both PDFs before implementing.
 
 ## From Ismkhan and Zamanifar (2013)
 
-Ismkhan and Zamanifar, "Study of Some Recent Crossovers Effects on Speed and Accuracy of Genetic Algorithm, Using Symmetric Travelling Salesman Problem", *International Journal of Computer Applications* 80(6), 1-6, 2013 ([arXiv:1504.02590](https://arxiv.org/abs/1504.02590), `recentcrossovers` in `docs/source/references.bib`) compares nine crossovers on eil51, eil76 and kroA100.
+Ismkhan and Zamanifar, "Study of Some Recent Crossovers Effects on Speed and Accuracy of Genetic Algorithm, Using Symmetric Travelling Salesman Problem", *International Journal of Computer Applications* 80(6), 1-6, 2013 ([arXiv:1504.02590](https://arxiv.org/abs/1504.02590), `recentcrossovers` in `docs/source/references.bib`) compares nine crossovers in a GA with 2-opt and 3-opt local search on six TSPLIB instances (eil51, eil76, kroA100, kroA200, a280 and lin318; the text also names eil101, which Table 1 does not report).
 PMX, EPMX, VGX (`GX` with `gx_very_greedy`), DPX (`DPX`, Freisleben and Merz 1996) and GSX-0, GSX-1 and GSX-2 (`GSX` with `gsx_version`, Nguyen et al. 2002; Ismkhan and Zamanifar's reference [9] for GSX-2 is in fact Freisleben and Merz) are implemented (December 2026); these are not.
 
 ### Still to do
