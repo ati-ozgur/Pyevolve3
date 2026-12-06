@@ -551,6 +551,35 @@ class DPXKeepsSharedEdgesTestCase(unittest.TestCase):
         self.assertEqual(brother.genomeList, dad.genomeList)
 
 
+class MPXSJXTestCase(unittest.TestCase):
+    """MPX with ``mpx_sjx`` (SJX) gives valid tours, with segments of any length."""
+
+    def test_valid_tours_and_any_length(self):
+        longer_than_mpx = 0
+        for seed in range(150):
+            with self.subTest(seed=seed):
+                mom, dad = _random_parents(seed, min_size=2)
+                mom.setParams(mpx_sjx=True)
+                draws = []
+
+                def randint(low, high):
+                    draws.append((low, high, random.randint(low, high)))
+                    return draws[-1][2]
+
+                random.seed(seed)
+                with patch.object(order, "rand_randint", side_effect=randint):
+                    sister, brother = order.G1DListCrossoverMPX(None, mom=mom, dad=dad, count=2)
+                (_, _, start), (_, _, length) = draws
+                self.assertEqual(draws[0][:2], (0, len(mom) - 1))
+                self.assertEqual(draws[1][:2], (1, len(mom) - start))
+                self.assertEqual(sister.genomeList[:length], mom.genomeList[start:start + length])
+                self.assertEqual(brother.genomeList[:length], dad.genomeList[start:start + length])
+                for child in (sister, brother):
+                    self.assertEqual(sorted(child.genomeList), sorted(mom.genomeList))
+                longer_than_mpx += length > len(mom) // 2
+        self.assertGreater(longer_than_mpx, 0)
+
+
 class GSXVersionsTestCase(unittest.TestCase):
     """GSX-0 and GSX-1 (``gsx_version``) give valid tours too, and other versions are refused."""
 

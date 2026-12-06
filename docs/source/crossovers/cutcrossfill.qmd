@@ -74,6 +74,8 @@ That version keeps the run of the other parent that follows the cut, where Davis
 Pyevolve3 keeps Davis's version as the default and has theirs with `cutcrossfill_after_cut=True`.
 
 The code reproduces the example of @davis1985: `3 1 2 6 4 5`, broken after its second member and crossed with `4 1 6 5 2 3`, gives `3 1 4 6 5 2`; with `cutcrossfill_after_cut=True` it reproduces the eight-queens example of @eiben2002: `1 3 5 2 6 4 7 8` and `8 7 6 5 4 3 2 1`, cut after the third value, give `1 3 5 4 2 8 7 6` and `8 7 6 2 4 1 3 5` (by default `1 3 5 8 7 6 4 2` and `8 7 6 1 3 5 2 4`); `tests/test_crossovers_literature.py` checks both.
+It also reproduces the order based crossover (OBX) of @soke2004 (a GA for two-dimensional cutting, parents `1 2 3 4 5 6 7 8 9 10` and `9 10 1 3 2 4 6 8 7 5`): cut point 4 gives `1 2 3 4 9 10 6 8 7 5`.
+On their 29-piece cutting problem, OBX left the least waste of six crossovers (0.0598, against 0.0992 for SJX, the [MPX](mpx.qmd#sjx-stefan-jakobs-crossover) variant).
 
 ## References
 

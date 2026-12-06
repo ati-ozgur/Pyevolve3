@@ -99,6 +99,7 @@ With more they differ: for the example of @cicirello2023, parents `0 1 2 3 4 5` 
 [ICX](icx.qmd), the improved cycle crossover of @hussain2018, follows the same cycles but writes each one down as a run of cities in the order it is followed, so it keeps no positions; [CX2](cx2.qmd) of @hussain2017 deals every third city of a cycle to each child.
 
 The code reproduces both children of the Apache Commons Math example (`8 1 2 3 4 5 6 7 9 0` and `0 4 7 3 6 2 5 1 8 9`, three cycles) and the child of @starkweather1991 (figure 6: `c b a d e f g h i j`, two cycles); `tests/test_crossovers_literature.py` checks them.
+It also reproduces the cycle crossover of @soke2004 (a GA for two-dimensional cutting, parents `1 2 3 4 5 6 7 8 9 10` and `9 10 1 3 2 4 6 8 7 5`), whose child takes the cycle 1, 9, 7, 6, 4, 3 from the father and the rest from the mother, `1 10 3 4 2 6 7 8 9 5`; CX1 from position 0 gives the same child.
 
 ## CX1: one random cycle
 

@@ -675,3 +675,51 @@ class GSXLiteratureTestCase(TestCase):
         self.assertEqual(_gsx("ABCDEFG", "GFEDCBA", "B", 1), "AGFEDBC")
         self.assertEqual(_from(_gsx("ABCDEFG", "GFEDCBA", "B", 2), "A"), "ABCDEFG")
 
+
+class SokeBingul2004LiteratureTestCase(TestCase):
+    """The six crossovers of Söke and Bingül (2004), on their parents: father (Baba) 1-10, mother (Anne) as below.
+
+    The paper builds one child from the father and the mother; under their names: OBX is CutCrossfill, CX is CX (and CX1 from position 0), LX is OX6, PMX is PMX, UX is OX2 and SJX is MPX with ``mpx_sjx``.
+    """  # noqa: E501
+
+    FATHER, MOTHER = list(range(1, 11)), [9, 10, 1, 3, 2, 4, 6, 8, 7, 5]
+
+    def test_figure_1_obx_is_cutcrossfill(self):
+        # Cut point 4: the father's first genes 1 2 3 4, then the mother's other genes in her order.
+        sister, _ = _cross(order.G1DListCrossoverCutCrossfill, self.FATHER, self.MOTHER, [4])
+        self.assertEqual(sister, [1, 2, 3, 4, 9, 10, 6, 8, 7, 5])
+
+    def test_figure_2_cx(self):
+        # The cycle from the father's first gene takes 1, 9, 7, 6, 4, 3 at their places, the rest come from the mother.
+        # The figure is garbled in the PDF; the text gives the genes.
+        for crossover, draws in ((cycle.G1DListCrossoverCycle, []), (cycle.G1DListCrossoverCX1, [0])):
+            sister, _ = _cross(crossover, self.FATHER, self.MOTHER, draws)
+            self.assertEqual(sister, [1, 10, 3, 4, 2, 6, 7, 8, 9, 5])
+
+    def test_figure_3_lx_is_ox6(self):
+        # Cut points 3 and 6: the father's 4 5 6 in place, the mother's other genes in her order around them.
+        sister, _ = _cross(order.G1DListCrossoverOX6, self.FATHER, self.MOTHER, [3, 6])
+        self.assertEqual(sister, [9, 10, 1, 4, 5, 6, 3, 2, 8, 7])
+
+    def test_figure_4_pmx(self):
+        # Cut points 2 and 6: the father's 3 4 5 6, the mother's genes elsewhere, her 6 and 5 replaced by 1 and 2.
+        sister, _ = _cross(mapping.G1DListCrossoverPMX, self.FATHER, self.MOTHER, [2, 6])
+        self.assertEqual(sister, [9, 10, 3, 4, 5, 6, 1, 8, 7, 2])
+
+    def test_figure_5_ux_is_ox2(self):
+        # The father's genes at positions 1, 4, 7, 8, 9 (counted from 1) are rewritten in the mother's order.
+        # OX2 keeps dad and chooses positions of mom: the father is dad, and mom's positions of those genes are chosen.
+        chosen = {self.MOTHER.index(gene) for gene in (1, 4, 7, 8, 9)}
+        coins = [int(position in chosen) for position in range(10)]
+        sister, _ = _cross(order.G1DListCrossoverOX2, self.MOTHER, self.FATHER, coins)
+        self.assertEqual(sister, [9, 2, 3, 1, 5, 6, 4, 8, 7, 10])
+
+    def test_figure_6_sjx_is_mpx_sjx(self):
+        # p = 2 and q = 4: the father's 4 genes from his third, 3 4 5 6, then the mother's other genes in her order.
+        mom, dad = _genome(self.FATHER), _genome(self.MOTHER)
+        mom.setParams(mpx_sjx=True)
+        with patch.object(order, "rand_randint", side_effect=[2, 4]) as randint:
+            sister, _ = order.G1DListCrossoverMPX(None, mom=mom, dad=dad, count=1)
+        self.assertEqual(sister.genomeList, [3, 4, 5, 6, 9, 10, 1, 2, 8, 7])
+        self.assertEqual([call.args for call in randint.call_args_list], [(0, 9), (1, 8)])
+

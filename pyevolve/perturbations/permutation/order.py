@@ -179,8 +179,10 @@ def G1DListCrossoverMPX(genome, **args):
     A random segment of the donor, from 10 to n // 2 cities long (n // 2 on tours shorter than 20 cities), is put at the front of the child, and the other cities follow in the receiver's order.
     The sister has mom's segment and dad's order, the brother dad's segment, from the same positions, and mom's order.
     The length is drawn first, then the start of the segment, from 0 to n - length.
+    With the genome parameter ``mpx_sjx`` set (``genome.setParams(mpx_sjx=True)``), it is the Stefan Jakobs crossover (SJX) as Söke and Bingül (2004) describe it: the start ``p`` is drawn first, from 0 to n - 1, then the length ``q``, from 1 to n - p, so the segment can have any length.
 
     Reference: H. Mühlenbein, M. Gorges-Schleuter and O. Krämer, Evolution algorithms in combinatorial optimization, Parallel Computing 7 (1988) 65-85.
+    SJX: A. Söke and Z. Bingül, Genetik algoritmaların farklı çaprazlama teknikleriyle iki boyutlu kesme problemlerine uygulanışı, Politeknik Dergisi 7(1) (2004) 1-10; S. Jakobs, On genetic algorithms for the packing of polygons, European Journal of Operational Research 88 (1996) 165-181.
     """  # noqa: E501
 
     sister = None
@@ -191,6 +193,10 @@ def G1DListCrossoverMPX(genome, **args):
 
     if listSize < 2:
         indexs = range(listSize)
+    elif gMom.getParam("mpx_sjx", False):
+        start = rand_randint(0, listSize - 1)
+        length = rand_randint(1, listSize - start)
+        indexs = range(start, start + length)
     else:
         longest = listSize // 2
         length = rand_randint(min(10, longest), longest)

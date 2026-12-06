@@ -52,6 +52,13 @@ What's new on the release 0.8:
 > OX2 and POS choose each position with probability `u`, the genome parameter `ox2_u` or `pos_u` (default 0.5), as in
 > Cicirello (2023). With the default they draw one coin per position as before, so their children do not change.
 
+**New: `mpx_sjx`, the Stefan Jakobs crossover**
+
+> With the genome parameter `mpx_sjx`, MPX is the Stefan Jakobs crossover (SJX) as Söke and Bingül (2004) describe
+> it: a segment of any length, from a random start, goes to the front of the child, and the rest follow in the other
+> parent's order. Without it MPX does not change. The literature tests now also reproduce the worked examples of
+> Söke and Bingül for CutCrossfill (their OBX), CX, OX6 (LX), PMX and OX2 (UX).
+
 **New: GSX, the greedy subtour crossover**
 
 > `G1DListCrossoverGSX` (`"GSX"` in `pyevolve.planning.CROSSOVERS`, now 28 crossovers) grows a subtour from a random
