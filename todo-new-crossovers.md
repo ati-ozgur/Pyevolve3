@@ -142,5 +142,4 @@ Every reference of Table 6, to check for crossover operators to add; the details
 The permutation crossovers of Cicirello's Java library Chips-n-Salsa (package `org.cicirello.search.operators.permutations`, <https://chips-n-salsa.cicirello.org/>), described and compared in Cicirello (2023) (`cicirello2023` in `docs/source/references.bib`).
 Already implemented: OX (`OX` with `ox_read_from_start`), CX (`CX1`), edge recombination (`ERX` with `erx_plain`), enhanced edge recombination (`ERX`), NWOX (`OX6`), OX2 (`OX2`, `u` as `ox2_u`), PMX (`PMX`), UPMX (`UPMX`), PPX (`PPX`), UPPX (`UPPX`), PBX (`PBX`) and UOBX (`POS`, `u` as `pos_u`).
 
-- **Check PPX and UPPX against Bierwirth, Mattfeld and Kopfer (1996)** (`bierwirth1996`, Springer, doi:10.1007/3-540-61723-X_995), which we could not get: they follow Cicirello (2023), Chips-n-Salsa and, for UPPX, Chen (1999).
-  In particular, how the paper draws the two points of the two-point version (here two positions from 0 to n - 1, possibly equal).
+Nothing from this library is left; PPX and UPPX were checked against Bierwirth, Mattfeld and Kopfer (1996) in December 2026.

@@ -64,6 +64,9 @@ If the two positions are equal, one city comes from the other parent; if they ar
 
 A city is always appended after the cities placed before it, and each parent is read from the left, so every pair of cities in a child is in the order one of the parents has it, and a pair that both parents have in the same order keeps that order.
 That is what matters in scheduling, where a job's position relative to the others (which comes first) decides the cost, and where precedence constraints shared by the parents should not be broken; @bierwirth1996 designed PPX for the job shop.
+On five easy job shop instances of 50 jobs and 10 machines (a simple GA with population 500, 100 generations, crossover rate 0.6 and no mutation, 10 runs each), their schedules were 1.62 % above the optimum on average with PPX, 4.01 % with a generalized PMX and 12.63 % with a generalized OX.
+Measured by the precedences between operations on the same machine, the distances of a PPX child to its two parents added up exactly to the distance between the parents: it passes on precedences and introduces none of its own, while the other two do.
+They expect a more disruptive crossover to do better on harder instances, where selection leads the search into local optima.
 In the landscape analysis of @cicirello2023, PPX beat mutation alone on precedences but on no other feature: it breaks many edges and keeps few positions; on directed edges it only began to beat mutation alone in long runs.
 @chen1999, on flow shops with sequence-dependent set-up times and earliness and tardiness costs, found its results about ten times worse than those of the uniform order-based crossover ([POS](pos.qmd)) when starting from random sequences; his explanation is that it keeps every precedence the parents share, so it converges early on those of the random first population.
 When precedence constraints from a heuristic restricted the search (and were not too tight), PPX converged much faster and was about 40 % better within his budget of 200,000 solutions, though given enough time the uniform order-based crossover could still catch up.
@@ -72,13 +75,17 @@ When precedence constraints from a heuristic restricted the search (and were not
 
 | version | which parent gives the next city | children | in Pyevolve3 |
 |---|---|---|---|
-| two-point, @bierwirth1996 as @cicirello2023 and Chips-n-Salsa describe it | the other parent between two drawn positions | 1 in the paper, 2 here and in Chips-n-Salsa | **PPX** (this page) |
+| two-point, @bierwirth1996 (figure 4); @cicirello2023, Chips-n-Salsa | the other parent between two drawn positions | 1 in the paper, 2 here and in Chips-n-Salsa | **PPX** (this page) |
 | uniform, @bierwirth1996; @chen1999 | a coin per step | 1 in the paper, 2 here and in Chips-n-Salsa | [UPPX](#uppx-uniform-precedence-preservative-crossover) |
 
 @bierwirth1996 call both versions PPX; @cicirello2023 calls the uniform one UPPX.
-We could not get the paper: the description here follows @cicirello2023 and the `PrecedencePreservativeCrossover` and `UniformPrecedencePreservativeCrossover` of Chips-n-Salsa, and for the uniform version also @chen1999.
+@bierwirth1996 describe PPX by a vector of 1s and 2s, filled at random, which says which parent gives each next gene; a gene drawn from one parent is deleted from the other.
+Their figure 4 uses the vector in a two-point fashion (the parent changes twice), and they add that the choices may also change at random, which is the uniform version.
+They say neither how the two points are drawn nor how likely each parent is in the uniform version.
+Here, as in the `PrecedencePreservativeCrossover` of Chips-n-Salsa, two positions are drawn from 0 to n - 1, so the steps may also start or end with the other parent and change parent fewer than twice.
+Their genes are job numbers, each repeated once per operation of the job (the k-th occurrence of a job is its k-th operation), and a drawn gene deletes its first occurrence in the other parent; on a permutation without repetition, such as a tour, that is the operator here.
 
-The code reproduces the example of @cicirello2023 and Chips-n-Salsa (parents `7 6 5 4 3 2 1 0` and `0 1 2 3 4 5 6 7` with positions 3 and 5 give `7 6 5 0 1 2 4 3` and `0 1 2 7 6 5 3 4`); `tests/test_crossovers_literature.py` checks it.
+The code reproduces figure 4 of @bierwirth1996 (parents `3 2 2 2 3 1 1 1 3` and `1 1 3 2 2 1 2 3 3` with the vector `1 1 2 2 2 2 1 1 1` give `3 2 1 1 2 1 2 3 3`, when the k-th occurrence of each job number is made a city of its own) and the example of @cicirello2023 and Chips-n-Salsa (parents `7 6 5 4 3 2 1 0` and `0 1 2 3 4 5 6 7` with positions 3 and 5 give `7 6 5 0 1 2 4 3` and `0 1 2 7 6 5 3 4`); `tests/test_crossovers_literature.py` checks them.
 `tests/test_permutation_invariants.py` checks that every pair of cities in a child is in the order of one of the parents.
 
 ## UPPX: uniform precedence preservative crossover
@@ -98,7 +105,7 @@ UPPX is the uniform version of PPX: a random number per step, not two positions,
 2. At each step the sister appends the first city she does not have yet of mom (her own parent) or of dad.
 
 The brother uses the same draws with the parents swapped: his own parent is dad.
-@bierwirth1996 draw a random vector of 1s and 2s, both equally likely, and make one child; @cicirello2023 make two and add `u`, which they suggest tuning: with `u` far from ½ a child takes longer runs of cities from one parent, which keeps more edges.
+@bierwirth1996 make one child and give no probability; @cicirello2023 make two and add `u`, which they suggest tuning: with `u` far from ½ a child takes longer runs of cities from one parent, which keeps more edges.
 
 ```python
 genome.setParams(uppx_u=0.7)  # 70 % of the steps from the child's own parent

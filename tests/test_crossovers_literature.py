@@ -522,6 +522,18 @@ class PPXLiteratureTestCase(TestCase):
             self.assertEqual(brother, [0, 1, 2, 7, 6, 5, 3, 4])
 
 
+    def test_bierwirth_1996_figure_4(self):
+        # Job numbers repeat once per operation: the k-th occurrence of job j becomes city 10 * j + k.
+        # Parent 1 3 2 2 2 3 1 1 1 3, parent 2 1 1 3 2 2 1 2 3 3 and the vector 1 1 2 2 2 2 1 1 1 (steps 2 to 5):
+        # the offspring is 3 2 1 1 2 1 2 3 3.
+        def operations(jobs):
+            return [10 * job + jobs[:k + 1].count(job) for k, job in enumerate(jobs)]
+
+        mom, dad = operations([3, 2, 2, 2, 3, 1, 1, 1, 3]), operations([1, 1, 3, 2, 2, 1, 2, 3, 3])
+        sister, _ = _cross(order.G1DListCrossoverPPX, mom, dad, [2, 5])
+        self.assertEqual([city // 10 for city in sister], [3, 2, 1, 1, 2, 1, 2, 3, 3])
+
+
 def _uppx(mom, dad, own_steps, count=2):
     """The children of UPPX as lists of numbers, with u = 0.5 and the child's own parent at ``own_steps``."""
     draws = [0.0 if k in own_steps else 0.9 for k in range(len(mom))]

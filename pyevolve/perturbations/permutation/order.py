@@ -386,6 +386,7 @@ def G1DListCrossoverPPX(genome, **kwargs):
     Two positions ``i`` and ``j`` are drawn from 0 to n - 1 (they may be equal), and the steps from ``min(i, j)`` to ``max(i, j)`` take dad's next city, the other steps mom's: at each step the sister appends the first city of that parent she does not have yet.
     So she starts with mom's first ``min(i, j)`` cities, then takes ``|i - j| + 1`` cities in dad's order, then the rest in mom's order.
     The brother is made the same way with the parents swapped, with the same two positions; the paper makes one child, Cicirello (2023) both.
+    The paper does not say how the two points are drawn: its example changes parent twice, while here, as in Chips-n-Salsa, the steps may also start or end with the other parent.
 
     Reference: C. Bierwirth, D. C. Mattfeld and H. Kopfer, On permutation representations for scheduling problems, Parallel Problem Solving from Nature (PPSN IV), Lecture Notes in Computer Science 1141, 310-318, Springer, 1996.
     """  # noqa: E501
@@ -409,14 +410,14 @@ def G1DListCrossoverPPX(genome, **kwargs):
     return sister, brother
 
 
-UPPX_DEFAULT_U = 0.5  # Bierwirth et al. (1996): each parent equally likely
+UPPX_DEFAULT_U = 0.5  # each parent equally likely; Bierwirth et al. (1996) give no probability
 
 
 def G1DListCrossoverUPPX(genome, **kwargs):
     """
     Uniform precedence preservative crossover (UPPX), the uniform version of PPX of Bierwirth, Mattfeld and Kopfer (1996).
 
-    One random number per step decides which parent gives the next city: with probability ``u``, the genome parameter ``uppx_u`` (default 0.5, as in the paper), the child's own parent, otherwise the other one.
+    One random number per step decides which parent gives the next city: with probability ``u``, the genome parameter ``uppx_u`` (default 0.5; the paper gives no probability), the child's own parent, otherwise the other one.
     At each step the sister appends the first city she does not have yet of mom (her own parent) or of dad; the brother, with the same draws, of dad (his own) or of mom.
     So every pair of cities in a child is in the order one of the parents gives it; the paper makes one child, Cicirello (2023) both and adds ``u``.
 
