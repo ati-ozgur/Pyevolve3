@@ -1,3 +1,4 @@
+from math import fsum
 from random import randint as rand_randint
 
 from pyevolve.perturbations.CrossoverG1DListTspPermutations import _pmx_child
@@ -188,7 +189,11 @@ def _ox_child(segment_parent, order_parent, pos1, pos2):
 
 
 def _tour_length(tour, distance_matrix_list):
-    return sum(distance_matrix_list[tour[i - 1]][tour[i]] for i in range(len(tour)))
+    """Length of the closed tour, correctly rounded (``fsum``), so a tour and its reverse tie on every Python version.
+
+    ``sum`` of floats rounds differently before Python 3.12, which broke CSRX's tie between a tour and its reverse.
+    """
+    return fsum(distance_matrix_list[tour[i - 1]][tour[i]] for i in range(len(tour)))
 
 
 def _csox_children(mom_list, dad_list, r1, r2):
