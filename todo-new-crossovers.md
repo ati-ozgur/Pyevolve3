@@ -3,6 +3,24 @@
 Permutation crossovers from the literature that Pyevolve3 does not implement yet.
 For each one, follow the usual process: get the original paper (ask for the PDF if it cannot be downloaded), implement it as the paper describes, add it to `CROSSOVERS` in `pyevolve/planning/tsp_helper.py` (and to `DISTANCE_AWARE_CROSSOVERS` if it needs distances), to the golden file, to `PERMUTATION_CROSSOVERS` in `tests/test_permutation_invariants.py`, add a page `docs/source/crossovers/<name>.qmd` and literature tests for the paper's worked examples.
 
+## EAX (edge assembly crossover)
+
+Nagata and Kobayashi, "Edge assembly crossover: A high-power genetic algorithm for the traveling salesman problem", ICGA 1997, pp. 450-457 (no free copy found), and "A Powerful Genetic Algorithm Using Edge Assembly Crossover for the Traveling Salesman Problem", *INFORMS Journal on Computing* 25(2), 346-363, 2013, doi [10.1287/ijoc.1120.0506](https://doi.org/10.1287/ijoc.1120.0506) (paywalled).
+Nguyen et al. (2002) list it among the good crossovers; it is regarded as the strongest crossover for the symmetric TSP, and the GA of the 2013 paper is among the best TSP heuristics (instances up to 200,000 cities).
+Ask for both PDFs before implementing.
+
+- **How it works:** take the union of the parents' edges, split it into AB-cycles (alternating an edge of parent A and one of parent B), choose some AB-cycles (an E-set), replace their A-edges in parent A by their B-edges, which leaves several subtours, then merge the subtours greedily: the smallest one first, by the cheapest 2-opt-style exchange of two edges, searched among near neighbours.
+- **Why:** it works unlike anything in Pyevolve3, and it complements DPX: DPX avoids the parents' edges, while EAX builds its child almost entirely from them.
+- **Size:** AB-cycles, E-set application and subtour merging come to maybe 300+ lines, against about 100 for DPX or GSX.
+- **Speed:** the merge needs nearest-neighbour lists, O(n^2 log n) per call unless cached per distance matrix (as VGX caches its numpy matrix); even so it will be among the slower crossovers in pure Python.
+- **Fit with GSimpleGA:** the papers make many children per pair (about 30 in 2013) and keep the best; Pyevolve3 asks for one or two.
+  Either return one child per E-set (faithful, probably weak in our GA) or, as an option, make several and return the shortest; a decision for the user.
+- **Variants:** the 1997 paper chooses AB-cycles at random (EAX-Rand), the 2013 one uses EAX-Single and the localized Block2 strategy; start with Rand and Single as options, Block2 later.
+- **Symmetric TSP only:** EAX for the asymmetric TSP is Nagata and Soler (2012), [PDF](https://riunet.upv.es/bitstream/10251/36442/7/Nagata_definitiva.pdf).
+- **References:** the authors' code (the 2013 paper's supplement), <https://github.com/nagata-yuichi/GA-EAX>, useful for details the papers leave open if its licence allows reading it; the 2013 supplement, <https://pubsonline.informs.org/doi/suppl/10.1287/ijoc.1120.0506/suppl_file/ijoc.1120.0506-sm-ec.pdf>; a 2025 study of how much EAX depends on its AB-cycles and repair, [arXiv:2505.00803](https://arxiv.org/abs/2505.00803).
+- **Plan:** a larger, deliberate piece of work; with the 1997 and 2013 PDFs, start with EAX-Rand and EAX-Single.
+  Cheaper items to do first, if wanted: the GX options of Liepins et al. and Jog et al., and UHX.
+
 ## From Ismkhan and Zamanifar (2013)
 
 Ismkhan and Zamanifar, "Study of Some Recent Crossovers Effects on Speed and Accuracy of Genetic Algorithm, Using Symmetric Travelling Salesman Problem", *International Journal of Computer Applications* 80(6), 1-6, 2013 ([arXiv:1504.02590](https://arxiv.org/abs/1504.02590), `recentcrossovers` in `docs/source/references.bib`) compares nine crossovers on eil51, eil76 and kroA100.
