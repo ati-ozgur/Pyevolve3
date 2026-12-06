@@ -74,12 +74,31 @@ Tutorials and libraries describe slightly different operators under the name OX,
 | version | other parent read | free positions filled | in Pyevolve3 |
 |---|---|---|---|
 | @starkweather1991, Apache Commons Math `OrderedCrossover` | from the second cut point, wrapping | from the second cut point, wrapping | **OX** (this page) |
-| @cicirello2023 | from the start | from the second cut point, wrapping | none |
+| @cicirello2023, Chips-n-Salsa `OrderCrossover` | from the start | from the second cut point, wrapping | OX with [`ox_read_from_start`](#reading-the-other-parent-from-the-start) |
 | Gen and Cheng; Wikipedia "OX1"; NWOX of @cicirello2006 | from the start | left to right, around the segment | [OX6](ox6.qmd) |
 | @davis1985, the original | from the start | after a single cut point, the start of the parent kept | [CutCrossfill](cutcrossfill.qmd) |
 
 For example, with parents `0 1 2 3 4 5 6 7` and `1 2 0 5 6 7 4 3` and the segment at positions 2 to 4, Cicirello's child keeping `0 5 6` is `4 7 0 5 6 1 2 3`, while this OX gives `3 4 0 5 6 7 1 2`.
 Wikipedia's "OX1" also allows more than one segment.
+
+### Reading the other parent from the start
+
+With the genome parameter `ox_read_from_start`, OX reads the other parent from its start, as @cicirello2023 and Chips-n-Salsa do; the free positions are still filled from the second cut point, wrapping around:
+
+```python
+genome.setParams(ox_read_from_start=True)
+```
+
+With the running example and cut points 3 and 6, mom without 1, 6 and 8 is `2 3 4 5 7`, which fills positions 6, 7, 0, 1 and 2:
+
+| | tour | length |
+|---|---|---:|
+| sister | `4 5 7 [1 6 8] 2 3` | 205 |
+| brother | `1 8 2 [4 5 6] 3 7` | 235 |
+
+The default reads the other parent from the position where it starts filling, so the other parent's cities after the segment stay near their positions; reading from the start moves the other parent's first cities to just after the segment.
+Both take the other parent's cities in its cyclic order, as one run cut at a different place, so they keep the same pairs of neighbours from it but one.
+The cut points are drawn as for the default.
 
 The code reproduces the order crossover example of @starkweather1991 [figure 2: `f g a j h d i b c e`] and the first child of the Apache Commons Math example; `tests/test_crossovers_literature.py` checks both.
 

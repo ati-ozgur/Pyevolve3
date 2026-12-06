@@ -232,6 +232,15 @@ class G1DListCrossoversTspMappingTestCase(CrossoverTestCase):
         self.assertBothCounts(G1DListCrossoverPOS, rand_mock, [0, 1, 0, 0, 1, 0, 1, 0],
                               [0, 7, 1, 3, 6, 4, 2, 5], [3, 1, 7, 5, 4, 0, 6, 2])
 
+    @patch('pyevolve.perturbations.permutation.order.rand_randint')
+    def test_ox_read_from_start(self, rand_mock):
+        # Cut points 2 and 5: the sister keeps dad's 5 1 6.
+        # Mom from her start without them, 0 2 3 4 7, fills positions 5, 6, 7, 0 and 1.
+        # The default would read mom from position 5: 7 0 2 3 4.
+        self.mom.setParams(ox_read_from_start=True)
+        self.assertBothCounts(G1DListCrossoverOX, rand_mock, [2, 5],
+                              [4, 7, 5, 1, 6, 0, 2, 3], [6, 0, 2, 3, 4, 7, 5, 1])
+
     def test_ox2_and_pos_u(self):
         # With u = 0.3 a position is chosen when its draw is below 0.3: positions 1, 4, 6 again, as in the tests above.
         draws = [0.5, 0.1, 0.3, 0.5, 0.2, 0.9, 0.29, 0.4]

@@ -12,12 +12,17 @@ from ._common import _empty_child, _positions
 def G1DListCrossoverOX(genome, **args):
     """
         The OX Crossover for G1DList  (order crossover)
-    """
+
+        The sister keeps dad's cities between two cut points in place; the other cities follow mom's order and fill the positions after the segment, wrapping around to the start.
+        Mom is read from the second cut point, wrapping around, as in Starkweather et al. (1991); with the genome parameter ``ox_read_from_start`` set, from her start, as in Cicirello (2023) and Chips-n-Salsa's ``OrderCrossover``.
+        The brother is made the same way with the parents swapped.
+    """  # noqa: E501
     sister = None
     brother = None
     gMom = args["mom"]
     gDad = args["dad"]
     listSize = len(gMom)
+    from_start = gMom.getParam("ox_read_from_start", False)
 
     c1, c2 = [rand_randint(1, listSize - 1), rand_randint(1, listSize - 1)]
 
@@ -32,25 +37,25 @@ def G1DListCrossoverOX(genome, **args):
     if args["count"] >= 1:
         sister = gMom.clone()
         sister.resetStats()
-        sister.genomeList = _ox_child(gDad.genomeList, gMom.genomeList, c1, c2 - 1)
+        sister.genomeList = _ox_child(gDad.genomeList, gMom.genomeList, c1, c2 - 1, from_start)
 
     if args["count"] == 2:
         brother = gDad.clone()
         brother.resetStats()
-        brother.genomeList = _ox_child(gMom.genomeList, gDad.genomeList, c1, c2 - 1)
+        brother.genomeList = _ox_child(gMom.genomeList, gDad.genomeList, c1, c2 - 1, from_start)
 
     return (sister, brother)
 
 
-def _ox_child(segment_parent, order_parent, pos1, pos2):
+def _ox_child(segment_parent, order_parent, pos1, pos2, from_start=False):
     """OX child: ``segment_parent[pos1:pos2 + 1]`` stays in place, the other cities follow ``order_parent``.
 
-    The other cities are taken from ``order_parent`` starting after the segment (wrapping around) and placed from ``pos2 + 1`` on, wrapping around to the start of the tour.
+    The other cities are taken from ``order_parent`` starting after the segment (wrapping around), or from its start if ``from_start``, and placed from ``pos2 + 1`` on, wrapping around to the start of the tour.
     """  # noqa: E501
     size = len(segment_parent)
     segment = segment_parent[pos1:pos2 + 1]
     in_segment = set(segment)
-    rotated = order_parent[pos2 + 1:] + order_parent[:pos2 + 1]
+    rotated = order_parent if from_start else order_parent[pos2 + 1:] + order_parent[:pos2 + 1]
     fill = [city for city in rotated if city not in in_segment]
     right = size - 1 - pos2
     return fill[right:] + segment + fill[:right]

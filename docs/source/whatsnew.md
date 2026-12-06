@@ -42,6 +42,11 @@ What's new on the release 0.8:
 > 1 to n - 2 into `[0, r1)`, `[r1, r2)` and `[r2, n)`, as in the paper (2022), and no longer fails on tours of two
 > cities (tours of fewer than four cities give copies of the parents). Results of GAs using CSOX change.
 
+**New: `ox_read_from_start`, OX as Cicirello (2023) describes it**
+
+> With the genome parameter `ox_read_from_start`, OX reads the other parent from its start rather than from the second
+> cut point, as Cicirello (2023) and Chips-n-Salsa's `OrderCrossover` do. The default is unchanged.
+
 **New: `ox2_u` and `pos_u`, the share of positions OX2 and POS choose**
 
 > OX2 and POS choose each position with probability `u`, the genome parameter `ox2_u` or `pos_u` (default 0.5), as in

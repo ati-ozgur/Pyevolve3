@@ -187,6 +187,31 @@ class ERXPlainInvariantsTestCase(unittest.TestCase):
                 self.assertEqual((mom.genomeList, dad.genomeList), (mom_list, dad_list))
 
 
+class OXReadFromStartInvariantsTestCase(unittest.TestCase):
+    """OX with ``ox_read_from_start`` is not in the registry: valid tours, the other parent read from its start."""
+
+    def test_children_are_tours_in_the_other_parents_order(self):
+        for seed in range(150):
+            with self.subTest(seed=seed):
+                mom, dad = _random_parents(seed)
+                mom.setParams(ox_read_from_start=True)
+                mom_list, dad_list = list(mom.genomeList), list(dad.genomeList)
+                draw = random.Random(seed)
+                c1, c2 = sorted(draw.sample(range(1, len(mom)), 2))
+                with patch.object(order, "rand_randint", side_effect=[c1, c2]):
+                    sister, brother = order.G1DListCrossoverOX(None, mom=mom, dad=dad, count=2)
+                with patch.object(order, "rand_randint", side_effect=[c1, c2]):
+                    only_sister, no_brother = order.G1DListCrossoverOX(None, mom=mom, dad=dad, count=1)
+                for child, kept, read in ((sister, dad_list, mom_list), (brother, mom_list, dad_list)):
+                    tour = child.genomeList
+                    self.assertEqual(tour[c1:c2], kept[c1:c2])
+                    rest = tour[c2:] + tour[:c1]
+                    self.assertEqual(rest, [city for city in read if city not in set(tour[c1:c2])])
+                self.assertEqual(only_sister.genomeList, sister.genomeList)
+                self.assertIsNone(no_brother)
+                self.assertEqual((mom.genomeList, dad.genomeList), (mom_list, dad_list))
+
+
 class OX2AndPOSWithUInvariantsTestCase(unittest.TestCase):
     """OX2 and POS with ``ox2_u`` / ``pos_u`` other than 1/2: valid tours, and a share ``u`` of positions chosen."""
 

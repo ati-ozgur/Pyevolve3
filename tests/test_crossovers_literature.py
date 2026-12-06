@@ -159,6 +159,20 @@ class OXLiteratureTestCase(TestCase):
         self.assertEqual(sister, [0, 4, 7, 3, 6, 2, 5, 1, 8, 9])
 
 
+class OXReadFromStartLiteratureTestCase(TestCase):
+    """OX with ``ox_read_from_start``: the other parent is read from its start, not from the second cut point."""
+
+    def test_cicirello_2023_and_chips_n_salsa(self):
+        # p1 = 0 1 2 3 4 5 6 7 and p2 = 1 2 0 5 6 7 4 3 with the cross region at positions 2 to 4:
+        # c1 = 6 7 2 3 4 1 0 5, our brother, and c2 = 4 7 0 5 6 1 2 3, our sister.
+        mom, dad = _genome([0, 1, 2, 3, 4, 5, 6, 7]), _genome([1, 2, 0, 5, 6, 7, 4, 3])
+        mom.setParams(ox_read_from_start=True)
+        with patch.object(order, "rand_randint", side_effect=[2, 5]):
+            sister, brother = order.G1DListCrossoverOX(None, mom=mom, dad=dad, count=2)
+        self.assertEqual(brother.genomeList, [6, 7, 2, 3, 4, 1, 0, 5])
+        self.assertEqual(sister.genomeList, [4, 7, 0, 5, 6, 1, 2, 3])
+
+
 class OX6LiteratureTestCase(TestCase):
     def test_cicirello_2023_nwox(self):
         p1, p2 = [0, 1, 2, 3, 4, 5, 6, 7], [1, 2, 0, 5, 6, 7, 4, 3]
