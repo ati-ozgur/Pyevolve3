@@ -9,6 +9,7 @@ from pyevolve.perturbations.CrossoverG1DListTspPermutations2 import (
     G1DListCrossoverOX6,
     G1DListCrossoverSRX,
     G1DListCrossoverTPX,
+    G1DListCrossoverUPMX,
 )
 from pyevolve.representations.G1DList import G1DList
 
@@ -350,3 +351,31 @@ class G1DListCrossoverCX2TestCase(TestCase):
         with patch("pyevolve.perturbations.CrossoverG1DListTspPermutations2.rand_randint") as draw:
             G1DListCrossoverCX2(None, mom=self._genome([0, 1, 2, 3]), dad=self._genome([1, 3, 0, 2]), count=2)
         draw.assert_not_called()
+
+
+class G1DListCrossoverUPMXTestCase(TestCase):
+    _genome = staticmethod(G1DListCrossoverICXTestCase._genome)
+
+    def _cross(self, draws, count=2, **params):
+        mom, dad = self._genome([1, 2, 3, 4, 5, 6, 7, 8]), self._genome([3, 7, 5, 1, 6, 8, 2, 4])
+        mom.setParams(**params)
+        with patch("pyevolve.perturbations.CrossoverG1DListTspPermutations2.rand_random", side_effect=draws):
+            children = G1DListCrossoverUPMX(None, mom=mom, dad=dad, count=count)
+        return [None if child is None else child.genomeList for child in children]
+
+    def test_running_example(self):
+        # Positions 1, 4 and 6 (draws below 1/3): mom's 2 and 5 are swapped into dad; 7 is already at position 6.
+        draws = [0.5, 0.1, 0.5, 0.5, 0.1, 0.5, 0.1, 0.5]
+        self.assertEqual(self._cross(draws), [[3, 2, 6, 1, 5, 8, 7, 4], [1, 7, 3, 4, 6, 5, 2, 8]])
+        self.assertEqual(self._cross(draws, count=1), [[3, 2, 6, 1, 5, 8, 7, 4], None])
+
+    def test_upmx_u_sets_the_probability(self):
+        # A draw of 0.4 chooses a position with u = 0.5, not with the default 1/3.
+        self.assertEqual(self._cross([0.4] * 8), [[3, 7, 5, 1, 6, 8, 2, 4], [1, 2, 3, 4, 5, 6, 7, 8]])
+        self.assertEqual(self._cross([0.4] * 8, upmx_u=0.5), [[1, 2, 3, 4, 5, 6, 7, 8], [3, 7, 5, 1, 6, 8, 2, 4]])
+
+    def test_upmx_u_must_be_a_probability(self):
+        for u in (0, 1, -0.5, 1.5):
+            with self.subTest(u=u), self.assertRaises(ValueError):
+                self._cross([0.5] * 8, upmx_u=u)
+

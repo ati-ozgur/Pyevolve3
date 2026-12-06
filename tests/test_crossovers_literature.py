@@ -468,3 +468,30 @@ class CX2LiteratureTestCase(TestCase):
         sister, brother = _cross(tsp2, tsp2.G1DListCrossoverCX2, [1, 2, 3, 4, 5, 6, 7, 8], [2, 7, 5, 8, 4, 1, 6, 3], [])
         self.assertEqual(sister, [2, 1, 6, 7, 5, 3, 8, 4])
         self.assertEqual(brother, [6, 7, 2, 1, 8, 4, 5, 3])
+
+
+def _upmx(mom, dad, positions):
+    """The (sister, brother) of UPMX with the default u = 1/3 and ``positions`` chosen (0 draws below u, 0.5 above)."""
+    draws = [0.0 if k in positions else 0.5 for k in range(len(mom))]
+    with patch.object(tsp2, "rand_random", side_effect=draws):
+        sister, brother = tsp2.G1DListCrossoverUPMX(None, mom=_genome(mom), dad=_genome(dad), count=2)
+    return sister.genomeList, brother.genomeList
+
+
+class UPMXLiteratureTestCase(TestCase):
+    """UPMX: the sister is dad with mom's city swapped into place at every chosen position."""
+
+    def test_cicirello_smith_2000(self):
+        # Chromosomes 5 2 3 4 1 6 and 1 4 6 2 5 3, crossed at points 1 and 3 (counted from 1):
+        # they give 1 2 6 4 5 3, our brother (mom with dad's cities at the points), and 5 4 3 2 1 6.
+        sister, brother = _upmx([5, 2, 3, 4, 1, 6], [1, 4, 6, 2, 5, 3], {0, 2})
+        self.assertEqual(brother, [1, 2, 6, 4, 5, 3])
+        self.assertEqual(sister, [5, 4, 3, 2, 1, 6])
+
+    def test_chips_n_salsa_uniform_partially_matched_crossover(self):
+        # p1 = 7 6 5 4 3 2 1 0 and p2 = 1 2 0 5 6 4 7 3 with cross sites 3, 1 and 6 (in any order):
+        # c1 = 1 2 4 5 3 6 7 0, our brother, and c2 = 7 6 0 4 2 5 1 3, our sister.
+        sister, brother = _upmx([7, 6, 5, 4, 3, 2, 1, 0], [1, 2, 0, 5, 6, 4, 7, 3], {1, 3, 6})
+        self.assertEqual(brother, [1, 2, 4, 5, 3, 6, 7, 0])
+        self.assertEqual(sister, [7, 6, 0, 4, 2, 5, 1, 3])
+

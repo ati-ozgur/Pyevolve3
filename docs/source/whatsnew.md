@@ -26,6 +26,18 @@ What's new on the release 0.8:
 > 1 to n - 2 into `[0, r1)`, `[r1, r2)` and `[r2, n)`, as in the paper (2022), and no longer fails on tours of two
 > cities (tours of fewer than four cities give copies of the parents). Results of GAs using CSOX change.
 
+**New: UPMX, the uniform partially matched crossover**
+
+> `G1DListCrossoverUPMX` (`"UPMX"` in `pyevolve.planning.CROSSOVERS`, now 23 crossovers) is the crossover of Cicirello
+> and Smith (2000): PMX's swaps at random positions instead of a segment, each position chosen with probability
+> `upmx_u` (a genome parameter, default 1/3). The examples that compare every crossover and the benchmark of example
+> 16 (now 2300 runs) include it.
+
+**New: plain edge recombination**
+
+> `G1DListCrossoverEdge` (`"ERX"`) with the genome parameter `erx_plain` is the original edge recombination of Whitley
+> et al. (1989), without the priority for edges both parents share.
+
 **New: CX2, the modified cycle crossover**
 
 > `G1DListCrossoverCX2` (`"CX2"` in `pyevolve.planning.CROSSOVERS`, now 22 crossovers) is the crossover of Hussain et

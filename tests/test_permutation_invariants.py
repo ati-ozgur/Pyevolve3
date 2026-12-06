@@ -39,6 +39,7 @@ PERMUTATION_CROSSOVERS = (
     tsp2.G1DListCrossoverCSRX,
     tsp2.G1DListCrossoverICX,
     tsp2.G1DListCrossoverCX2,
+    tsp2.G1DListCrossoverUPMX,
 )
 
 PERMUTATION_MUTATORS = (
@@ -393,6 +394,22 @@ class CutCrossfillAfterCutIsOXFromTheStartTestCase(unittest.TestCase):
                     sister, brother = tsp.G1DListCrossoverCutCrossfill(None, mom=mom, dad=dad, count=2)
                 self.assertEqual(sister.genomeList, tsp2._ox_child(mom.genomeList, dad.genomeList, 0, cut - 1))
                 self.assertEqual(brother.genomeList, tsp2._ox_child(dad.genomeList, mom.genomeList, 0, cut - 1))
+
+
+class UPMXIsPMXOnASegmentTestCase(unittest.TestCase):
+    """UPMX with the positions of a segment chosen gives the PMX children, whose segment form makes the same swaps."""
+
+    def test_same_children(self):
+        for seed in range(100):
+            with self.subTest(seed=seed):
+                mom, dad = _random_parents(seed)
+                c1, c2 = sorted(random.Random(seed).sample(range(1, len(mom)), 2))
+                with patch.object(tsp, "rand_randint", side_effect=[c1, c2]):
+                    pmx = tsp.G1DListCrossoverPMX(None, mom=mom, dad=dad, count=2)
+                draws = [0.0 if c1 <= k < c2 else 0.5 for k in range(len(mom))]
+                with patch.object(tsp2, "rand_random", side_effect=draws):
+                    upmx = tsp2.G1DListCrossoverUPMX(None, mom=mom, dad=dad, count=2)
+                self.assertEqual([c.genomeList for c in upmx], [c.genomeList for c in pmx])
 
 
 class IPMXIsPMXWithSortedSegmentTestCase(unittest.TestCase):

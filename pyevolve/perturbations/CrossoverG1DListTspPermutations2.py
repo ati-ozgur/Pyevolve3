@@ -1,5 +1,5 @@
 from math import fsum
-from random import randint as rand_randint
+from random import randint as rand_randint, random as rand_random
 
 from pyevolve.perturbations.CrossoverG1DListTspPermutations import _pmx_child
 from pyevolve.perturbations.G1DListCrossoverSRX_Helper import connect_sub_tours, srx_sub_tours
@@ -448,5 +448,53 @@ def G1DListCrossoverCX2(genome, **kwargs):
         brother = g_dad.clone()
         brother.resetStats()
         brother.genomeList = _cx2_child(g_mom.genomeList, g_dad.genomeList, brother=True)
+
+    return sister, brother
+
+
+UPMX_DEFAULT_U = 1 / 3  # Chips-n-Salsa's default: as many swaps as PMX on average
+
+
+def _upmx_child(first, second, positions):
+    """UPMX child: a copy of ``second`` in which a swap puts ``first``'s city at each of ``positions``.
+
+    A swap never moves a city placed by an earlier one, so the order of the positions does not matter.
+    """
+    child = list(second)
+    where = {city: position for position, city in enumerate(child)}
+    for k in positions:
+        g = where[first[k]]
+        if g != k:
+            child[k], child[g] = child[g], child[k]
+            where[child[k]], where[child[g]] = k, g
+    return child
+
+
+def G1DListCrossoverUPMX(genome, **kwargs):
+    """
+    Uniform partially matched crossover (UPMX) of Cicirello and Smith (2000).
+
+    Each position is chosen with probability ``u``, the genome parameter ``upmx_u`` (default 1/3, which makes as many swaps as PMX on average; the paper's hand-tuned value was 0.5).
+    The sister is a copy of dad in which, for every chosen position, mom's city there is swapped into place; so she has mom's cities at the chosen positions and most others at dad's positions, as PMX does with a segment.
+    The brother is made the same way with the parents swapped.
+
+    Reference: V. A. Cicirello and S. F. Smith, Modeling GA performance for control parameter optimization, Proceedings of the Genetic and Evolutionary Computation Conference (GECCO-2000), 235-242, Morgan Kaufmann, 2000.
+    """  # noqa: E501
+    g_mom, g_dad = kwargs["mom"], kwargs["dad"]
+    u = g_mom.getParam("upmx_u", UPMX_DEFAULT_U)
+    if not 0 < u < 1:
+        raise ValueError("upmx_u must be between 0 and 1 (exclusive), got %r" % (u,))
+    positions = [k for k in range(len(g_mom)) if rand_random() < u]
+    sister, brother = None, None
+
+    if kwargs["count"] >= 1:
+        sister = g_mom.clone()
+        sister.resetStats()
+        sister.genomeList = _upmx_child(g_mom.genomeList, g_dad.genomeList, positions)
+
+    if kwargs["count"] == 2:
+        brother = g_dad.clone()
+        brother.resetStats()
+        brother.genomeList = _upmx_child(g_dad.genomeList, g_mom.genomeList, positions)
 
     return sister, brother

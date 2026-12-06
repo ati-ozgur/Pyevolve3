@@ -90,7 +90,7 @@ On their warehouse scheduling problem it did better than edge recombination ([ER
 
 The code reproduces the PMX examples of @starkweather1991 (figures 4 and 5: `h i c d e f j a b g` and `a j c d e f i g b h`), of Wikipedia (`C G H D E F B A`) and of @cicirello2023 (`2 1 0 5 6 3 4 7` and `1 0 2 3 4 7 6 5`); `tests/test_crossovers_literature.py` checks them.
 Descriptions differ only in which child gets which segment.
-@cicirello2023 calls it the partially matched crossover and also describes UPMX, which swaps at randomly chosen positions instead of a segment; Pyevolve3 does not have it.
+@cicirello2023 calls it the partially matched crossover and also describes [UPMX](#upmx-uniform-partially-matched-crossover), which swaps at randomly chosen positions instead of a segment.
 [EPMX](epmx.qmd) is a variant with a single cut point.
 [IPMX](#ipmx-sorted-segment) of @sharma2024 is PMX with the segment sorted; it is PMX with the genome parameter `pmx_sorted_segment`.
 
@@ -121,10 +121,62 @@ Sorting by city number has no meaning for a tour, as the numbers of the cities a
 In the example the sorted brother happens to be shorter; in general the sorted segment is a tour through those cities in an arbitrary order.
 @sharma2024 give the operator and its worked example but no experiments.
 
+## UPMX: uniform partially matched crossover
+
+UPMX, the uniform partially matched crossover of @cicirello2000, makes PMX's swaps at randomly chosen positions instead of a segment.
+
+| | |
+|---|---|
+| name in `pyevolve.planning.CROSSOVERS` | `"UPMX"` |
+| function | `G1DListCrossoverUPMX` |
+| what a child keeps | one parent's cities at random positions, most other cities at the other's positions |
+| random draws | one per position |
+| needs distances | no |
+| time per call (two 3500-city parents) | 1.1 ms |
+
+1. Each position, 0 to n - 1, is chosen with probability `u`, the genome parameter `upmx_u` (default 1/3).
+2. The sister starts as a copy of dad.
+3. For every chosen position, the city the sister has there is swapped with mom's city at that position, wherever it is in the sister.
+
+The brother is made the same way with the parents swapped: a copy of mom with dad's cities swapped into the chosen positions.
+A swap never moves a city an earlier swap has placed, so the order of the positions does not matter.
+When the chosen positions form a segment, the children are those of PMX with that segment; `tests/test_permutation_invariants.py` checks it.
+
+The default `u` = 1/3 is that of Chips-n-Salsa and of the experiments of @cicirello2023: PMX's segment covers a third of the tour on average, so UPMX makes as many swaps.
+@cicirello2000 hand-tuned it to 0.5 for their problem and searched from 0.15 to 0.9.
+Any value between 0 and 1 (exclusive) can be set on the genome:
+
+```python
+genome.setParams(upmx_u=0.5)
+```
+
+With the running example and positions 1, 4 and 6 chosen, mom has 2, 5 and 7 there:
+
+| step | swap | sister |
+|---|---|---|
+| start | | `3 7 5 1 6 8 2 4` |
+| position 1 | 7 and 2 | `3 2 5 1 6 8 7 4` |
+| position 4 | 6 and 5 | `3 2 6 1 5 8 7 4` |
+| position 6 | none: the first swap put mom's 7 there | `3 2 6 1 5 8 7 4` |
+
+| | tour | length |
+|---|---|---:|
+| sister | `3 [2] 6 1 [5] 8 [7] 4` | 269 |
+| brother | `1 [7] 3 4 [6] 5 [2] 8` | 233 |
+
+The sister has mom's cities at the three chosen positions and dad's at four others; only city 6, moved by the second swap, is at a position neither parent gives it.
+
+@cicirello2000 used UPMX in a GA for the largest common subgraph problem, where a genome maps the nodes of one graph to those of the other, so positions are what matters.
+They describe it as exchanging the cities at the chosen positions between the two parents and then exchanging at further positions until no city is doubled; that gives the same children as the swaps.
+In the landscape analysis of @cicirello2023 (with `u` = 0.33), UPMX, like PMX, beat mutation alone on positions, precedences and cyclic precedences but not on edges; they suggest that a tuned `u` might make it useful for edges too.
+
+The code reproduces the example of @cicirello2000 (`5 2 3 4 1 6` and `1 4 6 2 5 3` crossed at positions 1 and 3, counted from 1, give `1 2 6 4 5 3` and `5 4 3 2 1 6`) and that of @cicirello2023 and Chips-n-Salsa (`7 6 5 4 3 2 1 0` and `1 2 0 5 6 4 7 3` with positions 1, 3 and 6 give `1 2 4 5 3 6 7 0` and `7 6 0 4 2 5 1 3`); `tests/test_crossovers_literature.py` checks them.
+
 ## References
 
 The partially mapped crossover was proposed by @goldberg1985.
 IPMX, PMX with a sorted segment, is from @sharma2024.
+UPMX, PMX at random positions, is from @cicirello2000.
 @starkweather1991 describe it with two worked examples and compare it with five other crossovers; @cicirello2023 describes the swap form and compares it on landscapes where positions, edges or precedences matter.
 
 ::: {#refs}
