@@ -11,7 +11,20 @@ The papers themselves (Nagata and Kobayashi 1997, ICGA, pp. 450-457, `nagata1997
 - **EAX-Rand**, the E-sets of the 1997 paper (AB-cycles chosen at random); not in the C++ code, so it needs the 1997 paper.
 - **Block2**, the localized E-sets of stage II of the 2013 GA (`fFlagC[1] = 2`: `SetWeight`, `Search_Eset`, a tabu search over the AB-cycles near a centre AB-cycle); about 300 lines of `cross.cpp`, portable the same way as EAX-Single, as an option `eax_eset`.
 - **Entropy-preserving selection** (`fFlagC[0] = 4`, the C++ default): needs the edge frequencies of the whole population, which a crossover does not see; it would be a GA (replacement) feature, not a crossover option.
-- **EAX for the asymmetric TSP**, Nagata and Soler (2012, `nagata2012`), [PDF](https://riunet.upv.es/bitstream/10251/36442/7/Nagata_definitiva.pdf).
+- **EAX for the asymmetric TSP**, Nagata and Soler, "A new genetic algorithm for the asymmetric traveling salesman problem", *Expert Systems with Applications* 39(10), 8947-8953, 2012, doi [10.1016/j.eswa.2012.02.029](https://doi.org/10.1016/j.eswa.2012.02.029) (`nagata2012`, accepted manuscript [PDF](https://riunet.upv.es/bitstream/10251/36442/7/Nagata_definitiva.pdf), read in December 2026).
+  The steps of EAX (section 2.1), but with arcs whose direction never changes.
+  - **AB-cycles:** the graph is the arcs of A and B minus the arcs they share (step 1); an AB-cycle goes forward along an arc of A and backward along an arc of B (step 2).
+    Every city has one outgoing arc of A and one incoming arc of B, so the walk has no choice and the AB-cycles are "uniquely determined", unlike the random walks of the symmetric code.
+  - **Joining subtours (step 5):** the smallest subtour first, to the other subtour that adds the least cost, by removing one arc of each and adding the two arcs that keep every arc pointing the same way: one way only, no reversal.
+    The paper does not say which pairs of arcs are searched (no nearest-city lists like the 10 / 50 of GA-EAX), and GA-EAX has no ATSP code; that choice would be ours (e.g. the same 10 / 50 nearest cities).
+  - **E-sets:** EAX-1AB (our EAX-Single) and EAX-Rand (each AB-cycle with probability 0.5) are compared; Block2 is not used ("no significant improvement").
+  - **Selection:** the shortest child, by tour cost; the entropy evaluation of the symmetric GA did not help on ATSP instances.
+    This is the greedy selection `EAX` already uses.
+  - **GA (not a crossover feature):** initial tours by a 3-opt hill climber that keeps the arcs' direction (removes (v1,v2), (v3,v4), (v5,v6), adds (v1,v4), (v3,v6), (v5,v2), v4 among the 10 nearest of v1, don't-look bits, section 2.3); replacement "SEL2" (Algorithm 1): a child shorter than A replaces A if it has fewer different arcs to A than to B, else B if it is also shorter than B (the symmetric GA, "SEL1", only replaces A), which keeps the population more diverse.
+    Npop 100 or 300, at most 30 children per pair, stop after 20 generations without improvement.
+  - **Results:** SEL2 + EAX-1AB was the best setup (SEL2 + EAX-Rand as good but slower); with Npop = 300 it found the optimum in all 100 runs of 26 of the 27 TSPLIB ATSP instances (94 on ftv44), and the optimum of 121 of the 126 instances of Soler et al. (2008).
+  - **Why for Pyevolve3:** `EAX` treats edges as undirected, so on asymmetric distances (the steel transition costs) it may reverse paths whose cost depends on the direction; an `EAX` option (e.g. `eax_asymmetric`) or a separate `AEAX` would be simpler than the symmetric code (no random walk, one way to join).
+    SEL2 could be a `GSimpleGA` replacement option, useful with the symmetric EAX too.
 - A 2025 study of how much EAX depends on its AB-cycles and repair, [arXiv:2505.00803](https://arxiv.org/abs/2505.00803), may be worth reading for the docs page.
 
 ## From Ismkhan and Zamanifar (2013)
