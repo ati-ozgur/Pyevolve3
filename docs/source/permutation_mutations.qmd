@@ -53,13 +53,13 @@ In the tables, [blue]{.seg} cities are the ones the mutator moved, and "new edge
 |---|---|---|---|---|---:|
 | [EM](#em-exchange-mutation) | `G1DListMutatorExchange` | swaps the cities at two positions | 2 different positions | up to 4 | 1.5 |
 | [ISM](#ism-insertion-mutation) | `G1DListMutatorInsertion` | moves one city to another position | 2 different positions | up to 3 | 3.0 |
-| [DM](#dm-displacement-mutation) | `G1DListMutatorDisplacement` | moves a segment to another place | 2 cut points, 1 place | up to 3 | 295 |
+| [DM](#dm-displacement-mutation) | `G1DListMutatorDisplacement` | moves a segment to another place | 2 cut points, 1 place | up to 3 | 19 |
 | [SIM](#sim-simple-inversion-mutation) | `G1DListMutatorSimpleInversion` | reverses a segment in place | 2 cut points | up to 2 | 18 |
-| [IVM](#ivm-inversion-mutation) | `G1DListMutatorInversion` | moves a segment to another place, reversed | 2 cut points, 1 place | up to 3 | 296 |
+| [IVM](#ivm-inversion-mutation) | `G1DListMutatorInversion` | moves a segment to another place, reversed | 2 cut points, 1 place | up to 3 | 20 |
 | [SM](#sm-scramble-mutation) | `G1DListMutatorScramble` | shuffles a segment | 2 cut points, a shuffle | up to the segment length + 1 | 271 |
 
 "µs per call" is the time of one call (with the coin forced) on a random 3500-city tour (one machine, best of three).
-DM and IVM put the segment back one city at a time, and SM shuffles a segment of about a third of the tour, so these three take about 0.3 ms, against a few µs for EM and ISM.
+The segment mutators copy a segment of about a third of the tour, so they take 18 to 20 µs, against a few µs for EM and ISM; SM also shuffles its segment, one random draw per city, which makes it the slowest at about 0.3 ms.
 That is still well below the time of most crossovers on such tours (see the [crossover overview](permutation_crossovers.qmd#overview)).
 
 The mutators fall into two kinds:

@@ -147,9 +147,8 @@ def G1DListMutatorDisplacement(genome, **args):
 
     del genome.genomeList[cuts[0]:cuts[1]]
 
-    cut = [rand_randint(0, len(genome))]
-    for i in range(0, len(part)):
-        genome.genomeList.insert(cut[0] + i, part[i])
+    cut = rand_randint(0, len(genome))
+    genome.genomeList[cut:cut] = part
     mutations += 1
 
     return mutations
@@ -183,10 +182,9 @@ def G1DListMutatorInversion(genome, **args):
 
     del genome.genomeList[cuts[0]:cuts[1]]
 
-    cut = [rand_randint(0, len(genome))]
+    cut = rand_randint(0, len(genome))
     part.reverse()
-    for i in range(0, len(part)):
-        genome.genomeList.insert(cut[0] + i, part[i])
+    genome.genomeList[cut:cut] = part
     mutations += 1
 
     return mutations
