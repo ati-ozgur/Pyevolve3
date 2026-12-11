@@ -1,6 +1,6 @@
 
 from pyevolve.perturbations.permutation import G1DListCrossoverGreedy
-from pyevolve.perturbations.MutatorG1DListPermutations import G1DListMutatorDisplacement
+from pyevolve.perturbations.permutation import G1DListMutatorDisplacement
 from pyevolve.initializations.InitializationPermutations import G1DListTSPInitializatorRandom
 
 from pyevolve.planning import run_tsp

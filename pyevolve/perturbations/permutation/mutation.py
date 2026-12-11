@@ -1,13 +1,27 @@
-from .. import Util
+"""Permutation mutators for G1DList: the six mutation operators of Larrañaga et al. (1999) for the TSP.
+
+Each mutator flips one coin with probability ``pmut`` for the whole genome and, if it comes up, makes one move, so it returns 0 or 1 mutations.
+They only move cities, so the genome stays a permutation (they work on any G1DList).
+``pyevolve.planning.PERMUTATION_MUTATORS`` maps their short names to them:
+
+- ``"EM"``, `G1DListMutatorExchange`: exchange mutation, swaps two cities.
+- ``"ISM"``, `G1DListMutatorInsertion`: insertion mutation, moves one city.
+- ``"DM"``, `G1DListMutatorDisplacement`: displacement mutation, moves a segment.
+- ``"SIM"``, `G1DListMutatorSimpleInversion`: simple inversion mutation, reverses a segment in place.
+- ``"IVM"``, `G1DListMutatorInversion`: inversion mutation, moves a segment and reverses it.
+- ``"SM"``, `G1DListMutatorScramble`: scramble mutation, shuffles a segment.
+
+To mock their random draws, patch ``pyevolve.perturbations.permutation.mutation.rand_randint`` (and ``rand_shuffle``).
+"""  # noqa: E501
+from ... import Util
 from random import randint as rand_randint
 from random import shuffle as rand_shuffle
-from ..representations.G1DList import G1DList
+from ...representations.G1DList import G1DList
 
 
-# TODO why two functions with the same name in two files
-def G1DListMutatorSwap(genome: G1DList, **args):
+def G1DListMutatorExchange(genome: G1DList, **args):
     """
-        The mutator of G1DList, Swap Mutator
+        The mutator of G1DList, Exchange Mutation (EM): swaps the cities at two different positions.
 
         ::: {.callout-note}
         this mutator is `Data Type Independent`
@@ -37,7 +51,7 @@ def G1DListMutatorSwap(genome: G1DList, **args):
 
 def G1DListMutatorSimpleInversion(genome, **args):
     """
-        The mutator of G1DList, Simple Inversion Mutation
+        The mutator of G1DList, Simple Inversion Mutation (SIM): reverses the segment between two cut points.
 
         ::: {.callout-note}
         this mutator is `Data Type Independent`
@@ -72,7 +86,7 @@ def G1DListMutatorSimpleInversion(genome, **args):
 
 def G1DListMutatorScramble(genome, **args):
     """
-        The mutator of G1DList, Scramble Mutation
+        The mutator of G1DList, Scramble Mutation (SM): shuffles the segment between two cut points.
 
         ::: {.callout-note}
         this mutator is `Data Type Independent`
@@ -107,7 +121,7 @@ def G1DListMutatorScramble(genome, **args):
 
 def G1DListMutatorDisplacement(genome, **args):
     """
-        The mutator of G1DList, Displacement Mutation
+        The mutator of G1DList, Displacement Mutation (DM): moves a segment to a random position.
 
         ::: {.callout-note}
         this mutator is `Data Type Independent`
@@ -143,7 +157,7 @@ def G1DListMutatorDisplacement(genome, **args):
 
 def G1DListMutatorInversion(genome, **args):
     """
-        The mutator of G1DList, Inversion Mutation
+        The mutator of G1DList, Inversion Mutation (IVM): moves a segment to a random position and reverses it.
 
         ::: {.callout-note}
         this mutator is `Data Type Independent`
@@ -180,7 +194,7 @@ def G1DListMutatorInversion(genome, **args):
 
 def G1DListMutatorInsertion(genome, **args):
     """
-        The mutator of G1DList, Insertion Mutation
+        The mutator of G1DList, Insertion Mutation (ISM): moves one city to another position.
 
         ::: {.callout-note}
         this mutator is `Data Type Independent`

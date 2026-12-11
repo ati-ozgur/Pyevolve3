@@ -50,15 +50,6 @@ class G1DListMutatorsTestCase(unittest.TestCase):
 
     @patch('pyevolve.Util.randomFlipCoin')
     @patch('pyevolve.perturbations.MutatorG1DList.rand_randint')
-    def test_sim_mutator(self, rand_mock, coin_flip_mock):
-        rand_mock.side_effect = [0, 2]
-        coin_flip_mock.return_value = 1
-        expected_result = [2, 1, 3]
-        MutatorG1DList.G1DListMutatorSIM(self.genome, pmut=0.5)
-        self.assertEqual(self.genome.genomeList, expected_result)
-
-    @patch('pyevolve.Util.randomFlipCoin')
-    @patch('pyevolve.perturbations.MutatorG1DList.rand_randint')
     def test_range_mutator_small_pmut(self, rand_mock, coin_flip_mock):
         coin_flip_mock.return_value = 1
         rand_mock.side_effect = [0, 2, 4]

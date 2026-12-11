@@ -16,7 +16,7 @@ import time
 from pyevolve import Consts, GSimpleGA
 from pyevolve.initializations.InitializationPermutations import G1DListTSPInitializatorRandom
 from pyevolve.perturbations.permutation import G1DListCrossoverOX
-from pyevolve.perturbations.MutatorG1DListPermutations import G1DListMutatorInsertion
+from pyevolve.perturbations.permutation import G1DListMutatorInsertion
 from pyevolve.planning.steel import load_steel_slabs, make_slab_sequence_cost
 from pyevolve.representations import G1DList
 

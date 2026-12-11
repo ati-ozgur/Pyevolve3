@@ -159,11 +159,17 @@ class PlanningRunTspTestCase(TestCase):
         self.assertEqual(entries["mutation_rate"], "0.05")
         # Operators are logged by name, defaults included (no slot dumps or memory addresses)
         self.assertEqual(entries["crossover_method"], "G1DListCrossoverEdge")
-        self.assertEqual(entries["mutation_method"], "G1DListMutatorSwap")
+        self.assertEqual(entries["mutation_method"], "G1DListMutatorExchange")
         self.assertEqual(entries["selection_method"], "GTournamentSelector")
         self.assertEqual(entries["initialization_method"], "G1DListTSPInitializatorRandom")
         self.assertGreater(float(entries["raw_score"]), 0)
         self.assertEqual(sorted(ast.literal_eval(entries["tour"])), list(range(17)))
+
+    def test_run_tsp_takes_operator_keys(self):
+        logs = self._run_in_tmp(crossover_method="OX", mutation_method="ISM")
+        entries = next(iter(logs.values()))
+        self.assertEqual(entries["crossover_method"], "G1DListCrossoverOX")
+        self.assertEqual(entries["mutation_method"], "G1DListMutatorInsertion")
 
     def test_run_tsp_log_experiments_false_writes_no_log(self):
         self.assertEqual(self._run_in_tmp(log_experiments=False), {})
@@ -184,6 +190,6 @@ class PlanningRunTspTestCase(TestCase):
         self.assertEqual(list(rows[0]), list(RESULTS_CSV_COLUMNS))
         self.assertEqual([row["random_seed"] for row in rows], ["1", "2"])
         self.assertEqual(rows[0]["crossover_method"], "G1DListCrossoverPMX")
-        self.assertEqual(rows[0]["algorithm"], "G1DListCrossoverPMX+G1DListMutatorSwap+SelectorLinearRanking")
+        self.assertEqual(rows[0]["algorithm"], "G1DListCrossoverPMX+G1DListMutatorExchange+SelectorLinearRanking")
         self.assertEqual([record.problem for record in records], ["br17", "br17"])
         self.assertTrue(all(record.score > 0 for record in records))

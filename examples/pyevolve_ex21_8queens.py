@@ -23,7 +23,7 @@ import time
 
 from pyevolve import Consts, GSimpleGA
 from pyevolve.initializations.InitializationPermutations import G1DListTSPInitializatorRandom
-from pyevolve.perturbations.MutatorG1DListPermutations import G1DListMutatorSwap
+from pyevolve.perturbations.permutation import G1DListMutatorExchange
 from pyevolve.planning.parallel import run_parallel
 from pyevolve.planning.tsp_helper import PERMUTATION_CROSSOVERS
 from pyevolve.representations.G1DList import G1DList
@@ -71,7 +71,7 @@ def solve(algorithm, seed):
                      cutcrossfill_after_cut=algorithm == ES_CUTCROSSFILL)
     genome.evaluator.set(lambda chromosome: queens_penalty(chromosome.genomeList))
     genome.initializator.set(G1DListTSPInitializatorRandom)
-    genome.mutator.set(G1DListMutatorSwap)
+    genome.mutator.set(G1DListMutatorExchange)
     if algorithm == NO_CROSSOVER:
         genome.crossover.set(no_crossover)
     elif algorithm == ES_CUTCROSSFILL:

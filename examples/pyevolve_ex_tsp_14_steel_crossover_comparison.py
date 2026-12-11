@@ -112,7 +112,7 @@ from statistics import mean, median
 from typing import NamedTuple
 
 from pyevolve import Consts, DBAdapters, GSimpleGA, cd_diagram
-from pyevolve.perturbations.MutatorG1DListPermutations import G1DListMutatorInsertion
+from pyevolve.perturbations.permutation import G1DListMutatorInsertion
 from pyevolve.planning.parallel import run_parallel_as_completed
 from pyevolve.planning.steel import (
     ARTICLE_DATASETS,

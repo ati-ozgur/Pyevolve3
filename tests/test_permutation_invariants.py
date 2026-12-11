@@ -11,19 +11,9 @@ from pyevolve import Consts, GSimpleGA
 from pyevolve.initializations.InitializationPermutations import G1DListTSPInitializatorRandom
 from pyevolve.perturbations import permutation
 from pyevolve.perturbations.permutation import edge, greedy, mapping, order, subtour
-from pyevolve.perturbations import MutatorG1DListPermutations as mutators
 from pyevolve.perturbations.permutation.subtour import connect_sub_tours, srx_sub_tours
-from pyevolve.planning.tsp_helper import DISTANCE_AWARE_CROSSOVERS, PERMUTATION_CROSSOVERS
+from pyevolve.planning.tsp_helper import DISTANCE_AWARE_CROSSOVERS, PERMUTATION_CROSSOVERS, PERMUTATION_MUTATORS
 from pyevolve.representations.G1DList import G1DList
-
-PERMUTATION_MUTATORS = (
-    mutators.G1DListMutatorSwap,
-    mutators.G1DListMutatorSimpleInversion,
-    mutators.G1DListMutatorScramble,
-    mutators.G1DListMutatorDisplacement,
-    mutators.G1DListMutatorInversion,
-    mutators.G1DListMutatorInsertion,
-)
 
 
 def _distances(points):
@@ -274,6 +264,21 @@ class CrossoverRegistryTestCase(unittest.TestCase):
         self.assertEqual(len(PERMUTATION_CROSSOVERS), len(exported))
         self.assertEqual(set(PERMUTATION_CROSSOVERS.values()), exported)
 
+    def test_registry_has_every_permutation_mutator(self):
+        exported = {getattr(permutation, name) for name in dir(permutation) if name.startswith("G1DListMutator")}
+        self.assertEqual(len(PERMUTATION_MUTATORS), len(exported))
+        self.assertEqual(set(PERMUTATION_MUTATORS.values()), exported)
+        from pyevolve import planning
+        self.assertIs(planning.PERMUTATION_MUTATORS, PERMUTATION_MUTATORS)
+
+    def test_old_mutator_names_are_removed(self):
+        import importlib
+        from pyevolve.perturbations import MutatorG1DList
+        with self.assertRaises(ImportError):  # moved to pyevolve.perturbations.permutation.mutation in 0.8
+            importlib.import_module("pyevolve.perturbations.MutatorG1DListPermutations")
+        self.assertFalse(hasattr(permutation, "G1DListMutatorSwap"))  # renamed to G1DListMutatorExchange
+        self.assertFalse(hasattr(MutatorG1DList, "G1DListMutatorSIM"))  # the same as G1DListMutatorSimpleInversion
+
     def test_distance_aware_crossovers(self):
         # exactly the crossovers of DISTANCE_AWARE_CROSSOVERS refuse to run without a distance matrix
         for name, crossover in PERMUTATION_CROSSOVERS.items():
@@ -306,7 +311,7 @@ class RunTspCrossoversInGATestCase(unittest.TestCase):
                 genome.setParams(distance_matrix_list=distances)
                 genome.evaluator.set(tour_length)
                 genome.initializator.set(G1DListTSPInitializatorRandom)
-                genome.mutator.set(mutators.G1DListMutatorSwap)
+                genome.mutator.set(permutation.G1DListMutatorExchange)
                 genome.crossover.set(crossover)
 
                 ga = GSimpleGA.GSimpleGA(genome)
@@ -324,7 +329,7 @@ class PermutationMutatorInvariantsTestCase(unittest.TestCase):
     SEEDS = range(200)
 
     def test_mutated_tours_stay_tours(self):
-        for mutator in PERMUTATION_MUTATORS:
+        for mutator in PERMUTATION_MUTATORS.values():
             for seed in self.SEEDS:
                 with self.subTest(mutator=mutator.__name__, seed=seed):
                     genome, _ = _random_parents(seed, min_size=2)
@@ -339,7 +344,7 @@ class PermutationMutatorInvariantsTestCase(unittest.TestCase):
                         self.assertEqual(genome.genomeList, before)
 
     def test_zero_rate_leaves_tour_unchanged(self):
-        for mutator in PERMUTATION_MUTATORS:
+        for mutator in PERMUTATION_MUTATORS.values():
             with self.subTest(mutator=mutator.__name__):
                 genome, _ = _random_parents(seed=3)
                 before = list(genome.genomeList)
@@ -347,7 +352,7 @@ class PermutationMutatorInvariantsTestCase(unittest.TestCase):
                 self.assertEqual(genome.genomeList, before)
 
     def test_swap_and_insertion_always_change_the_tour(self):
-        for mutator in (mutators.G1DListMutatorSwap, mutators.G1DListMutatorInsertion):
+        for mutator in (permutation.G1DListMutatorExchange, permutation.G1DListMutatorInsertion):
             for seed in self.SEEDS:
                 with self.subTest(mutator=mutator.__name__, seed=seed):
                     genome, _ = _random_parents(seed, min_size=2)

@@ -1,7 +1,7 @@
 # New mutations to-do
 
 Permutation mutations from the literature that Pyevolve3 does not implement yet, and checks of the ones it has.
-For each one, follow the usual process: get the original paper (ask for the PDF if it cannot be downloaded), implement it as the paper describes in `pyevolve/perturbations/MutatorG1DListPermutations.py` with module-level `rand_*` imports so tests can mock them, add it to `PERMUTATION_MUTATORS` in `tests/test_permutation_invariants.py`, and add tests for the paper's worked examples.
+For each one, follow the usual process: get the original paper (ask for the PDF if it cannot be downloaded), implement it as the paper describes in `pyevolve/perturbations/permutation/mutation.py` with module-level `rand_*` imports so tests can mock them, re-export it from `pyevolve/perturbations/permutation/__init__.py`, add it to `PERMUTATION_MUTATORS` in `pyevolve/planning/tsp_helper.py`, and add tests for the paper's worked examples.
 
 ## From Chips-n-Salsa (Cicirello)
 
@@ -10,7 +10,7 @@ The matches below were made from the class names and one-line summaries only (De
 
 ### Already implemented, to check against their definitions
 
-- **SwapMutation**: `G1DListMutatorSwap`.
+- **SwapMutation**: `G1DListMutatorExchange`.
 - **InsertionMutation**: `G1DListMutatorInsertion`.
 - **ReversalMutation**: `G1DListMutatorSimpleInversion`.
 - **ScrambleMutation**: `G1DListMutatorScramble`.

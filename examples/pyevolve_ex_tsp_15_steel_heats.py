@@ -20,7 +20,7 @@ import random
 import time
 
 from pyevolve import Consts, GSimpleGA
-from pyevolve.perturbations.MutatorG1DListPermutations import G1DListMutatorInsertion
+from pyevolve.perturbations.permutation import G1DListMutatorInsertion
 from pyevolve.planning.parallel import run_parallel
 from pyevolve.planning.steel import (
     COFFIN_VIOLATION_PENALTY,

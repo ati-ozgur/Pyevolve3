@@ -20,7 +20,7 @@ from pathlib import Path
 from pyevolve import Consts, GSimpleGA
 from pyevolve.initializations.InitializationPermutations import G1DListTSPInitializatorRandom
 from pyevolve.perturbations.permutation import G1DListCrossoverOX
-from pyevolve.perturbations.MutatorG1DListPermutations import G1DListMutatorSwap
+from pyevolve.perturbations.permutation import G1DListMutatorExchange
 from pyevolve.planning.steel import load_steel_slabs, slabs_to_tsp
 from pyevolve.planning.tsplib import parse_tsplib
 from pyevolve.representations import G1DList
@@ -64,7 +64,7 @@ def run(tsp_path, generations=100, population_size=80, random_seed=1024):
     genome.evaluator.set(lambda chromosome: tour_cost(matrix, chromosome))
     genome.initializator.set(G1DListTSPInitializatorRandom)
     genome.crossover.set(G1DListCrossoverOX)
-    genome.mutator.set(G1DListMutatorSwap)
+    genome.mutator.set(G1DListMutatorExchange)
 
     ga = GSimpleGA.GSimpleGA(genome)
     ga.setMinimax(Consts.minimaxType["minimize"])

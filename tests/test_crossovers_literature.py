@@ -8,8 +8,8 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from pyevolve import Util
-from pyevolve.perturbations import CrossoverG1DList, MutatorG1DListPermutations
-from pyevolve.perturbations.permutation import cycle, edge, greedy, mapping, order, partition, subtour
+from pyevolve.perturbations import CrossoverG1DList
+from pyevolve.perturbations.permutation import cycle, edge, greedy, mapping, mutation, order, partition, subtour
 from pyevolve.representations.G1DList import G1DList
 
 
@@ -807,12 +807,12 @@ class YilmazKuvvetli2024LiteratureTestCase(TestCase):
         self.assertEqual(brother, [7, 1, 3, 4, 5, 6, 8, 2])
         self.assertEqual(sister, [4, 5, 2, 7, 1, 6, 8, 3])
 
-    def test_figure_4_random_selection_mutation_is_swap(self):
+    def test_figure_4_random_selection_mutation_is_exchange(self):
         # The genes at positions 1 and 7 (2 and 8) are exchanged.
         genome = _genome([1, 2, 3, 4, 5, 6, 7, 8])
         with patch.object(Util, "randomFlipCoin", return_value=True), \
-                patch.object(MutatorG1DListPermutations, "rand_randint", side_effect=[1, 7]):
-            mutations = MutatorG1DListPermutations.G1DListMutatorSwap(genome, pmut=1.0)
+                patch.object(mutation, "rand_randint", side_effect=[1, 7]):
+            mutations = mutation.G1DListMutatorExchange(genome, pmut=1.0)
         self.assertEqual(mutations, 1)
         self.assertEqual(genome.genomeList, [1, 8, 3, 4, 5, 6, 7, 2])
 

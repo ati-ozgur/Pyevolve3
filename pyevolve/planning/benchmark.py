@@ -33,7 +33,7 @@ from pathlib import Path
 
 from pyevolve import Consts, GSimpleGA, __version__ as pyevolve_version, cd_diagram
 from pyevolve.initializations.InitializationPermutations import G1DListTSPInitializatorRandom
-from pyevolve.perturbations.MutatorG1DListPermutations import G1DListMutatorSwap
+from pyevolve.perturbations.permutation import G1DListMutatorExchange
 from pyevolve.planning.datasets import load_tsp_problem
 from pyevolve.planning.parallel import run_parallel
 from pyevolve.planning.tsp_helper import PERMUTATION_CROSSOVERS
@@ -85,7 +85,7 @@ BUDGET_FIELDS = ("generations", "population_size", "crossover_rate", "mutation_r
 class Protocol:
     """What a benchmark runs: every crossover on every instance with every seed, with one GA budget.
 
-    The GA is ``GSimpleGA`` minimizing the TSPLIB tour length: random initial tours, tournament selection (``GTournamentSelectorAlternative``: the shortest of ``tournament_pool`` tours drawn uniformly), the crossover under test, swap mutation (``pmut`` per individual) and one elite.
+    The GA is ``GSimpleGA`` minimizing the TSPLIB tour length: random initial tours, tournament selection (``GTournamentSelectorAlternative``: the shortest of ``tournament_pool`` tours drawn uniformly), the crossover under test, exchange mutation (``G1DListMutatorExchange``, ``pmut`` per individual) and one elite.
 
     Not ``GRankBestSelector`` (the ``GSimpleGA`` default up to 0.7, then named ``GRankSelector``): it always returns the best tour, so both parents are the same tour and a permutation crossover mostly returns it unchanged.
     """  # noqa: E501
@@ -146,7 +146,7 @@ def run_one(instance, crossover, seed, generations, population_size,  # noqa: PL
                      distance_matrix_dict={(i, j): distances[i][j] for i in range(size) for j in range(size)})
     genome.evaluator.set(lambda chromosome: tour_cost(chromosome.genomeList, distances))
     genome.initializator.set(G1DListTSPInitializatorRandom)
-    genome.mutator.set(G1DListMutatorSwap)
+    genome.mutator.set(G1DListMutatorExchange)
     genome.crossover.set(BENCHMARK_CROSSOVERS[crossover])
 
     ga = GSimpleGA.GSimpleGA(genome)

@@ -428,7 +428,7 @@ The options of this graph type are:
 - `--score-column`: the score column, e.g. `rawAve` in the database, or a column of the CSV file (default `score`).
 - `--algorithm-column`, `--problem-column`: the columns naming the algorithm and the problem in a CSV file with header.
 
-The `run_tsp` results file names the algorithm by its crossover, mutation and selection operators, e.g. `G1DListCrossoverPMX+G1DListMutatorSwap+SelectorLinearRanking`.
+The `run_tsp` results file names the algorithm by its crossover, mutation and selection operators, e.g. `G1DListCrossoverPMX+G1DListMutatorExchange+SelectorLinearRanking`.
 It accumulates every run, so use a separate `results_directory` for every study (different generation counts or population sizes are not told apart).
 
 The statistics are in `pyevolve.cd_diagram`, which needs no third-party package, and can be used from Python:

@@ -20,7 +20,6 @@ from typing import Optional
 
 from pyevolve.representations import G1DList
 from pyevolve import GSimpleGA
-from pyevolve.perturbations.MutatorG1DListPermutations import G1DListMutatorSwap
 from pyevolve import Consts
 from pyevolve.initializations.InitializationPermutations import (
     G1DListTSPInitializatorRandom,
@@ -62,6 +61,14 @@ from pyevolve.perturbations.permutation import (
     G1DListCrossoverGPX2,
     G1DListCrossoverGSX,
     G1DListCrossoverUHX,
+)
+from pyevolve.perturbations.permutation import (
+    G1DListMutatorDisplacement,
+    G1DListMutatorExchange,
+    G1DListMutatorInsertion,
+    G1DListMutatorInversion,
+    G1DListMutatorScramble,
+    G1DListMutatorSimpleInversion,
 )
 
 
@@ -160,6 +167,16 @@ PERMUTATION_CROSSOVERS = {
 DISTANCE_AWARE_CROSSOVERS = ("GX", "IGX", "SCX", "CSOX", "SRX", "CSRX", "DPX", "UHX", "EAX", "GPX2")
 
 crossover_methods = list(PERMUTATION_CROSSOVERS.keys())
+
+# Every permutation mutator of the package, by the short name of Larrañaga et al. (1999) (run_tsp's mutation_method)
+PERMUTATION_MUTATORS = {
+    "EM": G1DListMutatorExchange,
+    "ISM": G1DListMutatorInsertion,
+    "DM": G1DListMutatorDisplacement,
+    "SIM": G1DListMutatorSimpleInversion,
+    "IVM": G1DListMutatorInversion,
+    "SM": G1DListMutatorScramble,
+}
 
 PIL_SUPPORT = None
 
@@ -406,9 +423,9 @@ def _problem_distances(problem_name, random_cities_info):
 
 
 def _set_genome_operators(genome, crossover_method, mutation_method, initialization_method):
-    """Set the ``run_tsp`` operators on *genome*, falling back to Edge crossover, swap mutation and random tours.
+    """Set the ``run_tsp`` operators on *genome*, falling back to Edge crossover, exchange mutation and random tours.
 
-    *crossover_method* may be a key of ``PERMUTATION_CROSSOVERS``.
+    *crossover_method* may be a key of ``PERMUTATION_CROSSOVERS``, *mutation_method* a key of ``PERMUTATION_MUTATORS``.
     """
     if crossover_method is not None:
         if isinstance(crossover_method, str):
@@ -419,9 +436,12 @@ def _set_genome_operators(genome, crossover_method, mutation_method, initializat
     else:
         genome.crossover.set(G1DListCrossoverEdge)
     if mutation_method is not None:
-        genome.mutator.set(mutation_method)
+        if isinstance(mutation_method, str):
+            genome.mutator.set(PERMUTATION_MUTATORS[mutation_method])
+        else:
+            genome.mutator.set(mutation_method)
     else:
-        genome.mutator.set(G1DListMutatorSwap)
+        genome.mutator.set(G1DListMutatorExchange)
     if initialization_method is not None:
         genome.initializator.set(initialization_method)
     else:

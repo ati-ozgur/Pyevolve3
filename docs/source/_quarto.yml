@@ -146,11 +146,11 @@ quartodoc:
         - perturbations.permutation.partition
         - perturbations.permutation.greedy
         - perturbations.permutation.subtour
+        - perturbations.permutation.mutation
         - perturbations.CrossoverG2DList
         - perturbations.CrossoverTree
         - perturbations.MutatorBinary
         - perturbations.MutatorG1DList
-        - perturbations.MutatorG1DListPermutations
         - perturbations.MutatorG2DList
         - perturbations.MutatorTree
     - title: Representations

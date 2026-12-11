@@ -26,7 +26,7 @@
       Optional: the original GPX, AP (alternating position), VR (voting recombination); see `todo-new-crossovers.md`.
       Each new crossover goes into `PERMUTATION_CROSSOVERS` (and `DISTANCE_AWARE_CROSSOVERS` if it needs distances) and the golden file.
 - [ ] **Distance-aware mutators**: greedy 2-opt (best of k random reversals), Or-opt move, double-bridge (the iterated local search kick), greedy insertion.
-      Add them to `PERMUTATION_MUTATORS`.
+      Add them to `PERMUTATION_MUTATORS` in `planning/tsp_helper.py`.
 - [ ] **Heuristic initializers**: nearest-neighbour, greedy-edge, random-insertion tours, seeding only part of the population (e.g. 10%) to keep diversity.
 - [ ] **Asymmetric TSP (ATSP)**: a benchmark track for the bundled ATSP instances (`ftv*`, `br17`, `p43`, `ry48p`, `kro124p`, `rbg*`) and a flag on each operator saying whether it is valid for asymmetric costs (reversal-based operators change the tour cost).
       Also matters for the asymmetric steel transition costs.

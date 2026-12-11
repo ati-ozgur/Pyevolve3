@@ -33,6 +33,16 @@ What's new on the release 0.8:
 > the time of OX and PMX. The tests (`tests/test_permutation_invariants.py`) check that every permutation crossover
 > gives valid tours.
 
+**Backward incompatible: the permutation mutators moved to `pyevolve.perturbations.permutation`, in one registry**
+
+> The module `pyevolve.perturbations.MutatorG1DListPermutations` is removed; its mutators are in `pyevolve.perturbations.permutation.mutation` and re-exported from `pyevolve.perturbations.permutation`.
+> They are the six mutation operators of Larrañaga et al. (1999), and `pyevolve.planning.PERMUTATION_MUTATORS` maps their short names to them: `"EM"` (exchange), `"ISM"` (insertion), `"DM"` (displacement), `"SIM"` (simple inversion), `"IVM"` (inversion) and `"SM"` (scramble).
+> `run_tsp(mutation_method="ISM")` and the like work.
+> The permutation `G1DListMutatorSwap` is renamed to `G1DListMutatorExchange`, so it no longer shares its name with `MutatorG1DList.G1DListMutatorSwap`, a different operator (one coin per gene, several swaps per call) that stays the default `G1DList` mutator.
+> `run_tsp` now names its default mutator `G1DListMutatorExchange` in its log and `results.csv` (`...+G1DListMutatorExchange+...` instead of `...+G1DListMutatorSwap+...`); the mutator and its random draws are unchanged.
+> `MutatorG1DList.G1DListMutatorSIM` is removed: it is `G1DListMutatorSimpleInversion` with its random draws in another order.
+> Code that patches a permutation mutator's random functions must patch `pyevolve.perturbations.permutation.mutation.rand_randint`.
+
 **Backward incompatible: ERX follows edge recombination**
 
 > The edge recombination crossover (`G1DListCrossoverEdge`, `"ERX"`, the default crossover of `run_tsp`) kept
