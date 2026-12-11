@@ -3,6 +3,14 @@
 Permutation mutations from the literature that Pyevolve3 does not implement yet, and checks of the ones it has.
 For each one, follow the usual process: get the original paper (ask for the PDF if it cannot be downloaded), implement it as the paper describes in `pyevolve/perturbations/permutation/mutation.py` with module-level `rand_*` imports so tests can mock them, re-export it from `pyevolve/perturbations/permutation/__init__.py`, add it to `PERMUTATION_MUTATORS` in `pyevolve/planning/tsp_helper.py`, and add tests for the paper's worked examples.
 
+## Larrañaga et al. (1999): what is left
+
+The six permutation mutators (EM, ISM, DM, SIM, IVM, SM) carry the names of the review of Larrañaga, Kuijpers, Murga, Inza and Dizdarevic, "Genetic algorithms for the travelling salesman problem: a review of representations and operators", *Artificial Intelligence Review* 13(2), 129-170, 1999 (`larranaga1999` in `docs/source/references.bib`, doi [10.1023/A:1006529012972](https://doi.org/10.1023/A:1006529012972)), but they were matched to it from the operator names only.
+
+- [ ] Get the PDF of the paper (ask the user for it, e.g. a Google Drive link, if it cannot be downloaded).
+- [ ] Check every mutator against the paper's definition, e.g. whether DM and IVM may put the segment back where it was and how the segment is chosen.
+- [ ] Reproduce the paper's worked examples on `docs/source/permutation_mutations.qmd` and add a test for each in `tests/test_crossovers_literature.py`.
+
 ## From Chips-n-Salsa (Cicirello)
 
 The permutation mutations of Cicirello's Java library Chips-n-Salsa (package `org.cicirello.search.operators.permutations`, <https://chips-n-salsa.cicirello.org/>; the crossovers of the same package are all implemented, see `todo-new-crossovers.md`).
