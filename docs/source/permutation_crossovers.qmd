@@ -1,5 +1,6 @@
 ---
 title: Permutation crossovers
+bibliography: references.bib
 ---
 
 This page and its 27 sub-pages, one per crossover (CX1 shares the CX page, UPMX the PMX page, UPPX the PPX page), explain how the permutation crossovers of Pyevolve3 work, for the Traveling Salesperson Problem (TSP) and other problems whose genome is a permutation (a tour, a schedule, a slab sequence).
