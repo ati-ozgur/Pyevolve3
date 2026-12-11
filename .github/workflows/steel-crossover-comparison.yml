@@ -1,7 +1,8 @@
 # Runs examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py in the cloud: the permutation crossovers of the
 # crossovers input (all 31 with "all"), applied directly and wrapped by make_order_crossover, plus the no-crossover
-# baseline none and the heat-aware crossovers heat and heatIGX (both in both modes), on the datasets of the datasets
-# input ("article": the 38 generated article datasets and the 2 csp datasets), every seed and both GA setups.
+# baseline none and the heat-aware crossovers heat, heatIGX, heatChain and heatInsert (all in both modes), on the
+# datasets of the datasets input ("article": the 38 generated article datasets and the 2 csp datasets), every seed and
+# both GA setups.
 # The selected runs are split into the number of the shards input of nearly equal parts (--shard K/N: every N-th run,
 # so every job gets a mix of datasets and crossovers), one job per part (GitHub allows at most 256 jobs per matrix).
 # With max_minutes "none" every run stops only after its generations; a GitHub-hosted job stops after 345 minutes, so
@@ -38,7 +39,7 @@ on:
         description: "Datasets: article (38 generated + 2 csp), all, or names / unique parts of names separated by spaces or commas (80 = 800 slabs, 200 = 2000 slabs)"
         default: "article"
       crossovers:
-        description: "Crossovers: names separated by spaces or commas, or all (none = no-crossover baseline, heat = heat-aware, heatIGX = cost-aware heat; every crossover in both modes)"
+        description: "Crossovers: names separated by spaces or commas, or all (none = no-crossover baseline, heat = heat-aware, heatIGX = cost-aware heat, heatChain / heatInsert = heatIGX's chain / insertion only; every crossover in both modes)"
         default: "all"
       max_minutes:
         description: "Time cap per run in minutes, or none (every run stops only after its generations)"

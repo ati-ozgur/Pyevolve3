@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
+from unittest.mock import patch
 
 EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "pyevolve_ex_tsp_14_steel_crossover_comparison.py"
 # a tiny comparison: 2 setups x 2 crossovers x 2 seeds of the 80-order dataset, a few generations, one process
@@ -105,6 +106,50 @@ class SteelComparisonResumeTestCase(TestCase):
             self.assertEqual((row["mode"], row["crossover"], row["max_minutes"], row["stop_reason"]),
                              ("direct", "heatIGX", "none", "generations"))
             self.assertEqual(row["identify"], "random_start_direct_heatIGX@csp_80orders#1")
+
+    def test_heat_variants_in_both_modes(self):
+        # heatChain and heatInsert, the ablation of heatIGX, run in direct and order mode with the distances
+        example = self.example
+        self.assertEqual(example.HEAT_VARIANTS["heatChain"], ("igx", "carbon"))
+        self.assertEqual(example.HEAT_VARIANTS["heatInsert"], ("parent", "distance"))
+        self.assertLessEqual({"heatIGX", "heatChain", "heatInsert"}, example.DISTANCE_CROSSOVERS)
+        self.assertNotIn("heat", example.DISTANCE_CROSSOVERS)
+        with TemporaryDirectory() as directory:
+            self.run_example(directory, "--mode", "all", "--crossover", "heatChain heatInsert", "--seeds", "1",
+                             "--setup", "random start")
+            rows = read_rows(Path(directory) / example.DEFAULT_CSV)
+            self.assertEqual(sorted((row["mode"], row["crossover"]) for row in rows.values()),
+                             [("direct", "heatChain"), ("direct", "heatInsert"),
+                              ("order", "heatChain"), ("order", "heatInsert")])
+
+    def test_heat_variants_get_their_options(self):
+        example = self.example
+        model = example.make_model(example.select_datasets("80")[0], example.PLANT_RULE_DEFAULTS, example.COST_DEFAULTS)
+        order_matrix = model.distance_matrix()
+        built = []
+
+        def recording(name):
+            def factory(slab_orders, **arguments):
+                built.append((name, arguments))
+                return example.no_recombination
+            return factory
+
+        budget = {"order_matrix": order_matrix, "slab_matrix": "slab matrix"}
+        with contextlib.ExitStack() as stack:
+            stack.enter_context(patch.object(example, "make_order_heat_crossover", recording("order")))
+            stack.enter_context(patch.object(example, "make_heat_crossover", recording("direct")))
+            for name in ("heat", "heatIGX", "heatChain", "heatInsert"):
+                for mode in ("order", "direct"):
+                    genome = example.G1DList.G1DList(3)
+                    slab_matrix = budget["slab_matrix"] if name != "heat" else None
+                    example.set_crossover(genome, model, example.CROSSOVERS[name], mode,
+                                          {**budget, "slab_matrix": slab_matrix})
+        options = [(name, arguments["rest_sequence"], arguments["insertion"], arguments["distance_matrix"] is not None)
+                   for name, arguments in built]
+        self.assertEqual(options, [("order", "parent", "carbon", False), ("direct", "parent", "carbon", False),
+                                   ("order", "igx", "distance", True), ("direct", "igx", "distance", True),
+                                   ("order", "igx", "carbon", True), ("direct", "igx", "carbon", True),
+                                   ("order", "parent", "distance", True), ("direct", "parent", "distance", True)])
 
     def test_format_duration(self):
         self.assertEqual(self.example.format_duration(12), "12s")

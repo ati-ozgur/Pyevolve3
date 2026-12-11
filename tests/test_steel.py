@@ -1,4 +1,6 @@
+import hashlib
 import io
+import json
 import random
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -72,6 +74,7 @@ from pyevolve.planning.steel import (
     width_jump_penalty,
     width_penalty_transition_cost,
 )
+from pyevolve.planning.steel import sequencing as sequencing_module
 from pyevolve.planning.tsp_helper import CROSSOVERS
 from pyevolve.planning.tsplib import parse_tsplib
 from pyevolve.representations import G1DList
@@ -796,7 +799,7 @@ class SteelHeatTestCase(TestCase):
         distances[5][4] = distances[4][3] = 1  # cheap chain 5 -> 4 -> 3
         distances[2][0] = 1  # the copied heat [0 1] fits best after slab 2
         target = "pyevolve.planning.steel.sequencing.rand_randint"
-        # sister: mom's heat 0 = [0 1]; without a matrix the rest keeps dad's order [5 3 4 2]
+        # sister: mom's heat 0 = [0 1]; without a matrix the rest keeps its sequence in dad [5 3 4 2]
         with patch(target, side_effect=[0, 1]):
             plain = make_heat_crossover(orders)(None, mom=mom, dad=dad, count=1)[0]
         self.assertEqual([slab for slab in plain.getInternalList() if slab > 1], [5, 3, 4, 2])
@@ -866,6 +869,109 @@ class SteelHeatTestCase(TestCase):
         with patch(target, side_effect=[0, 1]):
             aware = make_order_heat_crossover(orders, distance_matrix=distances)(None, mom=mom, dad=dad, count=1)[0]
         self.assertEqual(aware.getInternalList(), [5, 4, 3, 2, 0, 1])
+
+    def test_heat_crossover_variants(self):
+        # The ablation of heatIGX: the rest in its sequence in the other parent
+        # or chained like IGX, the copied run inserted by carbon match or by the least added distance;
+        # same setup as test_heat_crossover_distance_matrix.
+        carbons = (0.05, 0.05, 0.10, 0.10, 0.10, 0.10)
+        rows = [{"width": 1500.0, "thickness_end": 4.0, "carbon_content": carbon, "weight": 50.0,
+                 "piece_id": f"{order + 1}_{order}"} for order, carbon in enumerate(carbons)]
+        orders = SlabOrders(rows)  # one slab per order, so slab and order indexes are equal
+        mom, dad = G1DList.G1DList(6), G1DList.G1DList(6)
+        mom.setInternalList([0, 1, 2, 3, 4, 5])
+        dad.setInternalList([5, 3, 0, 4, 2, 1])
+        distances = [[10] * 6 for _ in range(6)]
+        distances[5][4] = distances[4][3] = 1  # cheap chain 5 -> 4 -> 3
+        distances[2][0] = 1  # the copied run [0 1] fits best after 2
+        target = "pyevolve.planning.steel.sequencing.rand_randint"
+        # the copied run [0 1] (0.05) has no carbon match in the rest (all 0.10),
+        # so by carbon it goes to the place nearest to its donor position 0; by distance it goes after 2
+        expected = {("parent", "carbon"): [0, 1, 5, 3, 4, 2],  # heat: the matrix is not looked at
+                    ("igx", "carbon"): [0, 1, 5, 4, 3, 2],  # heatChain
+                    ("parent", "distance"): [5, 3, 4, 2, 0, 1],  # heatInsert
+                    ("igx", "distance"): [5, 4, 3, 2, 0, 1]}  # heatIGX
+        for make in (make_heat_crossover, make_order_heat_crossover):
+            for (sequence, insertion), child in expected.items():
+                with self.subTest(crossover=make.__name__, rest_sequence=sequence, insertion=insertion):
+                    crossover = make(orders, distance_matrix=distances, rest_sequence=sequence, insertion=insertion)
+                    with patch(target, side_effect=[0, 1]):
+                        sister = crossover(None, mom=mom, dad=dad, count=1)[0]
+                    self.assertEqual(sister.getInternalList(), child)
+
+    def test_heat_crossover_variant_arguments(self):
+        orders = heat_slabs()
+        distances = [[1] * 8 for _ in range(8)]
+        for make in (make_heat_crossover, make_order_heat_crossover):
+            for arguments in ({"rest_sequence": "igx"}, {"insertion": "distance"},
+                              {"rest_sequence": "igx", "insertion": "carbon"}):
+                with self.subTest(crossover=make.__name__, **arguments), self.assertRaises(ValueError):
+                    make(orders, **arguments)  # "igx" and "distance" need a distance matrix
+            for arguments in ({"rest_sequence": "dad"}, {"insertion": "width"}):
+                with self.subTest(crossover=make.__name__, **arguments), self.assertRaises(ValueError):
+                    make(orders, distance_matrix=distances, **arguments)
+            make(orders, rest_sequence="parent", insertion="carbon")  # heat needs no matrix
+
+    def test_heat_crossover_variants_regression(self):
+        # The defaults and the explicit variants against the children of heat and heatIGX before the variants were
+        # added (sha256 of the children of six seeded parent pairs, recorded with the code of commit cd13445);
+        # every variant draws the same random numbers, so all four copy the same run
+        orders = load_steel_orders(list_steel_datasets()[1])
+        size, order_count = len(orders.slabs), len(orders)
+        slab_matrix = [[random.Random(a * 10000 + b).random() for b in range(size)] for a in range(size)]
+        order_matrix = [[random.Random(a * 1000 + b).random() for b in range(order_count)] for a in range(order_count)]
+
+        def children_and_draws(crossover):
+            random.seed(11)
+            children, draws = [], []
+            draw = sequencing_module.rand_randint
+
+            def recorded(low, high):
+                value = draw(low, high)
+                draws.append(value)
+                return value
+
+            with patch("pyevolve.planning.steel.sequencing.rand_randint", side_effect=recorded):
+                for _ in range(6):
+                    mom, dad = G1DList.G1DList(size), G1DList.G1DList(size)
+                    mom.setInternalList(orders.expand(random.sample(range(order_count), order_count)))
+                    dad.setInternalList(random.sample(range(size), size))
+                    children.append([child.getInternalList() for child in crossover(None, mom=mom, dad=dad, count=2)])
+            return hashlib.sha256(json.dumps(children).encode()).hexdigest()[:16], draws
+
+        def direct(**arguments):
+            return make_heat_crossover(orders, max_weight=2000, **arguments)
+
+        def order(**arguments):
+            return make_order_heat_crossover(orders, **arguments)
+
+        cases = (
+            (direct(), "41ead18fc71d2c6c"),
+            (direct(rest_sequence="parent", insertion="carbon"), "41ead18fc71d2c6c"),
+            (direct(distance_matrix=slab_matrix, rest_sequence="parent", insertion="carbon"), "41ead18fc71d2c6c"),
+            (direct(distance_matrix=slab_matrix), "09d9942d7c50ae7a"),
+            (direct(distance_matrix=slab_matrix, rest_sequence="igx", insertion="distance"), "09d9942d7c50ae7a"),
+            (direct(distance_matrix=slab_matrix, rest_sequence="igx", insertion="carbon"), None),
+            (direct(distance_matrix=slab_matrix, rest_sequence="parent", insertion="distance"), None),
+            (order(), "b6e4df1e18ad2e5c"),
+            (order(rest_sequence="parent", insertion="carbon"), "b6e4df1e18ad2e5c"),
+            (order(distance_matrix=order_matrix, rest_sequence="parent", insertion="carbon"), "b6e4df1e18ad2e5c"),
+            (order(distance_matrix=order_matrix), "cf78f55fcc221861"),
+            (order(distance_matrix=order_matrix, rest_sequence="igx", insertion="distance"), "cf78f55fcc221861"),
+            (order(distance_matrix=order_matrix, rest_sequence="igx", insertion="carbon"), None),
+            (order(distance_matrix=order_matrix, rest_sequence="parent", insertion="distance"), None),
+        )
+        results = [children_and_draws(crossover) for crossover, _ in cases]
+        for number, ((_, expected), (digest, draws)) in enumerate(zip(cases, results)):
+            with self.subTest(case=number):
+                group = results[0] if number < 7 else results[7]
+                self.assertEqual(draws, group[1])
+                if expected is not None:
+                    self.assertEqual(digest, expected)
+        # the two new variants differ from heat, from heatIGX and from each other
+        for first in (0, 7):
+            digests = [results[first + index][0] for index in (0, 3, 5, 6)]
+            self.assertEqual(len(set(digests)), 4)
 
     def test_order_heat_crossover_random_parents(self):
         orders = load_steel_orders(list_steel_datasets()[1])

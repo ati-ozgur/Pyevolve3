@@ -19,7 +19,14 @@ The heat-aware crossover `heat` runs in both modes too:
 - **direct heat** (`make_heat_crossover` with the campaign tonnage): copies a run of complete heats (cut at roll changes like the evaluator) from one parent and inserts it where the carbon content matches; it splits orders
 - **order heat** (`make_order_heat_crossover`): copies a run of whole carbon runs (consecutive orders of one carbon content) of one parent's order sequence and inserts it where the carbon content matches, preferring places where the width does not widen; orders stay whole
 
-`heatIGX` is the heat crossover of the mode with the distance matrix below: in order mode `make_order_heat_crossover(..., distance_matrix=...)` copies a run of carbon runs the same way, but chains the other orders like IGX (nearest neighbour in either parent) and inserts the run where it adds the least distance, instead of keeping the other parent's order; in direct mode `make_heat_crossover(..., distance_matrix=...)` does the same with slabs: it copies a run of complete heats, chains the other slabs like IGX and inserts the heats at the heat boundary where they add the least distance.
+`heatIGX` is the heat crossover of the mode with the distance matrix below: in order mode `make_order_heat_crossover(..., distance_matrix=...)` copies a run of carbon runs the same way, but chains the other orders like IGX (nearest neighbour in either parent) and inserts the run where it adds the least distance, instead of keeping their sequence in the other parent; in direct mode `make_heat_crossover(..., distance_matrix=...)` does the same with slabs: it copies a run of complete heats, chains the other slabs like IGX and inserts the heats at the heat boundary where they add the least distance.
+
+heatIGX differs from heat in two steps, the sequence of the rest (the orders or slabs not copied) and where the copied run is inserted; two more heat crossovers change one step each (the `rest_sequence` and `insertion` options of both heat crossovers), to tell which step matters:
+
+- `heatChain`: the rest chained like IGX, as heatIGX, but the run inserted where the carbon content matches, as heat (the distances are not looked at for the insertion)
+- `heatInsert`: the rest in its sequence in the other parent (`"parent"`), as heat, but the run inserted where it adds the least distance, as heatIGX
+
+All four heat crossovers draw the same random numbers, so for the same seed they copy the same run; heatIGX, heatChain and heatInsert get the distance matrix of their mode.
 
 The distance-aware crossovers (`DISTANCE_AWARE_CROSSOVERS`: GX, IGX, SCX, CSOX, SRX, CSRX, DPX, UHX, EAX, GPX2) get the campaign model's `distance_matrix`: its transition penalties plus the expected cost of a carbon change (`carbon_change_pair_cost`: the carbon change penalty plus half a heat of waste, 1500 with the defaults) between orders of different carbon content (``--ga carbon_aware_distances=0`` leaves the carbon penalty out, as up to version 0.8), order-to-order in order mode, slab-to-slab (looked up through each slab's order) in direct mode.
 Each combination runs for every seed and both GA setups of example 13 (`sorted start`: a share of sorted individuals, the GA's default linear ranking selection; `random start`: tournament selection); ``--ga`` sets the GA as ``key=value`` pairs: ``generations`` (1000), ``population_size`` (80), ``mutation_rate`` (0.5, every mutator), ``heat_mutator`` (1: use the campaign-aware `make_heat_mutator`, which tops up underfilled heats and moves heats next to a heat of the same carbon content; 0: off), ``carbon_aware_distances`` (1, see above), ``insertion_mutator`` (0: off; 1: also `G1DListMutatorInsertion`, which moves single slabs and so splits orders; up to version 0.8 the only mutators were the block move and this one), ``sorted_share`` (0.2), ``sorted_crossover_rate`` (0.5), ``random_crossover_rate`` (0.9) and ``tournament_pool`` (3).
@@ -102,6 +109,7 @@ import tempfile
 import time
 from collections import defaultdict, namedtuple
 from statistics import mean, median
+from typing import NamedTuple
 
 from pyevolve import Consts, DBAdapters, GSimpleGA, cd_diagram
 from pyevolve.perturbations.MutatorG1DListPermutations import G1DListMutatorInsertion
@@ -170,6 +178,8 @@ SETTING_FIELDS = ["plant_rules", "costs", "ga", "max_minutes"]
 DEFAULT_CSV = "steel_crossover_comparison.csv"
 HEAT = "heat"  # built per dataset: make_heat_crossover (direct) or make_order_heat_crossover (order)
 HEAT_IGX = "heatIGX"  # built per dataset: the heat crossover of the mode with the distance matrix of the mode
+HEAT_CHAIN = "heatChain"  # heatIGX's IGX chain of the rest, but heat's insertion by carbon match
+HEAT_INSERT = "heatInsert"  # heat's rest in its sequence in the parent, but heatIGX's insertion by least added distance
 #: crossovers that have no direct mode (none since heatIGX got its direct version; kept for the workflows)
 ORDER_ONLY_CROSSOVERS = set()
 
@@ -222,10 +232,19 @@ def no_recombination(genome, **args):
     return sister, brother
 
 
-CROSSOVERS = {"none": no_recombination, **LIBRARY_CROSSOVERS, HEAT: make_heat_crossover,
-              HEAT_IGX: make_order_heat_crossover}
+class HeatVariant(NamedTuple):
+    """A heat crossover of example 14: the ``rest_sequence`` and ``insertion`` of make_heat_crossover / make_order_heat_crossover."""  # noqa: E501
+
+    rest_sequence: str
+    insertion: str
+
+
+#: the heat crossovers, built per dataset and mode (the ablation of heatIGX: heatChain and heatInsert change one step)
+HEAT_VARIANTS = {HEAT: HeatVariant("parent", "carbon"), HEAT_IGX: HeatVariant("igx", "distance"),
+                 HEAT_CHAIN: HeatVariant("igx", "carbon"), HEAT_INSERT: HeatVariant("parent", "distance")}
+CROSSOVERS = {"none": no_recombination, **LIBRARY_CROSSOVERS, **HEAT_VARIANTS}
 #: crossovers that get the distance matrix of their mode (direct: slab-to-slab, order: order-to-order)
-DISTANCE_CROSSOVERS = set(DISTANCE_AWARE_CROSSOVERS) | {HEAT_IGX}
+DISTANCE_CROSSOVERS = set(DISTANCE_AWARE_CROSSOVERS) | {HEAT_IGX, HEAT_CHAIN, HEAT_INSERT}
 
 
 def slab_distance_matrix(model, order_matrix):
@@ -236,19 +255,17 @@ def slab_distance_matrix(model, order_matrix):
 
 
 def set_crossover(genome, model, crossover, mode, budget):
-    """Set the crossover of ``genome`` for ``mode``: heat crossovers are built for the dataset (heatIGX: ``CROSSOVERS`` maps it to make_order_heat_crossover; with the order distances in order mode, as make_heat_crossover with the slab distances in direct mode), the others wrapped by make_order_crossover (order) or used as they are (direct, with the slab distances when distance-aware)."""  # noqa: E501
+    """Set the crossover of ``genome`` for ``mode``: heat crossovers (a :class:`HeatVariant`) are built for the dataset (make_order_heat_crossover with the order distances in order mode, make_heat_crossover with the slab distances in direct mode; heat gets no distances), the others wrapped by make_order_crossover (order) or used as they are (direct, with the slab distances when distance-aware)."""  # noqa: E501
     slab_orders = model.slab_orders
-    if crossover is make_order_heat_crossover and mode == "order":
-        genome.crossover.set(make_order_heat_crossover(slab_orders, distance_matrix=budget["order_matrix"]))
-    elif crossover is make_order_heat_crossover:
-        genome.crossover.set(make_heat_crossover(slab_orders, heat_size=model.rules.heat_size,
-                                                 max_weight=model.rules.max_weight,
-                                                 distance_matrix=budget["slab_matrix"]))
-    elif crossover is make_heat_crossover and mode == "order":
-        genome.crossover.set(make_order_heat_crossover(slab_orders))
-    elif crossover is make_heat_crossover:
-        genome.crossover.set(make_heat_crossover(slab_orders, heat_size=model.rules.heat_size,
-                                                 max_weight=model.rules.max_weight))
+    if isinstance(crossover, HeatVariant):
+        variant = crossover._asdict()
+        if mode == "order":
+            matrix = None if crossover == HEAT_VARIANTS[HEAT] else budget["order_matrix"]
+            genome.crossover.set(make_order_heat_crossover(slab_orders, distance_matrix=matrix, **variant))
+        else:
+            genome.crossover.set(make_heat_crossover(slab_orders, heat_size=model.rules.heat_size,
+                                                     max_weight=model.rules.max_weight,
+                                                     distance_matrix=budget["slab_matrix"], **variant))
     elif mode == "order":
         genome.crossover.set(make_order_crossover(slab_orders, crossover, distance_matrix=budget["order_matrix"]))
     else:

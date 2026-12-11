@@ -187,6 +187,8 @@ Two crossovers are written for the steel problem:
 - `make_heat_crossover` (direct): copies a run of complete heats (consecutive slabs of one carbon content, at most `heat_size` tonnes, cut at roll changes when given `max_weight`) from one parent, and inserts it into the other parent's remaining slabs where the carbon content matches; it splits orders.
 - `make_order_heat_crossover` (order): copies a run of whole carbon runs (consecutive orders of one carbon content) of one parent's order sequence, and inserts it where the carbon content matches, preferring places where the width does not widen; it never splits orders.
 
+With a distance matrix both become heatIGX: the other slabs or orders are chained like IGX and the copied run is inserted where it adds the least distance; the options `rest_sequence` (`"parent"` or `"igx"`) and `insertion` (`"carbon"` or `"distance"`) choose the two steps apart (heatChain and heatInsert in example 14).
+
 ## What the steel comparison found
 
 `examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py` compares all crossovers in both modes on eight datasets (500 to 3500 slabs), two GA setups and three seeds.
