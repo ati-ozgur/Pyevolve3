@@ -1,7 +1,7 @@
 """
 Steel slab sequencing with rolling campaigns, the coffin shape and a warm-up counted in slabs
 
-Same rules as `pyevolve_ex_tsp_12_steel_coffin_campaigns.py`, but the genome is a permutation of **slabs**, so an order may be split: a few of its slabs can roll in a campaign's warm-up and the rest later, or an order can be spread over two campaigns.
+Same rules as `pyevolve_ex_tsp_12_steel_coffin_campaigns.py`, but the genome is a permutation of **slabs**, so the model can score split orders (a few slabs of an order in a campaign's warm-up and the rest later, or an order spread over two campaigns), although the operators below never split one.
 The evaluator is `pyevolve.planning.steel.SlabCampaignModel`:
 
 - **campaigns**: a new campaign starts when the next slab would push the campaign above `max_weight`; every campaign costs `roll_change_cost` and there is no transition penalty across a roll change
@@ -11,9 +11,10 @@ The evaluator is `pyevolve.planning.steel.SlabCampaignModel`:
 Operators that keep orders mostly together, so the GA does not have to rediscover them:
 
 - `make_sorted_initializator(unit="slab")`: whole orders as blocks; a share of the individuals sorted by carbon content (carbon contents in a random order) and descending width, the rest in a random order
-- `make_order_crossover`: a permutation crossover applied to the parents' order sequences; children keep every order as one block, so splits come only from mutation
-- `make_block_move_mutator`: moves a run of slabs of one order to another position
-- the insertion mutator moves a single slab, which is how orders get split
+- `make_order_crossover`: a permutation crossover applied to the parents' order sequences; children keep every order as one block
+- `make_run_mutator`: ISM, the standard insertion mutation `G1DListMutatorInsertion`, applied to the runs of one order, so it moves one order between two others and never splits an order (the mutator of example 14)
+
+With these operators no order is ever split; up to version 0.8 the example also used `make_block_move_mutator` and the single-slab insertion mutator, which split orders.
 
 The example compares the library's 31 permutation crossovers (`CROSSOVERS`: PMX, OX, OX2, CX, CX1, POS, MPX, ERX, EPMX, GX, IGX, SCX, CutCrossfill, OX6, HX, SRX, PropMC, TPX, CSOX, CSRX, ICX, CX2, UPMX, PPX, UPPX, PBX, DPX, GSX, UHX, EAX, GPX2 from `pyevolve.planning.PERMUTATION_CROSSOVERS`) wrapped by `make_order_crossover`; the distance-aware ones (GX, IGX, SCX, CSOX, SRX, CSRX, DPX, UHX, EAX, GPX2) get the model's order-to-order `distance_matrix` (the transition penalties plus the expected cost of a carbon change when heats are scored).
 The row `none` is a baseline without recombination (the children are copies of the parents): a crossover only helps if it beats `none`.
@@ -35,7 +36,6 @@ import time
 from statistics import mean
 
 from pyevolve import Consts, GSimpleGA
-from pyevolve.perturbations.permutation import G1DListMutatorInsertion
 from pyevolve.planning.parallel import run_parallel
 from pyevolve.planning.steel import (
     COFFIN_VIOLATION_PENALTY,
@@ -43,8 +43,8 @@ from pyevolve.planning.steel import (
     CampaignRules,
     SlabCampaignModel,
     load_steel_orders,
-    make_block_move_mutator,
     make_order_crossover,
+    make_run_mutator,
     make_sorted_initializator,
 )
 from pyevolve.planning.tsp_helper import PERMUTATION_CROSSOVERS as LIBRARY_CROSSOVERS
@@ -88,8 +88,7 @@ def evolve(model, crossover, setup, seed, generations=GENERATIONS):
     genome.evaluator.set(model.evaluator)
     genome.initializator.set(make_sorted_initializator(slab_orders, sorted_share=setup["sorted_share"], unit="slab"))
     genome.crossover.set(make_order_crossover(slab_orders, crossover, distance_matrix=model.distance_matrix()))
-    genome.mutator.set(make_block_move_mutator(slab_orders))
-    genome.mutator.add(G1DListMutatorInsertion)
+    genome.mutator.set(make_run_mutator(slab_orders))  # ISM on the runs of one order
 
     ga = GSimpleGA.GSimpleGA(genome)
     ga.setMinimax(Consts.minimaxType["minimize"])

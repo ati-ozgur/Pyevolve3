@@ -49,8 +49,18 @@ What's new on the release 0.8:
 > Example 14 (`pyevolve_ex_tsp_14_steel_crossover_comparison.py`) now mutates with ISM, the standard insertion mutation (`G1DListMutatorInsertion`), applied to the runs of slabs of one order by the new `make_run_mutator` of `pyevolve.planning.steel`: it moves one order (or one piece of a split order) between two others, never splits an order and keeps the splits a sequence has, in both modes.
 > `make_run_mutator(slab_orders, mutator)` takes any permutation mutator.
 > Before, example 14 used `make_block_move_mutator`, which can put the moved run inside another order, and the heat mutator `make_heat_mutator`.
-> The new `--ga` key `block_move_mutator=1` brings the block move back, and `heat_mutator=1` (now off by default) the heat mutator; with one mutator instead of two, a child gets about half as many mutations at the same `mutation_rate`.
-> Results of example 14 change, and its results files from before cannot be resumed (their `ga` settings differ).
+> With one mutator instead of two, a child gets about half as many mutations at the same `mutation_rate`.
+> The `--ga` keys `block_move_mutator`, `heat_mutator` and `insertion_mutator` are removed, so ISM on the runs of one order is the only mutator of example 14; `make_block_move_mutator` and `make_heat_mutator` stay in `pyevolve.planning.steel`.
+> Example 13 and `benchmarks/steel_benchmark.py` use the same mutator instead of the block move, the single-slab insertion and the heat mutator, so example 13 no longer splits orders.
+> Results of examples 13 and 14 change, and results files of example 14 from before cannot be resumed (their `ga` settings differ).
+
+**Example 14 runs the article comparison by default**
+
+> Without options, example 14 and its workflow (`steel-crossover-comparison.yml`) now run the comparison of the steel article: `--crossover article` (`ARTICLE_CROSSOVERS`: the no-crossover baseline `none`, the heat crossover `heat` and the 9 crossovers of GA studies of hot rolling mills, PMX, OX, CutCrossfill, TPX, POS, CX, OX2, MPX and EPMX), `--dataset article` (40 datasets), `--seeds 1-30` and `--max-minutes none` (no time limit; before, 50 minutes).
+> The workflow's defaults are 256 jobs and the pairwise tests of `heat` against every other algorithm.
+> `--crossover all` still runs every crossover, heatIGX, heatChain and heatInsert included.
+> The report (`--report`) stops if its files hold runs with different plant rules, costs or GA settings, instead of warning.
+> The workflow `steel-crossover-shortlist.yml` is removed.
 
 **Backward incompatible: ERX follows edge recombination**
 

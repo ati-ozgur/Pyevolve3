@@ -1,8 +1,9 @@
-# Runs examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py in the cloud: the permutation crossovers of the
-# crossovers input (all 31 with "all"), applied directly and wrapped by make_order_crossover, plus the no-crossover
-# baseline none and the heat-aware crossovers heat, heatIGX, heatChain and heatInsert (all in both modes), on the
-# datasets of the datasets input ("article": the 38 generated article datasets and the 2 csp datasets), every seed and
-# both GA setups.
+# Runs examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py in the cloud: the crossovers of the crossovers input
+# ("article", the default: the no-crossover baseline none, the heat crossover heat and the 9 crossovers of GA studies of
+# hot rolling mills, PMX OX CutCrossfill TPX POS CX OX2 MPX EPMX; "all": every crossover of the example), applied
+# directly and wrapped by make_order_crossover (heat: its direct and order versions), on the datasets of the datasets
+# input ("article": the 38 generated article datasets and the 2 csp datasets), every seed and both GA setups.
+# The mutator is always ISM on the runs of one order (make_run_mutator).
 # The selected runs are split into the number of the shards input of nearly equal parts (--shard K/N: every N-th run,
 # so every job gets a mix of datasets and crossovers), one job per part (GitHub allows at most 256 jobs per matrix).
 # With max_minutes "none" every run stops only after its generations; a GitHub-hosted job stops after 345 minutes, so
@@ -13,11 +14,12 @@
 # no-crossover baselines per dataset and GA setup), one table of all results ranked within each scenario and the
 # critical difference (CD) comparisons with every dataset as one problem (the seeds averaged first, cd_aggregate):
 # one per GA setup and mode and one overall, with N and k, the Friedman test, the Nemenyi critical difference and the
-# groups that are not significantly different. With the pairwise input (crossover names, e.g. "heat heatIGX") it also
+# groups that are not significantly different. With the pairwise input (crossover names, default heat) it also
 # tests them against every other algorithm on every dataset and GA setup (Mann-Whitney U, Holm, Vargha-Delaney A12;
 # every test in pairwise_tests.csv). Every CSV row also keeps the run's best slab order, from which the report job draws
 # coffin-shape figures (coffins/). The report, the CD diagrams (cd_diagram_*.png / .svg), the coffin figures, the
 # pairwise tests and the merged results (steel_crossover_comparison.csv) are uploaded as an artifact.
+# The report stops if the runs were made with different plant rules, costs or GA settings (not comparable).
 # With db_frequency > 0 every run is also recorded with DBAdapters.DBSQLite (one database per job, merged by the report
 # job into steel.db, artifact steel-crossover-comparison-db) for the pyevolve_graph tool, e.g.
 #   pyevolve_graph -f steel.db -m -i sorted_start_direct_heat@csp_80orders#1 --stats-raw
@@ -39,20 +41,20 @@ on:
         description: "Datasets: article (38 generated + 2 csp), all, or names / unique parts of names separated by spaces or commas (80 = 800 slabs, 200 = 2000 slabs)"
         default: "article"
       crossovers:
-        description: "Crossovers: names separated by spaces or commas, or all (none = no-crossover baseline, heat = heat-aware, heatIGX = cost-aware heat, heatChain / heatInsert = heatIGX's chain / insertion only; every crossover in both modes)"
-        default: "all"
+        description: "Crossovers: article (none heat PMX OX CutCrossfill TPX POS CX OX2 MPX EPMX), all, or names separated by spaces or commas (none = no-crossover baseline, heat = heat-aware; every crossover in both modes)"
+        default: "article"
       max_minutes:
         description: "Time cap per run in minutes, or none (every run stops only after its generations)"
         default: "none"
       seeds:
         description: "GA seeds and ranges, e.g. 1-10 or 1 2 3"
-        default: "1-10"
+        default: "1-30"
       shards:
         description: "Number of jobs the runs are split into (at most 256; a GitHub-hosted job stops after 345 minutes)"
-        default: "250"
+        default: "256"
       pairwise:
-        description: "Report: also test these crossovers against every other algorithm per dataset (e.g. heat heatIGX; empty = no tests)"
-        default: ""
+        description: "Report: also test these crossovers against every other algorithm per dataset (empty = no tests)"
+        default: "heat"
       cd_aggregate:
         description: "Report: how the seeds of a dataset and algorithm are combined before the CD ranking"
         type: choice

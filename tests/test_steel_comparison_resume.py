@@ -272,3 +272,26 @@ class SteelComparisonReportTestCase(TestCase):
         self.assertEqual(self.example.run_identify("order", "heat", datasets[0], "sorted start", 3),
                          "sorted_start_order_heat@synthetic_1day_c5_o50-400_seed1#3")
 
+
+    def test_article_defaults(self):
+        crossovers = ["none", "heat", "PMX", "OX", "CutCrossfill", "TPX", "POS", "CX", "OX2", "MPX", "EPMX"]
+        self.assertEqual(self.example.ARTICLE_CROSSOVERS, crossovers)
+        self.assertEqual(self.example.select_crossovers("article"), crossovers)
+        self.assertEqual(self.example.select_crossovers(""), crossovers)
+        self.assertIn("heatIGX", self.example.select_crossovers("all"))
+        args = argparse.Namespace(dataset="article", mode="all", crossover="article", setup="all",
+                                  seeds=self.example.parse_seeds(["1-30"]), max_minutes=None, plant_rules={},
+                                  costs={}, ga={}, db_frequency=10, shard=None)
+        self.assertEqual(len(self.example.make_tasks(args)), 11 * 2 * 2 * 40 * 30)
+
+    def test_removed_mutator_keys_are_refused(self):
+        for key in ("heat_mutator", "block_move_mutator", "insertion_mutator"):
+            self.assertNotIn(key, self.example.GA_DEFAULTS)
+            with self.assertRaisesRegex(SystemExit, "is not key=value"):
+                self.example.parse_settings(f"{key}=0", self.example.GA_DEFAULTS, "ga")
+
+    def test_report_refuses_mixed_settings(self):
+        row = {"plant_rules": "max_weight=2000", "costs": "roll_change_cost=200", "ga": "generations=1000"}
+        self.example.print_settings([row, dict(row)], io.StringIO())
+        with self.assertRaisesRegex(SystemExit, "2 different settings"):
+            self.example.print_settings([row, {**row, "ga": "generations=500"}], io.StringIO())

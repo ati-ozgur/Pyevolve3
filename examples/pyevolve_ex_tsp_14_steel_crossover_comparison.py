@@ -29,18 +29,19 @@ heatIGX differs from heat in two steps, the sequence of the rest (the orders or 
 All four heat crossovers draw the same random numbers, so for the same seed they copy the same run; heatIGX, heatChain and heatInsert get the distance matrix of their mode.
 
 The distance-aware crossovers (`DISTANCE_AWARE_CROSSOVERS`: GX, IGX, SCX, CSOX, SRX, CSRX, DPX, UHX, EAX, GPX2) get the campaign model's `distance_matrix`: its transition penalties plus the expected cost of a carbon change (`carbon_change_pair_cost`: the carbon change penalty plus half a heat of waste, 1500 with the defaults) between orders of different carbon content (``--ga carbon_aware_distances=0`` leaves the carbon penalty out, as up to version 0.8), order-to-order in order mode, slab-to-slab (looked up through each slab's order) in direct mode.
-Each combination runs for every seed and both GA setups of example 13 (`sorted start`: a share of sorted individuals, the GA's default linear ranking selection; `random start`: tournament selection); ``--ga`` sets the GA as ``key=value`` pairs: ``generations`` (1000), ``population_size`` (80), ``mutation_rate`` (0.5, every mutator), ``block_move_mutator`` (0: the mutator is ISM, the standard insertion mutation `G1DListMutatorInsertion`, applied to the runs of one order by `make_run_mutator`, so it moves one order (or one piece of a split order) between two others and never splits an order; 1: `make_block_move_mutator`, which can put the run inside another order, as up to version 0.8), ``heat_mutator`` (0: off; 1: also the campaign-aware `make_heat_mutator`, which tops up underfilled heats and moves heats next to a heat of the same carbon content, on by default up to version 0.8), ``carbon_aware_distances`` (1, see above), ``insertion_mutator`` (0: off; 1: also `G1DListMutatorInsertion`, which moves single slabs and so splits orders; before the heat mutator the only mutators were the block move and this one), ``sorted_share`` (0.2), ``sorted_crossover_rate`` (0.5), ``random_crossover_rate`` (0.9) and ``tournament_pool`` (3).
+Each combination runs for every seed and both GA setups of example 13 (`sorted start`: a share of sorted individuals, the GA's default linear ranking selection; `random start`: tournament selection); ``--ga`` sets the GA as ``key=value`` pairs: ``generations`` (1000), ``population_size`` (80), ``mutation_rate`` (0.5), ``carbon_aware_distances`` (1, see above), ``sorted_share`` (0.2), ``sorted_crossover_rate`` (0.5), ``random_crossover_rate`` (0.9) and ``tournament_pool`` (3).
+The mutator of every run is ISM, the standard insertion mutation `G1DListMutatorInsertion`, applied to the runs of one order by `make_run_mutator`: it moves one order (or one piece of a split order) between two others and never splits an order.
+Up to version 0.8 the ``--ga`` keys ``block_move_mutator``, ``heat_mutator`` and ``insertion_mutator`` chose other mutators (`make_block_move_mutator`, `make_heat_mutator`, single-slab `G1DListMutatorInsertion`); they are gone, so results files that hold them cannot be resumed.
 
-Some library crossovers are very slow on 800-2000 slabs (one direct IGX or SCX call on 800 slabs takes over a second), so every run stops after its generations or after `--max-minutes` (default 50), whichever comes first; ``--max-minutes none`` removes the time limit, so every run stops only after its generations (as in the final comparison of the article).
+Some library crossovers are very slow on 800-2000 slabs (one direct IGX or SCX call on 800 slabs takes over a second), so ``--max-minutes`` can stop every run after that many minutes, if it has not reached its generations before; the default ``none`` has no time limit, so every run stops only after its generations (as in the final comparison of the article).
 The table reports the generations each run reached, and the report warns about every run that did not reach its generations, so their costs are not mistaken for comparable ones.
 
-`--crossover` (like `--dataset`) takes names or unique parts of names separated by spaces or commas, e.g. `--crossover "none PMX CSOX"`, or `all` (the default).
-`--seeds` takes seeds and ranges, e.g. ``--seeds 1-10`` or ``--seeds 1 2 3`` (the default ``1-3``).
+`--crossover` (like `--dataset`) takes names or unique parts of names separated by spaces or commas, e.g. `--crossover "none PMX CSOX"`, `all` or `article` (the default): `ARTICLE_CROSSOVERS`, the no-crossover baseline, the heat crossover and the 9 crossovers of GA studies of hot rolling mills (``none heat PMX OX CutCrossfill TPX POS CX OX2 MPX EPMX``).
+`--seeds` takes seeds and ranges, e.g. ``--seeds 1-10`` or ``--seeds 1 2 3`` (the default ``1-30``).
 `--shard K/N` runs only the K-th of N nearly equal parts of the selected runs (every N-th run from the K-th on, so every part mixes datasets and crossovers), for parallel jobs whose results files are merged afterwards.
 
 The full comparison takes many hours.
-It is meant to run in the cloud: the GitHub Actions workflow `.github/workflows/steel-crossover-comparison.yml` splits the selected runs into one job per `--shard` (by default the article datasets, every crossover in both modes, seeds 1-10, no time limit, 250 jobs), and a final job merges the results files and prints the report (`--report`): a podium table with the three best crossovers and the no-crossover baselines per scenario (dataset and GA setup), one table of all results ranked within each scenario, the critical difference (CD) comparisons and, with its `pairwise` input, the pairwise tests; it is headed by the commit and the URL of the workflow run.
-The smaller workflow `.github/workflows/steel-crossover-shortlist.yml` runs a shortlist of crossovers in order mode only (`order_crossovers` input, default `none heat heatIGX GX IGX SCX CSOX OX6 CutCrossfill TPX PMX`) plus direct-mode baselines (`direct_crossovers`, default `none heat`), one job per dataset and mode + crossover, with the same report.
+It is meant to run in the cloud: the GitHub Actions workflow `.github/workflows/steel-crossover-comparison.yml` splits the selected runs into one job per `--shard` (by default the article datasets, the article crossovers in both modes, seeds 1-30, no time limit, 256 jobs), and a final job merges the results files and prints the report (`--report`): a podium table with the three best crossovers and the no-crossover baselines per scenario (dataset and GA setup), one table of all results ranked within each scenario, the critical difference (CD) comparisons and, with its `pairwise` input (default `heat`), the pairwise tests; it is headed by the commit and the URL of the workflow run.
 
 **Critical difference comparisons** (`pyevolve.cd_diagram`, Demšar 2006).
 Every dataset (instance) is one problem: the GA seeds are repeated runs on the same instance, not independent problems, so the costs of the seeds of an algorithm on a dataset are first combined (``--cd-aggregate``: ``mean``, the default, or ``median``), then the algorithms are ranked by that cost within each dataset and the average ranks tested (Friedman test, Nemenyi critical difference).
@@ -59,12 +60,13 @@ Run it locally with a selection, e.g.::
     python examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py --dataset 80 --mode order --crossover OX \\
         --ga "generations=100" --seeds 1
 
-Without arguments it runs everything and prints the table at the end.
+Without arguments it runs the whole article comparison (52,800 runs) and prints the table at the end.
 
 **Results file, resuming and progress.**
 Every finished run is appended at once to ``--csv`` (default ``steel_crossover_comparison.csv`` in the current directory).
 Started again with the same file, the example skips the runs already in it (a run is its dataset, setup, mode, crossover and seed), so an interrupted comparison (Ctrl+C, a crash, a reboot) resumes where it stopped; the report at the end covers every run in the file.
 A resume must use the same ``--plant-rules``, ``--costs``, ``--ga`` and ``--max-minutes`` as the runs in the file (otherwise the example stops), and ``--fresh`` starts over.
+The report (``--report``) also stops if its files hold runs with different settings, since their costs are not comparable.
 Each finished run prints a line like ``[137/1968] ... 1h12m elapsed, ~9h40m left``: the runs done out of all selected ones, and an estimate of the time left from the average time per run so far.
 The ``stop_reason`` column says whether a run reached its generations (``generations``) or was stopped by ``--max-minutes`` (``time limit``); ``max_minutes`` is ``none`` without a time limit.
 The report can be printed again from the file at any time, even while the runs go on, with ``--report steel_crossover_comparison.csv``.
@@ -112,7 +114,6 @@ from statistics import mean, median
 from typing import NamedTuple
 
 from pyevolve import Consts, DBAdapters, GSimpleGA, cd_diagram
-from pyevolve.perturbations.permutation import G1DListMutatorInsertion
 from pyevolve.planning.parallel import run_parallel_as_completed
 from pyevolve.planning.steel import (
     ARTICLE_DATASETS,
@@ -126,10 +127,8 @@ from pyevolve.planning.steel import (
     SlabCampaignModel,
     list_steel_datasets,
     load_steel_orders,
-    make_block_move_mutator,
     make_combined_penalty_cost,
     make_heat_crossover,
-    make_heat_mutator,
     make_run_mutator,
     make_order_crossover,
     make_order_heat_crossover,
@@ -152,11 +151,10 @@ COST_DEFAULTS = {"coffin_violation_penalty": COFFIN_VIOLATION_PENALTY, "roll_cha
 OPTIONAL_SETTINGS = {"warmup_length", "carbon_change_penalty"}
 #: ``--ga`` keys and defaults (the search: run length, population, operator rates, the two setups)
 GA_DEFAULTS = {"generations": 1000, "population_size": 80, "mutation_rate": 0.5, "sorted_share": 0.2,
-               "sorted_crossover_rate": 0.5, "random_crossover_rate": 0.9, "tournament_pool": 3, "heat_mutator": 0,
-               "insertion_mutator": 0, "carbon_aware_distances": 1, "block_move_mutator": 0}
+               "sorted_crossover_rate": 0.5, "random_crossover_rate": 0.9, "tournament_pool": 3,
+               "carbon_aware_distances": 1}
 #: settings that must be whole numbers
-INTEGER_SETTINGS = {"generations", "population_size", "tournament_pool", "warmup_length", "heat_mutator",
-                    "insertion_mutator", "carbon_aware_distances", "block_move_mutator"}
+INTEGER_SETTINGS = {"generations", "population_size", "tournament_pool", "warmup_length", "carbon_aware_distances"}
 SETUPS = ["sorted start", "random start"]
 
 
@@ -246,6 +244,9 @@ HEAT_VARIANTS = {HEAT: HeatVariant("parent", "carbon"), HEAT_IGX: HeatVariant("i
 CROSSOVERS = {"none": no_recombination, **LIBRARY_CROSSOVERS, **HEAT_VARIANTS}
 #: crossovers that get the distance matrix of their mode (direct: slab-to-slab, order: order-to-order)
 DISTANCE_CROSSOVERS = set(DISTANCE_AWARE_CROSSOVERS) | {HEAT_IGX, HEAT_CHAIN, HEAT_INSERT}
+#: the crossovers of the article comparison (``--crossover article``, the default):
+#: the no-crossover baseline, the heat crossover and the 9 crossovers of GA studies of hot rolling mills
+ARTICLE_CROSSOVERS = ["none", HEAT, "PMX", "OX", "CutCrossfill", "TPX", "POS", "CX", "OX2", "MPX", "EPMX"]
 
 
 def slab_distance_matrix(model, order_matrix):
@@ -278,7 +279,7 @@ def set_crossover(genome, model, crossover, mode, budget):
 def evolve(model, crossover, mode, setup, budget):
     """Run one GA; return ``(CampaignResult, best slab sequence, generations reached, seconds)``.
 
-    ``budget`` holds ``seed``, ``generations``, ``population_size``, ``mutation_rate``, ``max_seconds``, ``block_move_mutator`` / ``heat_mutator`` / ``insertion_mutator`` (0 or 1), ``order_matrix`` (order-to-order distances for the order-mode distance-aware crossovers), ``slab_matrix`` (direct GX/IGX/SCX/CSOX, else None) and ``db_adapter`` (a ``DBAdapters`` instance or None).
+    ``budget`` holds ``seed``, ``generations``, ``population_size``, ``mutation_rate``, ``max_seconds``, ``order_matrix`` (order-to-order distances for the order-mode distance-aware crossovers), ``slab_matrix`` (direct GX/IGX/SCX/CSOX, else None) and ``db_adapter`` (a ``DBAdapters`` instance or None).
     """  # noqa: E501
     slab_orders = model.slab_orders
     random.seed(budget["seed"])
@@ -286,14 +287,7 @@ def evolve(model, crossover, mode, setup, budget):
     genome.evaluator.set(model.evaluator)
     genome.initializator.set(make_sorted_initializator(slab_orders, sorted_share=setup["sorted_share"], unit="slab"))
     set_crossover(genome, model, crossover, mode, budget)
-    if budget["block_move_mutator"]:
-        genome.mutator.set(make_block_move_mutator(slab_orders))
-    else:
-        genome.mutator.set(make_run_mutator(slab_orders))
-    if budget["heat_mutator"]:
-        genome.mutator.add(make_heat_mutator(slab_orders, campaign_rules=model.rules))
-    if budget["insertion_mutator"]:
-        genome.mutator.add(G1DListMutatorInsertion)
+    genome.mutator.set(make_run_mutator(slab_orders))  # ISM on the runs of one order
 
     ga = GSimpleGA.GSimpleGA(genome)
     ga.setMinimax(Consts.minimaxType["minimize"])
@@ -345,10 +339,10 @@ def select_datasets(text):
 
 
 def select_crossovers(text):
-    """Return the crossovers of ``text``: ``"all"`` or names / unique parts of names, separated by spaces or commas."""
+    """Return the crossovers of ``text``: ``"all"``, ``"article"`` (:data:`ARTICLE_CROSSOVERS`) or names / unique parts of names, separated by spaces or commas."""  # noqa: E501
     selected = []
-    for choice in text.replace(",", " ").split() or ["all"]:
-        for name in select(list(CROSSOVERS), choice, "crossover"):
+    for choice in text.replace(",", " ").split() or ["article"]:
+        for name in ARTICLE_CROSSOVERS if choice == "article" else select(list(CROSSOVERS), choice, "crossover"):
             if name not in selected:
                 selected.append(name)
     return selected
@@ -394,9 +388,7 @@ def run_task(task):
         db_adapter = DBAdapters.DBSQLite(dbname=task["db_part"], identify=identify, resetDB=True,
                                          frequency=task["db_frequency"])
     budget = {"seed": task["seed"], "generations": ga["generations"], "population_size": ga["population_size"],
-              "mutation_rate": ga["mutation_rate"], "block_move_mutator": ga["block_move_mutator"],
-              "heat_mutator": ga["heat_mutator"],
-              "insertion_mutator": ga["insertion_mutator"], "max_seconds": task["max_seconds"],
+              "mutation_rate": ga["mutation_rate"], "max_seconds": task["max_seconds"],
               "order_matrix": order_matrix, "slab_matrix": slab_matrix, "db_adapter": db_adapter}
     result, sequence, reached, seconds = evolve(model, CROSSOVERS[task["crossover"]], task["mode"],
                                                 make_setup(task["setup"], ga), budget)
@@ -713,12 +705,15 @@ def print_results_table(scenarios, out=sys.stdout):
 
 
 def print_settings(rows, out=sys.stdout):
-    """Print the plant rules, costs and GA settings of the rows (a warning if they differ: not comparable)."""
+    """Print the plant rules, costs and GA settings of the rows; stop if they differ (the costs are not comparable)."""
     settings = sorted({tuple(row.get(key) or "not recorded" for key in ("plant_rules", "costs", "ga")) for row in rows})
+    if len(settings) > 1:
+        listed = "; ".join(f"plant rules {plant_rules!r}, costs {costs!r}, ga {ga!r}"
+                           for plant_rules, costs, ga in settings)
+        raise SystemExit(f"the results were run with {len(settings)} different settings ({listed}); their costs are "
+                         "not comparable, so report each setting from its own files")
     for plant_rules, costs, ga in settings:
         print(f"\n**Plant rules:** `{plant_rules}`  \n**Costs:** `{costs}`  \n**GA:** `{ga}`", file=out)
-    if len(settings) > 1:
-        print("\n**Warning:** the results were run with different settings; they are not comparable.", file=out)
 
 
 #: How the GA seeds of one dataset and algorithm are combined into its score for the CD comparisons (``--cd-aggregate``)
@@ -1033,21 +1028,21 @@ def print_report(rows, out=sys.stdout, cd_image=None, alpha=0.05, aggregate="mea
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.strip().splitlines()[0])
-    parser.add_argument("--dataset", default="all",
+    parser.add_argument("--dataset", default="article",
                         help="dataset names or unique parts of them, separated by spaces or commas (e.g. \"80 200\"), "
-                             "or all")
+                             "all or article (the default)")
     parser.add_argument("--mode", default="all", help="direct, order or all")
-    parser.add_argument("--crossover", default="all",
+    parser.add_argument("--crossover", default="article",
                         help=f"crossovers of {list(CROSSOVERS)} (or unique parts of the names), separated by spaces "
-                             "or commas, or all")
+                             f"or commas, all or article (the default: {' '.join(ARTICLE_CROSSOVERS)})")
     parser.add_argument("--list-crossovers", action="store_true",
                         help="only print the crossovers selected by --crossover as a JSON list (used by the GitHub "
                              "Actions workflow)")
     parser.add_argument("--setup", default="all", help=f"one of {SETUPS} or all")
-    parser.add_argument("--seeds", nargs="+", default=["1-3"],
-                        help="GA seeds and ranges of seeds, e.g. 1-10 or 1 2 3 (default 1-3)")
-    parser.add_argument("--max-minutes", type=parse_minutes, default=50,
-                        help="time cap per run in minutes (default 50); none or 0: no time limit, every run stops "
+    parser.add_argument("--seeds", nargs="+", default=["1-30"],
+                        help="GA seeds and ranges of seeds, e.g. 1-10 or 1 2 3 (default 1-30)")
+    parser.add_argument("--max-minutes", type=parse_minutes, default=None,
+                        help="time cap per run in minutes; none or 0 (the default): no time limit, every run stops "
                              "after its generations")
     parser.add_argument("--shard", type=parse_shard, metavar="K/N",
                         help="run only the K-th of N nearly equal parts of the selected runs (every N-th run from "

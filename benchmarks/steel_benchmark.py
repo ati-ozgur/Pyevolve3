@@ -2,7 +2,7 @@
 
 Runs fixed, seeded workloads and reports their time and result:
 
-- GA runs like the steel examples (heat crossover + campaign-aware heat mutator, order crossover + heat penalty, order-level campaign model), with a fixed seed and number of generations
+- GA runs like the steel examples (heat crossover, order crossover + heat penalty, both with ISM on the runs of one order as in example 14; order-level campaign model), with a fixed seed and number of generations
 - micro benchmarks of the hot functions (campaign evaluation, cutting a sequence into heats)
 - every TSP crossover of ``PERMUTATION_CROSSOVERS`` called directly on random 800-slab permutations (the distance-aware ones with the slab-to-slab campaign penalties), as example 14 does
 
@@ -31,10 +31,9 @@ from pyevolve.planning.steel import (
     SlabCampaignModel,
     carbon_content_of,
     load_steel_orders,
-    make_block_move_mutator,
     make_heat_crossover,
-    make_heat_mutator,
     make_order_crossover,
+    make_run_mutator,
     make_sorted_initializator,
     split_into_heats,
 )
@@ -53,8 +52,8 @@ def orders(dataset):
     return _ORDERS[dataset]
 
 
-def slab_ga(dataset, generations, crossover_kind, heat_mutator):
-    """A slab-permutation GA like example 15; returns the best campaign cost."""
+def slab_ga(dataset, generations, crossover_kind):
+    """A slab-permutation GA like example 14 (ISM on the runs of one order); returns the best campaign cost."""
     slab_orders = orders(dataset)
     model = SlabCampaignModel(slab_orders, CampaignRules())
     random.seed(SEED)
@@ -66,10 +65,7 @@ def slab_ga(dataset, generations, crossover_kind, heat_mutator):
         genome.crossover.set(make_heat_crossover(slab_orders, heat_size=model.rules.heat_size))
     else:
         genome.crossover.set(make_order_crossover(slab_orders))
-    genome.mutator.set(make_block_move_mutator(slab_orders))
-    genome.mutator.add(G1DListMutatorInsertion)
-    if heat_mutator:
-        genome.mutator.add(make_heat_mutator(slab_orders, campaign_rules=model.rules))
+    genome.mutator.set(make_run_mutator(slab_orders))
     ga = GSimpleGA.GSimpleGA(genome)
     ga.setMinimax(Consts.minimaxType["minimize"])
     ga.setGenerations(generations)
@@ -162,9 +158,9 @@ def workloads(quick):
         return max(1, int(value * scale))
 
     return {
-        "slab GA 800, heat crossover + heat mutator": (slab_ga, (SMALL, n(60), "heat", True)),
-        "slab GA 800, order crossover + heat penalty": (slab_ga, (SMALL, n(60), "order", False)),
-        "slab GA 2000, heat crossover + heat mutator": (slab_ga, (LARGE, n(20), "heat", True)),
+        "slab GA 800, heat crossover": (slab_ga, (SMALL, n(60), "heat")),
+        "slab GA 800, order crossover + heat penalty": (slab_ga, (SMALL, n(60), "order")),
+        "slab GA 2000, heat crossover": (slab_ga, (LARGE, n(20), "heat")),
         "order GA 200 orders, campaign model": (order_ga, (LARGE, n(300))),
         "evaluate 2000 random 800-slab sequences": (evaluate_many, (SMALL, n(2000))),
         "split 2000 random 800-slab sequences into heats": (split_many, (SMALL, n(2000))),
