@@ -1,7 +1,7 @@
 """
 Steel slab sequencing: compare all permutation crossovers, applied directly and wrapped by make_order_crossover
 
-Same problem as `pyevolve_ex_tsp_13_steel_slab_campaigns.py` (a permutation of slabs scored by `SlabCampaignModel`: rolling campaigns, coffin shape, 5-slab warm-up), plus the heats of `pyevolve_ex_tsp_15_steel_heats.py` (200 t heats of one carbon content, unused tonnes are penalized, so every crossover is scored on the same objective including heats), on **both** steel datasets.
+Same problem as `pyevolve_ex_tsp_13_steel_slab_campaigns.py` (a permutation of slabs scored by `SlabCampaignModel`: rolling campaigns, coffin shape, 5-slab warm-up), plus heats (200 t heats of one carbon content cut off the slab sequence by `split_into_heats`; unused tonnes are penalized and every carbon change inside a campaign costs one full heat of waste, so every crossover is scored on the same objective including heats), on **both** steel datasets.
 
 Two text options set the problem, as space-separated ``key=value`` pairs (keys left out keep their default):
 

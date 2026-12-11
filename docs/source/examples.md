@@ -613,7 +613,7 @@ Filename: `examples/pyevolve_ex_tsp_13_steel_slab_campaigns.py`
 
 Steel slab sequencing: compare all permutation crossovers, applied directly and wrapped by make_order_crossover
 
-Same problem as `pyevolve_ex_tsp_13_steel_slab_campaigns.py` (a permutation of slabs scored by `SlabCampaignModel`: rolling campaigns, coffin shape, 5-slab warm-up), plus the heats of `pyevolve_ex_tsp_15_steel_heats.py` (200 t heats of one carbon content, unused tonnes are penalized, so every crossover is scored on the same objective including heats), on **both** steel datasets.
+Same problem as `pyevolve_ex_tsp_13_steel_slab_campaigns.py` (a permutation of slabs scored by `SlabCampaignModel`: rolling campaigns, coffin shape, 5-slab warm-up), plus heats (200 t heats of one carbon content cut off the slab sequence by `split_into_heats`; unused tonnes are penalized and every carbon change inside a campaign costs one full heat of waste, so every crossover is scored on the same objective including heats), on **both** steel datasets.
 
 Two text options set the problem, as space-separated ``key=value`` pairs (keys left out keep their default):
 
@@ -711,33 +711,6 @@ Filename: `examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py`
 ```python
 
 {{< include ../../examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py >}}
-
-```
-
-## Example Traveling Sales Person 15 Steel Heats
-
-
-Steel slab sequencing with heats: one carbon content per heat, heat size 200 t
-
-Builds on `pyevolve_ex_tsp_13_steel_slab_campaigns.py` (slab permutation, rolling campaigns, coffin shape, 5-slab warm-up, split penalty) and adds the steel plant's heats: the liquid steel of one melt (`heat_size`, typically 200 t) is cast into consecutive slabs of **one** carbon content.
-The evaluator (`SlabCampaignModel`) reads the heats off the slab sequence (`split_into_heats`): a heat takes slabs of the same carbon content until the next slab would exceed `heat_size`; a carbon change or a roll change starts a new heat.
-A heat never mixes carbon contents, but every early cut leaves it underfilled: `heat_waste_penalty` is paid per unused tonne, and every carbon change inside a campaign costs one full heat of waste (`heat_size x heat_waste_penalty`, `CampaignRules.carbon_change_penalty`).
-
-Five GA configurations are compared on both datasets (same seed and settings otherwise):
-
-- **order crossover, no heat penalty**: heats are only reported, to show the waste when they are ignored
-- **order crossover + heat penalty**: `make_order_crossover` (OX on order sequences) with the heat waste scored
-- **heat crossover + heat penalty**: `make_heat_crossover` copies a run of complete heats from one parent and fills in the other parent's slabs, inserting the heats where the carbon content matches
-- **... + heat mutator**: `make_heat_mutator` is added to the block-move and insertion mutators; it tops up an underfilled heat with same-carbon slabs, or moves a heat behind another heat of the same carbon content so the two can merge; it gets the evaluator's `CampaignRules`, so it is campaign-aware: it cuts heats at roll changes like the evaluator and prefers moves inside a campaign, which keep the roll changes where they are
-
-The initial population is grouped by exact carbon content (`group=carbon_content_of`), so sorted individuals already form full heats.
-The runs are independent, so they run in parallel processes (`run_parallel`, `WORKERS`; `1` = one after another); every run seeds its own random numbers, so the results do not depend on the number of workers.
-
-Filename: `examples/pyevolve_ex_tsp_15_steel_heats.py`
-
-```python
-
-{{< include ../../examples/pyevolve_ex_tsp_15_steel_heats.py >}}
 
 ```
 

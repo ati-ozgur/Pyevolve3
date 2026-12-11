@@ -60,7 +60,7 @@ What's new on the release 0.8:
 > The workflow's defaults are 256 jobs and the pairwise tests of `heat` against every other algorithm.
 > `--crossover all` still runs every crossover, heatIGX, heatChain and heatInsert included.
 > The report (`--report`) stops if its files hold runs with different plant rules, costs or GA settings, instead of warning.
-> The workflow `steel-crossover-shortlist.yml` is removed.
+> The workflow `steel-crossover-shortlist.yml` is removed, and so is example 15 (`pyevolve_ex_tsp_15_steel_heats.py`), which compared GA configurations with and without the heat mutator; example 14 covers the heats, and `make_heat_mutator` stays in `pyevolve.planning.steel`.
 
 **Backward incompatible: ERX follows edge recombination**
 
