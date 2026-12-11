@@ -85,6 +85,7 @@ website:
               - crossovers/srx.qmd
               - crossovers/gsx.qmd
               - crossovers/eax.qmd
+              - crossovers/gpx2.qmd
               - crossovers/gx.qmd
               - crossovers/igx.qmd
               - crossovers/uhx.qmd
@@ -142,6 +143,7 @@ quartodoc:
         - perturbations.permutation.cycle
         - perturbations.permutation.edge
         - perturbations.permutation.assembly
+        - perturbations.permutation.partition
         - perturbations.permutation.greedy
         - perturbations.permutation.subtour
         - perturbations.CrossoverG2DList

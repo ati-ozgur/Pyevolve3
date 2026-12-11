@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 from pyevolve import Util
 from pyevolve.perturbations import CrossoverG1DList, MutatorG1DListPermutations
-from pyevolve.perturbations.permutation import cycle, edge, greedy, mapping, order, subtour
+from pyevolve.perturbations.permutation import cycle, edge, greedy, mapping, order, partition, subtour
 from pyevolve.representations.G1DList import G1DList
 
 
@@ -816,3 +816,39 @@ class YilmazKuvvetli2024LiteratureTestCase(TestCase):
         self.assertEqual(mutations, 1)
         self.assertEqual(genome.genomeList, [1, 8, 3, 4, 5, 6, 7, 2])
 
+
+
+class Tinos2020LiteratureTestCase(TestCase):
+    """GPX2 of Tinós, Whitley and Ochoa (2020): the AB cycles of Figure 4 and their portals in Table 1.
+
+    The parents are P1 = 1 2 ... 15 and P2 = 1 3 6 5 7 4 8 2 9 15 13 14 11 12 10; the cities without a common edge get a ghost (``9'``).
+    The forward scan of P2 finds cycles 1 to 3, the reverse scan cycles 4 to 7.
+    """  # noqa: E501
+
+    FORWARD = (
+        ({"1", "10'", "11", "14", "15", "9'", "10", "12", "13", "15'"}, {"1", "9'"}),
+        ({"1'", "2", "8'", "9", "2'", "3"}, {"1'", "3", "8'", "9"}),
+        ({"3'", "4", "7'", "8", "4'", "5", "7", "6"}, {"3'", "8"}),
+    )
+    REVERSE = (
+        ({"1", "3'", "4", "8'", "9", "15'"}, {"1", "3'", "4", "8'", "9", "15'"}),
+        ({"1'", "2", "9'", "10"}, {"1'", "2", "9'", "10"}),
+        ({"2'", "3", "6", "7", "4'", "5", "7'", "8"}, {"2'", "3", "4'", "8"}),
+        ({"10'", "11", "14", "15", "13", "12"}, {"10'", "15"}),
+    )
+
+    def test_figure_4_ab_cycles_and_table_1_portals(self):
+        size = 15
+        graph = partition._Partition(size, [city - 1 for city in (1, 3, 6, 5, 7, 4, 8, 2, 9, 15, 13, 14, 11, 12, 10)])
+
+        def label(vertex):
+            return f"{vertex % size + 1}'" if vertex >= size else str(vertex + 1)
+
+        self.assertEqual([city + 1 for city in range(size) if graph.split[city]], [1, 2, 3, 4, 7, 8, 9, 10, 15])
+        for scan, expected in ((partition._FORWARD, self.FORWARD), (partition._REVERSE, self.REVERSE)):
+            found = []
+            for cycle_vertices in graph._cycles(scan):
+                inside = set(cycle_vertices)
+                portals = {label(vertex) for vertex in cycle_vertices if graph.partner[vertex] not in inside}
+                found.append(({label(vertex) for vertex in cycle_vertices}, portals))
+            self.assertCountEqual(found, expected)

@@ -11,6 +11,7 @@ API references:
 - [pyevolve.perturbations.permutation.cycle](reference/perturbations.permutation.cycle.qmd)
 - [pyevolve.perturbations.permutation.edge](reference/perturbations.permutation.edge.qmd)
 - [pyevolve.perturbations.permutation.assembly](reference/perturbations.permutation.assembly.qmd)
+- [pyevolve.perturbations.permutation.partition](reference/perturbations.permutation.partition.qmd)
 - [pyevolve.perturbations.permutation.greedy](reference/perturbations.permutation.greedy.qmd)
 - [pyevolve.perturbations.permutation.subtour](reference/perturbations.permutation.subtour.qmd)
 - [pyevolve.perturbations.CrossoverG2DList](reference/perturbations.CrossoverG2DList.qmd)

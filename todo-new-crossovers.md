@@ -27,6 +27,17 @@ The papers themselves (Nagata and Kobayashi 1997, ICGA, pp. 450-457, `nagata1997
     SEL2 could be a `GSimpleGA` replacement option, useful with the symmetric EAX too.
 - A 2025 study of how much EAX depends on its AB-cycles and repair, [arXiv:2505.00803](https://arxiv.org/abs/2505.00803), may be worth reading for the docs page.
 
+## GPX2 (partition crossover): what is left
+
+GPX2 is implemented (`GPX2`, `pyevolve/perturbations/permutation/partition.py`, December 2026), written from Tinós, Whitley and Ochoa (2020), *Evolutionary Computation* 28(2), 255-288 (`tinos2020`); the authors' code (<https://github.com/rtinos/gpx2>) is GPL, so it is only run as a black box (`tools/gpx2_cpp_reference/generate.py`).
+The page `docs/source/crossovers/gpx2.qmd` lists where it differs from the paper (fusion of any neighbouring pair, nested fusion found as runs of mom's sequence of candidates instead of high-level cuts).
+
+- **The paper's high-level cuts** (Procedure 6) as the paper describes them, to compare with the runs used now.
+- **GPX**, the original partition crossover (Whitley, Hains and Howe 2009, 2010: `whitley2009`, `whitley2010`): only components with two portals, no ghost cities; a smaller, faster operator, and a baseline for GPX2.
+- **GAPX**, the generalized asymmetric partition crossover for the ATSP (Tinós, Whitley and Ochoa, GECCO 2014, pp. 501-508; fusion type 1 added in Tinós and Whitley, CEC 2018): works on the directed graph, with ghost cities and components of more than two portals; needs the papers.
+  GPX2 treats edges as undirected, so on asymmetric costs (the steel transition costs) it compares paths in either direction.
+- **A memetic GA** (2-opt or Or-opt on every child, see `todo.md`): GPX2 needs parents that are local optima.
+
 ## From Ismkhan and Zamanifar (2013)
 
 Ismkhan and Zamanifar, "Study of Some Recent Crossovers Effects on Speed and Accuracy of Genetic Algorithm, Using Symmetric Travelling Salesman Problem", *International Journal of Computer Applications* 80(6), 1-6, 2013 ([arXiv:1504.02590](https://arxiv.org/abs/1504.02590), `recentcrossovers` in `docs/source/references.bib`) compares nine crossovers in a GA with 2-opt and 3-opt local search on six TSPLIB instances (eil51, eil76, kroA100, kroA200, a280 and lin318; the text also names eil101, which Table 1 does not report).

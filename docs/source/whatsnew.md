@@ -67,6 +67,15 @@ What's new on the release 0.8:
 > It needs distances.
 > The examples that compare every crossover and the benchmark of example 16 (now 3000 runs) include it.
 
+**New: GPX2, the generalized partition crossover of Tinós, Whitley and Ochoa**
+
+> `G1DListCrossoverGPX2` (`"GPX2"` in `pyevolve.planning.CROSSOVERS`, now 31 crossovers, and in `DISTANCE_AWARE_CROSSOVERS`), in the new module `pyevolve.perturbations.permutation.partition`, is the generalized partition crossover GPX2 of Tinós, Whitley and Ochoa (2020), written from the paper.
+> It splits the union of the parents' edges into components that both parents enter and leave at the same cities, and keeps the shorter parent's path in each: the sister is the shortest of the 2^k children of k components, the brother the second shortest.
+> It makes no new edges, draws no random numbers and never makes a sister longer than the shorter parent; it is made for parents that are local optima.
+> The authors' code (GPL) was run as a black box to compare children: a test checks 42 recorded cases.
+> It needs distances.
+> The examples that compare every crossover and the benchmark of example 16 (now 3100 runs) include it.
+
 **New: UHX, the heuristic crossover of Vahdati et al.**
 
 > `G1DListCrossoverUHX` (`"UHX"` in `pyevolve.planning.CROSSOVERS`, now 29 crossovers, and in

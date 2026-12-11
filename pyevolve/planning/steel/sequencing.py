@@ -240,7 +240,7 @@ class _CampaignModel:
         self.score_cache = ScoreCache(cache_size)
 
     def distance_matrix(self, carbon_aware=True):
-        """Return order-to-order distances for the distance-aware crossovers (GX, IGX, SCX, CSOX, SRX, CSRX, DPX, UHX, EAX) as a list of rows.
+        """Return order-to-order distances for the distance-aware crossovers (GX, IGX, SCX, CSOX, SRX, CSRX, DPX, UHX, EAX, GPX2) as a list of rows.
 
         The distances are the pairwise part of the evaluator's cost: the ``transition`` penalties, plus with ``carbon_aware`` the expected cost of a carbon change under the rules (:func:`~pyevolve.planning.steel.costs.carbon_change_pair_cost`: the carbon change penalty and half a heat of waste) between orders of different carbon content.
         Roll changes and coffin violations depend on the position in the sequence, so they are left out.

@@ -1,0 +1,139 @@
+# GPX2: generalized partition crossover 2
+
+Part of [Permutation crossovers](../permutation_crossovers.qmd), edge-based family.
+
+| | |
+|---|---|
+| name in `pyevolve.planning.CROSSOVERS` | `"GPX2"` |
+| function | `G1DListCrossoverGPX2` |
+| what a child keeps | the parents' common edges, and in every part where the parents can be exchanged, the shorter parent's path |
+| random draws | none |
+| needs distances | yes |
+| time per call (two 3500-city parents) | 40 ms for random parents, 7 ms for parents that differ by 100 short reversals |
+
+Partition crossover (GPX) was proposed by @whitley2009 and @whitley2010; GPX2 is the generalized version of @tinos2020, which Pyevolve3's GPX2 is written from.
+
+## How it works
+
+GPX2 cuts the union of the parents' edges into **recombining components**: parts of the tour that both parents enter and leave at the same cities (the portals), and join in the same pairs.
+Inside such a component either parent's path can be taken, whatever is taken in the others, and the child is still one tour.
+With k components there are 2^k children; the sister is the shortest of them (the shorter path in every component), the brother the second shortest (in the one component whose two paths differ least, the longer path).
+If no component is found, all that is left is one component, the whole tour: the children are the parents, the shorter one as the sister.
+
+The steps follow Algorithm 1 of @tinos2020:
+
+1. **Common edges** (Procedure 0).
+   An edge in both parents goes to the child.
+   A city with two common edges (degree 2 in the union graph) is left out: its run of common edges joins the cities at its ends.
+2. **Ghost cities** (Procedure 1).
+   A city with no common edge (degree 4) is split into itself and a ghost, joined by a common edge of length 0: along mom, the city keeps the edge it is entered by and the ghost the edge it is left by.
+   Now every city has one edge of mom, one of dad and one common edge.
+3. **AB cycles.**
+   Without the common edges, the graph falls into AB cycles, closed walks that alternate an edge of mom and an edge of dad.
+   Dad is read forward and in reverse, which splits his edges at a ghost the other way round, so there are two sets of AB cycles.
+   A city of an AB cycle whose common edge leads out of it is a portal.
+4. **Assigning the AB cycles** (Procedure 2).
+   The smallest AB cycles are assigned first, taken from the forward or the reverse reading, whichever has smaller ones (with equal sizes, the one whose cycles have fewer portals); a ghost city's splitting is then fixed for the rest, and the cycles are found again.
+   An AB cycle with two portals is a recombining component; the others are candidates.
+5. **Simplified graphs** (Procedures 3 and 4).
+   A candidate with more than two portals is a recombining component if both parents' paths inside it join the same pairs of portals.
+   A recombining component then acts like a run of common edges between the cities outside its portals, so a candidate around it may now have fewer portals; the candidates are tested again until no more are found.
+6. **Fusion of neighbours** (Procedure 5, fusion type 1).
+   Candidates joined by common edges are fused in pairs, those with more common edges between them first, and tested again; this is repeated `gpx2_fusions` times (nf of the paper, default 5).
+7. **Fusion of nested candidates** (Procedure 6, fusion type 2).
+   A group of candidates that the tour enters once and leaves once is a recombining component; such groups are fused, the smallest first, and the candidates are tested again.
+8. **The rest** (Step 8).
+   The candidates left over are one recombining component.
+9. **The child** (Step 9).
+   The shorter parent's path in every recombining component, the ghosts merged back into their cities.
+
+`gpx2_scans` (nr of the paper, default 1000 as in its experiments) bounds the number of assignments in step 4 and of repeated tests in steps 5 and 7.
+
+GPX2 needs the distances between the cities: `distance_matrix_list` on the genome (see [How a crossover is called](../permutation_crossovers.qmd#how-a-crossover-is-called)); it raises `ValueError` without it.
+It is a crossover for the symmetric TSP: a path is compared with the other parent's in either direction.
+
+```{mermaid}
+flowchart TD
+  A["the parents' edges together"] --> B["keep the common edges,<br>split cities without one<br>by ghost cities"]
+  B --> C["AB cycles of the other edges,<br>dad read forward and in reverse"]
+  C --> D["components with 2 portals,<br>or the same pairs of portals<br>in both parents"]
+  D --> E["fuse neighbouring and<br>nested candidates"]
+  E --> F["in every component<br>the shorter parent's path"]
+```
+
+## Example
+
+GPX2 is meant for parents that are good tours and share most of their edges.
+The example takes two such tours of the cities of the [running example](../permutation_crossovers.qmd#the-running-example), each with one detour:
+
+| | tour | length |
+|---|---|---:|
+| mom | `1 2 3 5 4 6 8 7` | 199 |
+| dad | `1 2 7 3 4 5 6 8` | 203 |
+
+The parents share the edges 1-2, 5-4 and 6-8 (64 long).
+Cities 3 and 7 have no common edge, so each is split into a city and a ghost (`3` and `3'`, `7` and `7'`); along mom, `3` is entered from 2 and `3'` left to 5.
+Read forward, dad's other edges form two AB cycles:
+
+| AB cycle | mom's edges | dad's edges | portals |
+|---|---|---|---|
+| `3' 5 6 4` | 3-5, 4-6 (73) | 5-6, 4-3 (42) | `3'`, `6` |
+| `1 7' 3 2 7 8` | 7-1, 2-3, 8-7 (62) | 7-3, 2-7, 8-1 (97) | `3`, `8` |
+
+Read in reverse, dad's edges form one AB cycle of all ten cities, so the smaller forward ones are assigned.
+The first has two portals: it is a recombining component, in which mom goes 3, 5, 4, 6 and dad 3, 4, 5, 6.
+It then joins 3 and 8 like a common edge, so the second AB cycle is all that is left, the second component.
+The sister takes the shorter path of each:
+
+| | tour | length |
+|---|---|---:|
+| sister | `1 2 3 4 5 6 8 7` | 168 = 64 + 42 + 62 |
+| brother | `1 2 3 5 4 6 8 7` | 199 |
+
+The sister takes dad's path in the first component and mom's in the second, and is the shortest tour of these cities, though both parents are 30 to 35 longer.
+The brother changes the component whose two paths differ least (31, against 35 for the other), which gives mom back.
+
+On the running example itself, mom `1 2 3 4 5 6 7 8` and dad `3 7 5 1 6 8 2 4` share only the edge 3-4; GPX2 finds two components, and the children are mom (176) and `1 2 3 4 5 7 8 6` (205).
+Random tours share so few edges that GPX2 can rarely do more than this.
+
+## What it is good for
+
+Partition crossover was made to recombine local optima, such as the tours of Lin-Kernighan-Helsgaun: the child keeps the best of both parents in every component, and is locally optimal inside each [@tinos2020].
+It cannot make new edges, so it explores nothing beyond its parents.
+
+The paper's own use shows its strength: recombining the tours of 20 runs of a local search one after another (the "incremental approach" of its Figure 9).
+On eil101 with 20 2-opt local optima from random tours, the best of the 20 was 3.7 % to 7.0 % above the optimum 629 in five tries (seeds 1 to 5); recombined by GPX2, they gave tours 2.2 % to 4.0 % above it, in 8 ms for the 19 calls.
+
+In Pyevolve3's plain GA without local search it is weak: in the run of the benchmark GA of example 16 that the [EAX](eax.qmd) page reports (eil101, 1000 generations of 100 tours, tournament selection, swap mutation with rate 0.02, seed 1), GPX2 ended at 1184, 88 % above the optimum, against 630 for EAX and 951 for [OX](ox.qmd).
+Its random parents share few edges, so the children are mostly copies of the parents, and the GA advances only by mutation.
+Use it with parents that are local optima (a GA that improves every child by local search, or a population of tours from a local search).
+
+## The paper and this implementation
+
+Pyevolve3's GPX2 is written from the paper of @tinos2020.
+The authors' C++ code (<https://github.com/rtinos/gpx2>) is GPL-licensed, so it was not ported; it was only compiled and run as a black box, to compare children.
+`tools/gpx2_cpp_reference/generate.py` records its children for 42 pairs of parents (30 to 300 cities, 2-opt local optima and tours that differ by short reversals), and `tests/test_crossovers_gpx2.py` checks them: in 38 cases the sister is as long as the C++ child, in 3 shorter, and in one 7 longer (of 8497).
+On 568 pairs of parents in all (20 to 400 cities, three rounds of fusion type 1 as in the C++ code), 527 sisters were as long as the C++ child, 37 shorter and 4 longer.
+The C++ code makes one child, the shortest; the brother is Pyevolve3's addition.
+
+`tests/test_crossovers_literature.py` checks that the AB cycles of the parents of Figure 4 of the paper, read forward and in reverse, and their portals, are those of the figure and of Table 1.
+
+Where the paper leaves a choice open or the code differs from it:
+
+- **Equal smallest AB cycles** in the forward and the reverse reading (step 4): the paper assigns the AB cycles of that size without saying from which reading; Pyevolve3 takes the reading whose smallest cycles have fewer portals on average, the rule that matched the C++ code's children best in the cases compared.
+- **Splitting a ghost city consistently.**
+  When an AB cycle of one reading is assigned, the ghost cities in it keep that reading's splitting, and the AB cycles of the other cities are found again with it, so that a city's two edges of dad never go to the same side.
+- **Fusion of neighbours** (step 6): the paper fuses only candidates with at most two neighbouring candidates, to keep the procedure linear; Pyevolve3 fuses any neighbouring pair (each candidate once per round, the pairs with more common edges first), which finds more components.
+  Fusions that give no recombining component are undone before step 7, so that the nested fusion sees the small candidates; the paper keeps them.
+- **Fusion of nested candidates** (step 7): the paper finds the groups through high-level cuts (the first entry and last exit common to both parents) and a graph of the candidates; Pyevolve3 looks for the same groups directly, as runs of mom's sequence of candidates that hold every visit to their candidates.
+  A group with only two common edges to the rest is a recombining component, as the paper's high-level cuts are its two portals.
+  After the default five rounds of step 6, few candidates are left for step 7.
+- The default nf is 5, as in the paper's experiments; the C++ code makes three rounds of fusion type 1.
+- Tours over other cities of the matrix (cities 1 to 8 of a 9 x 9 matrix, as in the example) work as they are; distances may be floats.
+
+## References
+
+Partition crossover (GPX) was proposed by @whitley2009 and @whitley2010; @tinos2020 describe GPX2, which Pyevolve3's GPX2 is written from.
+
+::: {#refs}
+:::

@@ -39,7 +39,7 @@ class OptimaTestCase(unittest.TestCase):
         protocol = Protocol()
         self.assertEqual(protocol.instances, DEFAULT_INSTANCES)
         self.assertEqual(protocol.crossovers, tuple(BENCHMARK_CROSSOVERS))
-        self.assertEqual(len(protocol.tasks()), 10 * 30 * 10)
+        self.assertEqual(len(protocol.tasks()), 10 * 31 * 10)
         for crossover in BENCHMARK_CROSSOVERS:
             Protocol(crossovers=(crossover,))
 
