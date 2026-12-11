@@ -2,6 +2,7 @@ import hashlib
 import io
 import json
 import random
+from collections import Counter
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
@@ -55,6 +56,7 @@ from pyevolve.planning.steel import (
     make_order_block_initializator,
     make_order_crossover,
     make_order_sequence_cost,
+    make_run_mutator,
     make_simple_transition_cost,
     make_slab_sequence_cost,
     make_sorted_initializator,
@@ -75,7 +77,7 @@ from pyevolve.planning.steel import (
     width_penalty_transition_cost,
 )
 from pyevolve.planning.steel import sequencing as sequencing_module
-from pyevolve.planning.tsp_helper import PERMUTATION_CROSSOVERS
+from pyevolve.planning.tsp_helper import PERMUTATION_CROSSOVERS, PERMUTATION_MUTATORS
 from pyevolve.planning.tsplib import parse_tsplib
 from pyevolve.representations import G1DList
 
@@ -476,6 +478,51 @@ class SteelOperatorsTestCase(TestCase):
         with patch("pyevolve.planning.steel.sequencing.randomFlipCoin", return_value=False):
             self.assertEqual(mutator(genome, pmut=0.0), 0)
         self.assertEqual(genome.genomeList, [2, 3, 4, 0, 1])
+
+    def test_run_mutator_moves_one_run_with_ism(self):
+        orders = slab_orders()  # orders 0: slabs 0, 1; 1: slabs 2, 3; 2: slab 4
+        mutator = make_run_mutator(orders)
+        genome = FakeChromosome([0, 1, 2, 3, 4])
+        with patch("pyevolve.Util.randomFlipCoin", return_value=True), \
+                patch("pyevolve.perturbations.permutation.mutation.rand_randint", side_effect=[0, 2]):
+            self.assertEqual(mutator(genome, pmut=1.0), 1)
+        # ISM on the runs [0, 1] [2, 3] [4]: the first run ends up last
+        self.assertEqual(genome.genomeList, [2, 3, 4, 0, 1])
+        with patch("pyevolve.Util.randomFlipCoin", return_value=False):
+            self.assertEqual(mutator(genome, pmut=0.0), 0)
+        self.assertEqual(genome.genomeList, [2, 3, 4, 0, 1])
+
+    def test_run_mutator_keeps_existing_splits(self):
+        orders = slab_orders()
+        genome = FakeChromosome([0, 2, 3, 1, 4])  # order 0 is split into two runs
+        with patch("pyevolve.Util.randomFlipCoin", return_value=True), \
+                patch("pyevolve.perturbations.permutation.mutation.rand_randint", side_effect=[3, 0]):
+            make_run_mutator(orders)(genome, pmut=1.0)
+        self.assertEqual(genome.genomeList, [4, 0, 2, 3, 1])
+
+    def test_run_mutator_single_run(self):
+        orders = slab_orders()
+        genome = FakeChromosome([0, 1])
+        self.assertEqual(make_run_mutator(orders)(genome, pmut=1.0), 0)
+        self.assertEqual(genome.genomeList, [0, 1])
+
+    def test_run_mutator_never_splits_an_order(self):
+        # every permutation mutator, on random sequences with and without splits
+        orders = slab_orders()
+        for name, inner in PERMUTATION_MUTATORS.items():
+            mutator = make_run_mutator(orders, inner)
+            for seed in range(200):
+                with self.subTest(mutator=name, seed=seed):
+                    rng = random.Random(seed)
+                    sequence = rng.sample(range(5), 5)
+                    runs_before = Counter(orders.order_of_slab[run[0]] for run in orders.runs(sequence))
+                    genome = FakeChromosome(sequence)
+                    random.seed(seed)
+                    mutator(genome, pmut=1.0)
+                    self.assertEqual(sorted(genome.genomeList), list(range(5)))
+                    runs_after = Counter(orders.order_of_slab[run[0]] for run in orders.runs(genome.genomeList))
+                    for order, count in runs_after.items():
+                        self.assertLessEqual(count, runs_before[order])
 
     def test_sorted_initializator(self):
         slabs = read_slabs(io.StringIO(ORDERS_CSV))

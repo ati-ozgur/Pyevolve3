@@ -29,7 +29,7 @@ heatIGX differs from heat in two steps, the sequence of the rest (the orders or 
 All four heat crossovers draw the same random numbers, so for the same seed they copy the same run; heatIGX, heatChain and heatInsert get the distance matrix of their mode.
 
 The distance-aware crossovers (`DISTANCE_AWARE_CROSSOVERS`: GX, IGX, SCX, CSOX, SRX, CSRX, DPX, UHX, EAX, GPX2) get the campaign model's `distance_matrix`: its transition penalties plus the expected cost of a carbon change (`carbon_change_pair_cost`: the carbon change penalty plus half a heat of waste, 1500 with the defaults) between orders of different carbon content (``--ga carbon_aware_distances=0`` leaves the carbon penalty out, as up to version 0.8), order-to-order in order mode, slab-to-slab (looked up through each slab's order) in direct mode.
-Each combination runs for every seed and both GA setups of example 13 (`sorted start`: a share of sorted individuals, the GA's default linear ranking selection; `random start`: tournament selection); ``--ga`` sets the GA as ``key=value`` pairs: ``generations`` (1000), ``population_size`` (80), ``mutation_rate`` (0.5, every mutator), ``heat_mutator`` (1: use the campaign-aware `make_heat_mutator`, which tops up underfilled heats and moves heats next to a heat of the same carbon content; 0: off), ``carbon_aware_distances`` (1, see above), ``insertion_mutator`` (0: off; 1: also `G1DListMutatorInsertion`, which moves single slabs and so splits orders; up to version 0.8 the only mutators were the block move and this one), ``sorted_share`` (0.2), ``sorted_crossover_rate`` (0.5), ``random_crossover_rate`` (0.9) and ``tournament_pool`` (3).
+Each combination runs for every seed and both GA setups of example 13 (`sorted start`: a share of sorted individuals, the GA's default linear ranking selection; `random start`: tournament selection); ``--ga`` sets the GA as ``key=value`` pairs: ``generations`` (1000), ``population_size`` (80), ``mutation_rate`` (0.5, every mutator), ``block_move_mutator`` (0: the mutator is ISM, the standard insertion mutation `G1DListMutatorInsertion`, applied to the runs of one order by `make_run_mutator`, so it moves one order (or one piece of a split order) between two others and never splits an order; 1: `make_block_move_mutator`, which can put the run inside another order, as up to version 0.8), ``heat_mutator`` (0: off; 1: also the campaign-aware `make_heat_mutator`, which tops up underfilled heats and moves heats next to a heat of the same carbon content, on by default up to version 0.8), ``carbon_aware_distances`` (1, see above), ``insertion_mutator`` (0: off; 1: also `G1DListMutatorInsertion`, which moves single slabs and so splits orders; before the heat mutator the only mutators were the block move and this one), ``sorted_share`` (0.2), ``sorted_crossover_rate`` (0.5), ``random_crossover_rate`` (0.9) and ``tournament_pool`` (3).
 
 Some library crossovers are very slow on 800-2000 slabs (one direct IGX or SCX call on 800 slabs takes over a second), so every run stops after its generations or after `--max-minutes` (default 50), whichever comes first; ``--max-minutes none`` removes the time limit, so every run stops only after its generations (as in the final comparison of the article).
 The table reports the generations each run reached, and the report warns about every run that did not reach its generations, so their costs are not mistaken for comparable ones.
@@ -130,6 +130,7 @@ from pyevolve.planning.steel import (
     make_combined_penalty_cost,
     make_heat_crossover,
     make_heat_mutator,
+    make_run_mutator,
     make_order_crossover,
     make_order_heat_crossover,
     make_sorted_initializator,
@@ -151,11 +152,11 @@ COST_DEFAULTS = {"coffin_violation_penalty": COFFIN_VIOLATION_PENALTY, "roll_cha
 OPTIONAL_SETTINGS = {"warmup_length", "carbon_change_penalty"}
 #: ``--ga`` keys and defaults (the search: run length, population, operator rates, the two setups)
 GA_DEFAULTS = {"generations": 1000, "population_size": 80, "mutation_rate": 0.5, "sorted_share": 0.2,
-               "sorted_crossover_rate": 0.5, "random_crossover_rate": 0.9, "tournament_pool": 3, "heat_mutator": 1,
-               "insertion_mutator": 0, "carbon_aware_distances": 1}
+               "sorted_crossover_rate": 0.5, "random_crossover_rate": 0.9, "tournament_pool": 3, "heat_mutator": 0,
+               "insertion_mutator": 0, "carbon_aware_distances": 1, "block_move_mutator": 0}
 #: settings that must be whole numbers
 INTEGER_SETTINGS = {"generations", "population_size", "tournament_pool", "warmup_length", "heat_mutator",
-                    "insertion_mutator", "carbon_aware_distances"}
+                    "insertion_mutator", "carbon_aware_distances", "block_move_mutator"}
 SETUPS = ["sorted start", "random start"]
 
 
@@ -277,7 +278,7 @@ def set_crossover(genome, model, crossover, mode, budget):
 def evolve(model, crossover, mode, setup, budget):
     """Run one GA; return ``(CampaignResult, best slab sequence, generations reached, seconds)``.
 
-    ``budget`` holds ``seed``, ``generations``, ``population_size``, ``mutation_rate``, ``max_seconds``, ``heat_mutator`` / ``insertion_mutator`` (0 or 1), ``order_matrix`` (order-to-order distances for the order-mode distance-aware crossovers), ``slab_matrix`` (direct GX/IGX/SCX/CSOX, else None) and ``db_adapter`` (a ``DBAdapters`` instance or None).
+    ``budget`` holds ``seed``, ``generations``, ``population_size``, ``mutation_rate``, ``max_seconds``, ``block_move_mutator`` / ``heat_mutator`` / ``insertion_mutator`` (0 or 1), ``order_matrix`` (order-to-order distances for the order-mode distance-aware crossovers), ``slab_matrix`` (direct GX/IGX/SCX/CSOX, else None) and ``db_adapter`` (a ``DBAdapters`` instance or None).
     """  # noqa: E501
     slab_orders = model.slab_orders
     random.seed(budget["seed"])
@@ -285,7 +286,10 @@ def evolve(model, crossover, mode, setup, budget):
     genome.evaluator.set(model.evaluator)
     genome.initializator.set(make_sorted_initializator(slab_orders, sorted_share=setup["sorted_share"], unit="slab"))
     set_crossover(genome, model, crossover, mode, budget)
-    genome.mutator.set(make_block_move_mutator(slab_orders))
+    if budget["block_move_mutator"]:
+        genome.mutator.set(make_block_move_mutator(slab_orders))
+    else:
+        genome.mutator.set(make_run_mutator(slab_orders))
     if budget["heat_mutator"]:
         genome.mutator.add(make_heat_mutator(slab_orders, campaign_rules=model.rules))
     if budget["insertion_mutator"]:
@@ -390,7 +394,8 @@ def run_task(task):
         db_adapter = DBAdapters.DBSQLite(dbname=task["db_part"], identify=identify, resetDB=True,
                                          frequency=task["db_frequency"])
     budget = {"seed": task["seed"], "generations": ga["generations"], "population_size": ga["population_size"],
-              "mutation_rate": ga["mutation_rate"], "heat_mutator": ga["heat_mutator"],
+              "mutation_rate": ga["mutation_rate"], "block_move_mutator": ga["block_move_mutator"],
+              "heat_mutator": ga["heat_mutator"],
               "insertion_mutator": ga["insertion_mutator"], "max_seconds": task["max_seconds"],
               "order_matrix": order_matrix, "slab_matrix": slab_matrix, "db_adapter": db_adapter}
     result, sequence, reached, seconds = evolve(model, CROSSOVERS[task["crossover"]], task["mode"],

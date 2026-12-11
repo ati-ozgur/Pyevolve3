@@ -16,7 +16,7 @@ from random import randrange as rand_randrange
 from random import sample as rand_sample
 from typing import Optional
 
-from pyevolve.perturbations.permutation import G1DListCrossoverOX
+from pyevolve.perturbations.permutation import G1DListCrossoverOX, G1DListMutatorInsertion
 from pyevolve.perturbations.permutation.greedy import _igx_child
 from pyevolve.planning.steel.costs import (
     COFFIN_VIOLATION_PENALTY,
@@ -59,6 +59,7 @@ __all__ = [
     "OrderCampaignModel",
     "SlabCampaignModel",
     "make_block_move_mutator",
+    "make_run_mutator",
     "make_order_block_initializator",
     "make_order_sequence_cost",
     "make_slab_sequence_cost",
@@ -977,6 +978,44 @@ def make_block_move_mutator(slab_orders):
         return 1
 
     return block_move_mutator
+
+
+class _RunList:
+    """The list of runs that :func:`make_run_mutator` hands to a permutation mutator in place of the genome."""
+
+    def __init__(self, length):
+        self.genomeList = list(range(length))
+
+    def __len__(self):
+        return len(self.genomeList)
+
+    def __getitem__(self, key):
+        return self.genomeList[key]
+
+    def __setitem__(self, key, value):
+        self.genomeList[key] = value
+
+
+def make_run_mutator(slab_orders, mutator=G1DListMutatorInsertion):
+    """Return a mutator for a slab permutation that applies a permutation mutator to its runs of one order.
+
+    The slab sequence is cut into runs of consecutive slabs of one order (:meth:`SlabOrders.runs`), ``mutator`` (any permutation mutator of ``pyevolve.perturbations.permutation``, by default ISM, ``G1DListMutatorInsertion``) permutes the runs, and the runs are joined back into slabs.
+    It therefore never splits an order, and it keeps the splits a sequence already has (a split order is two runs), so it acts the same way in direct and order mode.
+    With ISM it moves one run between two others: :func:`make_block_move_mutator` without the moves that put the run inside another order.
+    Returns the mutator's count (0 or 1); a sequence of a single run is left unchanged.
+    """  # noqa: E501
+
+    def run_mutator(genome, **args):
+        runs = slab_orders.runs(genome.genomeList)
+        if len(runs) < 2:
+            return 0
+        permuted = _RunList(len(runs))
+        mutations = mutator(permuted, **args)
+        if mutations:
+            genome.genomeList[:] = [slab for run in permuted.genomeList for slab in runs[run]]
+        return mutations
+
+    return run_mutator
 
 
 def order_sequence_of(slab_orders, slab_sequence):

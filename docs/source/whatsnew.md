@@ -44,6 +44,14 @@ What's new on the release 0.8:
 > Code that patches a permutation mutator's random functions must patch `pyevolve.perturbations.permutation.mutation.rand_randint`.
 > DM and IVM (`G1DListMutatorDisplacement`, `G1DListMutatorInversion`) put their segment back with one slice assignment instead of one city at a time, about 15 times faster on 3500-city tours (0.3 ms to 20 µs per call); their results and random draws are unchanged.
 
+**Backward incompatible: the steel crossover comparison uses a standard mutator**
+
+> Example 14 (`pyevolve_ex_tsp_14_steel_crossover_comparison.py`) now mutates with ISM, the standard insertion mutation (`G1DListMutatorInsertion`), applied to the runs of slabs of one order by the new `make_run_mutator` of `pyevolve.planning.steel`: it moves one order (or one piece of a split order) between two others, never splits an order and keeps the splits a sequence has, in both modes.
+> `make_run_mutator(slab_orders, mutator)` takes any permutation mutator.
+> Before, example 14 used `make_block_move_mutator`, which can put the moved run inside another order, and the heat mutator `make_heat_mutator`.
+> The new `--ga` key `block_move_mutator=1` brings the block move back, and `heat_mutator=1` (now off by default) the heat mutator; with one mutator instead of two, a child gets about half as many mutations at the same `mutation_rate`.
+> Results of example 14 change, and its results files from before cannot be resumed (their `ga` settings differ).
+
 **Backward incompatible: ERX follows edge recombination**
 
 > The edge recombination crossover (`G1DListCrossoverEdge`, `"ERX"`, the default crossover of `run_tsp`) kept
