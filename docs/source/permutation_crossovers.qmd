@@ -2,10 +2,10 @@
 title: Permutation crossovers
 ---
 
-This page and its 25 sub-pages, one per crossover (CX1 shares the CX page, UPMX the PMX page, UPPX the PPX page), explain how the permutation crossovers of Pyevolve3 work, for the Traveling Salesperson Problem (TSP) and other problems whose genome is a permutation (a tour, a schedule, a slab sequence).
+This page and its 26 sub-pages, one per crossover (CX1 shares the CX page, UPMX the PMX page, UPPX the PPX page), explain how the permutation crossovers of Pyevolve3 work, for the Traveling Salesperson Problem (TSP) and other problems whose genome is a permutation (a tour, a schedule, a slab sequence).
 Every description follows the code, including where it differs from the textbook version, and every example was produced by running the code.
 
-The crossovers live in the package `pyevolve.perturbations.permutation`, one module per family: `order` (OX, OX2, OX6, POS, MPX, HX, TPX, cut and crossfill, PPX, UPPX, PBX), `mapping` (PMX, EPMX, UPMX, PropMC), `cycle` (CX, CX1, ICX, CX2), `edge` (ERX), `greedy` (GX, IGX, UHX, SCX, DPX) and `subtour` (SRX, CSOX, CSRX, GSX).
+The crossovers live in the package `pyevolve.perturbations.permutation`, one module per family: `order` (OX, OX2, OX6, POS, MPX, HX, TPX, cut and crossfill, PPX, UPPX, PBX), `mapping` (PMX, EPMX, UPMX, PropMC), `cycle` (CX, CX1, ICX, CX2), `edge` (ERX), `assembly` (EAX), `greedy` (GX, IGX, UHX, SCX, DPX) and `subtour` (SRX, CSOX, CSRX, GSX).
 The package re-exports every crossover.
 `pyevolve.planning.CROSSOVERS` (from `pyevolve.planning.tsp_helper`) maps their short names (`"PMX"`, `"OX"`, ...) to the functions, and the experiments use those names.
 
@@ -25,7 +25,7 @@ The sister starts as a copy of mom and the brother as a copy of dad, but what ea
 The parents are never changed.
 Every child is a valid permutation of the parents' cities.
 
-The **distance-aware** crossovers (`DISTANCE_AWARE_CROSSOVERS`: GX, IGX, SCX, CSOX, SRX, CSRX, DPX, UHX) also need the distances between cities, set on the genome before the GA starts; they raise `ValueError` without them:
+The **distance-aware** crossovers (`DISTANCE_AWARE_CROSSOVERS`: GX, IGX, SCX, CSOX, SRX, CSRX, DPX, UHX, EAX) also need the distances between cities, set on the genome before the GA starts; they raise `ValueError` without them:
 
 ```python
 genome.setParams(distance_matrix_list=matrix)  # matrix[a][b] = distance from city a to city b
@@ -87,6 +87,7 @@ Where a crossover draws random numbers, the example fixes them (as the tests do)
 | [UHX](crossovers/uhx.qmd) | `G1DListCrossoverUHX` | the nearest of the cities four pointers walking the parents show | 1 start, ties | yes | 17 |
 | [SCX](crossovers/scx.qmd) | `G1DListCrossoverSequentialConstructive` | the cheaper of the parents' next unvisited cities | none | yes | 10 |
 | [DPX](crossovers/dpx.qmd) | `G1DListCrossoverDPX` | the parents' shared edges, joined by new short edges | 1 start | yes | 785 |
+| [EAX](crossovers/eax.qmd) | `G1DListCrossoverEAX` | one parent with the edges of one AB-cycle from the other, its subtours joined by short edges; the shortest of 30 such children | the walks that find the AB-cycles, their order | yes | 940 |
 
 "ms per call" is the time of one call making both children of two random 3500-city parents (one machine, best of three).
 A GA makes about one call per two individuals per generation, so a crossover that takes 100 ms adds hours to a 1000-generation run on large instances.
@@ -96,7 +97,7 @@ The crossovers fall into five families:
 - **segment-based** (OX, OX6, PMX, EPMX, CutCrossfill, CSRX, HX, TPX, MPX): cut the tour and keep a piece of one parent
 - **position-based** (CX, CX1, ICX, CX2, POS, OX2, PPX, UPPX, PBX, UPMX): keep cities at chosen positions (ICX and CX2 only use CX's cycles, PPX and UPPX only the parents' order)
 - **combined** (PropMC, CSOX): combine the children of other crossovers
-- **edge-based** (ERX, ER, SRX, GSX): keep which cities are next to each other
+- **edge-based** (ERX, ER, SRX, GSX, EAX): keep which cities are next to each other (EAX also uses the distances)
 - **distance-aware greedy** (GX, VGX, IGX, UHX, SCX, DPX): build the tour city by city, preferring the shorter edge (DPX joins the fragments of the parents' shared edges)
 
 ## Segment-based crossovers
@@ -135,6 +136,7 @@ The crossovers fall into five families:
 - [ER: plain edge recombination](crossovers/erx.qmd#plain-edge-recombination-erx_plain): ERX with `erx_plain`, the original version of @whitley1989 without the priority for common edges
 - [SRX: sub-tour recombination](crossovers/srx.qmd): short sub-tours of both parents, joined nearest end first
 - [GSX: greedy subtour crossover](crossovers/gsx.qmd): a subtour grown from a random city, to the right in one parent and to the left in the other, the rest in the other parent's order (GSX-0, GSX-1 and GSX-2 with `gsx_version`)
+- [EAX: edge assembly crossover](crossovers/eax.qmd): one parent with the edges of an AB-cycle (edges of the two parents alternating) replaced by the other parent's, the subtours this leaves joined by the shortest exchange of two edges; the shortest of 30 such children, if it is shorter than the parent (a port of the authors' C++ code)
 
 ## Distance-aware greedy crossovers
 
@@ -161,7 +163,7 @@ They use `distance_matrix_list` (see [How a crossover is called](#how-a-crossove
 - **Which child gets what.**
   The sister starts as a copy of mom, but OX and POS put dad's segment or positions into her and OX2 builds her from dad, while PMX, OX6, TPX and most others keep mom's part.
 - **Speed.**
-  DPX takes about 785 ms per call on two random 3500-city parents (7 ms on parents that share most of their edges, its intended use), SRX about 110 ms, against 0.3 to 2 ms for HX, OX6, TPX, OX, CutCrossfill, MPX, EPMX and PMX.
+  EAX takes about 940 ms per call on two random 3500-city parents (51 ms on parents that differ by 100 short reversals), DPX about 785 ms (7 ms on parents that share most of their edges, its intended use), SRX about 110 ms, against 0.3 to 2 ms for HX, OX6, TPX, OX, CutCrossfill, MPX, EPMX and PMX.
 
 ## Steel slab sequencing: direct and order mode
 
@@ -199,7 +201,7 @@ The report of a run (`--report`) ranks every mode and crossover per scenario and
 
 ## Choosing a crossover
 
-- With distances available, start with the distance-aware crossovers, CSOX and GX.
+- With distances available, start with the distance-aware crossovers, CSOX and GX; for the TSP itself try EAX, which in one run of the benchmark GA on eil101 came within 0.2 % of the optimum, where DPX ended 22.6 % above it.
 - Among the blind ones, TPX, CutCrossfill, PMX, CX and EPMX did best in the steel comparison and are fast.
 - On large tours avoid SRX unless their quality pays for their time, and measure against the GA without crossover (the `none` baseline of example 14): a crossover that does not beat it is not helping.
 - For sequences made of blocks that must stay together (orders, batches), recombine the blocks, as order mode does.

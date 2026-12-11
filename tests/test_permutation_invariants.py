@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 from pyevolve import Consts, GSimpleGA
 from pyevolve.initializations.InitializationPermutations import G1DListTSPInitializatorRandom
-from pyevolve.perturbations.permutation import cycle, edge, greedy, mapping, order, subtour
+from pyevolve.perturbations.permutation import assembly, cycle, edge, greedy, mapping, order, subtour
 from pyevolve.perturbations import MutatorG1DListPermutations as mutators
 from pyevolve.perturbations.permutation.subtour import connect_sub_tours, srx_sub_tours
 from pyevolve.planning.tsp_helper import DISTANCE_AWARE_CROSSOVERS, CROSSOVERS
@@ -45,6 +45,7 @@ PERMUTATION_CROSSOVERS = (
     greedy.G1DListCrossoverDPX,
     subtour.G1DListCrossoverGSX,
     greedy.G1DListCrossoverUHX,
+    assembly.G1DListCrossoverEAX,
 )
 
 PERMUTATION_MUTATORS = (

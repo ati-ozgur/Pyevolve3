@@ -59,6 +59,14 @@ What's new on the release 0.8:
 > OX2 and POS choose each position with probability `u`, the genome parameter `ox2_u` or `pos_u` (default 0.5), as in
 > Cicirello (2023). With the default they draw one coin per position as before, so their children do not change.
 
+**New: EAX, the edge assembly crossover of Nagata and Kobayashi**
+
+> `G1DListCrossoverEAX` (`"EAX"` in `pyevolve.planning.CROSSOVERS`, now 30 crossovers, and in `DISTANCE_AWARE_CROSSOVERS`), in the new module `pyevolve.perturbations.permutation.assembly`, is the edge assembly crossover of Nagata and Kobayashi (1997), ported from the authors' C++ code GA-EAX (<https://github.com/nagata-yuichi/GA-EAX>, MIT licence), the code of Nagata and Kobayashi (2013).
+> It splits the union of the parents' edges into AB-cycles, replaces the edges of one parent in one AB-cycle by the other parent's (EAX-Single), joins the subtours this leaves by the shortest exchange of two edges, and keeps the shortest of `eax_children` (30) such children if it is shorter than the parent, else a copy of the parent (the greedy selection of the C++ code).
+> A test replays the random draws of the compiled C++ code and checks that the port makes the same children.
+> It needs distances.
+> The examples that compare every crossover and the benchmark of example 16 (now 3000 runs) include it.
+
 **New: UHX, the heuristic crossover of Vahdati et al.**
 
 > `G1DListCrossoverUHX` (`"UHX"` in `pyevolve.planning.CROSSOVERS`, now 29 crossovers, and in

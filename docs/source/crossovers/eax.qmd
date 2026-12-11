@@ -1,0 +1,127 @@
+# EAX: edge assembly crossover
+
+Part of [Permutation crossovers](../permutation_crossovers.qmd), edge-based family.
+
+| | |
+|---|---|
+| name in `pyevolve.planning.CROSSOVERS` | `"EAX"` |
+| function | `G1DListCrossoverEAX` |
+| what a child keeps | one parent with the edges of one AB-cycle taken from the other, its subtours joined by short edges |
+| random draws | the walks that find the AB-cycles, the order in which they are tried |
+| needs distances | yes |
+| time per call (two 3500-city parents) | 940 ms for random parents, 51 ms for parents that differ by 100 short reversals |
+
+The edge assembly crossover was proposed by @nagata1997; Pyevolve3's EAX is a port of the authors' C++ code [@gaeax], the code of @nagata2013.
+
+## How it works
+
+EAX makes a child of parent A by replacing some of its edges with edges of parent B, the other parent.
+The sister has A = mom and B = dad, the brother A = dad and B = mom.
+
+1. **AB-cycles.**
+   The edges of both parents together form a graph in which every city has two edges of A and two edges of B, four in all.
+   It falls apart into AB-cycles: closed walks that take an edge of A, then an edge of B, and so on.
+   EAX finds them by random walks: start at a random city, follow an edge of A, then an edge of B, and so on, until the walk closes a cycle; the edges of the cycle are removed and the walk goes on.
+   An edge in both parents forms a cycle of two cities, which is dropped.
+   A city may appear twice in one AB-cycle.
+2. **E-set.**
+   An E-set is a set of AB-cycles; EAX-Single, the version of the C++ code, uses one AB-cycle per child.
+3. **Intermediate solution.**
+   In a copy of A, the AB-cycle's edges of A are removed and its edges of B added.
+   Every city keeps two edges, but the result is usually not one tour: it falls into several subtours.
+4. **Joining the subtours.**
+   The smallest subtour is joined to another one by the exchange of two edges that adds the least length: an edge a-b of the subtour and an edge c-d of another subtour become a-c and b-d (or a-d and b-c).
+   Only cities c among the 10 nearest cities of a city a of the subtour are tried, then among the 50 nearest; if none of them is in another subtour, a random edge of the subtour is joined to the first city of another one.
+   This repeats until one tour is left.
+5. **Selection.**
+   Up to `eax_children` children (default 30) are made this way, one per AB-cycle, in random order.
+   The child that is the most shorter than A is kept, the first one on a tie; if none is shorter than A, the child is a copy of A.
+
+The C++ code finds only as many AB-cycles as it tries children, so with the default it stops after 30.
+
+EAX needs the distances between the cities: `distance_matrix_list` on the genome (see [How a crossover is called](../permutation_crossovers.qmd#how-a-crossover-is-called)); it raises `ValueError` without it.
+The distances should be symmetric, as in the C++ code: EAX is a crossover for the symmetric TSP.
+The joins search the 50 nearest cities of every city, a list made once per distance matrix (about 0.9 s for 3500 cities).
+
+```{mermaid}
+flowchart TD
+  A["the parents' edges together"] --> B["split into AB-cycles<br>(edges of A and B alternating)"]
+  B --> C["for each of up to 30 AB-cycles:<br>A with its edges of A<br>replaced by its edges of B"]
+  C --> D["join the subtours, the smallest first,<br>by the exchange of two edges<br>that adds the least length"]
+  D --> E["keep the shortest child<br>if it is shorter than A,<br>else a copy of A"]
+```
+
+## Example
+
+The example crosses the two parents of the [running example](../permutation_crossovers.qmd#the-running-example), with the distances of the running example (10 times the Euclidean distance, rounded):
+
+| | tour | length |
+|---|---|---:|
+| mom | `1 2 3 4 5 6 7 8` | 176 |
+| dad | `3 7 5 1 6 8 2 4` | 274 |
+
+For the sister (A = mom, B = dad), the walks find three AB-cycles, written as cities whose first and second, third and fourth, ... are joined by an edge of mom, the second and third, ... and the last and first by an edge of dad.
+EAX tries them in a random order:
+
+| AB-cycle | mom's edges out | dad's edges in | subtours | joins | child | length |
+|---|---|---|---|---|---|---:|
+| `6 5 1 8` | 6-5, 1-8 | 5-1, 8-6 | `1 5 4 3 2`, `8 7 6` | 7-6 and 1-5 by 6-5 and 7-1 | `1 2 3 4 5 6 8 7` | 168 |
+| `3 2 8 7 5 4` | 3-2, 8-7, 5-4 | 2-8, 7-5, 4-3 | `1 8 2`, `7 6 5`, `4 3` | two exchanges | `1 2 8 3 4 5 6 7` | 168 |
+| `2 1 6 7 3 4` | 2-1, 6-7, 3-4 | 1-6, 7-3, 4-2 | one tour | none | `1 8 7 3 2 4 5 6` | 236 |
+
+With the first AB-cycle, the edges 1-5 and 8-6 of dad make two subtours.
+The smaller one, `8 7 6`, is joined to the other by replacing 7-6 and 1-5 (22 and 50 long) by 6-5 and 7-1 (20 and 20 long), which saves 32: the child is the shortest tour of these cities.
+The second AB-cycle also gives a tour of length 168, but only the first of equally short children is kept.
+
+For the brother (A = dad, B = mom), the walks find two AB-cycles:
+
+| AB-cycle | dad's edges out | mom's edges in | subtours | child | length |
+|---|---|---|---|---|---:|
+| `8 2 3 4 5 1` | 8-2, 3-4, 5-1 | 2-3, 4-5, 1-8 | `1 8 6`, `5 7 3 2 4` | `3 7 1 8 6 5 4 2` | 217 |
+| `7 5 6 1 2 4 3 7 8 6` | 7-5, 6-1, 2-4, 3-7, 8-6 | 5-6, 1-2, 4-3, 7-8, 6-7 | `1 5 6 7 8 2`, `3 4` | `3 4 5 6 7 8 2 1` | 187 |
+
+The second AB-cycle passes cities 6 and 7 twice; its child is the shorter one and becomes the brother:
+
+| | tour | length |
+|---|---|---:|
+| sister | `1 2 3 4 5 6 8 7` | 168 |
+| brother | `3 4 5 6 7 8 2 1` | 187 |
+
+These are the children of `random.seed(1)`.
+The sister keeps six of mom's edges, takes dad's 6-8 and gets 7-1, an edge of neither parent, from the join.
+The brother keeps only dad's 8-2 and the edge 3-4 both parents share; the rest are mom's edges and 1-3 from the join: with a parent as poor as dad, the AB-cycle that replaces most of his edges wins.
+
+## What it is good for
+
+EAX with its GA is regarded as one of the strongest heuristics for the symmetric TSP [@gaeax; @nagata2013].
+The GA of the C++ code starts from tours improved by 2-opt, pairs every tour with the next one in a random order, makes 30 children per pair and replaces A by the best of them, and preserves the diversity of the population by its edge entropy.
+
+Even in Pyevolve3's plain GA, without local search, EAX is strong: in one run of the benchmark GA of example 16 (eil101, 1000 generations of 100 tours, tournament selection, swap mutation with rate 0.02, seed 1), EAX ended at 630, 0.16 % above the optimum 629, against 771 (22.6 %) for [DPX](dpx.qmd) and 951 (51.2 %) for [OX](ox.qmd); the runs took 26, 41 and 1.9 seconds.
+As a child is never longer than its parent A, the population improves steadily, but a converged population makes copies of its parents.
+
+EAX is slower than most crossovers on random parents, whose AB-cycles are long and leave many subtours; parents that share most of their edges, as in a GA after the first generations, have short AB-cycles and are much faster.
+
+## The C++ code and the port
+
+`G1DListCrossoverEAX` follows `TCross` in `GA_EAX_1.0/Normal/cross.cpp` of @gaeax step by step: the walks that find the AB-cycles (`SetABcycle`, `FormABcycle`), the order in which they are tried (`tRand->Permutation`), the replacement of the edges (`ChangeSol`), the joins (`MakeUnit`, `MakeCompleteSol`, with `nearMax` 10 and then 50), and the ties of each step.
+`tests/test_crossovers_eax.py` replays the `rand()` values the C++ code drew on 27 pairs of parents (12 to 180 cities, random and 2-opt tours, including joins by the random fallback) and checks that the port makes the same children; `tools/eax_cpp_reference/generate.py` records them from the compiled C++ code.
+
+What is different:
+
+- The C++ GA replaces parent A by the best child, judged by the edge entropy of the population (`fFlagC[0] = 4`); the entropy needs the edge frequencies of the whole population, which a crossover function does not see.
+  Pyevolve3 uses the greedy selection of the code (`fFlagC[0] = 1`): the shortest child if it is shorter than A, else A.
+- The C++ code makes one child per pair; Pyevolve3 makes two, the brother with the parents' roles swapped.
+- Only the E-sets of a single AB-cycle (EAX-Single, stage I of the GA) are ported.
+  Stage II of the GA uses the Block2 strategy, local E-sets of several AB-cycles chosen by a tabu search; it is not implemented.
+- The C++ code numbers the cities 0 to n - 1; a tour over other cities of the matrix (cities 1 to 8 of a 9 x 9 matrix, as in the example) is relabelled in increasing order of city.
+- Distances may be floats; the C++ code uses integers.
+
+The original EAX of @nagata1997 chooses the AB-cycles of an E-set at random (EAX-Rand); it is not implemented.
+@nagata2012 extend EAX to the asymmetric TSP.
+
+## References
+
+The edge assembly crossover was proposed by @nagata1997; @nagata2013 describe the GA whose C++ code [@gaeax] Pyevolve3's EAX is ported from.
+
+::: {#refs}
+:::

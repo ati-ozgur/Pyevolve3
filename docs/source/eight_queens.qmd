@@ -43,7 +43,7 @@ Every crossover of `pyevolve.planning.CROSSOVERS` is run `{python} runs` times (
 | selection | linear ranking (the `GSimpleGA` default), with elitism |
 | stop | at the first board with penalty 0, at most `{python} queens.GENERATIONS` generations |
 
-The distance-aware crossovers (GX, IGX, SCX, CSOX, SRX, CSRX, DPX, UHX) need distances between "cities", here rows: the distance from row `a` to row `b` is 1 when queens in rows `a` and `b` of neighbouring columns attack each other (`|a - b| == 1`) and 0 otherwise.
+The distance-aware crossovers (GX, IGX, SCX, CSOX, SRX, CSRX, DPX, UHX, EAX) need distances between "cities", here rows: the distance from row `a` to row `b` is 1 when queens in rows `a` and `b` of neighbouring columns attack each other (`|a - b| == 1`) and 0 otherwise.
 
 With Eiben and Smith's population of 100, a random first population often already holds a solution, and every crossover needs only a few generations; the small population makes the differences visible.
 
@@ -66,7 +66,7 @@ figure = queens.make_figure(rows)
 
 - `{python} "Every crossover solved the board in all %d runs" % runs if all_solved else "Not every crossover solved the board in every run (see the solved column)"`, and `{python} "every crossover" if fewer_than_none == len(rows) - 1 else "%d of the %d crossovers" % (fewer_than_none, len(rows) - 1)` needed fewer generations (median) than the GA without crossover (median `{python} median(queens.NO_CROSSOVER)`, slowest run `{python} "%g" % none["max"]`).
 - The fastest crossovers by median were `{python} ", ".join("%s (%s)" % (row["algorithm"], median(row["algorithm"])) for row in rows[:5])`.
-  The distance-aware ones (GX, IGX, SCX, CSOX, SRX, CSRX, DPX, UHX) get an advantage: their "distances" are part of the penalty, so they are given knowledge of the problem that the blind crossovers do not have.
+  The distance-aware ones (GX, IGX, SCX, CSOX, SRX, CSRX, DPX, UHX, EAX) get an advantage: their "distances" are part of the penalty, so they are given knowledge of the problem that the blind crossovers do not have.
 - Among the blind crossovers, the fastest were `{python} " and ".join("%s (%s)" % (row["algorithm"], median(row["algorithm"])) for row in blind[:2])`, the slowest `{python} " and ".join("%s (%s)" % (row["algorithm"], median(row["algorithm"])) for row in blind[-2:])`.
 - Eiben and Smith's CutCrossfill, which fills from after the cut point, had median `{python} median(queens.ES_CUTCROSSFILL)` against `{python} median("CutCrossfill")` for Davis's.
 - With `{python} runs` runs, a difference of a few generations between neighbouring rows of the table is within the noise; the spread of each crossover is in the figure.
