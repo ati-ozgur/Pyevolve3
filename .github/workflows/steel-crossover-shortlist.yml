@@ -149,7 +149,7 @@ jobs:
       if: always()
       uses: actions/upload-artifact@v7
       with:
-        name: steel-${{ matrix.dataset }}-${{ matrix.run.mode }}-${{ matrix.run.crossover }}
+        name: steel-run-${{ matrix.dataset }}-${{ matrix.run.mode }}-${{ matrix.run.crossover }}
         path: |
           results/*.csv
           results/*.db
@@ -172,7 +172,7 @@ jobs:
     - name: Download results
       uses: actions/download-artifact@v8
       with:
-        pattern: steel-*
+        pattern: steel-run-*  # not the report or database of an earlier attempt
         path: results
         merge-multiple: true
     - name: Comparison report (podium + all results + coffin figures)

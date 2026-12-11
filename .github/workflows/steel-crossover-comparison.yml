@@ -181,7 +181,9 @@ jobs:
     - name: Download results
       uses: actions/download-artifact@v8
       with:
-        pattern: steel-*
+        # only the shard results: steel-* also matched the report (with its merged CSV) of an earlier attempt, so
+        # every re-run counted the runs once more
+        pattern: steel-shard-*
         path: results
         merge-multiple: true
     - name: Comparison report (podium + all results + CD + pairwise + coffin figures)
@@ -194,12 +196,14 @@ jobs:
         # one merged results file (header once), so the report and the archive hold the same rows
         python - results/*.csv <<'PY'
         import csv, sys
-        rows, fields = [], None
+        runs, fields = {}, None
         for path in sorted(sys.argv[1:]):
             with open(path, newline="") as csv_file:
                 reader = csv.DictReader(csv_file)
                 fields = fields or reader.fieldnames
-                rows.extend(reader)
+                for row in reader:  # one row per run, even if a run is in more than one file
+                    runs.setdefault((row["dataset"], row["setup"], row["mode"], row["crossover"], row["seed"]), row)
+        rows = list(runs.values())
         rows.sort(key=lambda row: (row["dataset"], row["setup"], row["mode"], row["crossover"], int(row["seed"])))
         with open("steel_crossover_comparison.csv", "w", newline="") as csv_file:
             writer = csv.DictWriter(csv_file, fieldnames=fields)
