@@ -37,8 +37,19 @@ The matches below were made from the class names and one-line summaries only (De
 - **UndoableScrambleMutation**, **UndoableUniformScrambleMutation** and **WindowLimitedUndoableScrambleMutation**: the same mutations with an undo, for simulated annealing in that library.
 - **PermutationInitializer**: random initial permutations, which `pyevolve/initializations/InitializationPermutations.py` already gives.
 
-## Other sources
+## Distance-aware mutators
+
+None of the permutation mutators uses distances yet.
+Like the distance-aware crossovers, these would read `distance_matrix_list` from the genome and raise `ValueError` without it.
+They are a step towards the 2-opt and Or-opt local search of `todo.md`.
 
 - **Heuristic mutation**, from Vahdati, Yaghoubi, Poostchi and Naghibi (2009, `vahdati2009` in `docs/source/references.bib`, doi [10.1109/SoCPaR.2009.33](https://doi.org/10.1109/SoCPaR.2009.33); the PDF is with the user): choose a random city c, find the city nearest to c, and reverse the cities from c to that city, clockwise.
-  It needs distances, which no Pyevolve3 mutator uses yet; the paper gives no worked example.
+  The paper gives no worked example.
+- **Greedy 2-opt**: the best of k random reversals (2-opt moves); the random 2-opt move alone is `TwoChangeMutation` above.
+- **Or-opt move**: move a segment of one to three cities to the position where it costs least.
+- **Double-bridge**: the 4-opt move that iterated local search uses as its kick, which sequential 2-opt and 3-opt moves do not easily undo.
+- **Greedy insertion**: remove a city and insert it where it costs least.
+
+## Other sources
+
 - **Linear mutation**, from Sharma, Chaudhary, Rathour and Mishra (2024): listed in `todo-new-crossovers.md`, where the survey puts it.
