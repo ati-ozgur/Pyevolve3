@@ -36,7 +36,7 @@ from pyevolve.initializations.InitializationPermutations import G1DListTSPInitia
 from pyevolve.perturbations.MutatorG1DListPermutations import G1DListMutatorSwap
 from pyevolve.planning.datasets import load_tsp_problem
 from pyevolve.planning.parallel import run_parallel
-from pyevolve.planning.tsp_helper import CROSSOVERS
+from pyevolve.planning.tsp_helper import PERMUTATION_CROSSOVERS
 from pyevolve.representations.G1DList import G1DList
 from pyevolve.selections.Selectors import GTournamentSelectorAlternative
 
@@ -70,7 +70,7 @@ TSPLIB_OPTIMA = {
 DEFAULT_INSTANCES = ("fri26", "bayg29", "att48", "eil51", "berlin52", "st70", "eil76", "pr76", "eil101", "lin105")
 
 # Every permutation crossover of the package (the run_tsp registry)
-BENCHMARK_CROSSOVERS = CROSSOVERS
+BENCHMARK_CROSSOVERS = PERMUTATION_CROSSOVERS
 
 DEFAULT_CROSSOVERS = tuple(BENCHMARK_CROSSOVERS)
 

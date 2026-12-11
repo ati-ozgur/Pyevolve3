@@ -4,7 +4,7 @@ Part of [Permutation crossovers](../permutation_crossovers.qmd), edge-based fami
 
 | | |
 |---|---|
-| name in `pyevolve.planning.CROSSOVERS` | `"EAX"` |
+| name in `pyevolve.planning.PERMUTATION_CROSSOVERS` | `"EAX"` |
 | function | `G1DListCrossoverEAX` |
 | what a child keeps | one parent with the edges of one AB-cycle taken from the other, its subtours joined by short edges |
 | random draws | the walks that find the AB-cycles, the order in which they are tried |

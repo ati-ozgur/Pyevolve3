@@ -4,7 +4,7 @@ Part of [Permutation crossovers](../permutation_crossovers.qmd), position-based 
 
 | | |
 |---|---|
-| name in `pyevolve.planning.CROSSOVERS` | `"PPX"` |
+| name in `pyevolve.planning.PERMUTATION_CROSSOVERS` | `"PPX"` |
 | function | `G1DListCrossoverPPX` |
 | what a child keeps | the order of every pair of cities from one of the parents |
 | random draws | 2 positions |
@@ -94,7 +94,7 @@ UPPX is the uniform version of PPX: a random number per step, not two positions,
 
 | | |
 |---|---|
-| name in `pyevolve.planning.CROSSOVERS` | `"UPPX"` |
+| name in `pyevolve.planning.PERMUTATION_CROSSOVERS` | `"UPPX"` |
 | function | `G1DListCrossoverUPPX` |
 | what a child keeps | the order of every pair of cities from one of the parents |
 | random draws | one per step |

@@ -4,7 +4,7 @@ Part of [Permutation crossovers](../permutation_crossovers.qmd), edge-based fami
 
 | | |
 |---|---|
-| name in `pyevolve.planning.CROSSOVERS` | `"GPX2"` |
+| name in `pyevolve.planning.PERMUTATION_CROSSOVERS` | `"GPX2"` |
 | function | `G1DListCrossoverGPX2` |
 | what a child keeps | the parents' common edges, and in every part where the parents can be exchanged, the shorter parent's path |
 | random draws | none |

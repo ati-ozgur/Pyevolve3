@@ -9,7 +9,7 @@ import random
 from pathlib import Path
 from unittest import TestCase
 
-from pyevolve.planning.tsp_helper import CROSSOVERS
+from pyevolve.planning.tsp_helper import PERMUTATION_CROSSOVERS
 from pyevolve.representations.G1DList import G1DList
 
 GOLDEN_FILE = Path(__file__).parent / "data" / "tsp_crossover_golden.json"
@@ -32,14 +32,14 @@ def run_case(name, size, seed, count):
     mom.setParams(distance_matrix_list=matrix)
     dad.setParams(distance_matrix_list=matrix)
     random.seed(seed)
-    children = CROSSOVERS[name](None, mom=mom, dad=dad, count=count)
+    children = PERMUTATION_CROSSOVERS[name](None, mom=mom, dad=dad, count=count)
     return [None if child is None else list(child.getInternalList()) for child in children]
 
 
 def golden_cases():
     """The cases of the golden file: every crossover, 5-30 cities, count 2 (and count 1 except for SCX)."""
     cases = []
-    for name in CROSSOVERS:
+    for name in PERMUTATION_CROSSOVERS:
         for index in range(16):
             size = 5 + (index * 7) % 26
             count = 1 if index % 5 == 4 and name != "SCX" else 2  # SCX needs count 2

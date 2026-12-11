@@ -4,7 +4,7 @@ Part of [Permutation crossovers](../permutation_crossovers.qmd), segment-based f
 
 | | |
 |---|---|
-| name in `pyevolve.planning.CROSSOVERS` | `"HX"` |
+| name in `pyevolve.planning.PERMUTATION_CROSSOVERS` | `"HX"` |
 | function | `G1DListCrossoverHX` |
 | what a child keeps | the first half of one parent, the rest in the other's order |
 | random draws | none |

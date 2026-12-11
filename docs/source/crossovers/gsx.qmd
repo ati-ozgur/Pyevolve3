@@ -4,7 +4,7 @@ Part of [Permutation crossovers](../permutation_crossovers.qmd), edge-based fami
 
 | | |
 |---|---|
-| name in `pyevolve.planning.CROSSOVERS` | `"GSX"` |
+| name in `pyevolve.planning.PERMUTATION_CROSSOVERS` | `"GSX"` |
 | function | `G1DListCrossoverGSX` |
 | what a child keeps | the longest subtour that grows from one city in both parents, the rest in the other parent's order |
 | random draws | 1 start per child (GSX-0: and an order of the rest) |

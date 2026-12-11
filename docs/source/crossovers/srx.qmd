@@ -4,7 +4,7 @@ Part of [Permutation crossovers](../permutation_crossovers.qmd), edge-based fami
 
 | | |
 |---|---|
-| name in `pyevolve.planning.CROSSOVERS` | `"SRX"` |
+| name in `pyevolve.planning.PERMUTATION_CROSSOVERS` | `"SRX"` |
 | function | `G1DListCrossoverSRX` |
 | what a child keeps | short sub-tours of both parents, joined nearest end first |
 | random draws | the start city of every sub-tour |

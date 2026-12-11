@@ -1,4 +1,4 @@
-from pyevolve.planning import crossover_methods, CROSSOVERS, get_distance_matrixes_from_tsp_problem
+from pyevolve.planning import crossover_methods, PERMUTATION_CROSSOVERS, get_distance_matrixes_from_tsp_problem
 from pyevolve.planning.selector_helper import run_experiment_series, run_selector_ga
 
 
@@ -22,4 +22,4 @@ def main_run(crossover_operator_func, problemname, log_file):
 
 
 if __name__ == "__main__":
-    run_experiment_series(main_run, crossover_methods, CROSSOVERS, "br17", STRATEGY)
+    run_experiment_series(main_run, crossover_methods, PERMUTATION_CROSSOVERS, "br17", STRATEGY)

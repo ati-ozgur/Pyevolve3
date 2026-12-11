@@ -9,7 +9,7 @@ Two text options set the problem, as space-separated ``key=value`` pairs (keys l
 - ``--costs``: ``coffin_violation_penalty``, ``roll_change_cost``, ``heat_waste_penalty`` (defaults: the constants of `pyevolve/planning/steel/costs.py`), ``carbon_change_penalty`` (per carbon change between heats; ``none``, the default, = one full heat of waste: ``heat_size x heat_waste_penalty``) and ``thickness_down_factor`` (thinner-next penalty relative to thicker-next, ``THICKNESS_DOWN_FACTOR``)
 
 Every CSV row records both settings, and the report shows them.
-Every crossover of `pyevolve.planning.CROSSOVERS` (PMX, OX, OX2, CX, CX1, POS, MPX, ERX, EPMX, GX, IGX, SCX, CutCrossfill, OX6, HX, SRX, PropMC, TPX, CSOX, CSRX, ICX, CX2, UPMX, PPX, UPPX, PBX, DPX, GSX, UHX, EAX, GPX2) and the `none` baseline (children are copies of the parents) is run in two modes:
+Every crossover of `pyevolve.planning.PERMUTATION_CROSSOVERS` (PMX, OX, OX2, CX, CX1, POS, MPX, ERX, EPMX, GX, IGX, SCX, CutCrossfill, OX6, HX, SRX, PropMC, TPX, CSOX, CSRX, ICX, CX2, UPMX, PPX, UPPX, PBX, DPX, GSX, UHX, EAX, GPX2) and the `none` baseline (children are copies of the parents) is run in two modes:
 
 - **direct**: the standard TSP crossover on the slab permutation; it may split orders anywhere
 - **order**: the same crossover wrapped by `make_order_crossover`, recombining the parents' order sequences; the children keep every order as one block
@@ -137,7 +137,7 @@ from pyevolve.planning.steel import (
     make_width_penalty_cost,
     scale_penalty_table,
 )
-from pyevolve.planning.tsp_helper import CROSSOVERS as LIBRARY_CROSSOVERS, DISTANCE_AWARE_CROSSOVERS
+from pyevolve.planning.tsp_helper import PERMUTATION_CROSSOVERS as LIBRARY_CROSSOVERS, DISTANCE_AWARE_CROSSOVERS
 from pyevolve.representations import G1DList
 from pyevolve.selections.Selectors import GTournamentSelectorAlternative
 

@@ -1,6 +1,6 @@
 from pyevolve.planning import (
     crossover_methods,
-    CROSSOVERS,
+    PERMUTATION_CROSSOVERS,
     get_distance_matrixes_from_tsp_problem,
     load_tsp_problem,
 )
@@ -30,4 +30,4 @@ def main_run(crossover_operator_func, problemname, log_file):
 
 
 if __name__ == "__main__":
-    run_experiment_series(main_run, crossover_methods, CROSSOVERS, "eil51", STRATEGY)
+    run_experiment_series(main_run, crossover_methods, PERMUTATION_CROSSOVERS, "eil51", STRATEGY)

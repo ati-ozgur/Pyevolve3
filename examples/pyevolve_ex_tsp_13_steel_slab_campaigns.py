@@ -15,7 +15,7 @@ Operators that keep orders mostly together, so the GA does not have to rediscove
 - `make_block_move_mutator`: moves a run of slabs of one order to another position
 - the insertion mutator moves a single slab, which is how orders get split
 
-The example compares the library's 31 permutation crossovers (`CROSSOVERS`: PMX, OX, OX2, CX, CX1, POS, MPX, ERX, EPMX, GX, IGX, SCX, CutCrossfill, OX6, HX, SRX, PropMC, TPX, CSOX, CSRX, ICX, CX2, UPMX, PPX, UPPX, PBX, DPX, GSX, UHX, EAX, GPX2 from `pyevolve.planning.CROSSOVERS`) wrapped by `make_order_crossover`; the distance-aware ones (GX, IGX, SCX, CSOX, SRX, CSRX, DPX, UHX, EAX, GPX2) get the model's order-to-order `distance_matrix` (the transition penalties plus the expected cost of a carbon change when heats are scored).
+The example compares the library's 31 permutation crossovers (`CROSSOVERS`: PMX, OX, OX2, CX, CX1, POS, MPX, ERX, EPMX, GX, IGX, SCX, CutCrossfill, OX6, HX, SRX, PropMC, TPX, CSOX, CSRX, ICX, CX2, UPMX, PPX, UPPX, PBX, DPX, GSX, UHX, EAX, GPX2 from `pyevolve.planning.PERMUTATION_CROSSOVERS`) wrapped by `make_order_crossover`; the distance-aware ones (GX, IGX, SCX, CSOX, SRX, CSRX, DPX, UHX, EAX, GPX2) get the model's order-to-order `distance_matrix` (the transition penalties plus the expected cost of a carbon change when heats are scored).
 The row `none` is a baseline without recombination (the children are copies of the parents): a crossover only helps if it beats `none`.
 Every crossover runs once per seed in `SEEDS` and the table shows the mean and best campaign cost.
 
@@ -47,7 +47,7 @@ from pyevolve.planning.steel import (
     make_order_crossover,
     make_sorted_initializator,
 )
-from pyevolve.planning.tsp_helper import CROSSOVERS as LIBRARY_CROSSOVERS
+from pyevolve.planning.tsp_helper import PERMUTATION_CROSSOVERS as LIBRARY_CROSSOVERS
 from pyevolve.representations import G1DList
 from pyevolve.selections.Selectors import GTournamentSelectorAlternative
 

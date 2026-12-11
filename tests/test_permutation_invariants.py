@@ -9,45 +9,12 @@ from unittest.mock import patch
 
 from pyevolve import Consts, GSimpleGA
 from pyevolve.initializations.InitializationPermutations import G1DListTSPInitializatorRandom
-from pyevolve.perturbations.permutation import assembly, cycle, edge, greedy, mapping, order, partition, subtour
+from pyevolve.perturbations import permutation
+from pyevolve.perturbations.permutation import edge, greedy, mapping, order, subtour
 from pyevolve.perturbations import MutatorG1DListPermutations as mutators
 from pyevolve.perturbations.permutation.subtour import connect_sub_tours, srx_sub_tours
-from pyevolve.planning.tsp_helper import DISTANCE_AWARE_CROSSOVERS, CROSSOVERS
+from pyevolve.planning.tsp_helper import DISTANCE_AWARE_CROSSOVERS, PERMUTATION_CROSSOVERS
 from pyevolve.representations.G1DList import G1DList
-
-PERMUTATION_CROSSOVERS = (
-    order.G1DListCrossoverOX,
-    edge.G1DListCrossoverEdge,
-    order.G1DListCrossoverCutCrossfill,
-    mapping.G1DListCrossoverPMX,
-    cycle.G1DListCrossoverCycle,
-    cycle.G1DListCrossoverCX1,
-    order.G1DListCrossoverOX2,
-    order.G1DListCrossoverPOS,
-    order.G1DListCrossoverMPX,
-    mapping.G1DListCrossoverEPMX,
-    greedy.G1DListCrossoverGreedy,
-    greedy.G1DListCrossoverIGX,
-    greedy.G1DListCrossoverSequentialConstructive,
-    order.G1DListCrossoverOX6,
-    order.G1DListCrossoverHX,
-    subtour.G1DListCrossoverSRX,
-    mapping.G1DListCrossoverPropMC,
-    order.G1DListCrossoverTPX,
-    subtour.G1DListCrossoverCSOX,
-    subtour.G1DListCrossoverCSRX,
-    cycle.G1DListCrossoverICX,
-    cycle.G1DListCrossoverCX2,
-    mapping.G1DListCrossoverUPMX,
-    order.G1DListCrossoverPPX,
-    order.G1DListCrossoverUPPX,
-    order.G1DListCrossoverPBX,
-    greedy.G1DListCrossoverDPX,
-    subtour.G1DListCrossoverGSX,
-    greedy.G1DListCrossoverUHX,
-    assembly.G1DListCrossoverEAX,
-    partition.G1DListCrossoverGPX2,
-)
 
 PERMUTATION_MUTATORS = (
     mutators.G1DListMutatorSwap,
@@ -83,7 +50,7 @@ class PermutationCrossoverInvariantsTestCase(unittest.TestCase):
     SEEDS = range(150)
 
     def test_children_are_tours_and_parents_unchanged(self):
-        for crossover in PERMUTATION_CROSSOVERS:
+        for crossover in PERMUTATION_CROSSOVERS.values():
             for seed in self.SEEDS:
                 with self.subTest(crossover=crossover.__name__, seed=seed):
                     mom, dad = _random_parents(seed)
@@ -101,7 +68,7 @@ class PermutationCrossoverInvariantsTestCase(unittest.TestCase):
                     self.assertEqual(dad.genomeList, dad_list)
 
     def test_count_one_gives_the_sister_of_count_two(self):
-        for crossover in PERMUTATION_CROSSOVERS:
+        for crossover in PERMUTATION_CROSSOVERS.values():
             for seed in self.SEEDS:
                 with self.subTest(crossover=crossover.__name__, seed=seed):
                     mom, dad = _random_parents(seed)
@@ -115,7 +82,7 @@ class PermutationCrossoverInvariantsTestCase(unittest.TestCase):
 
     def test_smallest_tours(self):
         # The size-dependent operators (cut points, sqrt(N) sub-tours, half tours) at their lower edge
-        for crossover in PERMUTATION_CROSSOVERS:
+        for crossover in PERMUTATION_CROSSOVERS.values():
             for size in (4, 5):
                 for seed in range(30):
                     with self.subTest(crossover=crossover.__name__, size=size, seed=seed):
@@ -295,17 +262,21 @@ class CrossoverRegistryTestCase(unittest.TestCase):
     def test_old_registry_name_is_removed(self):
         from pyevolve import planning
         from pyevolve.planning import tsp_helper
-        self.assertFalse(hasattr(planning, "dict_crossoever_operators"))  # renamed to CROSSOVERS in 0.8
+        self.assertFalse(hasattr(planning, "dict_crossoever_operators"))  # renamed to PERMUTATION_CROSSOVERS in 0.8
         self.assertFalse(hasattr(tsp_helper, "dict_crossoever_operators"))
-        self.assertIs(planning.CROSSOVERS, tsp_helper.CROSSOVERS)
+        for module in (planning, tsp_helper):
+            self.assertFalse(hasattr(module, "CROSSOVERS"))  # no alias for the 0.8 development name
+        self.assertIs(planning.PERMUTATION_CROSSOVERS, tsp_helper.PERMUTATION_CROSSOVERS)
 
     def test_registry_has_every_permutation_crossover(self):
-        self.assertEqual(len(CROSSOVERS), len(PERMUTATION_CROSSOVERS))
-        self.assertEqual(set(CROSSOVERS.values()), set(PERMUTATION_CROSSOVERS))
+        # every crossover the permutation package exports, so a new one cannot be left out of the registry
+        exported = {getattr(permutation, name) for name in dir(permutation) if name.startswith("G1DListCrossover")}
+        self.assertEqual(len(PERMUTATION_CROSSOVERS), len(exported))
+        self.assertEqual(set(PERMUTATION_CROSSOVERS.values()), exported)
 
     def test_distance_aware_crossovers(self):
         # exactly the crossovers of DISTANCE_AWARE_CROSSOVERS refuse to run without a distance matrix
-        for name, crossover in CROSSOVERS.items():
+        for name, crossover in PERMUTATION_CROSSOVERS.items():
             with self.subTest(crossover=name):
                 mom, dad = _random_parents(seed=3, min_size=8, max_size=8)
                 for parent in (mom, dad):
@@ -328,7 +299,7 @@ class RunTspCrossoversInGATestCase(unittest.TestCase):
             tour = chromosome.genomeList
             return sum(distances[tour[i - 1]][tour[i]] for i in range(len(tour)))
 
-        for name, crossover in CROSSOVERS.items():
+        for name, crossover in PERMUTATION_CROSSOVERS.items():
             with self.subTest(crossover=name):
                 random.seed(1)
                 genome = G1DList(len(distances))

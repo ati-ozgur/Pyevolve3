@@ -4,7 +4,7 @@ Part of [Permutation crossovers](../permutation_crossovers.qmd), segment-based f
 
 | | |
 |---|---|
-| name in `pyevolve.planning.CROSSOVERS` | `"CutCrossfill"` |
+| name in `pyevolve.planning.PERMUTATION_CROSSOVERS` | `"CutCrossfill"` |
 | function | `G1DListCrossoverCutCrossfill` |
 | what a child keeps | the start of one parent, the rest in the other's order |
 | random draws | 1 cut point |

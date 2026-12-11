@@ -33,7 +33,7 @@ Place eight queens on a chessboard so that no two attack each other.
 As in the eight-queens example of Eiben and Smith, a board is a permutation of the rows 0-7: the queen of column `i` stands in row `board[i]`, so no two queens share a row or a column, and only diagonal attacks are left.
 The penalty of a queen is the number of queens it attacks, the penalty of a board the sum over its queens, and the GA minimizes it; a board with penalty 0 is a solution (92 of the 40320 boards are).
 
-Every crossover of `pyevolve.planning.CROSSOVERS` is run `{python} runs` times (seeds `{python} min(queens.SEEDS)` to `{python} max(queens.SEEDS)`), together with CutCrossfill as Eiben and Smith fill it (`cutcrossfill_after_cut=True`, "CutCrossfill (E&S)") and a GA without crossover ("none", children are copies of their parents):
+Every crossover of `pyevolve.planning.PERMUTATION_CROSSOVERS` is run `{python} runs` times (seeds `{python} min(queens.SEEDS)` to `{python} max(queens.SEEDS)`), together with CutCrossfill as Eiben and Smith fill it (`cutcrossfill_after_cut=True`, "CutCrossfill (E&S)") and a GA without crossover ("none", children are copies of their parents):
 
 | | |
 |---|---|

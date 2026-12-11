@@ -4,7 +4,7 @@ Part of [Permutation crossovers](../permutation_crossovers.qmd), segment-based f
 
 | | |
 |---|---|
-| name in `pyevolve.planning.CROSSOVERS` | `"PMX"` |
+| name in `pyevolve.planning.PERMUTATION_CROSSOVERS` | `"PMX"` |
 | function | `G1DListCrossoverPMX` |
 | what a child keeps | a segment of one parent in place, most other cities at the other's positions |
 | random draws | 2 cut points |
@@ -128,7 +128,7 @@ UPMX, the uniform partially matched crossover of @cicirello2000, makes PMX's swa
 
 | | |
 |---|---|
-| name in `pyevolve.planning.CROSSOVERS` | `"UPMX"` |
+| name in `pyevolve.planning.PERMUTATION_CROSSOVERS` | `"UPMX"` |
 | function | `G1DListCrossoverUPMX` |
 | what a child keeps | one parent's cities at random positions, most other cities at the other's positions |
 | random draws | one per position |

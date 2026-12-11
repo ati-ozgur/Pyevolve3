@@ -4,7 +4,7 @@ Part of [Permutation crossovers](../permutation_crossovers.qmd), edge-based fami
 
 | | |
 |---|---|
-| name in `pyevolve.planning.CROSSOVERS` | `"ERX"` |
+| name in `pyevolve.planning.PERMUTATION_CROSSOVERS` | `"ERX"` |
 | function | `G1DListCrossoverEdge` |
 | what a child keeps | the parents' edges (which city is next to which) |
 | random draws | ties between equally good next cities |
@@ -116,7 +116,7 @@ genome.crossover.set(G1DListCrossoverEdge)  # from pyevolve.perturbations.permut
 
 | | |
 |---|---|
-| function | `G1DListCrossoverEdge` with `erx_plain=True` (not a separate name in `CROSSOVERS`) |
+| function | `G1DListCrossoverEdge` with `erx_plain=True` (not a separate name in `PERMUTATION_CROSSOVERS`) |
 | random draws | ties between equally good next cities |
 | needs distances | no |
 

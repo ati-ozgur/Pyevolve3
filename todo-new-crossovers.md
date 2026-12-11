@@ -1,7 +1,7 @@
 # New crossovers to-do
 
 Permutation crossovers from the literature that Pyevolve3 does not implement yet.
-For each one, follow the usual process: get the original paper (ask for the PDF if it cannot be downloaded), implement it as the paper describes, add it to `CROSSOVERS` in `pyevolve/planning/tsp_helper.py` (and to `DISTANCE_AWARE_CROSSOVERS` if it needs distances), to the golden file, to `PERMUTATION_CROSSOVERS` in `tests/test_permutation_invariants.py`, add a page `docs/source/crossovers/<name>.qmd` and literature tests for the paper's worked examples.
+For each one, follow the usual process: get the original paper (ask for the PDF if it cannot be downloaded), implement it as the paper describes, add it to `PERMUTATION_CROSSOVERS` in `pyevolve/planning/tsp_helper.py` (and to `DISTANCE_AWARE_CROSSOVERS` if it needs distances), to the golden file, add a page `docs/source/crossovers/<name>.qmd` and literature tests for the paper's worked examples.
 
 ## EAX (edge assembly crossover): what is left
 

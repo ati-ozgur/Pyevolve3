@@ -4,7 +4,7 @@ Part of [Permutation crossovers](../permutation_crossovers.qmd), distance-aware 
 
 | | |
 |---|---|
-| name in `pyevolve.planning.CROSSOVERS` | `"IGX"` |
+| name in `pyevolve.planning.PERMUTATION_CROSSOVERS` | `"IGX"` |
 | function | `G1DListCrossoverIGX` |
 | what a child keeps | the nearest neighbour among the parents' neighbours |
 | random draws | 1 start per child |

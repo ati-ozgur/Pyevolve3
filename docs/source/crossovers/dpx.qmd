@@ -4,7 +4,7 @@ Part of [Permutation crossovers](../permutation_crossovers.qmd), distance-aware 
 
 | | |
 |---|---|
-| name in `pyevolve.planning.CROSSOVERS` | `"DPX"` |
+| name in `pyevolve.planning.PERMUTATION_CROSSOVERS` | `"DPX"` |
 | function | `G1DListCrossoverDPX` |
 | what a child keeps | the edges both parents share, joined by new short edges |
 | random draws | 1 start per child |

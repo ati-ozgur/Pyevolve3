@@ -61,7 +61,7 @@ What's new on the release 0.8:
 
 **New: EAX, the edge assembly crossover of Nagata and Kobayashi**
 
-> `G1DListCrossoverEAX` (`"EAX"` in `pyevolve.planning.CROSSOVERS`, now 30 crossovers, and in `DISTANCE_AWARE_CROSSOVERS`), in the new module `pyevolve.perturbations.permutation.assembly`, is the edge assembly crossover of Nagata and Kobayashi (1997), ported from the authors' C++ code GA-EAX (<https://github.com/nagata-yuichi/GA-EAX>, MIT licence), the code of Nagata and Kobayashi (2013).
+> `G1DListCrossoverEAX` (`"EAX"` in `pyevolve.planning.PERMUTATION_CROSSOVERS`, now 30 crossovers, and in `DISTANCE_AWARE_CROSSOVERS`), in the new module `pyevolve.perturbations.permutation.assembly`, is the edge assembly crossover of Nagata and Kobayashi (1997), ported from the authors' C++ code GA-EAX (<https://github.com/nagata-yuichi/GA-EAX>, MIT licence), the code of Nagata and Kobayashi (2013).
 > It splits the union of the parents' edges into AB-cycles, replaces the edges of one parent in one AB-cycle by the other parent's (EAX-Single), joins the subtours this leaves by the shortest exchange of two edges, and keeps the shortest of `eax_children` (30) such children if it is shorter than the parent, else a copy of the parent (the greedy selection of the C++ code).
 > A test replays the random draws of the compiled C++ code and checks that the port makes the same children.
 > It needs distances.
@@ -69,7 +69,7 @@ What's new on the release 0.8:
 
 **New: GPX2, the generalized partition crossover of Tinós, Whitley and Ochoa**
 
-> `G1DListCrossoverGPX2` (`"GPX2"` in `pyevolve.planning.CROSSOVERS`, now 31 crossovers, and in `DISTANCE_AWARE_CROSSOVERS`), in the new module `pyevolve.perturbations.permutation.partition`, is the generalized partition crossover GPX2 of Tinós, Whitley and Ochoa (2020), written from the paper.
+> `G1DListCrossoverGPX2` (`"GPX2"` in `pyevolve.planning.PERMUTATION_CROSSOVERS`, now 31 crossovers, and in `DISTANCE_AWARE_CROSSOVERS`), in the new module `pyevolve.perturbations.permutation.partition`, is the generalized partition crossover GPX2 of Tinós, Whitley and Ochoa (2020), written from the paper.
 > It splits the union of the parents' edges into components that both parents enter and leave at the same cities, and keeps the shorter parent's path in each: the sister is the shortest of the 2^k children of k components, the brother the second shortest.
 > It makes no new edges, draws no random numbers and never makes a sister longer than the shorter parent; it is made for parents that are local optima.
 > The authors' code (GPL) was run as a black box to compare children: a test checks 42 recorded cases.
@@ -78,7 +78,7 @@ What's new on the release 0.8:
 
 **New: UHX, the heuristic crossover of Vahdati et al.**
 
-> `G1DListCrossoverUHX` (`"UHX"` in `pyevolve.planning.CROSSOVERS`, now 29 crossovers, and in
+> `G1DListCrossoverUHX` (`"UHX"` in `pyevolve.planning.PERMUTATION_CROSSOVERS`, now 29 crossovers, and in
 > `DISTANCE_AWARE_CROSSOVERS`) is the heuristic crossover of Vahdati, Yaghoubi, Poostchi and Naghibi (2009), named
 > UHX by Ismkhan and Zamanifar: four pointers start at a random city, going right and left in both parents, and the
 > child takes the nearest of the cities they show; only the pointers on that city move on. It needs distances. The
@@ -102,7 +102,7 @@ What's new on the release 0.8:
 
 **New: GSX, the greedy subtour crossover**
 
-> `G1DListCrossoverGSX` (`"GSX"` in `pyevolve.planning.CROSSOVERS`, now 28 crossovers) grows a subtour from a random
+> `G1DListCrossoverGSX` (`"GSX"` in `pyevolve.planning.PERMUTATION_CROSSOVERS`, now 28 crossovers) grows a subtour from a random
 > city, to the right with mom's cities and to the left with dad's, until the next city is already in the child, and
 > adds the rest in the order dad goes on. By default it is GSX-2 of Nguyen, Yoshihara, Yamamori and Yasunaga (2002),
 > which reads dad the same way round as mom and stops at exchangeable subtours; the genome parameter `gsx_version`
@@ -111,7 +111,7 @@ What's new on the release 0.8:
 
 **New: DPX, the distance preserving crossover of Freisleben and Merz**
 
-> `G1DListCrossoverDPX` (`"DPX"` in `pyevolve.planning.CROSSOVERS`, now 27 crossovers, and in
+> `G1DListCrossoverDPX` (`"DPX"` in `pyevolve.planning.PERMUTATION_CROSSOVERS`, now 27 crossovers, and in
 > `DISTANCE_AWARE_CROSSOVERS`) is the distance preserving crossover of Freisleben and Merz (1996): it keeps the edges
 > both parents share and joins the fragments they leave from a random fragment end, each time to the nearest free
 > fragment end whose edge is in neither parent (the nearest one anyway if there is none, the one-pass DPX of Merz and
@@ -121,7 +121,7 @@ What's new on the release 0.8:
 
 **New: PBX, the position-based crossover of Barecke and Detyniecki**
 
-> `G1DListCrossoverPBX` (`"PBX"` in `pyevolve.planning.CROSSOVERS`, now 26 crossovers) is the strict position based
+> `G1DListCrossoverPBX` (`"PBX"` in `pyevolve.planning.PERMUTATION_CROSSOVERS`, now 26 crossovers) is the strict position based
 > crossover of Barecke and Detyniecki (2007): it takes the cities in a random order and chooses each with probability
 > 0.5; the sister puts a chosen city at its position in dad, the others at their positions in mom (the brother the
 > other way round), a city whose position is taken tries its position in the other parent, and the rest fill the
@@ -131,7 +131,7 @@ What's new on the release 0.8:
 
 **New: PPX and UPPX, the precedence preservative crossovers**
 
-> `G1DListCrossoverPPX` and `G1DListCrossoverUPPX` (`"PPX"` and `"UPPX"` in `pyevolve.planning.CROSSOVERS`, now 25
+> `G1DListCrossoverPPX` and `G1DListCrossoverUPPX` (`"PPX"` and `"UPPX"` in `pyevolve.planning.PERMUTATION_CROSSOVERS`, now 25
 > crossovers) are the two-point and uniform versions of the crossover of Bierwirth, Mattfeld and Kopfer (1996): each
 > child takes the next unplaced city of its own parent or of the other, so every pair of cities keeps the order of
 > one of the parents. PPX takes the other parent's cities between two drawn positions, UPPX at random steps (with
@@ -140,7 +140,7 @@ What's new on the release 0.8:
 
 **New: UPMX, the uniform partially matched crossover**
 
-> `G1DListCrossoverUPMX` (`"UPMX"` in `pyevolve.planning.CROSSOVERS`, now 23 crossovers) is the crossover of Cicirello
+> `G1DListCrossoverUPMX` (`"UPMX"` in `pyevolve.planning.PERMUTATION_CROSSOVERS`, now 23 crossovers) is the crossover of Cicirello
 > and Smith (2000): PMX's swaps at random positions instead of a segment, each position chosen with probability
 > `upmx_u` (a genome parameter, default 1/3). The examples that compare every crossover and the benchmark of example
 > 16 (now 2300 runs) include it.
@@ -152,14 +152,14 @@ What's new on the release 0.8:
 
 **New: CX2, the modified cycle crossover**
 
-> `G1DListCrossoverCX2` (`"CX2"` in `pyevolve.planning.CROSSOVERS`, now 22 crossovers) is the crossover of Hussain et
+> `G1DListCrossoverCX2` (`"CX2"` in `pyevolve.planning.PERMUTATION_CROSSOVERS`, now 22 crossovers) is the crossover of Hussain et
 > al. (2017): it follows the cycles of CX and gives every third city to each child. It draws no random numbers. Where
 > the paper leaves Step 6 open (a cycle whose length is a multiple of 3), each child removes its own cities from the
 > parents. The examples that compare every crossover and the benchmark of example 16 (now 2200 runs) include it.
 
 **New: ICX, the improved cycle crossover**
 
-> `G1DListCrossoverICX` (`"ICX"` in `pyevolve.planning.CROSSOVERS`, now 21 crossovers) is the crossover of Hussain,
+> `G1DListCrossoverICX` (`"ICX"` in `pyevolve.planning.PERMUTATION_CROSSOVERS`, now 21 crossovers) is the crossover of Hussain,
 > Muhammad and Sajid (2018): the cycles of CX, each written down as a run of cities in the order the cycle is
 > followed. It draws no random numbers. The examples that compare every crossover (13, 14, 16, 21) and the benchmark
 > of example 16 (now 2100 runs by default) include it.
@@ -192,7 +192,7 @@ What's new on the release 0.8:
 
 **New: CSRX, the circular shift reversal crossover**
 
-> `G1DListCrossoverCSRX` (`"CSRX"` in `pyevolve.planning.CROSSOVERS`, now 20 crossovers) is the crossover of Uray,
+> `G1DListCrossoverCSRX` (`"CSRX"` in `pyevolve.planning.PERMUTATION_CROSSOVERS`, now 20 crossovers) is the crossover of Uray,
 > Wintersteller and Huber (2023): a one-point crossover that continues along the other parent's cycle from the last
 > copied city, in the direction that gives the shorter tour, so it ignores where the other parent starts and in which
 > direction it runs. It is distance-aware (`DISTANCE_AWARE_CROSSOVERS`). The examples that loop over the registry and
@@ -348,9 +348,9 @@ What's new on the release 0.8:
 > The Sequential Constructive Crossover (SCX) crashed for odd population sizes; HX and SRX crashed for one or two
 > children; TPX and CSOX are rewritten so their children are valid tours.
 
-**Backward incompatible: all permutation crossovers in one registry, `CROSSOVERS`**
+**Backward incompatible: all permutation crossovers in one registry, `PERMUTATION_CROSSOVERS`**
 
-> The crossover registry of `pyevolve.planning`, `dict_crossoever_operators`, is renamed to `CROSSOVERS`; the old
+> The crossover registry of `pyevolve.planning`, `dict_crossoever_operators`, is renamed to `PERMUTATION_CROSSOVERS`; the old
 > (misspelled) name is removed. It now holds all 19 permutation crossovers: CX1 (the one-cycle cycle crossover, also
 > `CX` with the genome parameter `cx_random_cycle`), CutCrossfill, OX6, HX, SRX, PropMC, TPX and CSOX joined the 11
 > it had, so `run_tsp(crossover_method="CSOX")` and the like work. The benchmark's

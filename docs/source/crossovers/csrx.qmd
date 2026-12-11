@@ -4,7 +4,7 @@ Part of [Permutation crossovers](../permutation_crossovers.qmd), segment-based f
 
 | | |
 |---|---|
-| name in `pyevolve.planning.CROSSOVERS` | `"CSRX"` |
+| name in `pyevolve.planning.PERMUTATION_CROSSOVERS` | `"CSRX"` |
 | function | `G1DListCrossoverCSRX` |
 | what a child keeps | the start of one parent, the rest along the other's cycle, forward or reversed, whichever is shorter |
 | random draws | 1 cut point |

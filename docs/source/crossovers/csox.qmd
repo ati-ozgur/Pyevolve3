@@ -4,7 +4,7 @@ Part of [Permutation crossovers](../permutation_crossovers.qmd), combined family
 
 | | |
 |---|---|
-| name in `pyevolve.planning.CROSSOVERS` | `"CSOX"` |
+| name in `pyevolve.planning.PERMUTATION_CROSSOVERS` | `"CSOX"` |
 | function | `G1DListCrossoverCSOX` |
 | what a child keeps | the two shortest of six OX children |
 | random draws | 2 cut points |

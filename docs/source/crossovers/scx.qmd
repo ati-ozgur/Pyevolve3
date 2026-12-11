@@ -4,7 +4,7 @@ Part of [Permutation crossovers](../permutation_crossovers.qmd), distance-aware 
 
 | | |
 |---|---|
-| name in `pyevolve.planning.CROSSOVERS` | `"SCX"` |
+| name in `pyevolve.planning.PERMUTATION_CROSSOVERS` | `"SCX"` |
 | function | `G1DListCrossoverSequentialConstructive` |
 | what a child keeps | the cheaper of the parents' next unvisited cities |
 | random draws | none |

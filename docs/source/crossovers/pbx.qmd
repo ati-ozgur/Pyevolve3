@@ -4,7 +4,7 @@ Part of [Permutation crossovers](../permutation_crossovers.qmd), position-based 
 
 | | |
 |---|---|
-| name in `pyevolve.planning.CROSSOVERS` | `"PBX"` |
+| name in `pyevolve.planning.PERMUTATION_CROSSOVERS` | `"PBX"` |
 | function | `G1DListCrossoverPBX` |
 | what a child keeps | about half its cities at their positions in mom, about half at their positions in dad |
 | random draws | an order of the cities and one coin per city |

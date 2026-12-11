@@ -24,7 +24,7 @@
       GPX2 is made for parents that are local optima, so it needs this to be useful in the GA.
 - [x] **EAX (Edge Assembly Crossover)** as the strong reference crossover in the benchmark (`assembly.py`), and GPX2 (`partition.py`).
       Optional: the original GPX, AP (alternating position), VR (voting recombination); see `todo-new-crossovers.md`.
-      Each new crossover goes into `CROSSOVERS` (and `DISTANCE_AWARE_CROSSOVERS` if it needs distances), the golden file and `PERMUTATION_CROSSOVERS` in `tests/test_permutation_invariants.py`.
+      Each new crossover goes into `PERMUTATION_CROSSOVERS` (and `DISTANCE_AWARE_CROSSOVERS` if it needs distances) and the golden file.
 - [ ] **Distance-aware mutators**: greedy 2-opt (best of k random reversals), Or-opt move, double-bridge (the iterated local search kick), greedy insertion.
       Add them to `PERMUTATION_MUTATORS`.
 - [ ] **Heuristic initializers**: nearest-neighbour, greedy-edge, random-insertion tours, seeding only part of the population (e.g. 10%) to keep diversity.

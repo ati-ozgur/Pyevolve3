@@ -4,7 +4,7 @@ Part of [Permutation crossovers](../permutation_crossovers.qmd), distance-aware 
 
 | | |
 |---|---|
-| name in `pyevolve.planning.CROSSOVERS` | `"GX"` |
+| name in `pyevolve.planning.PERMUTATION_CROSSOVERS` | `"GX"` |
 | function | `G1DListCrossoverGreedy` |
 | what a child keeps | the shorter of the parents' next edges |
 | random draws | 1 start, and a random city whenever both next cities are placed |
@@ -154,7 +154,7 @@ genome.setParams(distance_matrix_list=distances, gx_very_greedy=True)
 
 | | |
 |---|---|
-| function | `G1DListCrossoverGreedy` with `gx_very_greedy=True` (not a separate name in `CROSSOVERS`) |
+| function | `G1DListCrossoverGreedy` with `gx_very_greedy=True` (not a separate name in `PERMUTATION_CROSSOVERS`) |
 | what a child keeps | the shortest of the parents' edges at each city |
 | random draws | 1 start |
 | needs distances | yes |

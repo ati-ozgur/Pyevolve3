@@ -304,7 +304,7 @@ def run_experiment_series(main_run, crossover_methods, crossover_operators, defa
             args = parser.parse_args()
             random.seed(args.randomseed)
             if args.crossover not in crossover_operators:
-                raise ValueError(args.crossover + " is not in CROSSOVERS")
+                raise ValueError(args.crossover + " is not in PERMUTATION_CROSSOVERS")
 
             print(args)
             suffix = "_" + strategy if include_strategy_in_filename else ""

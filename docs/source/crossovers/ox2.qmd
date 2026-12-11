@@ -4,7 +4,7 @@ Part of [Permutation crossovers](../permutation_crossovers.qmd), position-based 
 
 | | |
 |---|---|
-| name in `pyevolve.planning.CROSSOVERS` | `"OX2"` |
+| name in `pyevolve.planning.PERMUTATION_CROSSOVERS` | `"OX2"` |
 | function | `G1DListCrossoverOX2` |
 | what a child keeps | one parent, with the cities at random positions of the other put in that one's order |
 | random draws | one coin per position |

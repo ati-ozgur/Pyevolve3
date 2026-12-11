@@ -4,7 +4,7 @@ Part of [Permutation crossovers](../permutation_crossovers.qmd), segment-based f
 
 | | |
 |---|---|
-| name in `pyevolve.planning.CROSSOVERS` | `"MPX"` |
+| name in `pyevolve.planning.PERMUTATION_CROSSOVERS` | `"MPX"` |
 | function | `G1DListCrossoverMPX` |
 | what a child keeps | a segment of 10 to n/2 cities of one parent moved to the front, the rest in the other's order |
 | random draws | segment length and start (SJX: start and length) |

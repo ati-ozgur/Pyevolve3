@@ -4,7 +4,7 @@ Part of [Permutation crossovers](../permutation_crossovers.qmd), combined family
 
 | | |
 |---|---|
-| name in `pyevolve.planning.CROSSOVERS` | `"PropMC"` |
+| name in `pyevolve.planning.PERMUTATION_CROSSOVERS` | `"PropMC"` |
 | function | `G1DListCrossoverPropMC` |
 | what a child keeps | sister from PMX, brother from OX, both with the other parent's segment |
 | random draws | 2 cut points |

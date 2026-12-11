@@ -4,7 +4,7 @@ Part of [Permutation crossovers](../permutation_crossovers.qmd), position-based 
 
 | | |
 |---|---|
-| name in `pyevolve.planning.CROSSOVERS` | `"POS"` |
+| name in `pyevolve.planning.PERMUTATION_CROSSOVERS` | `"POS"` |
 | function | `G1DListCrossoverPOS` |
 | what a child keeps | random positions of one parent, the rest in the other's order |
 | random draws | one coin per position |

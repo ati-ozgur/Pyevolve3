@@ -4,7 +4,7 @@ Part of [Permutation crossovers](../permutation_crossovers.qmd), segment-based f
 
 | | |
 |---|---|
-| name in `pyevolve.planning.CROSSOVERS` | `"EPMX"` |
+| name in `pyevolve.planning.PERMUTATION_CROSSOVERS` | `"EPMX"` |
 | function | `G1DListCrossoverEPMX` |
 | what a child keeps | the start of one parent, the end of the other, repaired |
 | random draws | 1 cut point |

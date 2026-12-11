@@ -4,7 +4,7 @@ Part of [Permutation crossovers](../permutation_crossovers.qmd), segment-based f
 
 | | |
 |---|---|
-| name in `pyevolve.planning.CROSSOVERS` | `"OX"` |
+| name in `pyevolve.planning.PERMUTATION_CROSSOVERS` | `"OX"` |
 | function | `G1DListCrossoverOX` |
 | what a child keeps | a segment of one parent in place, the rest in the other's cyclic order |
 | random draws | 2 cut points |

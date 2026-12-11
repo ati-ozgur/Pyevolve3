@@ -4,7 +4,7 @@ Part of [Permutation crossovers](../permutation_crossovers.qmd), position-based 
 
 | | |
 |---|---|
-| name in `pyevolve.planning.CROSSOVERS` | `"CX"` |
+| name in `pyevolve.planning.PERMUTATION_CROSSOVERS` | `"CX"` |
 | function | `G1DListCrossoverCycle` |
 | what a child keeps | every city at a position it has in one of the parents |
 | random draws | none |
@@ -107,7 +107,7 @@ CX1 is the cycle crossover as @starkweather1991 and @cicirello2023 describe it: 
 
 | | |
 |---|---|
-| name in `pyevolve.planning.CROSSOVERS` | `"CX1"` |
+| name in `pyevolve.planning.PERMUTATION_CROSSOVERS` | `"CX1"` |
 | function | `G1DListCrossoverCX1`, or `G1DListCrossoverCycle` with the genome parameter `cx_random_cycle` |
 | what a child keeps | one cycle of positions from one parent, the rest from the other |
 | random draws | 1 position |

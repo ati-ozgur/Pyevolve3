@@ -4,7 +4,7 @@ Part of [Permutation crossovers](../permutation_crossovers.qmd), distance-aware 
 
 | | |
 |---|---|
-| name in `pyevolve.planning.CROSSOVERS` | `"UHX"` |
+| name in `pyevolve.planning.PERMUTATION_CROSSOVERS` | `"UHX"` |
 | function | `G1DListCrossoverUHX` |
 | what a child keeps | the nearest of the cities that four pointers walking the parents show |
 | random draws | 1 start per child, and 1 per tie between different cities |

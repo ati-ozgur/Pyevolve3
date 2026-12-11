@@ -75,7 +75,7 @@ from pyevolve.planning.steel import (
     width_penalty_transition_cost,
 )
 from pyevolve.planning.steel import sequencing as sequencing_module
-from pyevolve.planning.tsp_helper import CROSSOVERS
+from pyevolve.planning.tsp_helper import PERMUTATION_CROSSOVERS
 from pyevolve.planning.tsplib import parse_tsplib
 from pyevolve.representations import G1DList
 
@@ -565,7 +565,7 @@ class SteelOperatorsTestCase(TestCase):
         model = SlabCampaignModel(orders)
         size = len(orders.slabs)
         random.seed(11)
-        for name, library_crossover in CROSSOVERS.items():
+        for name, library_crossover in PERMUTATION_CROSSOVERS.items():
             crossover = make_order_crossover(orders, library_crossover, distance_matrix=model.transition)
             for _ in range(3):
                 mom, dad = G1DList.G1DList(size), G1DList.G1DList(size)

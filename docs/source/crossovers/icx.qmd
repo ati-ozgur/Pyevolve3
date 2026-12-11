@@ -4,7 +4,7 @@ Part of [Permutation crossovers](../permutation_crossovers.qmd), position-based 
 
 | | |
 |---|---|
-| name in `pyevolve.planning.CROSSOVERS` | `"ICX"` |
+| name in `pyevolve.planning.PERMUTATION_CROSSOVERS` | `"ICX"` |
 | function | `G1DListCrossoverICX` |
 | what a child keeps | the cycles of CX, each as a run of cities in the order the cycle is followed |
 | random draws | none |

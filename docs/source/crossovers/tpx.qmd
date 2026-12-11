@@ -4,7 +4,7 @@ Part of [Permutation crossovers](../permutation_crossovers.qmd), segment-based f
 
 | | |
 |---|---|
-| name in `pyevolve.planning.CROSSOVERS` | `"TPX"` |
+| name in `pyevolve.planning.PERMUTATION_CROSSOVERS` | `"TPX"` |
 | function | `G1DListCrossoverTPX` |
 | what a child keeps | one parent outside a segment, the segment in the other's order |
 | random draws | 2 cut points |

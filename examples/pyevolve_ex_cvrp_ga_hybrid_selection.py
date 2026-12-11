@@ -1,4 +1,4 @@
-from pyevolve.planning import CROSSOVERS, load_cvrp_instance, make_cvrp_fitness
+from pyevolve.planning import PERMUTATION_CROSSOVERS, load_cvrp_instance, make_cvrp_fitness
 from pyevolve.planning.selector_helper import run_experiment_series, run_selector_ga
 
 
@@ -39,7 +39,7 @@ if __name__ == "__main__":
     run_experiment_series(
         main_run,
         CVRP_CROSSOVER_METHODS,
-        CROSSOVERS,
+        PERMUTATION_CROSSOVERS,
         "A-n33-k5",
         STRATEGY,
     )
