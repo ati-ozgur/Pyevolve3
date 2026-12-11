@@ -10,6 +10,13 @@ What's new on the release 0.8:
 > renamed to `Selectors.GRankBestSelector`; the name `GRankSelector` is removed, so code that uses it must
 > switch to `GRankBestSelector`. Every GA that relies on the default selector now gives different results.
 
+**Elitism with the raw sort type keeps the best children**
+
+> `GSimpleGA.step()` now sorts the new population before the elitism step.
+> `GPopulation.bestRaw()` sorts only with the scaled sort type (the default), so with `Consts.sortType["raw"]` the old best was compared with the first child, not the best one, and replaced the last child, not the worst one.
+> The best score never got worse, but a good child could be lost.
+> GAs that use the raw sort type (the TSP benchmark, steel examples 13 and 14) now give different results.
+
 **Backward incompatible: the permutation crossovers moved to `pyevolve.perturbations.permutation`**
 
 > The modules `CrossoverG1DListTspPermutations`, `CrossoverG1DListTspPermutations2` and `G1DListCrossoverSRX_Helper`

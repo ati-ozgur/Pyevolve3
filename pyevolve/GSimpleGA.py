@@ -632,7 +632,7 @@ class GSimpleGA(object):
         """
         return self.internalPop.getStatistics()
 
-    def step(self):  # noqa: C901, PLR0912
+    def step(self):  # noqa: C901, PLR0912, PLR0915
         """
             Just do one step in evolution, one generation
         """
@@ -686,6 +686,11 @@ class GSimpleGA(object):
 
         logging.debug("Evaluating the new created population.")
         newPop.evaluate()
+
+        # bestRaw() sorts a population only with the scaled sort type:
+        # sort here so that, with the raw sort type too, the elitism compares the old best with the best children
+        # and replaces the worst ones.
+        newPop.sort()
 
         if self.elitism:
             logging.debug("Doing elitism.")

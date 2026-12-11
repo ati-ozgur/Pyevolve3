@@ -1,7 +1,7 @@
 import random
 from unittest import TestCase
 
-from pyevolve import GSimpleGA
+from pyevolve import Consts, GSimpleGA
 from pyevolve.representations import G1DList
 
 
@@ -105,6 +105,37 @@ class GSimpleGAOddPopulationTestCase(TestCase):
         ga.step()
         self.assertEqual(len(ga.getPopulation()), 5)
         self.assertEqual(len(self.mutated), 5)
+
+
+class GSimpleGAElitismRawSortTestCase(TestCase):
+    """With the raw sort type, the elitism compares the old best with the best child and replaces the worst child."""
+
+    def _step(self, old_best, children):
+        genome = G1DList.G1DList(1)
+        genome.evaluator.set(lambda chromosome: chromosome[0])
+        values = iter(children)
+        genome.mutator.set(lambda genome, **args: genome.genomeList.__setitem__(0, next(values)) or 0)
+        ga = GSimpleGA.GSimpleGA(genome, seed=1)
+        ga.setPopulationSize(len(children))
+        ga.setCrossoverRate(0.0)
+        ga.setMinimax(Consts.minimaxType["minimize"])
+        ga.setSortType(Consts.sortType["raw"])
+        ga.initialize()
+        for individual in ga.getPopulation():
+            individual.genomeList = [old_best + 10]
+        ga.getPopulation()[0].genomeList = [old_best]
+        ga.internalPop.evaluate()
+        ga.internalPop.sort()
+        ga.step()
+        return [individual.score for individual in ga.getPopulation()]
+
+    def test_no_elite_when_a_child_is_better(self):
+        # the first child (7) used to be taken as the best one, so the old best (4) replaced the last child (5)
+        self.assertEqual(self._step(4, [7, 3, 9, 5]), [3, 5, 7, 9])
+
+    def test_elite_replaces_the_worst_child(self):
+        # the old best (2) used to replace the last child (5) instead of the worst one (9)
+        self.assertEqual(self._step(2, [7, 3, 9, 5]), [2, 3, 5, 7])
 
 
 class GSimpleGADBAdapterTestCase(TestCase):
