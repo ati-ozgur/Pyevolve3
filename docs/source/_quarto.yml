@@ -92,6 +92,7 @@ website:
               - crossovers/scx.qmd
               - crossovers/dpx.qmd
               - eight_queens.qmd
+          - permutation_mutations.qmd
           - graphs.md
           - examples.md
           - testing.md

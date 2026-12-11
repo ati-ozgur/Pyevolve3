@@ -1,0 +1,220 @@
+---
+title: Permutation mutations
+bibliography: references.bib
+---
+
+This page explains how the permutation mutators of Pyevolve3 work, for the Traveling Salesperson Problem (TSP) and other problems whose genome is a permutation (a tour, a schedule, a slab sequence).
+Every description follows the code, and every example was produced by running the code.
+
+The six mutators are the six mutation operators for the path representation in the TSP review of @larranaga1999, and they carry its short names.
+They live in the module `pyevolve.perturbations.permutation.mutation`, and the package `pyevolve.perturbations.permutation` re-exports them, next to the [permutation crossovers](permutation_crossovers.qmd).
+`pyevolve.planning.PERMUTATION_MUTATORS` (from `pyevolve.planning.tsp_helper`) maps their short names (`"EM"`, `"ISM"`, ...) to the functions, and `run_tsp(mutation_method=...)` takes those names.
+
+## How a mutator is called
+
+A mutator is a plain function assigned to the genome's mutator slot:
+
+```python
+from pyevolve.perturbations.permutation import G1DListMutatorInsertion
+
+genome.mutator.set(G1DListMutatorInsertion)
+ga.setMutationRate(0.2)
+```
+
+`GSimpleGA` calls it on every child, after the crossover, as `mutator(genome, pmut=..., ga_engine=...)`, where `pmut` is the GA's mutation rate (`setMutationRate`, default 0.02).
+The mutator flips one coin with probability `pmut` for the whole genome; if it comes up, it makes **one** move in place and returns 1, otherwise it changes nothing and returns 0.
+So `pmut` is the share of children that are mutated, not a rate per city: with the default 0.02, 98% of the children are not mutated at all.
+Every mutated genome is still a permutation of the same cities.
+
+None of the six uses distances; they only move cities around.
+
+`pyevolve.perturbations.MutatorG1DList.G1DListMutatorSwap`, the default mutator of every `G1DList`, is a different operator: it reads `pmut` as a rate per position and can make several swaps in one call.
+It also keeps a permutation, but it is not one of the permutation mutators.
+
+## The running example
+
+The example on this page mutates the tour that is mom in the [running example of the crossovers](permutation_crossovers.qmd#the-running-example):
+
+| | tour | length |
+|---|---|---:|
+| mom | `1 2 3 4 5 6 7 8` | 176 |
+
+The cities lie at (x, y) = 1: (0, 0), 2: (2, 0), 3: (4, 1), 4: (5, 3), 5: (3, 4), 6: (1, 4), 7: (0, 2), 8: (2, 2), and a distance is 10 times the Euclidean distance, rounded; the shortest tour is 168 long (`1 2 3 4 5 6 8 7`).
+Mom is a good tour, so every move below makes it longer, as most random moves do to a good tour.
+
+Positions are counted from 0.
+A cut point `c` lies before position `c`, so the cut points 2 and 5 select positions 2, 3 and 4, the "segment".
+The examples fix the random draws (as the tests do) and say which they are; the coin is taken to come up.
+In the tables, [blue]{.seg} cities are the ones the mutator moved, and "new edges" counts the edges of the closed tour that mom does not have.
+
+## Overview
+
+| name | function | what it does | random draws | new edges | µs per call |
+|---|---|---|---|---|---:|
+| [EM](#em-exchange-mutation) | `G1DListMutatorExchange` | swaps the cities at two positions | 2 different positions | up to 4 | 1.5 |
+| [ISM](#ism-insertion-mutation) | `G1DListMutatorInsertion` | moves one city to another position | 2 different positions | up to 3 | 3.0 |
+| [DM](#dm-displacement-mutation) | `G1DListMutatorDisplacement` | moves a segment to another place | 2 cut points, 1 place | up to 3 | 295 |
+| [SIM](#sim-simple-inversion-mutation) | `G1DListMutatorSimpleInversion` | reverses a segment in place | 2 cut points | up to 2 | 18 |
+| [IVM](#ivm-inversion-mutation) | `G1DListMutatorInversion` | moves a segment to another place, reversed | 2 cut points, 1 place | up to 3 | 296 |
+| [SM](#sm-scramble-mutation) | `G1DListMutatorScramble` | shuffles a segment | 2 cut points, a shuffle | up to the segment length + 1 | 271 |
+
+"µs per call" is the time of one call (with the coin forced) on a random 3500-city tour (one machine, best of three).
+DM and IVM put the segment back one city at a time, and SM shuffles a segment of about a third of the tour, so these three take about 0.3 ms, against a few µs for EM and ISM.
+That is still well below the time of most crossovers on such tours (see the [crossover overview](permutation_crossovers.qmd#overview)).
+
+The mutators fall into two kinds:
+
+- **city moves** (EM, ISM): change the place of one or two cities; they always change the tour.
+- **segment moves** (DM, SIM, IVM, SM): pick a segment between two cut points and move, reverse or shuffle it; on short tours they often change nothing (see [Things to know](#things-to-know)).
+
+## The segment of DM, SIM, IVM and SM
+
+The four segment mutators choose their segment the same way:
+
+1. Two cut points are drawn from 0 to n and sorted, `c1 <= c2`.
+2. If they are equal, `c2` is drawn again from `c1` to n.
+3. The segment is positions `c1..c2-1`; it is empty if `c2` is still equal to `c1`.
+
+The segment can be the whole tour, and on average it is about a third of it.
+
+## EM: exchange mutation
+
+EM draws two different positions and swaps their cities.
+It changes the four edges around the two cities, or two if they are next to each other.
+
+Draws: positions 2 and 5.
+
+| position | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|---|
+| before | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+| after | 1 | 2 | [6]{.seg} | 4 | 5 | [3]{.seg} | 7 | 8 |
+
+| | tour | length | new edges |
+|---|---|---:|---|
+| after EM | `1 2 6 4 5 3 7 8` | 245 | 2-6, 6-4, 5-3, 3-7 |
+
+Also called swap mutation; it was named `G1DListMutatorSwap` in Pyevolve3 before version 0.8.
+
+## ISM: insertion mutation
+
+ISM draws two different positions, takes the city out of the first and inserts it so that it ends up at the second; the cities in between move one place.
+It changes three edges: the two around the city's old place become one, and the edge at its new place becomes two.
+Since the two positions differ, the tour always changes.
+
+Draws: positions 2 and 5; city 3 is taken out and ends up at position 5.
+
+| position | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|---|
+| before | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+| after | 1 | 2 | 4 | 5 | 6 | [3]{.seg} | 7 | 8 |
+
+| | tour | length | new edges |
+|---|---|---:|---|
+| after ISM | `1 2 4 5 6 3 7 8` | 235 | 2-4, 6-3, 3-7 |
+
+Also called shift mutation.
+The steel examples (10 to 15) use it, because moving one slab keeps the order of all the others.
+
+## DM: displacement mutation
+
+DM takes the [segment](#the-segment-of-dm-sim-ivm-and-sm) out of the tour, draws a place from 0 to the number of cities left, and inserts the segment there unchanged.
+It changes three edges: the two at the segment's ends become one where it was taken out, and the edge where it goes in becomes two.
+The place can be where the segment was, so the tour can stay the same.
+
+Draws: cut points 2 and 5, so the segment is `3 4 5`; the rest is `1 2 6 7 8`, and the segment goes in at place 4, before 8.
+
+| position | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|---|
+| before | 1 | 2 | [3]{.seg} | [4]{.seg} | [5]{.seg} | 6 | 7 | 8 |
+| after | 1 | 2 | 6 | 7 | [3]{.seg} | [4]{.seg} | [5]{.seg} | 8 |
+
+| | tour | length | new edges |
+|---|---|---:|---|
+| after DM | `1 2 6 7 3 4 5 8` | 218 | 2-6, 7-3, 5-8 |
+
+Also called block move.
+With a segment of one city it is ISM, except that it can also put the city back where it was.
+
+## SIM: simple inversion mutation
+
+SIM reverses the [segment](#the-segment-of-dm-sim-ivm-and-sm) in place.
+On a symmetric TSP it changes only the two edges at the segment's ends, which makes it the 2-opt move of local search, drawn at random.
+
+Draws: cut points 2 and 6, so the segment is `3 4 5 6`.
+
+| position | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|---|
+| before | 1 | 2 | [3]{.seg} | [4]{.seg} | [5]{.seg} | [6]{.seg} | 7 | 8 |
+| after | 1 | 2 | [6]{.seg} | [5]{.seg} | [4]{.seg} | [3]{.seg} | 7 | 8 |
+
+| | tour | length | new edges |
+|---|---|---:|---|
+| after SIM | `1 2 6 5 4 3 7 8` | 214 | 2-6, 3-7 |
+
+Also called reversal or inversion mutation.
+`MutatorG1DList.G1DListMutatorSIM`, the same operator with its random draws in another order, was removed in version 0.8.
+
+## IVM: inversion mutation
+
+IVM is DM with the segment reversed: it takes the [segment](#the-segment-of-dm-sim-ivm-and-sm) out, draws a place from 0 to the number of cities left, and inserts the segment there in reverse order.
+It changes three edges, like DM.
+
+Draws: cut points 2 and 5, so the segment is `3 4 5`; the rest is `1 2 6 7 8`, and `5 4 3` goes in at place 4, before 8.
+
+| position | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|---|
+| before | 1 | 2 | [3]{.seg} | [4]{.seg} | [5]{.seg} | 6 | 7 | 8 |
+| after | 1 | 2 | 6 | 7 | [5]{.seg} | [4]{.seg} | [3]{.seg} | 8 |
+
+| | tour | length | new edges |
+|---|---|---:|---|
+| after IVM | `1 2 6 7 5 4 3 8` | 213 | 2-6, 7-5, 3-8 |
+
+If the segment goes back where it was, IVM is SIM.
+
+## SM: scramble mutation
+
+SM shuffles the cities of the [segment](#the-segment-of-dm-sim-ivm-and-sm) (with `random.shuffle`).
+It keeps the cities outside the segment in place, but it can change every edge inside the segment and at its ends, so it disrupts a tour far more than the others: on 100-city tours it changes about 33 edges per call, against 2 to 4 for the other five.
+
+Draws: cut points 2 and 6, so the segment is `3 4 5 6`, and the shuffle gives `5 3 6 4`.
+
+| position | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|---|
+| before | 1 | 2 | [3]{.seg} | [4]{.seg} | [5]{.seg} | [6]{.seg} | 7 | 8 |
+| after | 1 | 2 | [5]{.seg} | [3]{.seg} | [6]{.seg} | [4]{.seg} | 7 | 8 |
+
+| | tour | length | new edges |
+|---|---|---:|---|
+| after SM | `1 2 5 3 6 4 7 8` | 275 | 2-5, 5-3, 3-6, 6-4, 4-7 |
+
+## Things to know
+
+- **Some mutations change nothing.**
+  The segment mutators can draw an empty segment or a segment of one city, DM and IVM can put the segment back where it was, and the shuffle of SM can give the segment back unchanged.
+  Of the calls whose coin comes up, the share that leaves the tour unchanged is:
+
+  | cities | EM | ISM | DM | SIM | IVM | SM |
+  |---:|---:|---:|---:|---:|---:|---:|
+  | 8 | 0 % | 0 % | 24 % | 26 % | 6 % | 39 % |
+  | 100 | 0 % | 0 % | 1.8 % | 2.1 % | 0.1 % | 3.7 % |
+  | 3500 | 0 % | 0 % | 0.1 % | 0 % | 0 % | 0.1 % |
+
+  Such a call may still return 1: the count only says that the coin came up and a segment was found.
+- **Short genomes.**
+  EM and ISM need at least two cities: with one they never find a second position.
+- **Asymmetric costs.**
+  SIM and IVM reverse a segment, so on an asymmetric TSP (or with the asymmetric steel transition costs) they change the cost of every edge inside it, not only the edges at its ends; EM, ISM and DM keep the direction of everything they move.
+- **More than one mutator.**
+  `genome.mutator.add(...)` puts several mutators into the slot, and every one of them is called in turn, each with its own coin; with `genome.mutator.setRandomApply(True)` one of them is chosen per call instead.
+  Steel examples 13 to 15 add `G1DListMutatorInsertion` next to their own block move (and heat) mutators this way.
+- **Problem-specific mutators.**
+  The steel package has mutators that keep the slabs of an order together (`make_heat_mutator`, `make_block_move_mutator` in `pyevolve.planning.steel`); they are not in `PERMUTATION_MUTATORS`.
+
+## Choosing a mutator
+
+- For the TSP, SIM is the natural choice: it is the 2-opt move, and it changes the fewest edges.
+- When the position of an element matters more than its neighbours (schedules, sequences), ISM and EM change the fewest positions.
+- DM and IVM move whole blocks, which keeps the blocks' own edges; IVM also reverses them, which suits symmetric costs only.
+- SM is the most disruptive: use it to add diversity rather than to fine-tune good tours.
+- Run with no mutation, or with a small rate, as a baseline: a mutation that does not beat it is not helping.
