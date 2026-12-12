@@ -3,7 +3,7 @@ title: Permutation crossovers
 bibliography: references.bib
 ---
 
-This page and its 27 sub-pages, one per crossover (CX1 shares the CX page, UPMX the PMX page, UPPX the PPX page), explain how the permutation crossovers of Pyevolve3 work, for the Traveling Salesperson Problem (TSP) and other problems whose genome is a permutation (a tour, a schedule, a slab sequence).
+This page and its 27 sub-pages, one per crossover (CX1 shares the CX page, UPMX the PMX page, UPPX the PPX page), explain how the permutation crossovers of Pyevolve3 work, for the Traveling Salesperson Problem (TSP) and other problems whose genome is a permutation (a tour, a schedule).
 Every description follows the code, including where it differs from the textbook version, and every example was produced by running the code.
 
 The crossovers live in the package `pyevolve.perturbations.permutation`, one module per family: `order` (OX, OX2, OX6, POS, MPX, HX, TPX, cut and crossfill, PPX, UPPX, PBX), `mapping` (PMX, EPMX, UPMX, PropMC), `cycle` (CX, CX1, ICX, CX2), `edge` (ERX), `assembly` (EAX), `partition` (GPX2), `greedy` (GX, IGX, UHX, SCX, DPX) and `subtour` (SRX, CSOX, CSRX, GSX).
@@ -169,46 +169,9 @@ They use `distance_matrix_list` (see [How a crossover is called](#how-a-crossove
 - **Speed.**
   EAX takes about 940 ms per call on two random 3500-city parents (51 ms on parents that differ by 100 short reversals), DPX about 785 ms (7 ms on parents that share most of their edges, its intended use), SRX about 110 ms, against 0.3 to 2 ms for HX, OX6, TPX, OX, CutCrossfill, MPX, EPMX and PMX.
 
-## Steel slab sequencing: direct and order mode
-
-In the steel experiments (`pyevolve.planning.steel`, examples 13 to 15) the genome is a sequence of **slabs**, and the slabs belong to customer orders whose pieces are identical.
-A library crossover can be used in two modes.
-
-- **Direct**: the crossover works on the slab sequence itself, as if every slab were a city.
-  It may separate the slabs of one order (a "split"), which costs extra transitions and coffin violations, and it works on long lists (500 to 3500 slabs), so the slower crossovers become very slow.
-- **Order**: `make_order_crossover(slab_orders, crossover)` reduces each parent to its sequence of orders (each order where its first slab is), runs the crossover on those, and expands the children back to slabs with every order as one block.
-  Children never split an order, and the order sequences are short (20 to 200 orders).
-
-For example, with order A = slabs `a1 a2 a3` and order B = slabs `b1 b2`, a direct crossover may produce `a1 b1 a2 b2 a3`, while order mode can only produce `a1 a2 a3 b1 b2` or `b1 b2 a1 a2 a3`.
-
-The distance-aware crossovers get the campaign model's `distance_matrix()`: the transition penalties between orders (width, thickness and hardness tables) plus, between orders of different carbon content, the expected cost of a carbon change (`carbon_change_pair_cost`: the carbon change penalty plus half a heat of waste).
-In direct mode each slab-to-slab distance is looked up through the slabs' orders.
-
-Two crossovers are written for the steel problem:
-
-- `make_heat_crossover` (direct): copies a run of complete heats (consecutive slabs of one carbon content, at most `heat_size` tonnes, cut at roll changes when given `max_weight`) from one parent, and inserts it into the other parent's remaining slabs where the carbon content matches; it splits orders.
-- `make_order_heat_crossover` (order): copies a run of whole carbon runs (consecutive orders of one carbon content) of one parent's order sequence, and inserts it where the carbon content matches, preferring places where the width does not widen; it never splits orders.
-
-With a distance matrix both become heatIGX: the other slabs or orders are chained like IGX and the copied run is inserted where it adds the least distance; the options `rest_sequence` (`"parent"` or `"igx"`) and `insertion` (`"carbon"` or `"distance"`) choose the two steps apart (heatChain and heatInsert in example 14).
-
-## What the steel comparison found
-
-`examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py` compares all crossovers in both modes on eight datasets (500 to 3500 slabs), two GA setups and three seeds.
-The run of December 2026 used the code before the carbon-aware distances, the order-mode heat crossover and the carbon-content sorted start; its main results:
-
-- Order mode beat direct mode almost everywhere: the 13 best combinations were all order mode, and most direct crossovers ranked below the order mode without any crossover.
-- The distance-aware crossovers won: order CSOX had the best average rank, order GX the second, and GX won every scenario of the csp datasets by a wide margin.
-  Their lead grew with the instance size.
-- Many blind crossovers barely beat no crossover at all (order "none" ranked 9th of 41).
-- Direct mode took 85% of the computing time, most of it in HX, SRX, OX6, SCX, OX2 and POS.
-- Since that run ERX, OX2, POS, GX, CSOX, OX6, TPX, MPX, SRX and PropMC have been corrected to follow the literature and UX (the same operator as POS) has been removed, so their rows came from earlier versions (SCX, OX6 and HX have also become much faster); ERX in particular kept only one neighbour per city and parent, so its rows do not show what edge recombination can do.
-
-The report of a run (`--report`) ranks every mode and crossover per scenario and compares them over all scenarios with a critical difference diagram.
-
 ## Choosing a crossover
 
-- With distances available, start with the distance-aware crossovers, CSOX and GX; for the TSP itself try EAX, which in one run of the benchmark GA on eil101 came within 0.2 % of the optimum, where DPX ended 22.6 % above it.
+- With distances available, use a distance-aware crossover; for the TSP try EAX first, which in one run of the benchmark GA on eil101 came within 0.2 % of the optimum, where DPX ended 22.6 % above it.
 - To recombine good tours, such as local optima of a local search, use GPX2: it keeps the best of both parents part by part and never makes the child longer than the shorter parent, but on random tours it can do little.
-- Among the blind ones, TPX, CutCrossfill, PMX, CX and EPMX did best in the steel comparison and are fast.
-- On large tours avoid SRX unless their quality pays for their time, and measure against the GA without crossover (the `none` baseline of example 14): a crossover that does not beat it is not helping.
-- For sequences made of blocks that must stay together (orders, batches), recombine the blocks, as order mode does.
+- On large tours avoid SRX unless its quality pays for its time, and measure against the GA without crossover (crossover rate 0): a crossover that does not beat it is not helping.
+- For sequences made of blocks that must stay together (orders, batches), recombine the sequence of blocks instead of the elements, as `make_order_crossover` of `pyevolve.planning.steel` does for the slabs of customer orders.
