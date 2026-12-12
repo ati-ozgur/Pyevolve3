@@ -11,21 +11,6 @@
 - [x] **`Scaling.BoltzmannScaling` overflows**: `exp(score / T)` raised `OverflowError` for scores above about `700 * T` (and divided by zero for very negative scores).
       Fixed by subtracting the maximum score before `exp`, which gives the same fitness.
 
-## Steel article
-
-- [x] **Final comparison on tag `steel-article-v4`** (commit 5b0cc5d): run 48891826097, 11 crossovers (none heat PMX OX CutCrossfill TPX POS CX OX2 MPX EPMX) x 2 setups x 2 modes x 40 article datasets x seeds 1-30, ISM run mutator only, no time limit.
-      All 258 jobs succeeded at the first attempt: 52,800 rows, every run reached its 1000 generations, one setting of plant rules, costs and GA; artifact `steel-crossover-comparison-report` expires 2027-03-11.
-      Heat ranks first in random start (direct and order) and in sorted start order mode (average ranks 1.02-1.05, k = 11, N = 40, Nemenyi CD = 2.39).
-      In sorted start direct mode none ranks first (1.15) and heat second (2.25), not significantly different (heat vs none per dataset: 39 no difference, 1 worse).
-      The direct crossovers are not idle there: they split orders (heat 1.7, TPX 1.1, none 0.0 on average) and cost 1-4% more than none, because the sorted start is already good and a slab-level crossover breaks its orders and heats, while none is a mutation-only local search (about 10% below the sorted start).
-- [ ] **Check the fully sorted pilot run** (run 48952474188 on `steel-article-v4`, dispatched 2026-12-12): `--ga sorted_share=1` (every individual of the first population sorted), 10 datasets (1day_c5_o50-400_seed1, 1day_c10_o250-350_seed1, 1day_ccont_o50-400_seed1, 2day_c5_o250-350_seed1, 2day_c10_o50-400_seed1, 2day_ccont_o250-350_seed1, both 7day, both csp), seeds 1-10, all 11 crossovers, 40 shards, 4,400 runs.
-      Compare sorted start with v4 on the same datasets and seeds: the prediction is that none wins more clearly, the differences shrink (little diversity: with 5 carbon levels only 5! = 120 group orders for 80 individuals) and order heat stays first in order mode, maybe without beating none.
-      Check reproducibility: random start ignores `sorted_share`, so its costs must equal the v4 rows of the same dataset, mode, crossover and seed exactly.
-      An ablation for the supplement at most; it does not replace either v4 setup, and its CSV must not be merged with v4 (the report refuses mixed `ga` settings).
-- [ ] **Statistics with heat as the control**: Bonferroni-Dunn CD with a control, Holm against the control, per crossover the datasets where heat is better / not different / worse and the median A12; run later on the downloaded v4 CSV.
-      Open: the family of tests Holm corrects over, the control in the overall comparison (order or direct heat), paired or unpaired tests; the plan and recommendations are in `todo-statistics.md`.
-- [ ] **Supplementary PDF docs**: pages for the heat crossover (direct and order), the heat mutator and the ISM run mutator; name mapping of the steel papers (one-point -> CutCrossfill, two-point -> TPX or OX?, PBX/PBS of Nandan et al. -> POS, not the library's PBX) checked against the papers (PDFs needed).
-- [ ] **Zenodo**: code release (DOI) and the results dataset (v4 CSV, instance files, workflow run URLs) with its own DOI.
 
 ## Tests and coverage
 
