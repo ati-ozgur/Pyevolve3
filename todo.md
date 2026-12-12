@@ -23,7 +23,7 @@
       Check reproducibility: random start ignores `sorted_share`, so its costs must equal the v4 rows of the same dataset, mode, crossover and seed exactly.
       An ablation for the supplement at most; it does not replace either v4 setup, and its CSV must not be merged with v4 (the report refuses mixed `ga` settings).
 - [ ] **Statistics with heat as the control**: Bonferroni-Dunn CD with a control, Holm against the control, per crossover the datasets where heat is better / not different / worse and the median A12; run later on the downloaded v4 CSV.
-      Open: the family of tests Holm corrects over, the control in the overall comparison (order or direct heat), paired or unpaired tests.
+      Open: the family of tests Holm corrects over, the control in the overall comparison (order or direct heat), paired or unpaired tests; the plan and recommendations are in `todo-statistics.md`.
 - [ ] **Supplementary PDF docs**: pages for the heat crossover (direct and order), the heat mutator and the ISM run mutator; name mapping of the steel papers (one-point -> CutCrossfill, two-point -> TPX or OX?, PBX/PBS of Nandan et al. -> POS, not the library's PBX) checked against the papers (PDFs needed).
 - [ ] **Zenodo**: code release (DOI) and the results dataset (v4 CSV, instance files, workflow run URLs) with its own DOI.
 
