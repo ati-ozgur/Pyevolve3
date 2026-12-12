@@ -62,7 +62,7 @@ Dad's crossover region `1 6 8 2 4` becomes `7 6 8 5 4` in the sister; mom's `4 5
 
 Like PMX with its segment at the start of the tour, EPMX keeps the match region in place and the rest of the other parent's cities at their positions, apart from the repaired ones.
 It differs from PMX in the repair: [PMX](pmx.qmd) follows the chain of position pairs (with the segment `0..2` above, 1 pairs with 3 and 3 with 5, so 1 becomes 5, and the sister would be `1 2 3 5 6 8 7 4`), while EPMX pairs the unshared cities in order (1 with 7), so the two give different children.
-It is fast (1.5 ms per call on 3500 cities), and in the steel comparison of example 14 it was among the blind crossovers that did best.
+It is fast (1.5 ms per call on 3500 cities).
 
 @zhou2008 tested EPMX on a 12-city TSP, together with a scaled roulette wheel selection and a new mutation (Dmutation): with population 200, the GA with EPMX found its best tour later (generation 70 instead of 48) but a better one (fitness 100 instead of 87) than with PMX, so it delayed premature convergence.
 In the comparison of @ismkhan2012, a GA with local search on six TSPLIB instances, EPMX gave the longest average tours of seven crossovers on five instances, but kept the most diversity, together with GSX-2.

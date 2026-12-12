@@ -133,7 +133,6 @@ With parents that share most of their edges (one a copy of the other with five r
 The code reproduces the edge recombination example of @starkweather1991 (figure 1: `a j i h d c f e b g`, with the paper's random choices), and, with `erx_plain`, Wikipedia's `A B D F C E` and the example of Chips-n-Salsa's `EdgeRecombination` (parents `3 0 2 1 4` and `4 3 2 1 0`, ties broken towards 4, 1 and 0: `3 4 1 0 2`); `tests/test_crossovers_literature.py` checks them.
 
 Up to December 2026 the edge table of Pyevolve3 kept only one neighbour per city and parent, city 0 counted as "no city", and the next city was chosen at random rather than by the fewest neighbours left: about 20 % of a child's edges were new.
-Results recorded before the fix, such as the ERX rows of the steel comparison, came from that version.
 
 ## References
 

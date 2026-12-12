@@ -62,7 +62,7 @@ With cut point 3, in the table [blue]{.seg} cities are the kept start and [orang
 CutCrossfill suits problems where a list is decoded from its start, so that the start of a list is a partial solution worth keeping: Davis designed it for bin packing, where the rectangles at the front of the list are packed first, and "the part of the list preserved in the crossover yields a partial packing".
 As with [OX6](ox6.qmd), every pair of cities in a child keeps the precedence (which comes first) it has in one of the parents.
 For the TSP, where a tour has no start, keeping the first cities of a parent is no better than keeping any other run of cities, and [OX](ox.qmd) or OX6 choose that run anywhere in the tour.
-It is fast (1.4 ms per call on 3500 cities), and in the steel comparison of example 14 it was among the blind crossovers that did best.
+It is fast (1.4 ms per call on 3500 cities).
 
 ## Other versions
 

@@ -60,7 +60,6 @@ Dad visits 3, 4, 5 and 6 in the order `3 5 6 4`; mom visits 5, 1, 6 and 8 in the
 
 TPX changes a child less than most crossovers: every city outside the segment keeps its position, and the cities in the segment stay in the segment.
 On a flowshop scheduling problem, where the position of a job in the sequence matters, @murata1996 found it the best of ten crossovers (100 random problems with 20 jobs and 10 machines, population 10, crossover and shift mutation on every string): one-point, two-point (three versions), position-based (two versions), PMX and cycle crossover were close behind, while edge recombination and its enhanced version were clearly worse (2.5 to 3 % longer makespans).
-In the steel comparison of example 14 it was among the blind crossovers that did best.
 It is also the fastest crossover here.
 
 ## Other versions
@@ -78,7 +77,7 @@ Their position-based crossover with a coin per position (version II) is [POS](po
 
 The code reproduces the two-point crossover (version I) example of @murata1996 (figure 1(b): Parent 1 `A B C D E F G H` and Parent 2 `E H A D B C G F` with the points after B and after F give `A B E D C F G H`); `tests/test_crossovers_literature.py` checks it.
 
-Up to December 2026, TPX drew its cut points from 0 to n - 1, so the city at the last position was never reordered; results recorded before then, such as the steel comparison, used that version.
+Up to December 2026, TPX drew its cut points from 0 to n - 1, so the city at the last position was never reordered.
 
 ## References
 

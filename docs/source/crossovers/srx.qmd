@@ -98,7 +98,6 @@ The paper has no example with numbered cities, only figures of one, so no litera
 
 Up to December 2026, SRX walked forward through a list of the cities not yet copied, from which it removed every city it took, so a sub-tour was every second remaining city (with mom `1 2 3 4 5 6 7 8` and start 0, the first sub-tour was `1 3`), not a run of the parent's edges.
 It joined the sub-tours by the closest city **numbers** (`abs(a - b)`), not distances, so it needed no distance matrix, and it took about 141 ms per call.
-Results recorded before then, such as the steel comparison, used that version.
 
 ## References
 

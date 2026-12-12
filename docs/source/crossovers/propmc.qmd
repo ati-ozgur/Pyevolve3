@@ -75,7 +75,6 @@ With the parents swapped, PropMC gives the paper's two other children (PMX's and
 The code reproduces the example of @propmc (Parent1 `4 3 6 2 5 1 9 7 8` and Parent2 `6 4 7 1 5 2 9 8 3` with crossover sites 2 and 6 give `4 3 7 1 5 2 9 6 8` and `3 6 7 1 5 2 9 8 4`); `tests/test_crossovers_literature.py` checks it.
 
 Up to December 2026, PropMC called PMX and OX one after the other, each drawing its own cut points (4 draws), and returned PMX's sister and OX's brother, which keep mom's segment, cut at different points; it built four children to return two.
-Results recorded before then, such as the steel comparison, used that version.
 
 ## References
 

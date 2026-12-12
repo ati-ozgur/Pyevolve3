@@ -70,7 +70,6 @@ For the first child, mom keeps `3 4 5 6`; dad read from position 6 is `2 4 3 7 5
 ## What it is good for
 
 Each call tries six OX children and keeps the two best, so the children are better on average than OX's, at about five times OX's cost (6.0 ms against 1.3 ms on 3500 cities): on random tours of 100 cities the children of random parents were 96 % of their parents' length, against 100 % with OX (99 % against 100 % on 1000 cities, where one cut changes little).
-In the steel comparison of example 14, CSOX in order mode had the best average rank of all crossovers (with the earlier cut points, see below).
 
 Unlike [GX](gx.qmd), [IGX](igx.qmd) and [SCX](scx.qmd), CSOX does not build the child from short edges; it only uses the distances to choose among OX children, which keep a segment of one parent and the order of the other.
 As it always keeps the best children, both children may come from the same sub-tour, and two equal parents still give two copies of themselves.
@@ -80,7 +79,6 @@ As it always keeps the best children, both children may come from the same sub-t
 @toathom2022 add all six children to the population, which then keeps its best individuals; the crossover interface of Pyevolve3 returns two children, so CSOX returns the two shortest.
 
 Up to December 2026, CSOX cut the tour into positions `0` to `r1 - 1`, `r1` to `r2` and `r2 + 1` to `n - 1` with `r1 <= r2`, one position later than the paper for the second cut, so the last sub-tour could be a single city; it also failed on tours of two cities.
-Results recorded before then, such as the steel comparison, used that version.
 
 The code reproduces the example of @toathom2022 (figure 2: P1 `3 5 8 2 1 9 4 6 7`, P2 `8 1 5 7 3 4 6 2 9`, cut points 2 and 5, the six offspring O1 to O6); `tests/test_crossovers_literature.py` checks it.
 The pseudocode of the paper (algorithm 1) gives the last sub-tour as `r2` to `length(P1) - 1` in slice notation, which would leave out the last city; figure 2 includes it, as the code does.

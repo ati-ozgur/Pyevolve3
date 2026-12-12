@@ -83,7 +83,7 @@ With `mpx_sjx` the example of @larranaga1999 above is a draw the code can make.
 @soke2004 compared SJX with five other crossovers in a GA for a two-dimensional cutting problem (29 rectangles placed by an improved bottom-left rule, population 80, 1000 generations, roulette wheel selection, swap mutation with rate 0.7): SJX left the most waste (0.0992), the order based crossover ([CutCrossfill](cutcrossfill.qmd)) the least (0.0598), with CX, LX ([OX6](ox6.qmd)), PMX and UX ([OX2](ox2.qmd)) in between (the paper gives one waste value per crossover).
 They name it after Jakobs, whose GA for packing polygons [@jakobs1996] they cite; Pyevolve3 follows their description, as we have not seen Jakobs' paper.
 
-Up to December 2026, MPX drew two cut points from 1 to n - 1 and halved the segment length until it was below 10, so its segment had 1 to 9 cities, never included the first city and hung on tours of two cities; results recorded before then, such as the steel comparison, used that version.
+Up to December 2026, MPX drew two cut points from 1 to n - 1 and halved the segment length until it was below 10, so its segment had 1 to 9 cities, never included the first city and hung on tours of two cities.
 
 ## References
 
