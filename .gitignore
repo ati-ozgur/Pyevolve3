@@ -1,3 +1,4 @@
+results/*
 examples/run*
 experiments/*
 .vscode/*
