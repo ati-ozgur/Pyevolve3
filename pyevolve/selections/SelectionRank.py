@@ -22,15 +22,16 @@ def _rank_counts(population):
     return counts
 
 
-def _select_by_rank_weights(selector, population, args, weights_from_counts):
+def _select_by_rank_weights(selector, population, args, weights_from_counts, settings=()):
     """Sort the population, compute (or reuse) the selector's weights from ``_rank_counts`` and pick one individual.
 
     The weights are cached on the selector once per population and generation; the key also tells apart two GAs at the same generation.
+    ``settings`` holds the selector's parameters, so a change of them also computes the weights again.
     """  # noqa: E501
     if not population.sorted:
         population.sort()
     pop_size = len(population)
-    cache_key = (args.get("popID"), id(population), pop_size)
+    cache_key = (args.get("popID"), id(population), pop_size, *settings)
     if cache_key != selector.cacheKey:
         selector.cacheKey = cache_key
         selector.probabilityWeights = weights_from_counts(_rank_counts(population), pop_size)
@@ -118,15 +119,28 @@ def SelectorExponentialRanking(population: GPopulation, **args):
     """
         The Exponential Ranking Selector
 
-        See more information in the [ERS Selection Operator](https://tik-old.ee.ethz.ch/file/6c0e384dceb283cd4301339a895b72b8/TIK-Report11.pdf)
-    """
+        Picks the individual of rank ``i`` (``i = 0`` for the best of ``mu`` individuals) with the probability ``(c - 1) / (c^mu - 1) * c^i``, so every step down in rank multiplies the probability by the base ``c``.
+        Individuals tied with the best raw score share the best rank.
+        The base comes from the population parameter *exponentialRankingBase* (``0 < c < 1``), default ``Consts.CDefExponentialRankingBase = 0.99``; a smaller base gives a higher selection pressure.
+        The nonlinear ranking selection of the R package GA (``ga_nlrSelection`` with ``q``, default ``0.25``) is the same selection with ``c = 1 - q``.
 
-    c = 0.99
+        Example:
+        ```pycon
+        >>> ga.getPopulation().setParams(exponentialRankingBase=0.75)
+        ```
+
+        See more information in the [ERS Selection Operator](https://tik-old.ee.ethz.ch/file/6c0e384dceb283cd4301339a895b72b8/TIK-Report11.pdf)
+    """  # noqa: E501
+    from .. import Consts  # here, not at the top: Consts imports this module
+
+    c = population.getParam("exponentialRankingBase", Consts.CDefExponentialRankingBase)
+    if not 0.0 < c < 1.0:
+        raise ValueError(f"exponentialRankingBase must be between 0 and 1 (exclusive), got {c!r}")
 
     def weights(counts, pop_size):
         return [(c - 1) / (pow(c, pop_size) - 1) * pow(c, pop_size - count) for count in counts]
 
-    return _select_by_rank_weights(SelectorExponentialRanking, population, args, weights)
+    return _select_by_rank_weights(SelectorExponentialRanking, population, args, weights, settings=(c,))
 
 
 SelectorExponentialRanking.probabilityWeights = None

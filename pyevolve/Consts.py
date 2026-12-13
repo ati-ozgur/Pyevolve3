@@ -75,6 +75,11 @@
 
     The default pool size for the Tournament Selector (`Selectors.GTournamentSelector`).
 
+    #### `CDefExponentialRankingBase`
+
+    The default base `c` of the Exponential Ranking Selector (`SelectionRank.SelectorExponentialRanking`).
+    Set it per population with the parameter *exponentialRankingBase*.
+
     ### Scaling scheme constants (`Scaling`)
 
     #### `CDefScaleLinearMultiplier`
@@ -379,6 +384,9 @@ CDefImportList = {"visual.graph": "you must install VPython !",
 
 # - Tournament selector
 CDefTournamentPoolSize = 2
+
+# - Exponential ranking selector: base c, 0 < c < 1 (the R package GA's nonlinear ranking with q is c = 1 - q)
+CDefExponentialRankingBase = 0.99
 
 # - Scale methods defaults
 CDefScaleLinearMultiplier = 1.2

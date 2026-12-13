@@ -2,6 +2,11 @@
 
 What's new on the release 0.8:
 
+**The base of the exponential ranking selector is a parameter**
+
+> `SelectionRank.SelectorExponentialRanking` reads its base `c` from the population parameter `exponentialRankingBase` (`0 < c < 1`, default `Consts.CDefExponentialRankingBase = 0.99`, the old fixed value), e.g. `ga.getPopulation().setParams(exponentialRankingBase=0.75)`.
+> A smaller base gives a higher selection pressure; `c = 1 - q` gives the nonlinear ranking selection `ga_nlrSelection` of the R package GA.
+
 **Backward incompatible: new default selector, `GRankSelector` renamed**
 
 > The default selector of `GSimpleGA` (`Consts.CDefGASelector`) is now linear ranking,

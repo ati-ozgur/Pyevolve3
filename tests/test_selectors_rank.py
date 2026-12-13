@@ -154,6 +154,26 @@ def test_exponential_ranking_weights_are_geometric():
     assert sum(weights) == pytest.approx(1.0)
 
 
+def test_exponential_ranking_base_is_a_population_parameter():
+    c, size = 0.75, 10
+    population = _ga("maximize", "raw")
+    population.setParams(exponentialRankingBase=c)
+    weights = _weights(SelectionRank.SelectorExponentialRanking, population)
+    assert weights == pytest.approx([(c - 1) / (c ** size - 1) * c ** k for k in range(size)])
+    # same population and generation, new base: the cached weights are computed again
+    population.setParams(exponentialRankingBase=0.5)
+    weights = _weights(SelectionRank.SelectorExponentialRanking, population)
+    assert weights == pytest.approx([(0.5 - 1) / (0.5 ** size - 1) * 0.5 ** k for k in range(size)])
+
+
+@pytest.mark.parametrize("base", [0.0, 1.0, 1.5, -0.2])
+def test_exponential_ranking_rejects_a_base_outside_0_1(base):
+    population = _ga("maximize", "raw")
+    population.setParams(exponentialRankingBase=base)
+    with pytest.raises(ValueError, match="exponentialRankingBase"):
+        SelectionRank.SelectorExponentialRanking(population, popID="bad")
+
+
 def test_new_tournament_weights_are_proportional_to_3_rank_minus_1():
     weights = _weights(SelectionRank.SelectorNewTournament, _ga("maximize", "raw"))
     assert [weight / weights[-1] for weight in weights] == pytest.approx([(3 * i - 1) / 2 for i in range(10, 0, -1)])
