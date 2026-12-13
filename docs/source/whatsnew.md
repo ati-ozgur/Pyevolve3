@@ -2,6 +2,14 @@
 
 What's new on the release 0.8:
 
+**External steel datasets: the Torres et al. (2024) instances, downloaded on demand**
+
+> The new module `pyevolve.planning.steel.external` downloads the Nucor coil instances of Torres et al. (2024) from the authors' repository at a pinned commit, checks the SHA-256 of every file and keeps them in a cache outside the package (`PYEVOLVE_DATA_DIR`, else `~/.cache/pyevolve/external`); the repository has no licence, so Pyevolve3 never ships the files.
+> `python -m pyevolve.planning.steel download torres2024` downloads them, `torres_to_slabs` converts the coils into slabs (mm, tonnes, a `grade` label, orders by grade, gauge and width) and `load_external_orders("torres2024_A")` loads an instance.
+> The campaign models take the heat key as `grade=` (default `carbon_content_of`, unchanged; `grade_of` for grade labels) and keep it as `model.grade`; the pieces of an order must share the fields of the data (`order_attributes`), the hardness costs raise a clear error for a slab without a carbon content, and the coffin figures color by `grade` (new option) when there is no carbon content.
+> Example 14 runs them with `--dataset torres2024`, into its own results file, with a new `data_source` column that keeps them apart from the runs on the bundled datasets; the runs on the bundled datasets are unchanged.
+> See [External steel datasets](external_steel_datasets.md).
+
 **The selection pressure of the linear ranking selector is a parameter**
 
 > `SelectionRank.SelectorLinearRanking`, the default selector, reads its selection pressure `s` from the population parameter `linearRankingPressure` (`1 <= s <= 2`, default `Consts.CDefLinearRankingPressure = 1.5`, the old fixed value), e.g. `ga.getPopulation().setParams(linearRankingPressure=2.0)`.

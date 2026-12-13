@@ -93,6 +93,7 @@ website:
               - crossovers/dpx.qmd
               - eight_queens.qmd
           - permutation_mutations.qmd
+          - external_steel_datasets.md
           - graphs.md
           - examples.md
           - testing.md
@@ -182,3 +183,4 @@ quartodoc:
         - planning.steel.costs
         - planning.steel.tsp
         - planning.steel.sequencing
+        - planning.steel.external

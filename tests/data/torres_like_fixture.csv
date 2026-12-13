@@ -1,0 +1,7 @@
+Grade,Gauge,OrderWidth,Weight,CoilLength,EdgeCode,CleanSteelCategory,CastWidth,Caster,RollerCampaign,"MustCast, OrderBook, Stock"
+Grade_X,0.1,50.0,44092.4524,700.0,C, ,52.0,1,1,0
+Grade_X,0.2,40.0,55115.5655,900.5,M, ,42.0,2,1,1
+Grade_X,0.1,50.0,22046.2262,350.0,C, ,52.5,1,2,0
+Grade_Y,0.1,50.0,66138.6786,1000.0,C, ,52.0,1,1,2
+Grade_X,0.2,40.0,33069.3393,500.25,M, ,42.0,2,3,0
+Grade_Y,0.15,45.5,44092.4524,720.0,HRB, ,47.0,1,1,0

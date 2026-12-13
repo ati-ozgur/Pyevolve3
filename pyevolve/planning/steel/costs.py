@@ -406,12 +406,26 @@ def estimate_as_cast_hardness(carbon_content: float) -> float:
 
 def carbon_points(slab):
     """Carbon content of a slab in "points" of carbon (1 point = 0.01 % C); the hardness factor used before :func:`brinell_hardness` became the default (pass ``hardness=carbon_points`` to get the old costs back)."""  # noqa: E501
-    return slab["carbon_content"] * 100
+    return _carbon_content(slab) * 100
+
+
+def _carbon_content(slab):
+    """The slab's ``carbon_content``; ``ValueError`` for a slab without one (the hardness costs need it)."""
+    try:
+        return slab["carbon_content"]
+    except KeyError:
+        raise ValueError(
+            "the slab has no carbon_content, so its hardness cannot be estimated (an external dataset with grade "
+            "labels only?); leave the hardness out with make_combined_penalty_cost(weights={'hardness': 0})"
+        ) from None
 
 
 def brinell_hardness(slab):
-    """Hardness factor of a slab: its estimated as-cast Brinell hardness in HB (:func:`estimate_as_cast_hardness` of its ``carbon_content``; 0.07 % C -> 101 HB)."""  # noqa: E501
-    return estimate_as_cast_hardness(slab["carbon_content"])
+    """Hardness factor of a slab: its estimated as-cast Brinell hardness in HB (:func:`estimate_as_cast_hardness` of its ``carbon_content``; 0.07 % C -> 101 HB).
+
+    A slab without ``carbon_content`` raises ``ValueError`` (never a silent 0).
+    """  # noqa: E501
+    return estimate_as_cast_hardness(_carbon_content(slab))
 
 
 def make_hardness_penalty_cost(table=HARDNESS_PENALTY_TABLE, hardness=brinell_hardness, beyond=None):

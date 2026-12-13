@@ -2,6 +2,7 @@
 
 The bundled CSV files in ``pyevolve/planning/data/steel`` have one slab per row with the columns ``width, thickness_end, carbon_content, weight, piece_id`` (the csp files also have ``job_id``).
 A slab is a dict of one CSV row with the numeric columns converted to numbers (:func:`read_slabs`).
+Slabs of external datasets (:mod:`~pyevolve.planning.steel.external`) have a ``grade`` label instead of ``carbon_content``.
 """  # noqa: E501
 
 import csv
@@ -15,6 +16,7 @@ __all__ = [
     "list_steel_datasets",
     "load_steel_orders",
     "load_steel_slabs",
+    "order_attributes",
     "order_id_of",
     "read_slabs",
 ]
@@ -73,8 +75,26 @@ def load_steel_slabs(dataset):
 # Orders: the pieces (slabs) of one order, identified by the piece_id prefix ("12_118" is a piece of order "12")
 # ---------------------------------------------------------------------------------------------------------------
 
-#: Slab columns that must match for the pieces of an order to count as identical.
+#: Slab columns that must match for the pieces of an order to count as identical (slabs with a carbon content).
 ORDER_ATTRIBUTES = ("width", "thickness_end", "carbon_content")
+
+
+def order_attributes(slabs, grade=None):
+    """Return what must match for the pieces of an order to count as identical, for these ``slabs``.
+
+    :data:`ORDER_ATTRIBUTES` when every slab has a ``carbon_content``, else ``("width", "thickness_end", "grade")`` (the external datasets have a grade label instead).
+    A ``grade`` key function (the heat key of a campaign model) is added to them, so the pieces of an order also share their heat key.
+    """  # noqa: E501
+    if all("carbon_content" in slab for slab in slabs):
+        attributes = ORDER_ATTRIBUTES
+    else:
+        attributes = ("width", "thickness_end", "grade")
+    return attributes if grade is None else attributes + (grade,)
+
+
+def _value(slab, attribute):
+    """``slab[attribute]``, or ``attribute(slab)`` for a key function."""
+    return attribute(slab) if callable(attribute) else slab[attribute]
 
 
 def order_id_of(slab):
@@ -111,15 +131,18 @@ class SlabOrders:
     def __len__(self):
         return len(self.orders)
 
-    def pieces_identical(self, attributes=ORDER_ATTRIBUTES):
-        """Return whether every order's pieces agree on ``attributes``."""
+    def pieces_identical(self, attributes=None):
+        """Return whether every order's pieces agree on ``attributes`` (column names or key functions ``key(slab)``; default :func:`order_attributes` of the slabs)."""  # noqa: E501
+        if attributes is None:
+            attributes = order_attributes(self.slabs)
+        slabs = self.slabs
         return all(
-            all(self.slabs[slab][key] == self.slabs[members[0]][key] for slab in members for key in attributes)
+            all(_value(slabs[slab], key) == _value(slabs[members[0]], key) for slab in members for key in attributes)
             for members in self.orders
         )
 
-    def require_identical_pieces(self, attributes=ORDER_ATTRIBUTES):
-        """Raise ``ValueError`` unless every order's pieces agree on ``attributes``."""
+    def require_identical_pieces(self, attributes=None):
+        """Raise ``ValueError`` unless every order's pieces agree on ``attributes`` (as in :meth:`pieces_identical`)."""
         if not self.pieces_identical(attributes):
             raise ValueError("the pieces of an order differ; an order cannot be represented by its first piece")
 

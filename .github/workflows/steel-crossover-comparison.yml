@@ -23,6 +23,11 @@
 # With db_frequency > 0 every run is also recorded with DBAdapters.DBSQLite (one database per job, merged by the report
 # job into steel.db, artifact steel-crossover-comparison-db) for the pyevolve_graph tool, e.g.
 #   pyevolve_graph -f steel.db -m -i sorted_start_direct_heat@csp_80orders#1 --stats-raw
+# External datasets: datasets "torres2024" (instances A-D of Torres et al. 2024) or "torres2024_small" (small1-9) are
+# downloaded by the run and report jobs from the authors' repository at the pinned commit (checksums checked, the files
+# kept in the Actions cache keyed on that commit) and run on our objective with the grade label as heat key and no
+# hardness penalty; they cannot be mixed with bundled datasets in one run (the report refuses it). The artifacts hold
+# only results (and the coffin figures), never the data files.
 # The runner input sends every job to GitHub-hosted runners (github) or to the self-hosted runner with that label
 # (MainAtillaUbuntu): one job at a time per registered runner, every job using all its CPU cores (--workers default).
 
@@ -38,7 +43,7 @@ on:
         default: "github"
         options: ["github", "MainAtillaUbuntu"]
       datasets:
-        description: "Datasets: article (38 generated + 2 csp), all, or names / unique parts of names separated by spaces or commas (80 = 800 slabs, 200 = 2000 slabs)"
+        description: "Datasets: article (38 generated + 2 csp), all, torres2024 (external, Torres et al. A-D), torres2024_small, or names / unique parts of names separated by spaces or commas (80 = 800 slabs, 200 = 2000 slabs)"
         default: "article"
       crossovers:
         description: "Crossovers: article (none heat PMX OX CutCrossfill TPX POS CX OX2 MPX EPMX), all, or names separated by spaces or commas (none = no-crossover baseline, heat = heat-aware; every crossover in both modes)"
@@ -76,7 +81,7 @@ on:
         description: "Line color of the coffin figures"
         type: choice
         default: "carbon"
-        options: ["carbon", "hardness", "thickness", "weight", "heat", "order", "phase", "none"]
+        options: ["carbon", "hardness", "thickness", "weight", "grade", "heat", "order", "phase", "none"]
 
 jobs:
   matrix:  # checks the inputs and turns the shards input into the job matrix
@@ -136,6 +141,15 @@ jobs:
       run: |
         python -m pip install --upgrade pip
         python -m pip install -e ".[examples]"
+    - name: Cache the external datasets
+      if: contains(inputs.datasets, 'torres')
+      uses: actions/cache@v6
+      with:
+        path: ~/.cache/pyevolve/external/torres2024
+        key: pyevolve-external-torres2024-9f6efb358f2607f3c11d7685a88f9f86381f8344
+    - name: Download the external datasets (SHA-256 checked, cached files reused)
+      if: contains(inputs.datasets, 'torres')
+      run: python -m pyevolve.planning.steel download torres2024
     - name: Run shard ${{ matrix.shard }} of ${{ inputs.shards }}
       env:  # free-text inputs reach the shell as variables, never pasted into the script
         PLANT_RULES: ${{ inputs.plant_rules }}
@@ -181,6 +195,15 @@ jobs:
       run: |
         python -m pip install --upgrade pip
         python -m pip install -e ".[examples]"
+    - name: Cache the external datasets
+      if: contains(inputs.datasets, 'torres')
+      uses: actions/cache@v6
+      with:
+        path: ~/.cache/pyevolve/external/torres2024
+        key: pyevolve-external-torres2024-9f6efb358f2607f3c11d7685a88f9f86381f8344
+    - name: Download the external datasets (SHA-256 checked, cached files reused)
+      if: contains(inputs.datasets, 'torres')
+      run: python -m pyevolve.planning.steel download torres2024
     - name: Download results
       uses: actions/download-artifact@v8
       with:

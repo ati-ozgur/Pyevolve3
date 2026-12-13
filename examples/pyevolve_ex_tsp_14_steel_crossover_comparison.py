@@ -62,6 +62,13 @@ Run it locally with a selection, e.g.::
 
 Without arguments it runs the whole article comparison (52,800 runs) and prints the table at the end.
 
+**External datasets (a side experiment).**
+``--dataset torres2024`` selects the four Nucor instances A-D of Torres et al. (2024), ``torres2024_small`` their nine small instances, and ``torres2024_A`` etc. single ones (`pyevolve.planning.steel.external`).
+They are not shipped: the first run downloads them from the authors' repository at the pinned commit into the cache (``$PYEVOLVE_DATA_DIR`` or ``~/.cache/pyevolve/external``) and checks every SHA-256, or ``python -m pyevolve.planning.steel download torres2024`` does it beforehand.
+The coils become slabs (inches to mm, pounds to tonnes) with a ``grade`` label and no carbon content, so the campaign model uses the grade as heat key (`grade_of`; heats hold one grade, a grade change costs like a carbon change) and leaves out the hardness penalty, which is estimated from carbon; the heat crossovers and the sorted start group by the same key.
+The objective is ours (one caster, Kosiba penalties, coffin, heats), not the one of Torres et al., so the costs cannot be compared with theirs.
+Their results go to ``steel_crossover_comparison_torres2024.csv`` by default, every row records the source, commit and heat key in the column ``data_source``, and neither a resume nor the report mixes them with runs on the bundled datasets.
+
 **Results file, resuming and progress.**
 Every finished run is appended at once to ``--csv`` (default ``steel_crossover_comparison.csv`` in the current directory).
 Started again with the same file, the example skips the runs already in it (a run is its dataset, setup, mode, crossover and seed), so an interrupted comparison (Ctrl+C, a crash, a reboot) resumes where it stopped; the report at the end covers every run in the file.
@@ -123,9 +130,18 @@ from pyevolve.planning.steel import (
     THICKNESS_DOWN_FACTOR,
     THICKNESS_UP_PENALTY_TABLE,
     COLOR_OPTIONS,
+    EXTERNAL_DATASETS,
+    EXTERNAL_INSTANCES,
     CampaignRules,
+    ExternalDataError,
     SlabCampaignModel,
+    carbon_content_of,
+    download_external_dataset,
+    grade_of,
+    is_external_instance,
+    list_external_instances,
     list_steel_datasets,
+    load_external_orders,
     load_steel_orders,
     make_combined_penalty_cost,
     make_heat_crossover,
@@ -171,10 +187,15 @@ def make_setup(name, ga):
 MODES = ["direct", "order"]
 CSV_FIELDS = ["dataset", "slabs", "setup", "mode", "crossover", "seed", "cost", "violations", "splits", "campaigns",
               "heats", "heat_waste", "carbon_changes", "generations", "target_generations", "seconds", "max_minutes",
-              "stop_reason", "plant_rules", "costs", "ga", "identify", "sequence"]
+              "stop_reason", "plant_rules", "costs", "ga", "identify", "sequence", "data_source"]
 #: columns that must be equal in every row of a results file (a resumed run must use the same settings)
-SETTING_FIELDS = ["plant_rules", "costs", "ga", "max_minutes"]
+SETTING_FIELDS = ["plant_rules", "costs", "ga", "max_minutes", "data_source"]
 DEFAULT_CSV = "steel_crossover_comparison.csv"
+#: ``data_source`` of the bundled datasets, also of rows written before the column existed (up to the v4 runs)
+BUNDLED_SOURCE = "bundled; heat key carbon_content"
+#: ``--dataset`` names of groups of external instances
+EXTERNAL_GROUPS = {"torres2024": [f"torres2024_{letter}" for letter in "ABCD"],
+                   "torres2024_small": [f"torres2024_small{number}" for number in range(1, 10)]}
 HEAT = "heat"  # built per dataset: make_heat_crossover (direct) or make_order_heat_crossover (order)
 HEAT_IGX = "heatIGX"  # built per dataset: the heat crossover of the mode with the distance matrix of the mode
 HEAT_CHAIN = "heatChain"  # heatIGX's IGX chain of the rest, but heat's insertion by carbon match
@@ -211,17 +232,37 @@ def format_settings(settings):
     return " ".join(f"{key}={'none' if value is None else value}" for key, value in settings.items())
 
 
+def data_source(dataset):
+    """The ``data_source`` CSV value of a dataset: where it comes from and the heat key (rows of different sources are never mixed)."""  # noqa: E501
+    if not is_external_instance(dataset):
+        return BUNDLED_SOURCE
+    source = EXTERNAL_DATASETS[EXTERNAL_INSTANCES[dataset][0]]
+    return f"{source.name} ({source.repository} at {source.commit}); heat key grade; no hardness penalty"
+
+
+def load_orders(dataset):
+    """The orders of a bundled or an external dataset (external ones from the cache, downloaded if needed)."""
+    return load_external_orders(dataset) if is_external_instance(dataset) else load_steel_orders(dataset)
+
+
 def make_model(dataset, plant_rules, costs):
-    """Build the campaign model of a dataset for the given ``--plant-rules`` and ``--costs`` settings."""
+    """Build the campaign model of a dataset for the given ``--plant-rules`` and ``--costs`` settings.
+
+    Data without a carbon content (the external datasets) gets the ``grade`` label as heat key (``grade_of``) and no hardness penalty, which is estimated from carbon.
+    """  # noqa: E501
     rules = CampaignRules(max_weight=plant_rules["max_weight"], heat_size=plant_rules["heat_size"],
                           warmup_length=plant_rules["warmup_length"],
                           coffin_violation_penalty=costs["coffin_violation_penalty"],
                           roll_change_cost=costs["roll_change_cost"], heat_waste_penalty=costs["heat_waste_penalty"],
                           carbon_change_penalty=costs["carbon_change_penalty"])
     thickness_down_table = scale_penalty_table(THICKNESS_UP_PENALTY_TABLE, costs["thickness_down_factor"])
+    slab_orders = load_orders(dataset)
+    has_carbon = all("carbon_content" in slab for slab in slab_orders.slabs)
     transition_cost = make_combined_penalty_cost(width=make_width_penalty_cost(outward_factor=1),
-                                                 thickness=make_thickness_penalty_cost(down_table=thickness_down_table))
-    return SlabCampaignModel(load_steel_orders(dataset), rules, transition_cost=transition_cost)
+                                                 thickness=make_thickness_penalty_cost(down_table=thickness_down_table),
+                                                 weights=None if has_carbon else {"hardness": 0})
+    return SlabCampaignModel(slab_orders, rules, transition_cost=transition_cost,
+                             grade=carbon_content_of if has_carbon else grade_of)
 
 
 def no_recombination(genome, **args):
@@ -263,9 +304,10 @@ def set_crossover(genome, model, crossover, mode, budget):
         variant = crossover._asdict()
         if mode == "order":
             matrix = None if crossover == HEAT_VARIANTS[HEAT] else budget["order_matrix"]
-            genome.crossover.set(make_order_heat_crossover(slab_orders, distance_matrix=matrix, **variant))
+            genome.crossover.set(make_order_heat_crossover(slab_orders, grade=model.grade, distance_matrix=matrix,
+                                                           **variant))
         else:
-            genome.crossover.set(make_heat_crossover(slab_orders, heat_size=model.rules.heat_size,
+            genome.crossover.set(make_heat_crossover(slab_orders, heat_size=model.rules.heat_size, grade=model.grade,
                                                      max_weight=model.rules.max_weight,
                                                      distance_matrix=budget["slab_matrix"], **variant))
     elif mode == "order":
@@ -285,7 +327,8 @@ def evolve(model, crossover, mode, setup, budget):
     random.seed(budget["seed"])
     genome = G1DList.G1DList(len(slab_orders.slabs))
     genome.evaluator.set(model.evaluator)
-    genome.initializator.set(make_sorted_initializator(slab_orders, sorted_share=setup["sorted_share"], unit="slab"))
+    genome.initializator.set(make_sorted_initializator(slab_orders, sorted_share=setup["sorted_share"], unit="slab",
+                                                       group=model.grade))
     set_crossover(genome, model, crossover, mode, budget)
     genome.mutator.set(make_run_mutator(slab_orders))  # ISM on the runs of one order
 
@@ -327,15 +370,51 @@ def article_datasets():
     return list(ARTICLE_DATASETS) + sorted(name for name in list_steel_datasets() if name.startswith("slab_data_csp_"))
 
 
+def _datasets_of(choice, names):
+    """The datasets of one ``--dataset`` choice: a group (``article``, ``torres2024``, ``torres2024_small``), an external instance (a name or unique part of one starting with ``torres``) or a bundled dataset."""  # noqa: E501
+    if choice == "article":
+        return article_datasets()
+    if choice in EXTERNAL_GROUPS:
+        return EXTERNAL_GROUPS[choice]
+    if choice.startswith("torres"):
+        return select(list_external_instances(), choice, "dataset")
+    return select(names, choice, "dataset")
+
+
 def select_datasets(text):
-    """Return the datasets of ``text``: ``"all"``, ``"article"`` (:func:`article_datasets`) or names / unique parts of names, separated by spaces or commas."""  # noqa: E501
+    """Return the datasets of ``text``: ``"all"`` (every bundled dataset), ``"article"`` (:func:`article_datasets`), ``"torres2024"`` (the external instances A-D of Torres et al. 2024), ``"torres2024_small"`` (their small1-9) or names / unique parts of names, separated by spaces or commas.
+
+    External and bundled datasets cannot be selected together: their results go to separate files.
+    """  # noqa: E501
     names = sorted(list_steel_datasets(), key=len)
     selected = []
     for choice in text.replace(",", " ").split() or ["all"]:
-        for dataset in article_datasets() if choice == "article" else select(names, choice, "dataset"):
+        for dataset in _datasets_of(choice, names):
             if dataset not in selected:
                 selected.append(dataset)
+    sources = {data_source(dataset) for dataset in selected}
+    if len(sources) > 1:
+        raise SystemExit(f"--dataset {text!r} mixes datasets of different sources ({'; '.join(sorted(sources))}); "
+                         "their costs are not comparable, so run them into separate results files")
     return selected
+
+
+def default_csv(datasets):
+    """The default ``--csv``: :data:`DEFAULT_CSV`, or ``steel_crossover_comparison_<source>.csv`` for external datasets (never merged with the bundled results)."""  # noqa: E501
+    external = sorted({EXTERNAL_INSTANCES[dataset][0] for dataset in datasets if is_external_instance(dataset)})
+    if external:
+        return f"steel_crossover_comparison_{'_'.join(external)}.csv"
+    return DEFAULT_CSV
+
+
+def download_datasets(datasets):
+    """Download (or check in the cache) the external datasets among ``datasets`` once, before the parallel runs."""
+    for name in sorted({EXTERNAL_INSTANCES[dataset][0] for dataset in datasets if is_external_instance(dataset)}):
+        try:
+            folder = download_external_dataset(name)
+        except ExternalDataError as error:
+            raise SystemExit(str(error)) from None
+        print(f"external dataset {name}: files checked in {folder}", flush=True)
 
 
 def select_crossovers(text):
@@ -404,6 +483,7 @@ def run_task(task):
         "plant_rules": plant_rules,
         "costs": costs, "ga": format_settings(ga), "identify": identify,
         "sequence": " ".join(map(str, sequence)),  # the best slab order, for the coffin figures (--coffin-dir)
+        "data_source": data_source(task["dataset"]),
     }
 
 
@@ -463,8 +543,11 @@ def run(args):
     Every finished run is appended to ``--csv`` at once, so an interrupted comparison resumes where it stopped when started again with the same file (``--fresh`` starts over).
     With ``--db`` every run writes its own database file in a temporary directory next to the target, merged into the target as soon as the run's result arrives (a fresh start replaces the target).
     """  # noqa: E501
+    datasets = select_datasets(args.dataset)
+    args.data_source = data_source(datasets[0])
     finished = [] if args.fresh else read_finished_rows(args.csv)
     check_settings(finished, args)
+    download_datasets(datasets)
     write_csv(args.csv, finished)  # also drops a line cut off by an interruption
     parts = None
     if args.db:
@@ -583,6 +666,7 @@ def read_finished_rows(path):
     """Return the complete rows of the results file ``path`` (``[]`` if it does not exist), one per run.
 
     A row cut off by an interruption is dropped, so that run is done again; a file with other columns (written by another version of this example) is an error.
+    A file without the last column, ``data_source`` (written before it existed, e.g. the v4 runs), holds bundled datasets: its rows get :data:`BUNDLED_SOURCE`.
     """  # noqa: E501
     if not os.path.exists(path) or os.path.getsize(path) == 0:
         return []
@@ -593,7 +677,8 @@ def read_finished_rows(path):
     reader = csv.DictReader(io.StringIO(text, newline=""))
     if reader.fieldnames is None:
         return []
-    if reader.fieldnames != CSV_FIELDS:
+    missing_source = reader.fieldnames == CSV_FIELDS[:-1]
+    if reader.fieldnames != CSV_FIELDS and not missing_source:
         raise SystemExit(f"{path} has other columns than this version of the example writes, so the runs "
                          "cannot be resumed; use --fresh to start over or another --csv file")
     rows, seen = [], set()
@@ -601,6 +686,8 @@ def read_finished_rows(path):
         if None in row or None in row.values() or run_key(row) in seen:
             continue  # malformed or a duplicate
         seen.add(run_key(row))
+        if missing_source:
+            row["data_source"] = BUNDLED_SOURCE
         rows.append(row)
     return rows
 
@@ -608,9 +695,10 @@ def read_finished_rows(path):
 def check_settings(rows, args):
     """Stop if the rows of the results file were run with other settings than ``args`` (they are not comparable)."""
     current = {"plant_rules": format_settings(args.plant_rules), "costs": format_settings(args.costs),
-               "ga": format_settings(args.ga), "max_minutes": format_minutes(args.max_minutes)}
+               "ga": format_settings(args.ga), "max_minutes": format_minutes(args.max_minutes),
+               "data_source": getattr(args, "data_source", BUNDLED_SOURCE)}
     differences = [f"{field}: {value!r} in the file, {current[field]!r} now"
-                   for field in SETTING_FIELDS for value in sorted({row[field] for row in rows})
+                   for field in SETTING_FIELDS for value in sorted({row.get(field) or BUNDLED_SOURCE for row in rows})
                    if value != current[field]]
     if differences:
         raise SystemExit(f"{args.csv} holds runs with other settings ({'; '.join(differences)}); run with the same "
@@ -705,15 +793,18 @@ def print_results_table(scenarios, out=sys.stdout):
 
 
 def print_settings(rows, out=sys.stdout):
-    """Print the plant rules, costs and GA settings of the rows; stop if they differ (the costs are not comparable)."""
-    settings = sorted({tuple(row.get(key) or "not recorded" for key in ("plant_rules", "costs", "ga")) for row in rows})
+    """Print the plant rules, costs and GA settings of the rows (and the data source, unless bundled); stop if they differ (the costs are not comparable)."""  # noqa: E501
+    settings = sorted({tuple(row.get(key) or "not recorded" for key in ("plant_rules", "costs", "ga"))
+                       + (row.get("data_source") or BUNDLED_SOURCE,) for row in rows})
     if len(settings) > 1:
-        listed = "; ".join(f"plant rules {plant_rules!r}, costs {costs!r}, ga {ga!r}"
-                           for plant_rules, costs, ga in settings)
+        listed = "; ".join(f"plant rules {plant_rules!r}, costs {costs!r}, ga {ga!r}, data {source!r}"
+                           for plant_rules, costs, ga, source in settings)
         raise SystemExit(f"the results were run with {len(settings)} different settings ({listed}); their costs are "
                          "not comparable, so report each setting from its own files")
-    for plant_rules, costs, ga in settings:
+    for plant_rules, costs, ga, source in settings:
         print(f"\n**Plant rules:** `{plant_rules}`  \n**Costs:** `{costs}`  \n**GA:** `{ga}`", file=out)
+        if source != BUNDLED_SOURCE:
+            print(f"**Data:** `{source}`", file=out)
 
 
 #: How the GA seeds of one dataset and algorithm are combined into its score for the CD comparisons (``--cd-aggregate``)
@@ -1052,8 +1143,9 @@ def main(argv=None):
     parser.add_argument("--costs", default="", help=f"key=value pairs, defaults: {format_settings(COST_DEFAULTS)}")
     parser.add_argument("--ga", default="", help=f"key=value pairs, defaults: {format_settings(GA_DEFAULTS)}")
     parser.add_argument("--workers", type=int, help="parallel processes (default: all CPU cores; 1 = sequential)")
-    parser.add_argument("--csv", default=DEFAULT_CSV,
-                        help=f"results file, one row per run (default {DEFAULT_CSV}); runs already in it are "
+    parser.add_argument("--csv",
+                        help=f"results file, one row per run (default {DEFAULT_CSV}, for external datasets "
+                             f"{default_csv(EXTERNAL_GROUPS['torres2024'])}); runs already in it are "
                              "skipped, so an interrupted comparison resumes")
     parser.add_argument("--fresh", action="store_true", help="start over: replace --csv (and --db) instead of resuming")
     parser.add_argument("--report", nargs="+", metavar="CSV", help="only print the table of these result files")
@@ -1106,6 +1198,8 @@ def main(argv=None):
         print(f"merged {len(args.merge_db) - 1} database(s) into {args.merge_db[0]}")
         return
 
+    if args.csv is None and not args.report:
+        args.csv = default_csv(select_datasets(args.dataset))
     pairwise = select_crossovers(args.pairwise) if args.pairwise else None
     rows = read_csv_rows(args.report) if args.report else run(args)
     print_report(rows, cd_image=args.cd_diagram, alpha=args.alpha, aggregate=args.cd_aggregate, pairwise=pairwise,

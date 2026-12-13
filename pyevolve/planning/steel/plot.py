@@ -9,7 +9,7 @@ The phases are the campaign model's own (:func:`~pyevolve.planning.steel.sequenc
 
 Options shared by all three:
 
-- ``color_by``: what the line color shows, one of :data:`COLOR_OPTIONS`: ``carbon`` (carbon content, the default), ``hardness`` (as-cast Brinell hardness), ``thickness``, ``weight``, ``heat`` (alternating colors per heat), ``order`` (alternating colors per order), ``phase`` (warm-up / body) or ``none``
+- ``color_by``: what the line color shows, one of :data:`COLOR_OPTIONS`: ``carbon`` (carbon content, the default; slabs without a carbon content, such as the external datasets, are colored by ``grade`` instead), ``hardness`` (as-cast Brinell hardness; needs a carbon content), ``thickness``, ``weight``, ``grade`` (one color per heat key value, the model's ``grade``), ``heat`` (alternating colors per heat), ``order`` (alternating colors per order), ``phase`` (warm-up / body) or ``none``
 - ``y``: ``"slab"`` (one row per slab) or ``"tonnes"`` (row height = slab weight, the y axis is rolled tonnage)
 - ``mark_violations``: coffin violations get a red edge and a red marker on their left
 - ``heat_lines``: a dashed line between heats, a solid dark one where a heat starts because the carbon content changes
@@ -44,6 +44,7 @@ CONTINUOUS_COLORS = {
 }
 #: ``color_by`` -> (label, ProfileSlab attribute) of the categorical colorings
 CATEGORICAL_COLORS = {
+    "grade": ("grade", "grade"),
     "heat": ("heat", "heat"),
     "order": ("order", "order"),
     "phase": ("phase", "phase"),
@@ -61,6 +62,10 @@ class _Colors:
             raise ValueError(f"color_by must be one of {COLOR_OPTIONS}, got {color_by!r}")
         from matplotlib import colormaps, colors
 
+        if color_by in CONTINUOUS_COLORS and any(getattr(slab, "carbon_content", 0) is None for slab in slabs):
+            if color_by != "carbon":
+                raise ValueError(f"color_by={color_by!r} needs slabs with a carbon content; use 'grade'")
+            color_by = "grade"  # no carbon content (external datasets): their grade labels instead
         self.color_by = color_by
         self.norm = self.cmap = None
         self.categories = {}
@@ -73,6 +78,11 @@ class _Colors:
         elif color_by == "phase":
             self.label, self.attribute = CATEGORICAL_COLORS[color_by]
             self.categories = dict(PHASE_COLORS)
+        elif color_by == "grade":
+            self.label, self.attribute = CATEGORICAL_COLORS[color_by]
+            palette = colormaps["tab10"].colors
+            grades = sorted({slab.grade for slab in slabs}, key=str)
+            self.categories = {grade: palette[index % len(palette)] for index, grade in enumerate(grades)}
         elif color_by in CATEGORICAL_COLORS:
             self.label, self.attribute = CATEGORICAL_COLORS[color_by]
             self.palette = colormaps["tab10"].colors  # heat / order: neighbours differ, the numbers mean nothing

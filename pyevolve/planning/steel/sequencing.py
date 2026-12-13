@@ -6,6 +6,7 @@
 - :func:`make_order_crossover`: any permutation crossover (OX by default) applied to the parents' order sequences; the children keep every order as one block
 - heats: :func:`split_into_heats` cuts a slab sequence into heats (one carbon content, at most ``heat_size`` tonnes); :func:`make_heat_crossover` recombines whole heats, :func:`make_order_heat_crossover` whole runs of one carbon content without splitting orders, :func:`make_heat_mutator` fills underfilled heats
 - :func:`make_sorted_initializator` seeds part of the population with coffin-friendly sorted sequences (carbon contents in a random order, descending width inside one carbon content), for order or slab permutations
+- the heat key (what one heat must share) is the exact carbon content by default (:func:`carbon_content_of`); data with grade labels and no carbon content (the external datasets) use :func:`grade_of`: pass it as ``grade=`` to the campaign models and pass the model's ``grade`` on to the heat operators and the sorted initializator, so they all cut the same heats
 """  # noqa: E501
 
 from collections import OrderedDict
@@ -18,6 +19,7 @@ from typing import Optional
 
 from pyevolve.perturbations.permutation import G1DListCrossoverOX, G1DListMutatorInsertion
 from pyevolve.perturbations.permutation.greedy import _igx_child
+from pyevolve.planning.steel.slabs import order_attributes
 from pyevolve.planning.steel.costs import (
     COFFIN_VIOLATION_PENALTY,
     HEAT_WASTE_PENALTY,
@@ -41,6 +43,7 @@ __all__ = [
     "make_cached_evaluator",
     "campaign_starts",
     "carbon_content_of",
+    "grade_of",
     "make_heat_crossover",
     "make_order_heat_crossover",
     "make_heat_mutator",
@@ -110,6 +113,16 @@ def make_order_sequence_cost(slab_orders, cost=combined_penalty_transition_cost)
 # ---------------------------------------------------------------------------------------------------------------
 # Rolling campaigns with the coffin shape
 # ---------------------------------------------------------------------------------------------------------------
+
+def carbon_content_of(slab):
+    """Steel grade of a slab for heats: its exact ``carbon_content`` (one carbon content per heat); the default heat key."""  # noqa: E501
+    return slab["carbon_content"]
+
+
+def grade_of(slab):
+    """Steel grade of a slab for heats: its ``grade`` label (one grade per heat); the heat key of data without a carbon content, such as the external datasets."""  # noqa: E501
+    return slab["grade"]
+
 
 @dataclass
 class CampaignRules:
@@ -224,18 +237,24 @@ class _CampaignModel:
     The pieces of an order must be identical: an order is represented by its first piece.
     :meth:`evaluator` remembers the scores of the ``cache_size`` most recently seen sequences (:class:`ScoreCache`, available as ``score_cache``; 0 disables it); :meth:`walk` and :meth:`details` always evaluate.
     Call ``score_cache.clear()`` after changing ``rules``.
+
+    ``grade(slab)`` is the heat key: a heat holds one value of it, and a change of it between consecutive heats is a carbon change.
+    By default it is the exact carbon content (:func:`carbon_content_of`); for data with grade labels and no carbon content pass :func:`grade_of` (and a transition cost without the hardness part, e.g. ``make_combined_penalty_cost(width=..., weights={"hardness": 0})``, since hardness is estimated from carbon).
+    The model keeps it as ``grade``; pass ``model.grade`` to the heat crossovers, the heat mutator and the sorted initializator so they cut the same heats.
     """  # noqa: E501
 
-    def __init__(self, slab_orders, rules=None, transition_cost=coffin_transition_cost, cache_size=1024):
-        slab_orders.require_identical_pieces()
+    def __init__(self, slab_orders, rules=None, transition_cost=coffin_transition_cost, cache_size=1024,  # noqa: PLR0913
+                 grade=carbon_content_of):
+        slab_orders.require_identical_pieces(order_attributes(slab_orders.slabs, grade))
         self.slab_orders = slab_orders
+        self.grade = grade
         self.rules = rules if rules is not None else CampaignRules()
         transition_cost = resolve_cost(transition_cost)
         heads = slab_orders.heads
         self.width_delta = [[b["width"] - a["width"] for b in heads] for a in heads]
         self.transition = [[transition_cost(a, b) for b in heads] for a in heads]
         self.slab_weight = [slab["weight"] for slab in slab_orders.slabs]
-        self.slab_grade = [carbon_content_of(slab) for slab in slab_orders.slabs]
+        self.slab_grade = [grade(slab) for slab in slab_orders.slabs]
         # an unlimited warm-up never ends by length
         self._warmup = self.rules.warmup_length if self.rules.warmup_length is not None else float("inf")
         self.score_cache = ScoreCache(cache_size)
@@ -251,7 +270,7 @@ class _CampaignModel:
         if not carbon_aware:
             return [list(row) for row in self.transition]
         penalty = carbon_change_pair_cost(self.rules)
-        grades = [carbon_content_of(head) for head in self.slab_orders.heads]
+        grades = [self.grade(head) for head in self.slab_orders.heads]
         return [[cost + (penalty if grades[a] != grades[b] else 0) for b, cost in enumerate(row)]
                 for a, row in enumerate(self.transition)]
 
@@ -304,6 +323,7 @@ class OrderCampaignModel(_CampaignModel):
     """Campaign/coffin walk over a permutation of **order** indexes; campaigns break between orders.
 
     The pieces of an order share one width, so the warm-up (counted in slabs) is checked where an order starts.
+    ``grade`` is the heat key (see :class:`_CampaignModel`).
     """
 
     def _slab_sequence(self, sequence):
@@ -348,6 +368,7 @@ class SlabCampaignModel(_CampaignModel):
     """Campaign/coffin walk over a permutation of **slab** indexes; orders may be split, campaigns break anywhere.
 
     Two consecutive slabs of the same order cost nothing (same width, thickness and carbon); splitting an order is not penalized, :meth:`details` only reports the number of splits.
+    ``grade`` is the heat key (see :class:`_CampaignModel`).
     """  # noqa: E501
 
     def _slab_sequence(self, sequence):
@@ -406,7 +427,8 @@ BODY = "body"
 class ProfileSlab:
     """One slab of a :class:`CampaignProfile`.
 
-    ``position`` is its 0-based place in the campaign, ``order`` its order index, ``heat`` the number of its heat in the whole sequence (0-based), ``phase`` :data:`WARMUP` or :data:`BODY` as the campaign model sees it, ``violation`` whether the model counts a coffin violation here (a widening in the body), ``heat_start`` whether a new heat starts with this slab and ``carbon_change`` whether that heat was started by a carbon change.
+    ``position`` is its 0-based place in the campaign, ``order`` its order index, ``heat`` the number of its heat in the whole sequence (0-based), ``phase`` :data:`WARMUP` or :data:`BODY` as the campaign model sees it, ``violation`` whether the model counts a coffin violation here (a widening in the body), ``heat_start`` whether a new heat starts with this slab and ``carbon_change`` whether that heat was started by a carbon change (a change of the model's heat key).
+    ``grade`` is the slab's heat key (``model.grade``); ``carbon_content`` and ``hardness`` are ``None`` for a slab without a carbon content.
     """  # noqa: E501
 
     slab: int
@@ -422,6 +444,7 @@ class ProfileSlab:
     violation: bool = False
     heat_start: bool = False
     carbon_change: bool = False
+    grade: object = None
 
 
 @dataclass
@@ -478,11 +501,13 @@ def campaign_profiles(model, sequence):
             carbon_change = position > 0 and heat_start and model.slab_grade[slab] != model.slab_grade[campaign[
                 position - 1]]
             data = slabs[slab]
+            carbon = data.get("carbon_content")
             records.append(ProfileSlab(
                 slab=slab, position=position, order=current, width=data["width"], thickness=data["thickness_end"],
-                carbon_content=data["carbon_content"], weight=data["weight"],
-                hardness=brinell_hardness(data), heat=heat_of[at], phase=BODY if in_body else WARMUP,
-                violation=violation, heat_start=heat_start, carbon_change=carbon_change))
+                carbon_content=carbon, weight=data["weight"],
+                hardness=None if carbon is None else brinell_hardness(data), heat=heat_of[at],
+                phase=BODY if in_body else WARMUP, violation=violation, heat_start=heat_start,
+                carbon_change=carbon_change, grade=model.slab_grade[slab]))
             previous = current
         profiles.append(CampaignProfile(
             index=index, slabs=records, warmup_slabs=sum(record.phase == WARMUP for record in records),
@@ -494,11 +519,6 @@ def campaign_profiles(model, sequence):
 # ---------------------------------------------------------------------------------------------------------------
 # GA operators for slab permutations that keep orders together
 # ---------------------------------------------------------------------------------------------------------------
-
-
-def carbon_content_of(slab):
-    """Steel grade of a slab for heats: its exact ``carbon_content`` (one carbon content per heat)."""
-    return slab["carbon_content"]
 
 
 def _campaign_segments(length, campaign_starts):
