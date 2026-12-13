@@ -75,6 +75,11 @@
 
     The default pool size for the Tournament Selector (`Selectors.GTournamentSelector`).
 
+    #### `CDefLinearRankingPressure`
+
+    The default selection pressure `s` of the Linear Ranking Selector (`SelectionRank.SelectorLinearRanking`).
+    Set it per population with the parameter *linearRankingPressure*.
+
     #### `CDefExponentialRankingBase`
 
     The default base `c` of the Exponential Ranking Selector (`SelectionRank.SelectorExponentialRanking`).
@@ -384,6 +389,9 @@ CDefImportList = {"visual.graph": "you must install VPython !",
 
 # - Tournament selector
 CDefTournamentPoolSize = 2
+
+# - Linear ranking selector: selection pressure s, 1 <= s <= 2 (the R package GA's linear ranking with q is s = q * mu)
+CDefLinearRankingPressure = 1.5
 
 # - Exponential ranking selector: base c, 0 < c < 1 (the R package GA's nonlinear ranking with q is c = 1 - q)
 CDefExponentialRankingBase = 0.99

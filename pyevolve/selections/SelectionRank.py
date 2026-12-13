@@ -84,23 +84,31 @@ def SelectorLinearRanking(population: GPopulation, **args):
     """
         The Linear Ranking Selector, the default selector of ``GSimpleGA``
 
-        Picks an individual with a probability that falls linearly with its rank, from ``s / mu`` for the best to
-        ``(2 - s) / mu`` for the worst of ``mu`` individuals, with the selection pressure ``s = 1.5``; individuals
-        with equal raw scores share the average of their ranks.
+        Picks an individual with a probability that falls linearly with its rank, from ``s / mu`` for the best to ``(2 - s) / mu`` for the worst of ``mu`` individuals; individuals with equal raw scores share the average of their ranks.
+        The selection pressure ``s`` comes from the population parameter *linearRankingPressure* (``1 <= s <= 2``), default ``Consts.CDefLinearRankingPressure = 1.5``; ``s = 1`` picks uniformly, ``s = 2`` never picks the worst.
+        The linear ranking selection of the R package GA (``ga_lrSelection`` with ``q`` and ``r``) is the same selection with ``s = q * mu``; its defaults ``q = 2 / mu``, ``r = 2 / (mu * (mu - 1))`` are ``s = 2``.
+
+        Example:
+        ```pycon
+        >>> ga.getPopulation().setParams(linearRankingPressure=2.0)
+        ```
 
         See more information in the [LRS Selection Operator](https://eprints.ukh.ac.id/id/eprint/201/1/2015_Book_IntroductionToEvolutionaryComp.pdf)
         page:82
-    """
+    """  # noqa: E501
+    from .. import Consts  # here, not at the top: Consts imports this module
 
-    selection_pressure = 1.5
+    selection_pressure = population.getParam("linearRankingPressure", Consts.CDefLinearRankingPressure)
+    if not 1.0 <= selection_pressure <= 2.0:
+        raise ValueError(f"linearRankingPressure must be between 1 and 2, got {selection_pressure!r}")
 
     popSize = len(population)
 
     if not population.sorted:
         population.sort()
 
-    # one computation per population and generation; the key also tells apart two GAs at the same generation
-    cache_key = (args.get("popID"), id(population), popSize)
+    # one computation per population, generation and pressure; the key also tells apart two GAs at the same generation
+    cache_key = (args.get("popID"), id(population), popSize, selection_pressure)
     if cache_key != SelectorLinearRanking.cacheKey:
         SelectorLinearRanking.cacheKey = cache_key
         SelectorLinearRanking.probabilityWeights = _linear_ranking_weights(population, selection_pressure)

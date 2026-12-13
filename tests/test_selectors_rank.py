@@ -129,6 +129,33 @@ def test_linear_ranking_cache_is_per_population():
         assert SelectorLinearRanking(large, popID=0) in large.internalPop
 
 
+def test_linear_ranking_pressure_is_a_population_parameter():
+    population = _ga("maximize", "raw")
+    for pressure in (2.0, 1.0, 1.2):
+        # same population and generation, new pressure: the cached weights are computed again
+        population.setParams(linearRankingPressure=pressure)
+        SelectorLinearRanking(population, popID="pressure")
+        assert SelectorLinearRanking.probabilityWeights == pytest.approx(
+            _linear_ranking_weights(population, pressure)
+        )
+    assert SelectorLinearRanking.probabilityWeights[0] == pytest.approx(1.2 / 10)
+    assert SelectorLinearRanking.probabilityWeights[-1] == pytest.approx(0.8 / 10)
+
+
+def test_linear_ranking_default_pressure_is_1_5():
+    population = _ga("maximize", "raw")
+    SelectorLinearRanking(population, popID="default")
+    assert SelectorLinearRanking.probabilityWeights == pytest.approx(_linear_ranking_weights(population, 1.5))
+
+
+@pytest.mark.parametrize("pressure", [0.5, 0.99, 2.01, 3.0])
+def test_linear_ranking_rejects_a_pressure_outside_1_2(pressure):
+    population = _ga("maximize", "raw")
+    population.setParams(linearRankingPressure=pressure)
+    with pytest.raises(ValueError, match="linearRankingPressure"):
+        SelectorLinearRanking(population, popID="bad")
+
+
 RANK_SELECTORS = [
     SelectionRank.SelectorFitnessProportional,
     SelectionRank.SelectorExponentialRanking,

@@ -2,6 +2,11 @@
 
 What's new on the release 0.8:
 
+**The selection pressure of the linear ranking selector is a parameter**
+
+> `SelectionRank.SelectorLinearRanking`, the default selector, reads its selection pressure `s` from the population parameter `linearRankingPressure` (`1 <= s <= 2`, default `Consts.CDefLinearRankingPressure = 1.5`, the old fixed value), e.g. `ga.getPopulation().setParams(linearRankingPressure=2.0)`.
+> `s = 1` picks uniformly, `s = 2` never picks the worst; `s = q * mu` gives the linear ranking selection `ga_lrSelection` of the R package GA, whose defaults are `s = 2`.
+
 **The base of the exponential ranking selector is a parameter**
 
 > `SelectionRank.SelectorExponentialRanking` reads its base `c` from the population parameter `exponentialRankingBase` (`0 < c < 1`, default `Consts.CDefExponentialRankingBase = 0.99`, the old fixed value), e.g. `ga.getPopulation().setParams(exponentialRankingBase=0.75)`.
