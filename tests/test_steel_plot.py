@@ -18,6 +18,7 @@ from pyevolve.planning.steel import (
 )
 
 from .test_steel import free_rules, heat_slabs, slab_orders
+from pyevolve.planning.steel import comparison, comparison_report
 
 try:
     import matplotlib
@@ -144,8 +145,8 @@ class CoffinPlotTestCase(TestCase):
         spec = importlib.util.spec_from_file_location("steel_comparison_example", EXAMPLE)
         example = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(example)
-        settings = {"plant_rules": example.format_settings(example.PLANT_RULE_DEFAULTS),
-                    "costs": example.format_settings(example.COST_DEFAULTS)}
+        settings = {"plant_rules": comparison.format_settings(comparison.PLANT_RULE_DEFAULTS),
+                    "costs": comparison.format_settings(comparison.COST_DEFAULTS)}
         rows = [{"dataset": dataset_80(), "slabs": "800", "setup": "sorted start", "mode": mode,
                  "crossover": crossover, "seed": "1", "cost": cost,
                  "sequence": " ".join(map(str, shuffled_orders(self.orders, seed)[1])), **settings}
@@ -154,12 +155,12 @@ class CoffinPlotTestCase(TestCase):
         rows.append({**rows[0], "sequence": ""})  # a row without a sequence (an old CSV) is skipped
         with TemporaryDirectory() as directory:
             out = io.StringIO()
-            written = example.draw_coffins(rows, directory, out=out)
+            written = comparison_report.draw_coffins(rows, directory, out=out)
             self.assertEqual(sorted(Path(name).name for name in written),
                              ["csp_80orders_sorted_start_best_campaign.png",
                               "csp_80orders_sorted_start_best_schedule.png",
                               "csp_80orders_sorted_start_crossovers.png"])
             self.assertIn("best run of each of the 2 mode + crossover combinations", out.getvalue())
             out = io.StringIO()
-            self.assertEqual(example.draw_coffins([rows[-1]], directory, out=out), [])
+            self.assertEqual(comparison_report.draw_coffins([rows[-1]], directory, out=out), [])
             self.assertIn("no coffin figures", out.getvalue())

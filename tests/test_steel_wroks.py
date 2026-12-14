@@ -33,6 +33,7 @@ from pyevolve.planning.steel import (
     wroks_hardness_cost,
     wroks_to_slabs,
 )
+from pyevolve.planning.steel import comparison, comparison_report
 
 try:
     import openpyxl
@@ -247,53 +248,50 @@ class ExampleWroksTestCase(TestCase):
         cls.example = load_example()
 
     def setUp(self):
-        self.example._MODELS.clear()
+        comparison._MODELS.clear()
         orders = SlabOrders(wroks_to_slabs(read_wroks(FIXTURE)))
-        patches = [mock.patch.object(self.example, "load_external_orders", return_value=orders),
-                   mock.patch.object(self.example, "wroks_hardness_cost",
+        patches = [mock.patch.object(comparison, "load_external_orders", return_value=orders),
+                   mock.patch.object(comparison, "wroks_hardness_cost",
                                      side_effect=lambda: wroks_hardness_cost(path=PENALTY_TABLE))]
         for patcher in patches:
             patcher.start()
             self.addCleanup(patcher.stop)
 
     def task(self, setup, mode, crossover, hardness="wroks"):
-        example = self.example
         return {"dataset": "wroks_roll", "setup": setup, "sorted_share": 0.2, "mode": mode, "crossover": crossover,
                 "seed": 1,
-                "max_seconds": None, "max_minutes": "none", "plant_rules": dict(example.PLANT_RULE_DEFAULTS),
-                "costs": dict(example.COST_DEFAULTS),
-                "ga": example.parse_settings("generations=3 population_size=10", example.GA_DEFAULTS, "ga"),
+                "max_seconds": None, "max_minutes": "none", "plant_rules": dict(comparison.PLANT_RULE_DEFAULTS),
+                "costs": dict(comparison.COST_DEFAULTS),
+                "ga": comparison.parse_settings("generations=3 population_size=10", comparison.GA_DEFAULTS, "ga"),
                 "db_part": None, "db_frequency": 10, "hardness": hardness}
 
     def test_selection_and_settings(self):
-        example = self.example
-        self.assertEqual(example.select_datasets("wroks"), list_external_instances("wroks2026"))
-        self.assertEqual(example.select_datasets("wroks_week_d2"), ["wroks_week_d2"])
+        self.assertEqual(comparison.select_datasets("wroks"), list_external_instances("wroks2026"))
+        self.assertEqual(comparison.select_datasets("wroks_week_d2"), ["wroks_week_d2"])
         with self.assertRaisesRegex(SystemExit, "mixes datasets"):
-            example.select_datasets("wroks_roll torres2024_A")
-        self.assertEqual(example.default_csv(["wroks_day"]), "steel_crossover_comparison_wroks2026.csv")
-        source = example.data_source("wroks_roll", "none")
+            comparison.select_datasets("wroks_roll torres2024_A")
+        self.assertEqual(comparison.default_csv(["wroks_day"]), "steel_crossover_comparison_wroks2026.csv")
+        source = comparison.data_source("wroks_roll", "none")
         self.assertIn("hardness none", source)
-        self.assertNotEqual(source, example.data_source("wroks_roll"))
-        self.assertEqual(example.hardness_option({"data_source": source}), "none")
-        self.assertEqual(example.hardness_option({"data_source": example.data_source("wroks_roll")}), "wroks")
+        self.assertNotEqual(source, comparison.data_source("wroks_roll"))
+        self.assertEqual(comparison.hardness_option({"data_source": source}), "none")
+        self.assertEqual(comparison.hardness_option({"data_source": comparison.data_source("wroks_roll")}), "wroks")
 
     def test_runs_and_plant_reference(self):
-        example = self.example
         rows = []
-        for setup in example.SETUPS:
-            for mode in example.MODES:
+        for setup in comparison.SETUPS:
+            for mode in comparison.MODES:
                 for crossover in ("none", "heat", "heatIGX", "PMX"):
-                    row = example.run_task(self.task(setup, mode, crossover))
+                    row = comparison.run_task(self.task(setup, mode, crossover))
                     self.assertEqual(sorted(map(int, row["sequence"].split())), list(range(7)))
                     self.assertIn("hardness wroks", row["data_source"])
                     rows.append(row)
-        references = example.plant_references(rows)
+        references = comparison_report.plant_references(rows)
         model = SlabCampaignModel(SlabOrders(wroks_to_slabs(read_wroks(FIXTURE))), transition_cost=fixture_cost(),
                                   grade=grade_of)
         self.assertEqual(references["wroks_roll"].total, model.walk(list(range(7))))
         out = io.StringIO()
-        example.print_report(rows, out)
+        comparison_report.print_report(rows, out)
         report = out.getvalue()
         self.assertIn("### Plant sequence (reference)", report)
         self.assertIn(f"| wroks_roll | {references['wroks_roll'].total:.0f} |", report)
@@ -301,10 +299,9 @@ class ExampleWroksTestCase(TestCase):
             self.assertNotIn(name, report)
 
     def test_hardness_none_leaves_the_hardness_out(self):
-        example = self.example
-        with_points = example.make_model("wroks_roll", example.PLANT_RULE_DEFAULTS, example.COST_DEFAULTS)
-        without = example.make_model("wroks_roll", example.PLANT_RULE_DEFAULTS, example.COST_DEFAULTS, "none")
+        with_points = comparison.make_model("wroks_roll", comparison.PLANT_RULE_DEFAULTS, comparison.COST_DEFAULTS)
+        without = comparison.make_model("wroks_roll", comparison.PLANT_RULE_DEFAULTS, comparison.COST_DEFAULTS, "none")
         sequence = list(range(7))
         self.assertGreater(with_points.walk(sequence), without.walk(sequence))
-        row = example.run_task(self.task("sorted start", "order", "none", hardness="none"))
+        row = comparison.run_task(self.task("sorted start", "order", "none", hardness="none"))
         self.assertIn("hardness none", row["data_source"])

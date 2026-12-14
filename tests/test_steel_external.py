@@ -45,6 +45,7 @@ from pyevolve.planning.steel import (
 )
 from pyevolve.planning.steel import external as external_module
 from pyevolve.representations import G1DList
+from pyevolve.planning.steel import comparison, comparison_report
 
 try:
     import matplotlib
@@ -386,11 +387,12 @@ V4_REFERENCE = {
 
 
 def example_task(example, dataset, setup, mode, crossover, generations=3):  # noqa: PLR0913
-    return {"dataset": dataset, "setup": setup, "sorted_share": example.V4_SORTED_SHARE, "mode": mode,
+    return {"dataset": dataset, "setup": setup, "sorted_share": comparison.V4_SORTED_SHARE, "mode": mode,
             "crossover": crossover, "seed": 1, "max_seconds": None,
-            "max_minutes": "none", "plant_rules": dict(example.PLANT_RULE_DEFAULTS),
-            "costs": dict(example.COST_DEFAULTS),
-            "ga": example.parse_settings(f"generations={generations} population_size=10", example.GA_DEFAULTS, "ga"),
+            "max_minutes": "none", "plant_rules": dict(comparison.PLANT_RULE_DEFAULTS),
+            "costs": dict(comparison.COST_DEFAULTS),
+            "ga": comparison.parse_settings(f"generations={generations} population_size=10", comparison.GA_DEFAULTS,
+                                            "ga"),
             "db_part": None, "db_frequency": 10}
 
 
@@ -400,64 +402,63 @@ class ExampleExternalTestCase(TestCase):
         cls.example = load_example()
 
     def setUp(self):
-        self.example._MODELS.clear()
+        comparison._MODELS.clear()
 
     def test_v4_runs_unchanged(self):
         """The grade key must leave the v4 article runs (carbon content) identical, bit for bit."""
         for key, (cost, heats, changes, digest) in V4_REFERENCE.items():
             setup, mode, crossover = key.split("|")
-            row = self.example.run_task(example_task(self.example, dataset_80(), setup, mode, crossover))
+            row = comparison.run_task(example_task(self.example, dataset_80(), setup, mode, crossover))
             with self.subTest(key):
                 self.assertAlmostEqual(row["cost"], cost, places=6)
                 self.assertEqual((row["heats"], row["carbon_changes"]), (heats, changes))
                 self.assertEqual(hashlib.sha256(row["sequence"].encode()).hexdigest()[:16], digest)
-                self.assertEqual(row["data_source"], self.example.BUNDLED_SOURCE)
+                self.assertEqual(row["data_source"], comparison.BUNDLED_SOURCE)
 
     def test_dataset_selection(self):
-        example = self.example
-        self.assertEqual(example.select_datasets("torres2024"), [f"torres2024_{letter}" for letter in "ABCD"])
-        self.assertEqual(example.select_datasets("torres2024_small"),
+        self.assertEqual(comparison.select_datasets("torres2024"), [f"torres2024_{letter}" for letter in "ABCD"])
+        self.assertEqual(comparison.select_datasets("torres2024_small"),
                          [f"torres2024_small{number}" for number in range(1, 10)])
-        self.assertEqual(example.select_datasets("torres2024_C,torres2024_small3"),
+        self.assertEqual(comparison.select_datasets("torres2024_C,torres2024_small3"),
                          ["torres2024_C", "torres2024_small3"])
-        self.assertNotIn("torres2024_A", example.select_datasets("all"))
+        self.assertNotIn("torres2024_A", comparison.select_datasets("all"))
         with self.assertRaisesRegex(SystemExit, "mixes datasets"):
-            example.select_datasets("torres2024 80")
-        self.assertEqual(example.default_csv(["torres2024_A"]), "steel_crossover_comparison_torres2024.csv")
-        self.assertEqual(example.default_csv([dataset_80()]), example.DEFAULT_CSV)
+            comparison.select_datasets("torres2024 80")
+        self.assertEqual(comparison.default_csv(["torres2024_A"]), "steel_crossover_comparison_torres2024.csv")
+        self.assertEqual(comparison.default_csv([dataset_80()]), comparison.DEFAULT_CSV)
 
     def test_external_run_uses_grade_key(self):
         """A tiny run on the fixture as torres2024_A: grade heat key, no hardness, its data source recorded."""
         example = self.example
         orders = SlabOrders(torres_to_slabs(FIXTURE))
-        with mock.patch.object(example, "load_external_orders", return_value=orders):
-            model = example.make_model("torres2024_A", example.PLANT_RULE_DEFAULTS, example.COST_DEFAULTS)
+        with mock.patch.object(comparison, "load_external_orders", return_value=orders):
+            model = comparison.make_model("torres2024_A", comparison.PLANT_RULE_DEFAULTS, comparison.COST_DEFAULTS)
             self.assertIs(model.grade, grade_of)
-            for setup in example.SETUPS:
-                for mode in example.MODES:
+            for setup in comparison.SETUPS:
+                for mode in comparison.MODES:
                     for crossover in ("none", "heat", "heatIGX", "PMX", "GX"):
-                        row = example.run_task(example_task(example, "torres2024_A", setup, mode, crossover))
+                        row = comparison.run_task(example_task(example, "torres2024_A", setup, mode, crossover))
                         self.assertEqual(sorted(map(int, row["sequence"].split())), list(range(6)))
                         self.assertIn("heat key grade", row["data_source"])
                         self.assertIn(EXTERNAL_DATASETS["torres2024"].commit, row["data_source"])
         out = io.StringIO()
-        example.print_settings([row], out)
+        comparison_report.print_settings([row], out)
         self.assertIn("**Data:**", out.getvalue())
         with self.assertRaisesRegex(SystemExit, "different settings"):
-            example.print_settings([row, {**row, "data_source": example.BUNDLED_SOURCE}], io.StringIO())
+            comparison_report.print_settings([row, {**row, "data_source": comparison.BUNDLED_SOURCE}], io.StringIO())
 
     def test_old_results_files_count_as_bundled(self):
         example = self.example
-        row = example.run_task(example_task(example, dataset_80(), "sorted start", "order", "none", generations=1))
+        row = comparison.run_task(example_task(example, dataset_80(), "sorted start", "order", "none", generations=1))
         with TemporaryDirectory() as directory:
             path = os.path.join(directory, "old.csv")
             with open(path, "w", newline="") as csv_file:
-                fields = example.CSV_FIELDS[:-1]  # written before the data_source column
-                writer = example.csv.DictWriter(csv_file, fieldnames=fields, extrasaction="ignore")
+                fields = comparison.CSV_FIELDS[:-1]  # written before the data_source column
+                writer = comparison.csv.DictWriter(csv_file, fieldnames=fields, extrasaction="ignore")
                 writer.writeheader()
                 writer.writerow(row)
-            rows = example.read_finished_rows(path)
-        self.assertEqual(rows[0]["data_source"], example.BUNDLED_SOURCE)
+            rows = comparison.read_finished_rows(path)
+        self.assertEqual(rows[0]["data_source"], comparison.BUNDLED_SOURCE)
         out = io.StringIO()
-        example.print_settings(rows, out)
+        comparison_report.print_settings(rows, out)
         self.assertNotIn("**Data:**", out.getvalue())

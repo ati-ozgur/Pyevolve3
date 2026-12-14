@@ -41,6 +41,8 @@ jobs:
             case "$file" in
                 # hours long; runs in its own workflow (steel-crossover-comparison.yml)
                 *pyevolve_ex_tsp_14_steel_crossover_comparison.py) echo "skipped $file"; continue ;;
+                # days long, downloads the external datasets; runs in steel-literature-comparison.yml
+                *pyevolve_ex_tsp_15_steel_literature_crossover_comparison.py) echo "skipped $file"; continue ;;
                 # the full protocol takes hours on a CI runner; --quick checks the whole pipeline
                 *pyevolve_ex_tsp_16_crossover_benchmark.py) python3 "$file" --quick --results-dir "$RUNNER_TEMP/benchmark"; continue ;;
             esac

@@ -2,6 +2,13 @@
 
 What's new on the release 0.8:
 
+**Steel comparisons: the literature comparison (example 15), crossover times and comparisons with a control**
+
+> The new example 15 (`pyevolve_ex_tsp_15_steel_literature_crossover_comparison.py`) runs the article crossovers on 27 datasets of four sources in one results file and one comparison: one generated dataset per design cell of the generator (12), the 2 csp datasets, Torres et al. (2024) A-D and the 9 WRoKS-SMC instances; every row keeps its source, and the crossovers are ranked within each dataset.
+> `--heat-size 150|200|250` sets the plant rules (150 t heats in 1950 t campaigns), one results file and report per heat size; the GitHub Actions workflow `steel-literature-comparison.yml` runs it on a self-hosted runner and resumes a stopped run.
+> Every run now records the time spent in the crossover (`crossover_seconds`, `crossover_calls`), its CPU time, the CPU model and the code version (`git describe` and commit); `--timing` reports the times and ranks the crossovers by them, and `--control heat none` compares every crossover with these controls (Friedman test, Holm and Bonferroni-Dunn, Demšar 2006), on the cost and on the time.
+> The code of example 14 moved into `pyevolve.planning.steel.comparison` (runs, results file), `comparison_report` (report from the results file alone) and `comparison_cli` (the shared command line), so both examples use the same runs and report.
+
 **Steel comparison (example 14): one GA setup per sorted share**
 
 > The sorted start runs once per share of sorted individuals in the initial population, `--sorted-share` (default `0.2 0.5 1`), and every share is a GA setup of its own (`sorted start 20%`, `sorted start 50%`, `sorted start 100%`), so the default article comparison is 105,600 runs and the CD comparisons and the report treat the shares like any other setup.

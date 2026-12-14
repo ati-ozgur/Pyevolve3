@@ -1,0 +1,179 @@
+# Runs examples/pyevolve_ex_tsp_15_steel_literature_crossover_comparison.py on a self-hosted runner: the literature
+# crossovers (none, heat and the 9 crossovers of GA studies of hot rolling mills, in both modes) on the 27 datasets of
+# the comparison (12 generated, 2 csp, Torres et al. 2024 A-D, the 9 WRoKS-SMC instances of Wu et al. 2026), the random
+# start and the sorted start with each share of the sorted_shares input, every seed: 71,280 runs per heat size.
+# One workflow run per heat size (150 t heats in 1950 t campaigns, 200 t and 250 t in 2000 t campaigns), one job that
+# runs everything with the workers input as parallel processes (one per CPU).
+# The results file stays on the runner, in <results_dir>/<ref>-<commit>/steel_literature_comparison_<heat size>t.csv:
+# a self-hosted job stops after 5 days at most, and a job that stopped (timeout, cancel, reboot) resumes where it
+# stopped when the same ref and heat size are run again; another commit starts a new folder. Every row keeps its code
+# version (git describe and commit), the CPU model, the time spent in the crossover and the CPU time of the run.
+# The report job then writes the report from the results file alone: settings, data sources, code versions and CPU
+# models, results per dataset and GA setup, the critical difference comparisons (Friedman, Nemenyi), every crossover
+# against the controls of the controls input (Friedman, Holm and Bonferroni-Dunn, Demsar 2006), all on the cost and
+# on the time in the crossover, and the coffin figures; the report, the diagrams, the tests (control_tests.csv) and
+# the results file are uploaded as an artifact. The external datasets are downloaded into the runner's cache
+# (~/.cache/pyevolve/external, SHA-256 checked); the artifacts hold only results, never the data files.
+
+name: Steel literature comparison
+run-name: "Steel literature comparison: ${{ inputs.heat_size }} t heats, seeds ${{ inputs.seeds }} (${{ github.ref_name }})"
+
+on:
+  workflow_dispatch:
+    inputs:
+      heat_size:
+        description: "Heat size in tonnes (150: 1950 t campaigns; 200, 250: 2000 t campaigns); one results file and report each"
+        type: choice
+        default: "200"
+        options: ["150", "200", "250"]
+      runner:
+        description: "Label of the self-hosted runner"
+        type: choice
+        default: "MainAtillaUbuntu"
+        options: ["MainAtillaUbuntu"]
+      workers:
+        description: "Parallel runs (processes) on the runner, one per CPU"
+        default: "6"
+      datasets:
+        description: "Datasets: literature (the 27 of the comparison) or names / unique parts of names of any source"
+        default: "literature"
+      crossovers:
+        description: "Crossovers: article (none heat PMX OX CutCrossfill TPX POS CX OX2 MPX EPMX), all, or names"
+        default: "article"
+      setup:
+        description: "GA setups: all, sorted start (one setup per sorted share) or random start"
+        type: choice
+        default: "all"
+        options: ["all", "sorted start", "random start"]
+      sorted_shares:
+        description: "Shares of sorted individuals in the initial population of the sorted start, one GA setup each"
+        default: "0.2 0.5 1"
+      seeds:
+        description: "GA seeds and ranges, e.g. 1-30 or 1 2 3"
+        default: "1-30"
+      ga:
+        description: "GA, key=value pairs: generations, population_size, mutation_rate, sorted_crossover_rate, random_crossover_rate, tournament_pool"
+        default: "generations=1000 population_size=80 mutation_rate=0.5 sorted_crossover_rate=0.5 random_crossover_rate=0.9 tournament_pool=3"
+      costs:
+        description: "Costs, key=value pairs: coffin_violation_penalty, roll_change_cost, heat_waste_penalty (per t), carbon_change_penalty (none = heat_size x heat_waste_penalty), thickness_down_factor"
+        default: "coffin_violation_penalty=50 roll_change_cost=200 heat_waste_penalty=5 carbon_change_penalty=none thickness_down_factor=2"  # costs.py
+      hardness:
+        description: "Hardness penalty of the WRoKS-SMC data: wroks (the plant's points on the hardness class jump) or none"
+        type: choice
+        default: "wroks"
+        options: ["wroks", "none"]
+      max_minutes:
+        description: "Time cap per run in minutes, or none (every run stops only after its generations)"
+        default: "none"
+      controls:
+        description: "Report: compare every crossover with each of these controls (Holm, Bonferroni-Dunn)"
+        default: "heat none"
+      results_dir:
+        description: "Folder on the runner that keeps the results files between workflow runs"
+        default: "~/pyevolve-results/steel-literature"
+      coffin_color:
+        description: "Line color of the coffin figures"
+        type: choice
+        default: "carbon"
+        options: ["carbon", "hardness", "thickness", "weight", "grade", "heat", "order", "phase", "none"]
+
+jobs:
+  run:
+    runs-on: ["self-hosted", "${{ inputs.runner }}"]
+    timeout-minutes: 7200  # the most a self-hosted job may run (5 days); a stopped run resumes when run again
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        fetch-depth: 0  # the tags, for the code_version column (git describe)
+    - name: Set up Python
+      uses: actions/setup-python@v6
+      with:
+        python-version: "3.13"
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        python -m pip install -e ".[examples]"
+    - name: Download the external datasets (SHA-256 checked, cached files reused)
+      run: |
+        python -m pyevolve.planning.steel download torres2024
+        python -m pyevolve.planning.steel download wroks2026
+    - name: Run (resumes the results file of this ref, commit and heat size)
+      env:  # free-text inputs reach the shell as variables, never pasted into the script
+        HEAT_SIZE: ${{ inputs.heat_size }}
+        WORKERS: ${{ inputs.workers }}
+        DATASETS: ${{ inputs.datasets }}
+        CROSSOVERS: ${{ inputs.crossovers }}
+        SETUP: ${{ inputs.setup }}
+        SORTED_SHARES: ${{ inputs.sorted_shares }}
+        SEEDS: ${{ inputs.seeds }}
+        GA: ${{ inputs.ga }}
+        COSTS: ${{ inputs.costs }}
+        HARDNESS: ${{ inputs.hardness }}
+        MAX_MINUTES: ${{ inputs.max_minutes }}
+        RESULTS_DIR: ${{ inputs.results_dir }}
+      run: |
+        folder="${RESULTS_DIR/#\~/$HOME}/${GITHUB_REF_NAME//\//_}-${GITHUB_SHA::12}"
+        mkdir -p "$folder"
+        echo "Results file: $folder/steel_literature_comparison_${HEAT_SIZE}t.csv"
+        python examples/pyevolve_ex_tsp_15_steel_literature_crossover_comparison.py \
+          --heat-size "$HEAT_SIZE" --workers "$WORKERS" --dataset "$DATASETS" --crossover "$CROSSOVERS" \
+          --setup "$SETUP" --sorted-share $SORTED_SHARES --seeds $SEEDS --ga "$GA" --costs "$COSTS" \
+          --hardness "$HARDNESS" --max-minutes "$MAX_MINUTES" \
+          --csv "$folder/steel_literature_comparison_${HEAT_SIZE}t.csv"  # progress lines, then the report (log only)
+
+  report:
+    needs: run
+    if: always()
+    runs-on: ["self-hosted", "${{ inputs.runner }}"]
+    steps:
+    - uses: actions/checkout@v7
+    - name: Set up Python
+      uses: actions/setup-python@v6
+      with:
+        python-version: "3.13"
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        python -m pip install -e ".[examples]"
+    - name: Download the external datasets (for the coffin figures and the plant reference)
+      run: |
+        python -m pyevolve.planning.steel download torres2024
+        python -m pyevolve.planning.steel download wroks2026
+    - name: Report (results, CD, comparisons with the controls, crossover times, coffin figures)
+      env:
+        HEAT_SIZE: ${{ inputs.heat_size }}
+        CONTROLS: ${{ inputs.controls }}
+        COFFIN_COLOR: ${{ inputs.coffin_color }}
+        RESULTS_DIR: ${{ inputs.results_dir }}
+        INPUTS: ${{ toJSON(inputs) }}
+      run: |
+        folder="${RESULTS_DIR/#\~/$HOME}/${GITHUB_REF_NAME//\//_}-${GITHUB_SHA::12}"
+        results="$folder/steel_literature_comparison_${HEAT_SIZE}t.csv"
+        mkdir -p report
+        cp "$results" report/
+        {
+          echo "## Steel literature comparison, ${HEAT_SIZE} t heats"
+          echo ""
+          echo "Commit \`$GITHUB_SHA\` (ref \`$GITHUB_REF_NAME\`), run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID (attempt $GITHUB_RUN_ATTEMPT); results file \`$results\` on the runner."
+          echo ""
+          echo "Inputs:"
+          echo ""
+          echo '```json'
+          echo "$INPUTS"
+          echo '```'
+        } > report/report.md
+        python examples/pyevolve_ex_tsp_15_steel_literature_crossover_comparison.py --report "$results" \
+          --control "$CONTROLS" --control-csv report/control_tests.csv --cd-diagram report/cd_diagram.svg \
+          >> report/report.md
+        python examples/pyevolve_ex_tsp_15_steel_literature_crossover_comparison.py --report "$results" \
+          --control "$CONTROLS" --cd-diagram report/cd_diagram.png --coffin-dir report/coffins \
+          --coffin-color "$COFFIN_COLOR" > coffins.md
+        sed -n '/^### Coffin shapes/,$p' coffins.md >> report/report.md  # only the coffin section
+        rm coffins.md
+        cat report/report.md >> "$GITHUB_STEP_SUMMARY"
+    - name: Upload the report
+      if: always()
+      uses: actions/upload-artifact@v7
+      with:
+        name: steel-literature-${{ inputs.heat_size }}t-report
+        path: report/

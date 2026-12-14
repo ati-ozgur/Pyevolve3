@@ -186,3 +186,6 @@ quartodoc:
         - planning.steel.tsp
         - planning.steel.sequencing
         - planning.steel.external
+        - planning.steel.comparison
+        - planning.steel.comparison_report
+        - planning.steel.comparison_cli

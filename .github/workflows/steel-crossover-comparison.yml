@@ -126,16 +126,15 @@ jobs:
       run: |
         python - >> "$GITHUB_OUTPUT" <<'PY'
         import argparse, json, os, sys
-        sys.path.insert(0, "examples")
-        import pyevolve_ex_tsp_14_steel_crossover_comparison as example
+        from pyevolve.planning.steel import comparison
         shards = int(os.environ["SHARDS"])
         if not 1 <= shards <= 256:
             sys.exit(f"shards = {shards}: GitHub allows 1 to 256 jobs per matrix")
         args = argparse.Namespace(dataset=os.environ["DATASETS"], mode="all", crossover=os.environ["CROSSOVERS"],
-                                  setup=os.environ["SETUP"], seeds=example.parse_seeds([os.environ["SEEDS"]]),
-                                  sorted_share=example.parse_sorted_shares([os.environ["SORTED_SHARES"]]),
+                                  setup=os.environ["SETUP"], seeds=comparison.parse_seeds([os.environ["SEEDS"]]),
+                                  sorted_share=comparison.parse_sorted_shares([os.environ["SORTED_SHARES"]]),
                                   max_minutes=None, plant_rules={}, costs={}, ga={}, db_frequency=10, shard=None)
-        runs = len(example.make_tasks(args))  # also checks the dataset and crossover names
+        runs = len(comparison.make_tasks(args))  # also checks the dataset and crossover names
         print(f"{runs} runs in {shards} jobs (about {runs / shards:.0f} runs each)", file=sys.stderr)
         print("shards=" + json.dumps(list(range(1, shards + 1))))
         PY
