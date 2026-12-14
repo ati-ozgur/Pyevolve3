@@ -29,7 +29,11 @@ heatIGX differs from heat in two steps, the sequence of the rest (the orders or 
 All four heat crossovers draw the same random numbers, so for the same seed they copy the same run; heatIGX, heatChain and heatInsert get the distance matrix of their mode.
 
 The distance-aware crossovers (`DISTANCE_AWARE_CROSSOVERS`: GX, IGX, SCX, CSOX, SRX, CSRX, DPX, UHX, EAX, GPX2) get the campaign model's `distance_matrix`: its transition penalties plus the expected cost of a carbon change (`carbon_change_pair_cost`: the carbon change penalty plus half a heat of waste, 1500 with the defaults) between orders of different carbon content (``--ga carbon_aware_distances=0`` leaves the carbon penalty out, as up to version 0.8), order-to-order in order mode, slab-to-slab (looked up through each slab's order) in direct mode.
-Each combination runs for every seed and both GA setups of example 13 (`sorted start`: a share of sorted individuals, the GA's default linear ranking selection; `random start`: tournament selection); ``--ga`` sets the GA as ``key=value`` pairs: ``generations`` (1000), ``population_size`` (80), ``mutation_rate`` (0.5), ``carbon_aware_distances`` (1, see above), ``sorted_share`` (0.2), ``sorted_crossover_rate`` (0.5), ``random_crossover_rate`` (0.9) and ``tournament_pool`` (3).
+Each combination runs for every seed and the GA setups of example 13 (`sorted start`: a share of sorted individuals, the GA's default linear ranking selection; `random start`: tournament selection); ``--ga`` sets the GA as ``key=value`` pairs: ``generations`` (1000), ``population_size`` (80), ``mutation_rate`` (0.5), ``carbon_aware_distances`` (1, see above), ``sorted_crossover_rate`` (0.5), ``random_crossover_rate`` (0.9) and ``tournament_pool`` (3).
+The sorted start runs once per share of sorted individuals in the initial population (``--sorted-share``, default ``0.2 0.5 1``), and every share is a GA setup of its own, ``sorted start 20%``, ``sorted start 50%`` and ``sorted start 100%`` (column ``setup``; the share alone in the column ``sorted_share``, 0 for the random start).
+With a share of 1 every individual starts sorted: they differ only in the order of the heat-key groups (carbon content or grade) and of ties inside a group, so the start has little diversity on purpose.
+``--setup sorted`` or ``--setup random`` runs one setup only.
+Up to v4 the share was the ``--ga`` key ``sorted_share`` (0.2); results files of that version are read as the setup ``sorted start 20%``, so they resume and compare with the new runs.
 The mutator of every run is ISM, the standard insertion mutation `G1DListMutatorInsertion`, applied to the runs of one order by `make_run_mutator`: it moves one order (or one piece of a split order) between two others and never splits an order.
 Up to version 0.8 the ``--ga`` keys ``block_move_mutator``, ``heat_mutator`` and ``insertion_mutator`` chose other mutators (`make_block_move_mutator`, `make_heat_mutator`, single-slab `G1DListMutatorInsertion`); they are gone, so results files that hold them cannot be resumed.
 
@@ -46,8 +50,8 @@ It is meant to run in the cloud: the GitHub Actions workflow `.github/workflows/
 **Critical difference comparisons** (`pyevolve.cd_diagram`, Demšar 2006).
 Every dataset (instance) is one problem: the GA seeds are repeated runs on the same instance, not independent problems, so the costs of the seeds of an algorithm on a dataset are first combined (``--cd-aggregate``: ``mean``, the default, or ``median``), then the algorithms are ranked by that cost within each dataset and the average ranks tested (Friedman test, Nemenyi critical difference).
 The number of problems N is the number of datasets, whatever the number of seeds.
-The GA setup and the mode belong to the algorithm, not to the problem: there is one comparison per GA setup and mode, whose algorithms are the crossovers (``heat``, ``PMX``, ...), and one overall comparison, whose algorithms are setup + mode + crossover (``sorted start, order heat``, ...).
-Each table gives N and k (the number of algorithms) and lists the average ranks with letters for the groups that are not significantly different; ``--cd-diagram FILE`` also draws every diagram (needs matplotlib; the file extension sets the format, ``cd.png`` gives ``cd_sorted_start_order.png``, ..., ``cd_overall.png``) and ``--alpha`` sets the significance level (0.05).
+The GA setup and the mode belong to the algorithm, not to the problem: there is one comparison per GA setup and mode, whose algorithms are the crossovers (``heat``, ``PMX``, ...), and one overall comparison, whose algorithms are setup + mode + crossover (``sorted start 20%, order heat``, ...).
+Each table gives N and k (the number of algorithms) and lists the average ranks with letters for the groups that are not significantly different; ``--cd-diagram FILE`` also draws every diagram (needs matplotlib; the file extension sets the format, ``cd.png`` gives ``cd_sorted_start_20pct_order.png``, ..., ``cd_overall.png``) and ``--alpha`` sets the significance level (0.05).
 An algorithm missing from some dataset (e.g. a failed job) is left out of the comparison, and the report says so.
 
 **Pairwise tests per dataset** (for a confirmation run with many seeds; `pyevolve.statistical_tests`).
@@ -60,7 +64,7 @@ Run it locally with a selection, e.g.::
     python examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py --dataset 80 --mode order --crossover OX \\
         --ga "generations=100" --seeds 1
 
-Without arguments it runs the whole article comparison (52,800 runs) and prints the table at the end.
+Without arguments it runs the whole article comparison (105,600 runs: 40 datasets x 4 GA setups x 2 modes x 11 crossovers x 30 seeds) and prints the table at the end.
 
 **External datasets (a side experiment).**
 ``--dataset torres2024`` selects the four Nucor instances A-D of Torres et al. (2024), ``torres2024_small`` their nine small instances, and ``torres2024_A`` etc. single ones (`pyevolve.planning.steel.external`).
@@ -91,15 +95,15 @@ It works with ``--report`` too::
 
 **GA graphs with pyevolve_graph.**
 ``--db FILE`` records every run with ``DBAdapters.DBSQLite`` (statistics and population every ``--db-frequency`` generations, default 10) into one SQLite file, which the ``pyevolve_graph`` tool plots.
-A run's identify is ``<setup>_<mode>_<crossover>@<dataset>#<seed>``, with the dataset's short name (``csp_80orders``, ``synthetic_1day_seed1``, ...), e.g. ``sorted_start_direct_heat@csp_80orders#1`` (also stored in the CSV column ``identify``); ``pyevolve_graph --cd`` so treats every dataset as one problem and averages the seeds, like the overall comparison of the report.
+A run's identify is ``<setup>_<mode>_<crossover>@<dataset>#<seed>``, with the dataset's short name (``csp_80orders``, ``synthetic_1day_seed1``, ...), e.g. ``sorted_start_20pct_direct_heat@csp_80orders#1`` (also stored in the CSV column ``identify``); ``pyevolve_graph --cd`` so treats every dataset as one problem and averages the seeds, like the overall comparison of the report.
 For example::
 
     python examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py --dataset 80 --mode direct --crossover heat \
         --ga "generations=200" --seeds 1 --db steel.db
-    pyevolve_graph -f steel.db -m -i sorted_start_direct_heat@csp_80orders#1 --stats-raw  # best/average/worst cost
-    pyevolve_graph -f steel.db -m -i sorted_start_direct_heat@csp_80orders#1 --hm-raw     # population heat map
+    pyevolve_graph -f steel.db -m -i sorted_start_20pct_direct_heat@csp_80orders#1 --stats-raw  # best/average/worst cost
+    pyevolve_graph -f steel.db -m -i sorted_start_20pct_direct_heat@csp_80orders#1 --hm-raw     # population heat map
     pyevolve_graph -f steel.db -m --compare-raw \
-        -i sorted_start_direct_heat@csp_80orders#1,sorted_start_order_ERX@csp_80orders#1  # compare (up to 6)
+        -i sorted_start_20pct_direct_heat@csp_80orders#1,sorted_start_20pct_order_ERX@csp_80orders#1  # compare (up to 6)
     pyevolve_graph -f steel.db -m --cd  # CD diagram
 
 The runs write separate database files that are merged into ``FILE`` as they finish, so parallel workers never share a database; ``--merge-db TARGET SOURCE...`` merges such files (e.g. the databases of the GitHub Actions jobs).
@@ -170,19 +174,48 @@ COST_DEFAULTS = {"coffin_violation_penalty": COFFIN_VIOLATION_PENALTY, "roll_cha
 #: settings that may be ``none``
 OPTIONAL_SETTINGS = {"warmup_length", "carbon_change_penalty"}
 #: ``--ga`` keys and defaults (the search: run length, population, operator rates, the two setups)
-GA_DEFAULTS = {"generations": 1000, "population_size": 80, "mutation_rate": 0.5, "sorted_share": 0.2,
+GA_DEFAULTS = {"generations": 1000, "population_size": 80, "mutation_rate": 0.5,
                "sorted_crossover_rate": 0.5, "random_crossover_rate": 0.9, "tournament_pool": 3,
                "carbon_aware_distances": 1}
 #: settings that must be whole numbers
 INTEGER_SETTINGS = {"generations", "population_size", "tournament_pool", "warmup_length", "carbon_aware_distances"}
 SETUPS = ["sorted start", "random start"]
+#: ``--sorted-share`` default: the shares of sorted individuals of the sorted start, one GA setup each (v4: 0.2 only)
+SORTED_SHARES = [0.2, 0.5, 1.0]
+#: the share of the v4 runs, whose rows have no ``sorted_share`` column (it was the ``--ga`` key ``sorted_share``)
+V4_SORTED_SHARE = 0.2
 
 
-def make_setup(name, ga):
-    """Return the GA setup ``name`` (initial population, selection, crossover rate) for the ``--ga`` settings."""
-    if name == "sorted start":
+def setup_label(setup, sorted_share):
+    """The GA setup as written in the ``setup`` column: ``"sorted start 20%"`` (one setup per share), ``"random start"``."""  # noqa: E501
+    return f"{setup} {sorted_share * 100:g}%" if setup == "sorted start" else setup
+
+
+def parse_sorted_shares(items):
+    """``["0.2", "0.5,1"]`` -> ``[0.2, 0.5, 1.0]``: the ``--sorted-share`` values, each above 0 and at most 1."""
+    shares = []
+    for item in " ".join(items).replace(",", " ").split():
+        try:
+            share = float(item)
+        except ValueError:
+            raise SystemExit(f"--sorted-share: {item!r} is not a number") from None
+        if not 0 < share <= 1:
+            raise SystemExit(f"--sorted-share: {item!r} must be above 0 and at most 1")
+        if share not in shares:
+            shares.append(share)
+    if not shares:
+        raise SystemExit("--sorted-share: no share given")
+    return shares
+
+
+def make_setup(name, ga, sorted_share=V4_SORTED_SHARE):
+    """Return the GA setup ``name`` (initial population, selection, crossover rate) for the ``--ga`` settings.
+
+    ``name`` is ``"random start"`` or a sorted start (``"sorted start"``, ``"sorted start 50%"``), whose share of sorted individuals is ``sorted_share``.
+    """  # noqa: E501
+    if name.startswith("sorted start"):
         # selector None: the GA default (linear ranking)
-        return {"sorted_share": ga["sorted_share"], "selector": None, "tournament_pool": None,
+        return {"sorted_share": sorted_share, "selector": None, "tournament_pool": None,
                 "crossover_rate": ga["sorted_crossover_rate"]}
     return {"sorted_share": 0.0, "selector": GTournamentSelectorAlternative, "tournament_pool": ga["tournament_pool"],
             "crossover_rate": ga["random_crossover_rate"]}
@@ -191,7 +224,7 @@ def make_setup(name, ga):
 MODES = ["direct", "order"]
 CSV_FIELDS = ["dataset", "slabs", "setup", "mode", "crossover", "seed", "cost", "violations", "splits", "campaigns",
               "heats", "heat_waste", "carbon_changes", "generations", "target_generations", "seconds", "max_minutes",
-              "stop_reason", "plant_rules", "costs", "ga", "identify", "sequence", "data_source"]
+              "stop_reason", "plant_rules", "costs", "ga", "identify", "sequence", "data_source", "sorted_share"]
 #: columns that must be equal in every row of a results file (a resumed run must use the same settings)
 SETTING_FIELDS = ["plant_rules", "costs", "ga", "max_minutes", "data_source"]
 DEFAULT_CSV = "steel_crossover_comparison.csv"
@@ -450,19 +483,31 @@ def select_crossovers(text):
     return selected
 
 
+def selected_setups(args):
+    """The selected GA setups as ``[(setup label, sorted share), ...]``: a sorted start per ``--sorted-share`` value, the random start with share 0."""  # noqa: E501
+    shares = getattr(args, "sorted_share", None) or SORTED_SHARES
+    setups = []
+    for setup in select(SETUPS, args.setup, "setup"):
+        if setup == "sorted start":
+            setups.extend((setup_label(setup, share), share) for share in shares)
+        else:
+            setups.append((setup, 0.0))
+    return setups
+
+
 def combinations(args):
-    """Yield the selected ``(dataset, setup, mode, crossover)`` combinations."""
+    """Yield the selected ``(dataset, setup label, sorted share, mode, crossover)`` combinations."""
     datasets = select_datasets(args.dataset)
     modes = select(MODES, args.mode, "mode")
     crossovers = select_crossovers(args.crossover)
-    setups = select(SETUPS, args.setup, "setup")
+    setups = selected_setups(args)
     for dataset in datasets:
-        for setup_name in setups:
+        for setup_name, share in setups:
             for mode in modes:
                 for name in crossovers:
                     if mode == "direct" and name in ORDER_ONLY_CROSSOVERS:
                         continue
-                    yield dataset, setup_name, mode, name
+                    yield dataset, setup_name, share, mode, name
 
 
 #: (dataset, plant rules, costs, carbon-aware distances) -> [campaign model, order matrix, slab matrix or None], per
@@ -494,7 +539,7 @@ def run_task(task):
               "mutation_rate": ga["mutation_rate"], "max_seconds": task["max_seconds"],
               "order_matrix": order_matrix, "slab_matrix": slab_matrix, "db_adapter": db_adapter}
     result, sequence, reached, seconds = evolve(model, CROSSOVERS[task["crossover"]], task["mode"],
-                                                make_setup(task["setup"], ga), budget)
+                                                make_setup(task["setup"], ga, task["sorted_share"]), budget)
     return {
         "dataset": task["dataset"], "slabs": len(model.slab_orders.slabs), "setup": task["setup"],
         "mode": task["mode"], "crossover": task["crossover"], "seed": task["seed"], "cost": result.total,
@@ -508,6 +553,7 @@ def run_task(task):
         "costs": costs, "ga": format_settings(ga), "identify": identify,
         "sequence": " ".join(map(str, sequence)),  # the best slab order, for the coffin figures (--coffin-dir)
         "data_source": data_source(task["dataset"], hardness),
+        "sorted_share": f"{task['sorted_share']:g}",
     }
 
 
@@ -522,11 +568,11 @@ def dataset_label(dataset):
 
 
 def run_identify(mode, crossover, dataset, setup, seed):
-    """The DB identify of a run, ``"<setup>_<mode>_<crossover>@<dataset>#<seed>"`` (:func:`dataset_label`), e.g. ``sorted_start_direct_heat@csp_80orders#1``.
+    """The DB identify of a run, ``"<setup>_<mode>_<crossover>@<dataset>#<seed>"`` (:func:`dataset_label`, ``%`` as ``pct``), e.g. ``sorted_start_20pct_direct_heat@csp_80orders#1``.
 
     It is the ``algorithm@problem#run`` form that ``pyevolve_graph --cd`` reads: one problem per dataset (the seeds are runs, averaged per dataset) and one algorithm per GA setup, mode and crossover, like the report's overall CD comparison.
     """  # noqa: E501
-    return f"{setup.replace(' ', '_')}_{mode}_{crossover}@{dataset_label(dataset)}#{seed}"
+    return f"{setup.replace(' ', '_').replace('%', 'pct')}_{mode}_{crossover}@{dataset_label(dataset)}#{seed}"
 
 
 def run_key(row):
@@ -592,9 +638,10 @@ def make_tasks(args, parts_directory=None):
     With ``args.shard = (k, n)`` only every ``n``-th task from the ``k``-th on (1-based): the ``n`` shards split the runs into parts of nearly equal size and mixed datasets and crossovers, for parallel jobs.
     """  # noqa: E501
     tasks = []
-    for dataset, setup_name, mode, name in combinations(args):
+    for dataset, setup_name, share, mode, name in combinations(args):
         for seed in args.seeds:
-            tasks.append({"dataset": dataset, "setup": setup_name, "mode": mode, "crossover": name, "seed": seed,
+            tasks.append({"dataset": dataset, "setup": setup_name, "sorted_share": share, "mode": mode,
+                          "crossover": name, "seed": seed,
                           "max_seconds": None if args.max_minutes is None else args.max_minutes * 60,
                           "max_minutes": format_minutes(args.max_minutes), "plant_rules": args.plant_rules,
                           "costs": args.costs, "ga": args.ga, "db_part": None, "db_frequency": args.db_frequency,
@@ -691,7 +738,7 @@ def read_finished_rows(path):
     """Return the complete rows of the results file ``path`` (``[]`` if it does not exist), one per run.
 
     A row cut off by an interruption is dropped, so that run is done again; a file with other columns (written by another version of this example) is an error.
-    A file without the last column, ``data_source`` (written before it existed, e.g. the v4 runs), holds bundled datasets: its rows get :data:`BUNDLED_SOURCE`.
+    A file without the last columns ``data_source`` and ``sorted_share`` (written before they existed, e.g. the v4 runs) is read in the current form (:func:`upgrade_row`).
     """  # noqa: E501
     if not os.path.exists(path) or os.path.getsize(path) == 0:
         return []
@@ -702,19 +749,41 @@ def read_finished_rows(path):
     reader = csv.DictReader(io.StringIO(text, newline=""))
     if reader.fieldnames is None:
         return []
-    missing_source = reader.fieldnames == CSV_FIELDS[:-1]
-    if reader.fieldnames != CSV_FIELDS and not missing_source:
+    if reader.fieldnames not in (CSV_FIELDS, CSV_FIELDS[:-1], CSV_FIELDS[:-2]):
         raise SystemExit(f"{path} has other columns than this version of the example writes, so the runs "
                          "cannot be resumed; use --fresh to start over or another --csv file")
     rows, seen = [], set()
     for row in reader:
-        if None in row or None in row.values() or run_key(row) in seen:
-            continue  # malformed or a duplicate
+        if None in row or None in row.values():
+            continue  # malformed
+        row = upgrade_row(row)
+        if run_key(row) in seen:
+            continue  # a duplicate
         seen.add(run_key(row))
-        if missing_source:
-            row["data_source"] = BUNDLED_SOURCE
         rows.append(row)
     return rows
+
+
+def upgrade_row(row):
+    """A row of an older results file in the current form (rows of the current form are returned unchanged).
+
+    - no ``data_source`` (written before it existed, e.g. the v4 runs): the bundled datasets, :data:`BUNDLED_SOURCE`
+    - no ``sorted_share`` (up to v4, the share was the ``--ga`` key ``sorted_share``): the key leaves the ``ga`` column for the ``sorted_share`` column, the random start gets 0 and the sorted start's ``setup`` its share (``"sorted start 20%"``), so the v4 runs resume and compare as the 20% setup
+    """  # noqa: E501
+    if row.get("sorted_share") not in (None, ""):
+        return row
+    row = dict(row)
+    row["data_source"] = row.get("data_source") or BUNDLED_SOURCE
+    items = (row.get("ga") or "").split()
+    share = next((float(item.partition("=")[2]) for item in items if item.startswith("sorted_share=")),
+                 V4_SORTED_SHARE)
+    row["ga"] = " ".join(item for item in items if not item.startswith("sorted_share="))
+    if row["setup"] == "sorted start":
+        row["setup"] = setup_label("sorted start", share)
+    else:
+        share = 0.0
+    row["sorted_share"] = f"{share:g}"
+    return row
 
 
 def check_settings(rows, args):
@@ -741,10 +810,11 @@ def write_csv(path, rows):
 
 
 def read_csv_rows(paths):
+    """The rows of the results files ``paths``, older ones in the current form (:func:`upgrade_row`)."""
     rows = []
     for path in paths:
         with open(path, newline="") as csv_file:
-            rows.extend(csv.DictReader(csv_file))
+            rows.extend(upgrade_row(row) for row in csv.DictReader(csv_file))
     return rows
 
 
@@ -780,7 +850,7 @@ def summarize(rows):
 
 
 def scenario_name(scenario):
-    """``(slabs, dataset label, setup)`` -> ``"synthetic_1day_seed1 (500 slabs), sorted start"``."""
+    """``(slabs, dataset label, setup)`` -> ``"synthetic_1day_seed1 (500 slabs), sorted start 20%"``."""
     slabs, label, setup = scenario
     return f"{label} ({slabs} slabs), {setup}"
 
@@ -838,8 +908,8 @@ CD_AGGREGATES = ["mean", "median"]
 CDComparison = namedtuple("CDComparison", ["title", "name", "result", "left_out", "seeds"])
 CDComparison.__doc__ = """One critical difference comparison of :func:`cd_comparisons`.
 
-- `title`: e.g. ``"sorted start, order mode"`` or ``"overall"``
-- `name`: the same for file names, e.g. ``"sorted_start_order"``
+- `title`: e.g. ``"sorted start 20%, order mode"`` or ``"overall"``
+- `name`: the same for file names, e.g. ``"sorted_start_20pct_order"``
 - `result`: the ``cd_diagram.CDResult`` (``None`` when fewer than two algorithms or datasets remain)
 - `left_out`: the algorithms without a score on every dataset
 - `seeds`: ``(fewest, most)`` seeds behind one score
@@ -870,7 +940,7 @@ def cd_comparisons(rows, alpha=0.05, aggregate="mean"):
     The GA setup (sorted / random start) and the mode belong to the algorithm, not to the problem:
 
     - one comparison per GA setup and mode, the algorithms being the crossovers (``"heat"``, ``"PMX"``, ...)
-    - one overall comparison, the algorithms being setup + mode + crossover (``"sorted start, order heat"``, ...)
+    - one overall comparison, the algorithms being setup + mode + crossover (``"sorted start 20%, order heat"``, ...)
 
     Algorithms without a cost on every dataset are left out.
     Returns a list of :class:`CDComparison`.
@@ -890,7 +960,7 @@ def cd_comparisons(rows, alpha=0.05, aggregate="mean"):
 
 
 def cd_image_name(filename, comparison):
-    """``cd.png`` + the comparison ``sorted_start_order`` -> ``cd_sorted_start_order.png``."""
+    """``cd.png`` + the comparison ``sorted_start_order`` -> ``cd_sorted_start_20pct_order.png``."""
     stem, extension = os.path.splitext(filename)
     return f"{stem}_{comparison.name}{extension}"
 
@@ -1051,8 +1121,8 @@ def print_stop_reasons(rows, out=sys.stdout):
 
 
 def _file_part(text):
-    """``"sorted start"`` -> ``"sorted_start"`` (safe in file names)."""
-    return re.sub(r"[^A-Za-z0-9_.-]+", "_", text)
+    """``"sorted start 20%"`` -> ``"sorted_start_20pct"`` (safe in file names)."""
+    return re.sub(r"[^A-Za-z0-9_.-]+", "_", text.replace("%", "pct"))
 
 
 def draw_coffins(rows, directory, color_by="carbon", y="slab", out=sys.stdout):
@@ -1202,6 +1272,10 @@ def build_parser():
                         help="only print the crossovers selected by --crossover as a JSON list (used by the GitHub "
                              "Actions workflow)")
     parser.add_argument("--setup", default="all", help=f"one of {SETUPS} or all")
+    parser.add_argument("--sorted-share", nargs="+", default=[" ".join(f"{share:g}" for share in SORTED_SHARES)],
+                        help="shares of sorted individuals in the initial population of the sorted start, one GA "
+                             "setup each (\"sorted start 20%%\", ...; above 0, at most 1; default "
+                             f"{' '.join(f'{share:g}' for share in SORTED_SHARES)})")
     parser.add_argument("--seeds", nargs="+", default=["1-30"],
                         help="GA seeds and ranges of seeds, e.g. 1-10 or 1 2 3 (default 1-30)")
     parser.add_argument("--max-minutes", type=parse_minutes, default=None,
@@ -1259,8 +1333,11 @@ def main(argv=None):
     args = parser.parse_args(argv)
     args.plant_rules = parse_settings(args.plant_rules, PLANT_RULE_DEFAULTS, "plant-rules")
     args.costs = parse_settings(args.costs, COST_DEFAULTS, "costs")
+    if "sorted_share" in args.ga:
+        parser.error("--ga: sorted_share is now --sorted-share (several shares, one GA setup each)")
     args.ga = parse_settings(args.ga, GA_DEFAULTS, "ga")
     args.seeds = parse_seeds(args.seeds)
+    args.sorted_share = parse_sorted_shares(args.sorted_share)
 
     if not 0 < args.alpha < 1:
         parser.error("--alpha must be between 0 and 1")

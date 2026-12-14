@@ -641,7 +641,11 @@ heatIGX differs from heat in two steps, the sequence of the rest (the orders or 
 All four heat crossovers draw the same random numbers, so for the same seed they copy the same run; heatIGX, heatChain and heatInsert get the distance matrix of their mode.
 
 The distance-aware crossovers (`DISTANCE_AWARE_CROSSOVERS`: GX, IGX, SCX, CSOX, SRX, CSRX, DPX, UHX, EAX, GPX2) get the campaign model's `distance_matrix`: its transition penalties plus the expected cost of a carbon change (`carbon_change_pair_cost`: the carbon change penalty plus half a heat of waste, 1500 with the defaults) between orders of different carbon content (``--ga carbon_aware_distances=0`` leaves the carbon penalty out, as up to version 0.8), order-to-order in order mode, slab-to-slab (looked up through each slab's order) in direct mode.
-Each combination runs for every seed and both GA setups of example 13 (`sorted start`: a share of sorted individuals, the GA's default linear ranking selection; `random start`: tournament selection); ``--ga`` sets the GA as ``key=value`` pairs: ``generations`` (1000), ``population_size`` (80), ``mutation_rate`` (0.5), ``carbon_aware_distances`` (1, see above), ``sorted_share`` (0.2), ``sorted_crossover_rate`` (0.5), ``random_crossover_rate`` (0.9) and ``tournament_pool`` (3).
+Each combination runs for every seed and the GA setups of example 13 (`sorted start`: a share of sorted individuals, the GA's default linear ranking selection; `random start`: tournament selection); ``--ga`` sets the GA as ``key=value`` pairs: ``generations`` (1000), ``population_size`` (80), ``mutation_rate`` (0.5), ``carbon_aware_distances`` (1, see above), ``sorted_crossover_rate`` (0.5), ``random_crossover_rate`` (0.9) and ``tournament_pool`` (3).
+The sorted start runs once per share of sorted individuals in the initial population (``--sorted-share``, default ``0.2 0.5 1``), and every share is a GA setup of its own, ``sorted start 20%``, ``sorted start 50%`` and ``sorted start 100%`` (column ``setup``; the share alone in the column ``sorted_share``, 0 for the random start).
+With a share of 1 every individual starts sorted: they differ only in the order of the heat-key groups (carbon content or grade) and of ties inside a group, so the start has little diversity on purpose.
+``--setup sorted`` or ``--setup random`` runs one setup only.
+Up to v4 the share was the ``--ga`` key ``sorted_share`` (0.2); results files of that version are read as the setup ``sorted start 20%``, so they resume and compare with the new runs.
 The mutator of every run is ISM, the standard insertion mutation `G1DListMutatorInsertion`, applied to the runs of one order by `make_run_mutator`: it moves one order (or one piece of a split order) between two others and never splits an order.
 Up to version 0.8 the ``--ga`` keys ``block_move_mutator``, ``heat_mutator`` and ``insertion_mutator`` chose other mutators (`make_block_move_mutator`, `make_heat_mutator`, single-slab `G1DListMutatorInsertion`); they are gone, so results files that hold them cannot be resumed.
 
@@ -658,8 +662,8 @@ It is meant to run in the cloud: the GitHub Actions workflow `.github/workflows/
 **Critical difference comparisons** (`pyevolve.cd_diagram`, Demšar 2006).
 Every dataset (instance) is one problem: the GA seeds are repeated runs on the same instance, not independent problems, so the costs of the seeds of an algorithm on a dataset are first combined (``--cd-aggregate``: ``mean``, the default, or ``median``), then the algorithms are ranked by that cost within each dataset and the average ranks tested (Friedman test, Nemenyi critical difference).
 The number of problems N is the number of datasets, whatever the number of seeds.
-The GA setup and the mode belong to the algorithm, not to the problem: there is one comparison per GA setup and mode, whose algorithms are the crossovers (``heat``, ``PMX``, ...), and one overall comparison, whose algorithms are setup + mode + crossover (``sorted start, order heat``, ...).
-Each table gives N and k (the number of algorithms) and lists the average ranks with letters for the groups that are not significantly different; ``--cd-diagram FILE`` also draws every diagram (needs matplotlib; the file extension sets the format, ``cd.png`` gives ``cd_sorted_start_order.png``, ..., ``cd_overall.png``) and ``--alpha`` sets the significance level (0.05).
+The GA setup and the mode belong to the algorithm, not to the problem: there is one comparison per GA setup and mode, whose algorithms are the crossovers (``heat``, ``PMX``, ...), and one overall comparison, whose algorithms are setup + mode + crossover (``sorted start 20%, order heat``, ...).
+Each table gives N and k (the number of algorithms) and lists the average ranks with letters for the groups that are not significantly different; ``--cd-diagram FILE`` also draws every diagram (needs matplotlib; the file extension sets the format, ``cd.png`` gives ``cd_sorted_start_20pct_order.png``, ..., ``cd_overall.png``) and ``--alpha`` sets the significance level (0.05).
 An algorithm missing from some dataset (e.g. a failed job) is left out of the comparison, and the report says so.
 
 **Pairwise tests per dataset** (for a confirmation run with many seeds; `pyevolve.statistical_tests`).
@@ -672,7 +676,7 @@ Run it locally with a selection, e.g.::
     python examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py --dataset 80 --mode order --crossover OX \
         --ga "generations=100" --seeds 1
 
-Without arguments it runs the whole article comparison (52,800 runs) and prints the table at the end.
+Without arguments it runs the whole article comparison (105,600 runs: 40 datasets x 4 GA setups x 2 modes x 11 crossovers x 30 seeds) and prints the table at the end.
 
 **External datasets (a side experiment).**
 ``--dataset torres2024`` selects the four Nucor instances A-D of Torres et al. (2024), ``torres2024_small`` their nine small instances, and ``torres2024_A`` etc. single ones (`pyevolve.planning.steel.external`).
@@ -703,13 +707,13 @@ It works with ``--report`` too::
 
 **GA graphs with pyevolve_graph.**
 ``--db FILE`` records every run with ``DBAdapters.DBSQLite`` (statistics and population every ``--db-frequency`` generations, default 10) into one SQLite file, which the ``pyevolve_graph`` tool plots.
-A run's identify is ``<setup>_<mode>_<crossover>@<dataset>#<seed>``, with the dataset's short name (``csp_80orders``, ``synthetic_1day_seed1``, ...), e.g. ``sorted_start_direct_heat@csp_80orders#1`` (also stored in the CSV column ``identify``); ``pyevolve_graph --cd`` so treats every dataset as one problem and averages the seeds, like the overall comparison of the report.
+A run's identify is ``<setup>_<mode>_<crossover>@<dataset>#<seed>``, with the dataset's short name (``csp_80orders``, ``synthetic_1day_seed1``, ...), e.g. ``sorted_start_20pct_direct_heat@csp_80orders#1`` (also stored in the CSV column ``identify``); ``pyevolve_graph --cd`` so treats every dataset as one problem and averages the seeds, like the overall comparison of the report.
 For example::
 
     python examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py --dataset 80 --mode direct --crossover heat         --ga "generations=200" --seeds 1 --db steel.db
-    pyevolve_graph -f steel.db -m -i sorted_start_direct_heat@csp_80orders#1 --stats-raw  # best/average/worst cost
-    pyevolve_graph -f steel.db -m -i sorted_start_direct_heat@csp_80orders#1 --hm-raw     # population heat map
-    pyevolve_graph -f steel.db -m --compare-raw         -i sorted_start_direct_heat@csp_80orders#1,sorted_start_order_ERX@csp_80orders#1  # compare (up to 6)
+    pyevolve_graph -f steel.db -m -i sorted_start_20pct_direct_heat@csp_80orders#1 --stats-raw  # best/average/worst cost
+    pyevolve_graph -f steel.db -m -i sorted_start_20pct_direct_heat@csp_80orders#1 --hm-raw     # population heat map
+    pyevolve_graph -f steel.db -m --compare-raw         -i sorted_start_20pct_direct_heat@csp_80orders#1,sorted_start_20pct_order_ERX@csp_80orders#1  # compare (up to 6)
     pyevolve_graph -f steel.db -m --cd  # CD diagram
 
 The runs write separate database files that are merged into ``FILE`` as they finish, so parallel workers never share a database; ``--merge-db TARGET SOURCE...`` merges such files (e.g. the databases of the GitHub Actions jobs).

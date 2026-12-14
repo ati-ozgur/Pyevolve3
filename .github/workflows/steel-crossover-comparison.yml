@@ -2,7 +2,9 @@
 # ("article", the default: the no-crossover baseline none, the heat crossover heat and the 9 crossovers of GA studies of
 # hot rolling mills, PMX OX CutCrossfill TPX POS CX OX2 MPX EPMX; "all": every crossover of the example), applied
 # directly and wrapped by make_order_crossover (heat: its direct and order versions), on the datasets of the datasets
-# input ("article": the 38 generated article datasets and the 2 csp datasets), every seed and both GA setups.
+# input ("article": the 38 generated article datasets and the 2 csp datasets), every seed and the GA setups of the
+# setup input: the random start and a sorted start per value of the sorted_shares input ("0.2 0.5 1": sorted start
+# 20%, 50% and 100%; the CSV keeps the setup in the setup column and the share in the sorted_share column).
 # The mutator is always ISM on the runs of one order (make_run_mutator).
 # The selected runs are split into the number of the shards input of nearly equal parts (--shard K/N: every N-th run,
 # so every job gets a mix of datasets and crossovers), one job per part (GitHub allows at most 256 jobs per matrix).
@@ -22,7 +24,7 @@
 # The report stops if the runs were made with different plant rules, costs or GA settings (not comparable).
 # With db_frequency > 0 every run is also recorded with DBAdapters.DBSQLite (one database per job, merged by the report
 # job into steel.db, artifact steel-crossover-comparison-db) for the pyevolve_graph tool, e.g.
-#   pyevolve_graph -f steel.db -m -i sorted_start_direct_heat@csp_80orders#1 --stats-raw
+#   pyevolve_graph -f steel.db -m -i sorted_start_20pct_direct_heat@csp_80orders#1 --stats-raw
 # External datasets: datasets "torres2024" (instances A-D of Torres et al. 2024), "torres2024_small" (small1-9) or
 # "wroks" (the 9 WRoKS-SMC instances of Wu et al. 2026: ROLL, DAY and the 7 days of WEEK) are downloaded by the run and
 # report jobs from the authors' repositories at the pinned commits (checksums checked, the files kept in the Actions
@@ -50,6 +52,14 @@ on:
       crossovers:
         description: "Crossovers: article (none heat PMX OX CutCrossfill TPX POS CX OX2 MPX EPMX), all, or names separated by spaces or commas (none = no-crossover baseline, heat = heat-aware; every crossover in both modes)"
         default: "article"
+      setup:
+        description: "GA setups: all, sorted start (one setup per sorted share) or random start"
+        type: choice
+        default: "all"
+        options: ["all", "sorted start", "random start"]
+      sorted_shares:
+        description: "Shares of sorted individuals in the initial population of the sorted start, one GA setup each (sorted start 20%, ...)"
+        default: "0.2 0.5 1"
       max_minutes:
         description: "Time cap per run in minutes, or none (every run stops only after its generations)"
         default: "none"
@@ -71,8 +81,8 @@ on:
         description: "Plant rules, key=value pairs: max_weight (t per campaign), heat_size (t), warmup_length (slabs or none)"
         default: "max_weight=2000 heat_size=200 warmup_length=5"
       ga:
-        description: "GA, key=value pairs: generations, population_size, mutation_rate, sorted_share, sorted_crossover_rate, random_crossover_rate, tournament_pool"
-        default: "generations=1000 population_size=80 mutation_rate=0.5 sorted_share=0.2 sorted_crossover_rate=0.5 random_crossover_rate=0.9 tournament_pool=3"
+        description: "GA, key=value pairs: generations, population_size, mutation_rate, sorted_crossover_rate, random_crossover_rate, tournament_pool (the sorted share: sorted_shares)"
+        default: "generations=1000 population_size=80 mutation_rate=0.5 sorted_crossover_rate=0.5 random_crossover_rate=0.9 tournament_pool=3"
       db_frequency:
         description: "Record every run for pyevolve_graph: statistics and population every N generations (0 = no database)"
         default: "0"
@@ -111,6 +121,8 @@ jobs:
         CROSSOVERS: ${{ inputs.crossovers }}
         SEEDS: ${{ inputs.seeds }}
         SHARDS: ${{ inputs.shards }}
+        SETUP: ${{ inputs.setup }}
+        SORTED_SHARES: ${{ inputs.sorted_shares }}
       run: |
         python - >> "$GITHUB_OUTPUT" <<'PY'
         import argparse, json, os, sys
@@ -120,8 +132,9 @@ jobs:
         if not 1 <= shards <= 256:
             sys.exit(f"shards = {shards}: GitHub allows 1 to 256 jobs per matrix")
         args = argparse.Namespace(dataset=os.environ["DATASETS"], mode="all", crossover=os.environ["CROSSOVERS"],
-                                  setup="all", seeds=example.parse_seeds([os.environ["SEEDS"]]), max_minutes=None,
-                                  plant_rules={}, costs={}, ga={}, db_frequency=10, shard=None)
+                                  setup=os.environ["SETUP"], seeds=example.parse_seeds([os.environ["SEEDS"]]),
+                                  sorted_share=example.parse_sorted_shares([os.environ["SORTED_SHARES"]]),
+                                  max_minutes=None, plant_rules={}, costs={}, ga={}, db_frequency=10, shard=None)
         runs = len(example.make_tasks(args))  # also checks the dataset and crossover names
         print(f"{runs} runs in {shards} jobs (about {runs / shards:.0f} runs each)", file=sys.stderr)
         print("shards=" + json.dumps(list(range(1, shards + 1))))
@@ -177,6 +190,8 @@ jobs:
         SEEDS: ${{ inputs.seeds }}
         MAX_MINUTES: ${{ inputs.max_minutes }}
         HARDNESS: ${{ inputs.hardness }}
+        SETUP: ${{ inputs.setup }}
+        SORTED_SHARES: ${{ inputs.sorted_shares }}
       run: |
         mkdir -p results
         name="steel-shard-${{ matrix.shard }}"
@@ -187,7 +202,8 @@ jobs:
         python examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py \
           --dataset "$DATASETS" --crossover "$CROSSOVERS" --shard "${{ matrix.shard }}/${{ inputs.shards }}" \
           --ga "$GA" --max-minutes "$MAX_MINUTES" --seeds $SEEDS --plant-rules "$PLANT_RULES" --costs "$COSTS" \
-          --hardness "$HARDNESS" --csv "results/$name.csv" "${db_options[@]}"
+          --hardness "$HARDNESS" --setup "$SETUP" --sorted-share $SORTED_SHARES --csv "results/$name.csv" \
+          "${db_options[@]}"
     - name: Upload results
       if: always()
       uses: actions/upload-artifact@v7

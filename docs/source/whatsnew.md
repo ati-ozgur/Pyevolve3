@@ -2,6 +2,12 @@
 
 What's new on the release 0.8:
 
+**Steel comparison (example 14): one GA setup per sorted share**
+
+> The sorted start runs once per share of sorted individuals in the initial population, `--sorted-share` (default `0.2 0.5 1`), and every share is a GA setup of its own (`sorted start 20%`, `sorted start 50%`, `sorted start 100%`), so the default article comparison is 105,600 runs and the CD comparisons and the report treat the shares like any other setup.
+> The share is in the new CSV column `sorted_share` (0 for the random start) and no longer a `--ga` key; results files of v4 are read as `sorted start 20%`, so they resume and compare with the new runs.
+> The GitHub Actions workflow has the new inputs `setup` and `sorted_shares`.
+
 **Comparisons with a control (Demšar 2006); the statistics split into three modules**
 
 > The new module `pyevolve.statistical_tests` holds the tests (ranks, Friedman, Nemenyi, Holm, Mann-Whitney U, Vargha-Delaney A12 and the distributions behind them) and `pyevolve.score_loaders` the loaders of results (`load_scores`, `build_score_table`, ...); `pyevolve.cd_diagram` keeps the CD diagram (`compute_cd`, `cliques`, `format_cd_report`) and re-exports every moved name, so existing code keeps working.

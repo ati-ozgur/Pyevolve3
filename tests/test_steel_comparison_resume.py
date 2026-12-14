@@ -12,7 +12,7 @@ from unittest.mock import patch
 EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "pyevolve_ex_tsp_14_steel_crossover_comparison.py"
 # a tiny comparison: 2 setups x 2 crossovers x 2 seeds of the 80-order dataset, a few generations, one process
 ARGS = ["--dataset", "80", "--mode", "order", "--crossover", "none OX", "--ga", "generations=2 population_size=10",
-        "--seeds", "1", "2", "--workers", "1"]
+        "--seeds", "1", "2", "--workers", "1", "--sorted-share", "0.2"]
 
 
 def load_example():
@@ -257,7 +257,7 @@ class SteelComparisonReportTestCase(TestCase):
             return [self.example.run_key(task) for (task,) in self.example.make_tasks(args)]
 
         everything = tasks(None)
-        self.assertEqual(len(everything), 2 * 2 * 2 * 3 * 4)  # heatIGX runs in both modes now
+        self.assertEqual(len(everything), 2 * 4 * 2 * 3 * 4)  # 4 setups: sorted start 20%, 50%, 100%, random start
         parts = [tasks(f"{shard}/5") for shard in range(1, 6)]
         self.assertEqual(sorted(key for part in parts for key in part), sorted(everything))
         self.assertLessEqual(max(map(len, parts)) - min(map(len, parts)), 1)
@@ -269,8 +269,8 @@ class SteelComparisonReportTestCase(TestCase):
         self.assertEqual(sum(name.startswith("slab_data_csp_") for name in datasets), 2)
         self.assertEqual(self.example.select_datasets("80"),
                          ["slab_data_csp_final_number_of_orders_80_piece_count_per_order_10"])
-        self.assertEqual(self.example.run_identify("order", "heat", datasets[0], "sorted start", 3),
-                         "sorted_start_order_heat@synthetic_1day_c5_o50-400_seed1#3")
+        self.assertEqual(self.example.run_identify("order", "heat", datasets[0], "sorted start 20%", 3),
+                         "sorted_start_20pct_order_heat@synthetic_1day_c5_o50-400_seed1#3")
 
 
     def test_article_defaults(self):
@@ -282,7 +282,44 @@ class SteelComparisonReportTestCase(TestCase):
         args = argparse.Namespace(dataset="article", mode="all", crossover="article", setup="all",
                                   seeds=self.example.parse_seeds(["1-30"]), max_minutes=None, plant_rules={},
                                   costs={}, ga={}, db_frequency=10, shard=None)
-        self.assertEqual(len(self.example.make_tasks(args)), 11 * 2 * 2 * 40 * 30)
+        self.assertEqual(len(self.example.make_tasks(args)), 11 * 4 * 2 * 40 * 30)  # 105,600 runs
+
+    def test_sorted_shares_are_setups(self):
+        example = self.example
+        self.assertNotIn("sorted_share", example.GA_DEFAULTS)
+        self.assertEqual(example.parse_sorted_shares(["0.2 0.5,1", "0.5"]), [0.2, 0.5, 1.0])
+        for bad in (["0"], ["1.5"], ["x"], [""]):
+            with self.assertRaises(SystemExit):
+                example.parse_sorted_shares(bad)
+        self.assertEqual(example.setup_label("sorted start", 0.2), "sorted start 20%")
+        self.assertEqual(example.setup_label("sorted start", 1.0), "sorted start 100%")
+        self.assertEqual(example.setup_label("random start", 0.0), "random start")
+
+        def setups(setup, shares=None):
+            args = argparse.Namespace(setup=setup, sorted_share=shares)
+            return example.selected_setups(args)
+
+        self.assertEqual(setups("all"), [("sorted start 20%", 0.2), ("sorted start 50%", 0.5),
+                                         ("sorted start 100%", 1.0), ("random start", 0.0)])
+        self.assertEqual(setups("sorted", [0.3]), [("sorted start 30%", 0.3)])
+        self.assertEqual(setups("random"), [("random start", 0.0)])
+        self.assertEqual(example.make_setup("sorted start 50%", example.GA_DEFAULTS, 0.5)["sorted_share"], 0.5)
+        self.assertEqual(example.make_setup("random start", example.GA_DEFAULTS, 0.0)["sorted_share"], 0.0)
+        with self.assertRaises(SystemExit):
+            example.main(["--ga", "sorted_share=0.5", "--report", "x.csv"])
+
+    def test_v4_rows_become_the_20_percent_setup(self):
+        example = self.example
+        ga = "generations=1000 population_size=80 mutation_rate=0.5 sorted_share=0.2 sorted_crossover_rate=0.5"
+        sorted_row = example.upgrade_row({"setup": "sorted start", "ga": ga})
+        random_row = example.upgrade_row({"setup": "random start", "ga": ga, "data_source": "x"})
+        self.assertEqual((sorted_row["setup"], sorted_row["sorted_share"]), ("sorted start 20%", "0.2"))
+        self.assertEqual((random_row["setup"], random_row["sorted_share"]), ("random start", "0"))
+        self.assertNotIn("sorted_share", sorted_row["ga"])
+        self.assertEqual(sorted_row["ga"], random_row["ga"])
+        self.assertEqual((sorted_row["data_source"], random_row["data_source"]), (example.BUNDLED_SOURCE, "x"))
+        current = {"setup": "sorted start 50%", "sorted_share": "0.5", "ga": "generations=1"}
+        self.assertIs(example.upgrade_row(current), current)
 
     def test_removed_mutator_keys_are_refused(self):
         for key in ("heat_mutator", "block_move_mutator", "insertion_mutator"):

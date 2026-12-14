@@ -258,7 +258,8 @@ class ExampleWroksTestCase(TestCase):
 
     def task(self, setup, mode, crossover, hardness="wroks"):
         example = self.example
-        return {"dataset": "wroks_roll", "setup": setup, "mode": mode, "crossover": crossover, "seed": 1,
+        return {"dataset": "wroks_roll", "setup": setup, "sorted_share": 0.2, "mode": mode, "crossover": crossover,
+                "seed": 1,
                 "max_seconds": None, "max_minutes": "none", "plant_rules": dict(example.PLANT_RULE_DEFAULTS),
                 "costs": dict(example.COST_DEFAULTS),
                 "ga": example.parse_settings("generations=3 population_size=10", example.GA_DEFAULTS, "ga"),

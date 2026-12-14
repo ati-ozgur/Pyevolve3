@@ -386,7 +386,8 @@ V4_REFERENCE = {
 
 
 def example_task(example, dataset, setup, mode, crossover, generations=3):  # noqa: PLR0913
-    return {"dataset": dataset, "setup": setup, "mode": mode, "crossover": crossover, "seed": 1, "max_seconds": None,
+    return {"dataset": dataset, "setup": setup, "sorted_share": example.V4_SORTED_SHARE, "mode": mode,
+            "crossover": crossover, "seed": 1, "max_seconds": None,
             "max_minutes": "none", "plant_rules": dict(example.PLANT_RULE_DEFAULTS),
             "costs": dict(example.COST_DEFAULTS),
             "ga": example.parse_settings(f"generations={generations} population_size=10", example.GA_DEFAULTS, "ga"),
