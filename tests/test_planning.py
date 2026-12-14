@@ -17,7 +17,7 @@ from pyevolve.planning import (
     run_tsp,
     tsp_file_list_all,
 )
-from pyevolve.cd_diagram import load_scores_csv
+from pyevolve.score_loaders import load_scores_csv
 from pyevolve.planning.tsp_helper import RESULTS_CSV_COLUMNS, _problem_distances
 from pyevolve.representations import G1DList
 from pyevolve.selections.Selectors import GTournamentSelector

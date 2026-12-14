@@ -2,6 +2,11 @@
 
 What's new on the release 0.8:
 
+**Comparisons with a control (Demšar 2006); the statistics split into three modules**
+
+> The new module `pyevolve.statistical_tests` holds the tests (ranks, Friedman, Nemenyi, Holm, Mann-Whitney U, Vargha-Delaney A12 and the distributions behind them) and `pyevolve.score_loaders` the loaders of results (`load_scores`, `build_score_table`, ...); `pyevolve.cd_diagram` keeps the CD diagram (`compute_cd`, `cliques`, `format_cd_report`) and re-exports every moved name, so existing code keeps working.
+> `statistical_tests.compare_with_control(table, control)` compares every algorithm with one control over several problems as Demšar (2006, Section 3.2.2) suggests: Friedman test, then `z = (R_i - R_control) / sqrt(k (k + 1) / (6 N))` with Holm's step-down procedure and the Bonferroni-Dunn critical difference (`bonferroni_dunn_cd`, `bonferroni_dunn_q_alpha`, `inverse_normal_cdf`); `format_control_report` prints it.
+
 **External steel datasets: the WRoKS-SMC hot strip mill data (Wu et al. 2026)**
 
 > `pyevolve.planning.steel.external` also downloads the WRoKS-SMC production records published with Wu et al. (2026), a 2250 mm hot strip mill in 2022 (`python -m pyevolve.planning.steel download wroks2026`), checks their SHA-256 and never ships them.

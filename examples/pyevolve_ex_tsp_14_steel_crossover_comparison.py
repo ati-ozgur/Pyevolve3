@@ -50,7 +50,7 @@ The GA setup and the mode belong to the algorithm, not to the problem: there is 
 Each table gives N and k (the number of algorithms) and lists the average ranks with letters for the groups that are not significantly different; ``--cd-diagram FILE`` also draws every diagram (needs matplotlib; the file extension sets the format, ``cd.png`` gives ``cd_sorted_start_order.png``, ..., ``cd_overall.png``) and ``--alpha`` sets the significance level (0.05).
 An algorithm missing from some dataset (e.g. a failed job) is left out of the comparison, and the report says so.
 
-**Pairwise tests per dataset** (for a confirmation run with many seeds).
+**Pairwise tests per dataset** (for a confirmation run with many seeds; `pyevolve.statistical_tests`).
 ``--pairwise "heat heatIGX"`` compares these crossovers (in every mode) with every other algorithm on every dataset and GA setup: the two-sided Mann-Whitney U test of their seeds' costs (exact p-values without ties up to 60 runs; with 3 seeds the smallest possible p-value is 0.1, so use many), Holm-corrected over the tests of a dataset and setup, with the Vargha-Delaney effect size A12.
 The report counts per pair on how many datasets the reference is significantly better, not different or worse; ``--pairwise-csv FILE`` writes every test.
 
@@ -123,7 +123,7 @@ from collections import defaultdict, namedtuple
 from statistics import mean, median
 from typing import NamedTuple
 
-from pyevolve import Consts, DBAdapters, GSimpleGA, cd_diagram
+from pyevolve import Consts, DBAdapters, GSimpleGA, cd_diagram, statistical_tests
 from pyevolve.planning.parallel import run_parallel_as_completed
 from pyevolve.planning.steel import (
     ARTICLE_DATASETS,
@@ -985,14 +985,14 @@ def pairwise_tests(rows, references, alpha=0.05):
                     pairs.append((reference, other))
         scenario_tests = []
         for reference, other in pairs:
-            test = cd_diagram.mann_whitney_u(costs[reference], costs[other])
-            a12 = cd_diagram.vargha_delaney_a12(costs[reference], costs[other])
+            test = statistical_tests.mann_whitney_u(costs[reference], costs[other])
+            a12 = statistical_tests.vargha_delaney_a12(costs[reference], costs[other])
             scenario_tests.append({
                 "dataset": dataset, "setup": setup, "reference": reference, "other": other,
                 "runs_reference": len(costs[reference]), "runs_other": len(costs[other]),
                 "median_reference": median(costs[reference]), "median_other": median(costs[other]), "u": test.u,
-                "p": test.pvalue, "exact": test.exact, "a12": a12, "magnitude": cd_diagram.a12_magnitude(a12)})
-        for test, adjusted in zip(scenario_tests, cd_diagram.holm([test["p"] for test in scenario_tests])):
+                "p": test.pvalue, "exact": test.exact, "a12": a12, "magnitude": statistical_tests.a12_magnitude(a12)})
+        for test, adjusted in zip(scenario_tests, statistical_tests.holm([test["p"] for test in scenario_tests])):
             test["p_holm"] = adjusted
             test["result"] = ("no difference" if adjusted > alpha else "better" if test["a12"] < 0.5 else "worse")
         tests.extend(scenario_tests)

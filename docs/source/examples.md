@@ -662,7 +662,7 @@ The GA setup and the mode belong to the algorithm, not to the problem: there is 
 Each table gives N and k (the number of algorithms) and lists the average ranks with letters for the groups that are not significantly different; ``--cd-diagram FILE`` also draws every diagram (needs matplotlib; the file extension sets the format, ``cd.png`` gives ``cd_sorted_start_order.png``, ..., ``cd_overall.png``) and ``--alpha`` sets the significance level (0.05).
 An algorithm missing from some dataset (e.g. a failed job) is left out of the comparison, and the report says so.
 
-**Pairwise tests per dataset** (for a confirmation run with many seeds).
+**Pairwise tests per dataset** (for a confirmation run with many seeds; `pyevolve.statistical_tests`).
 ``--pairwise "heat heatIGX"`` compares these crossovers (in every mode) with every other algorithm on every dataset and GA setup: the two-sided Mann-Whitney U test of their seeds' costs (exact p-values without ties up to 60 runs; with 3 seeds the smallest possible p-value is 0.1, so use many), Holm-corrected over the tests of a dataset and setup, with the Vargha-Delaney effect size A12.
 The report counts per pair on how many datasets the reference is significantly better, not different or worse; ``--pairwise-csv FILE`` writes every test.
 

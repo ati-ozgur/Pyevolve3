@@ -431,13 +431,22 @@ The options of this graph type are:
 The `run_tsp` results file names the algorithm by its crossover, mutation and selection operators, e.g. `G1DListCrossoverPMX+G1DListMutatorExchange+SelectorLinearRanking`.
 It accumulates every run, so use a separate `results_directory` for every study (different generation counts or population sizes are not told apart).
 
-The statistics are in `pyevolve.cd_diagram`, which needs no third-party package, and can be used from Python:
+The statistics need no third-party package and can be used from Python: `pyevolve.score_loaders` reads the results, `pyevolve.statistical_tests` has the tests and `pyevolve.cd_diagram` the CD diagram (it also re-exports the names of the other two):
 
 ```python
-from pyevolve import cd_diagram
-records = cd_diagram.load_scores("experiments/results.csv")
-result = cd_diagram.compute_cd(cd_diagram.build_score_table(records), minimize=True)
+from pyevolve import cd_diagram, score_loaders
+records = score_loaders.load_scores("experiments/results.csv")
+result = cd_diagram.compute_cd(score_loaders.build_score_table(records), minimize=True)
 print(cd_diagram.format_cd_report(result))
+```
+
+When one algorithm is the reference, `statistical_tests.compare_with_control` compares every other algorithm only with it (Demšar 2006, Section 3.2.2): after the Friedman test, Holm's step-down procedure and the Bonferroni-Dunn test, k - 1 comparisons instead of the k (k - 1) / 2 pairs of the Nemenyi test, so with more power:
+
+```python
+from pyevolve import statistical_tests
+table = score_loaders.build_score_table(records)
+result = statistical_tests.compare_with_control(table, "PMX+Swap", minimize=True)
+print(statistical_tests.format_control_report(result))
 ```
 
 Reference: J. Demšar, "Statistical Comparisons of Classifiers over Multiple Data Sets", Journal of Machine Learning Research 7 (2006) 1-30.

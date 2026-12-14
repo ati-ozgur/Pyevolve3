@@ -119,6 +119,8 @@ quartodoc:
     - title: Core
       contents:
         - cd_diagram
+        - score_loaders
+        - statistical_tests
         - Consts
         - ConstsTree
         - DBAdapters
