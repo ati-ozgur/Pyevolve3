@@ -247,6 +247,12 @@ DISTANCE_CROSSOVERS = set(DISTANCE_AWARE_CROSSOVERS) | {HEAT_IGX, HEAT_CHAIN, HE
 #: the crossovers of the article comparison (``--crossover article``, the default):
 #: the no-crossover baseline, the heat crossover and the 9 crossovers of GA studies of hot rolling mills
 ARTICLE_CROSSOVERS = ["none", HEAT, "PMX", "OX", "CutCrossfill", "TPX", "POS", "CX", "OX2", "MPX", "EPMX"]
+#: the name of the comparison of 2026-12-14 (example 15):
+#: its datasets (``--dataset``, :func:`literature_datasets`)
+#: and its crossovers (``--crossover``, the same as ``article``)
+ARTICLE_2026_12_14 = "article-2026-12-14"
+#: ``--crossover`` names of groups of crossovers
+CROSSOVER_GROUPS = {"article": ARTICLE_CROSSOVERS, ARTICLE_2026_12_14: ARTICLE_CROSSOVERS}
 
 
 def slab_distance_matrix(model, order_matrix):
@@ -372,7 +378,7 @@ def article_datasets():
 
 
 def literature_datasets():
-    """The 27 datasets of the literature comparison (example 15, ``--dataset literature``), balanced over the sources.
+    """The 27 datasets of the literature comparison (example 15, ``--dataset article-2026-12-14``), balanced over the sources.
 
     - 12 generated datasets: one per design cell of the generator, 1 and 2 days x 5, 10 or continuous carbon levels x 50-400 t or 250-350 t orders, generator seed 1 of each (the 7-day datasets left out)
     - the 2 csp datasets
@@ -395,7 +401,7 @@ def _datasets_of(choice, names):
     """The datasets of one ``--dataset`` choice: a group (``article``, ``torres2024``, ``torres2024_small``), an external instance (a name or unique part of one starting with ``torres``) or a bundled dataset."""  # noqa: E501
     if choice == "article":
         return article_datasets()
-    if choice == "literature":
+    if choice == ARTICLE_2026_12_14:
         return literature_datasets()
     if choice in EXTERNAL_GROUPS:
         return EXTERNAL_GROUPS[choice]
@@ -405,7 +411,7 @@ def _datasets_of(choice, names):
 
 
 def select_datasets(text, mixed=False):
-    """Return the datasets of ``text``: ``"all"`` (every bundled dataset), ``"article"`` (:func:`article_datasets`), ``"torres2024"`` (the external instances A-D of Torres et al. 2024), ``"torres2024_small"`` (their small1-9) or names / unique parts of names, separated by spaces or commas.
+    """Return the datasets of ``text``: ``"all"`` (every bundled dataset), ``"article"`` (:func:`article_datasets`), ``"article-2026-12-14"`` (:func:`literature_datasets`, mixed sources), ``"torres2024"`` (the external instances A-D of Torres et al. 2024), ``"torres2024_small"`` (their small1-9) or names / unique parts of names, separated by spaces or commas.
 
     External and bundled datasets cannot be selected together (their results go to separate files), unless ``mixed`` (example 15: every row keeps its source, and the comparisons rank the crossovers within each dataset).
     """  # noqa: E501
@@ -441,10 +447,10 @@ def download_datasets(datasets):
 
 
 def select_crossovers(text):
-    """Return the crossovers of ``text``: ``"all"``, ``"article"`` (:data:`ARTICLE_CROSSOVERS`) or names / unique parts of names, separated by spaces or commas."""  # noqa: E501
+    """Return the crossovers of ``text``: ``"all"``, a group of :data:`CROSSOVER_GROUPS` (``"article"`` or ``"article-2026-12-14"``: :data:`ARTICLE_CROSSOVERS`) or names / unique parts of names, separated by spaces or commas."""  # noqa: E501
     selected = []
     for choice in text.replace(",", " ").split() or ["article"]:
-        for name in ARTICLE_CROSSOVERS if choice == "article" else select(list(CROSSOVERS), choice, "crossover"):
+        for name in CROSSOVER_GROUPS.get(choice) or select(list(CROSSOVERS), choice, "crossover"):
             if name not in selected:
                 selected.append(name)
     return selected

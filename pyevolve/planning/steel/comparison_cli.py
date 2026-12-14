@@ -34,16 +34,18 @@ from pyevolve.planning.steel.comparison import (
 from pyevolve.planning.steel.comparison_report import CD_AGGREGATES, draw_coffins, print_report
 
 
-def build_parser(description, dataset_default="article", dataset_help=None):
-    """The command line examples 14 and 15 share; ``dataset_default`` / ``dataset_help`` set ``--dataset``."""
+def build_parser(description, dataset_default="article", dataset_help=None, crossover_default="article",  # noqa: PLR0913
+                 plant_rules=True):
+    """The command line examples 14 and 15 share; ``dataset_default`` / ``dataset_help`` set ``--dataset``, ``crossover_default`` ``--crossover``; ``plant_rules=False`` leaves out ``--plant-rules`` (example 15 sets them by heat size)."""  # noqa: E501
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument("--dataset", default=dataset_default,
                         help=dataset_help or "dataset names or unique parts of them, separated by spaces or commas "
                                              "(e.g. \"80 200\"), all or article (the default)")
     parser.add_argument("--mode", default="all", help="direct, order or all")
-    parser.add_argument("--crossover", default="article",
+    parser.add_argument("--crossover", default=crossover_default,
                         help=f"crossovers of {list(CROSSOVERS)} (or unique parts of the names), separated by spaces "
-                             f"or commas, all or article (the default: {' '.join(ARTICLE_CROSSOVERS)})")
+                             f"or commas, all, article or article-2026-12-14 (both: {' '.join(ARTICLE_CROSSOVERS)}; "
+                             f"default {crossover_default})")
     parser.add_argument("--list-crossovers", action="store_true",
                         help="only print the crossovers selected by --crossover as a JSON list (used by the GitHub "
                              "Actions workflow)")
@@ -60,8 +62,9 @@ def build_parser(description, dataset_default="article", dataset_help=None):
     parser.add_argument("--shard", type=parse_shard, metavar="K/N",
                         help="run only the K-th of N nearly equal parts of the selected runs (every N-th run from "
                              "the K-th on), e.g. one part per GitHub Actions job")
-    parser.add_argument("--plant-rules", default="",
-                        help=f"key=value pairs, defaults: {format_settings(PLANT_RULE_DEFAULTS)}")
+    if plant_rules:
+        parser.add_argument("--plant-rules", default="",
+                            help=f"key=value pairs, defaults: {format_settings(PLANT_RULE_DEFAULTS)}")
     parser.add_argument("--costs", default="", help=f"key=value pairs, defaults: {format_settings(COST_DEFAULTS)}")
     parser.add_argument("--ga", default="", help=f"key=value pairs, defaults: {format_settings(GA_DEFAULTS)}")
     parser.add_argument("--workers", type=int, help="parallel processes (default: all CPU cores; 1 = sequential)")

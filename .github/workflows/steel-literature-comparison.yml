@@ -35,11 +35,11 @@ on:
         description: "Parallel runs (processes) on the runner, one per CPU"
         default: "6"
       datasets:
-        description: "Datasets: literature (the 27 of the comparison) or names / unique parts of names of any source"
-        default: "literature"
+        description: "Datasets: article-2026-12-14 (the 27 of the comparison) or names / unique parts of names of any source"
+        default: "article-2026-12-14"
       crossovers:
-        description: "Crossovers: article (none heat PMX OX CutCrossfill TPX POS CX OX2 MPX EPMX), all, or names"
-        default: "article"
+        description: "Crossovers: article-2026-12-14 (none heat PMX OX CutCrossfill TPX POS CX OX2 MPX EPMX), all, or names"
+        default: "article-2026-12-14"
       setup:
         description: "GA setups: all, sorted start (one setup per sorted share) or random start"
         type: choice

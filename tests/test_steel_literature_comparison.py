@@ -47,9 +47,10 @@ class LiteratureDatasetsTestCase(TestCase):
         self.assertEqual([name for name in datasets if name.startswith("torres")],
                          [f"torres2024_{letter}" for letter in "ABCD"])
         self.assertEqual(sum(name.startswith("wroks") for name in datasets), 9)
-        self.assertEqual(comparison.select_datasets("literature", mixed=True), datasets)
+        self.assertEqual(comparison.select_datasets("article-2026-12-14", mixed=True), datasets)
+        self.assertEqual(comparison.select_crossovers("article-2026-12-14"), comparison.ARTICLE_CROSSOVERS)
         with self.assertRaisesRegex(SystemExit, "mixes datasets"):
-            comparison.select_datasets("literature")
+            comparison.select_datasets("article-2026-12-14")
 
     def test_plant_rules_per_heat_size(self):
         rules = comparison.LITERATURE_PLANT_RULES

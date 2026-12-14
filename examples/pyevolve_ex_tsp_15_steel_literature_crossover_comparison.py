@@ -7,7 +7,7 @@ The same runs as `pyevolve_ex_tsp_14_steel_crossover_comparison.py` (a permutati
 - the 2 csp datasets (80 and 200 orders)
 - the 4 instances A-D of Torres et al. (2024) and the 9 WRoKS-SMC instances of Wu et al. (2026), downloaded on the first run (`pyevolve.planning.steel.external`; see the page on the external steel datasets)
 
-The crossovers are those of the article (``--crossover article``): the no-crossover baseline ``none``, the heat-aware crossover ``heat`` and the 9 crossovers of GA studies of hot rolling mills (PMX, OX, CutCrossfill, TPX, POS, CX, OX2, MPX, EPMX), each applied directly and wrapped by `make_order_crossover`.
+The crossovers are those of the article (``--crossover article-2026-12-14``, the same as ``article``): the no-crossover baseline ``none``, the heat-aware crossover ``heat`` and the 9 crossovers of GA studies of hot rolling mills (PMX, OX, CutCrossfill, TPX, POS, CX, OX2, MPX, EPMX), each applied directly and wrapped by `make_order_crossover`.
 The GA setups are the random start (tournament selection) and the sorted start (linear ranking) with 20%, 50% and 100% sorted individuals (``--sorted-share``, one setup each), every combination with the GA seeds 1-30: 27 x 4 x 2 x 11 x 30 = 71,280 runs per heat size.
 
 **One heat size per run.**
@@ -39,7 +39,7 @@ The full comparison runs on a self-hosted runner with the GitHub Actions workflo
 Every other option is that of example 14 (``--help``).
 """  # noqa: E501
 
-from pyevolve.planning.steel.comparison import LITERATURE_PLANT_RULES, format_settings
+from pyevolve.planning.steel.comparison import ARTICLE_2026_12_14, LITERATURE_PLANT_RULES, format_settings
 from pyevolve.planning.steel.comparison_cli import build_parser, prepare_args, run_or_report
 
 DEFAULT_HEAT_SIZE = 200
@@ -52,10 +52,12 @@ def default_csv(heat_size):
 
 
 def make_parser():
-    """The command line of example 14 with this example's defaults, plus ``--heat-size``."""
-    parser = build_parser(__doc__.strip().splitlines()[0], dataset_default="literature",
-                          dataset_help="literature (the default: the 27 datasets of this comparison) or dataset names "
-                                       "or unique parts of them of any source, separated by spaces or commas")
+    """The command line of example 14 with this example's defaults and ``--heat-size`` in place of ``--plant-rules``."""
+    parser = build_parser(__doc__.strip().splitlines()[0], dataset_default=ARTICLE_2026_12_14,
+                          dataset_help=f"{ARTICLE_2026_12_14} (the default: the 27 datasets of this comparison) or "
+                                       "dataset names or unique parts of them of any source, separated by spaces or "
+                                       "commas",
+                          crossover_default=ARTICLE_2026_12_14, plant_rules=False)
     parser.add_argument("--heat-size", type=int, choices=sorted(LITERATURE_PLANT_RULES), default=DEFAULT_HEAT_SIZE,
                         help="heat size in tonnes, which sets the plant rules: 150 (1950 t campaigns), 200 or 250 "
                              f"(2000 t campaigns); default {DEFAULT_HEAT_SIZE}")
@@ -66,8 +68,6 @@ def make_parser():
 def main(argv=None):
     parser = make_parser()
     args = parser.parse_args(argv)
-    if args.plant_rules:
-        parser.error("--plant-rules: this example sets the plant rules with --heat-size")
     args.plant_rules = format_settings(LITERATURE_PLANT_RULES[args.heat_size])
     if args.csv is None and not args.report:
         args.csv = default_csv(args.heat_size)

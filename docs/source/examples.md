@@ -742,7 +742,7 @@ The same runs as `pyevolve_ex_tsp_14_steel_crossover_comparison.py` (a permutati
 - the 2 csp datasets (80 and 200 orders)
 - the 4 instances A-D of Torres et al. (2024) and the 9 WRoKS-SMC instances of Wu et al. (2026), downloaded on the first run (`pyevolve.planning.steel.external`; see the page on the external steel datasets)
 
-The crossovers are those of the article (``--crossover article``): the no-crossover baseline ``none``, the heat-aware crossover ``heat`` and the 9 crossovers of GA studies of hot rolling mills (PMX, OX, CutCrossfill, TPX, POS, CX, OX2, MPX, EPMX), each applied directly and wrapped by `make_order_crossover`.
+The crossovers are those of the article (``--crossover article-2026-12-14``, the same as ``article``): the no-crossover baseline ``none``, the heat-aware crossover ``heat`` and the 9 crossovers of GA studies of hot rolling mills (PMX, OX, CutCrossfill, TPX, POS, CX, OX2, MPX, EPMX), each applied directly and wrapped by `make_order_crossover`.
 The GA setups are the random start (tournament selection) and the sorted start (linear ranking) with 20%, 50% and 100% sorted individuals (``--sorted-share``, one setup each), every combination with the GA seeds 1-30: 27 x 4 x 2 x 11 x 30 = 71,280 runs per heat size.
 
 **One heat size per run.**
