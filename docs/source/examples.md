@@ -770,7 +770,7 @@ Run it locally with a selection, e.g.::
     python examples/pyevolve_ex_tsp_15_steel_literature_crossover_comparison.py --heat-size 200 --dataset "80 torres2024_A" \
         --crossover "none heat PMX" --ga "generations=50" --seeds 1-3
 
-The full comparison runs on a self-hosted runner with the GitHub Actions workflow `.github/workflows/steel-literature-comparison.yml`, one heat size per workflow run, its results file kept on the runner so that a stopped run resumes.
+The full comparison runs with the GitHub Actions workflow `.github/workflows/steel-literature-comparison.yml`, one heat size per workflow run: on GitHub-hosted runners split into shards (`--shard K/N`) whose results files the report job merges, or on a self-hosted runner in one job, its results file kept on the runner so that a stopped run resumes.
 Every other option is that of example 14 (``--help``).
 
 Filename: `examples/pyevolve_ex_tsp_15_steel_literature_crossover_comparison.py`

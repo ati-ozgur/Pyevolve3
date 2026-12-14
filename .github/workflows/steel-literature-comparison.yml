@@ -1,19 +1,25 @@
-# Runs examples/pyevolve_ex_tsp_15_steel_literature_crossover_comparison.py on a self-hosted runner: the literature
-# crossovers (none, heat and the 9 crossovers of GA studies of hot rolling mills, in both modes) on the 27 datasets of
-# the comparison (12 generated, 2 csp, Torres et al. 2024 A-D, the 9 WRoKS-SMC instances of Wu et al. 2026), the random
-# start and the sorted start with each share of the sorted_shares input, every seed: 71,280 runs per heat size.
-# One workflow run per heat size (150 t heats in 1950 t campaigns, 200 t and 250 t in 2000 t campaigns), one job that
-# runs everything with the workers input as parallel processes (one per CPU).
-# The results file stays on the runner, in <results_dir>/<ref>-<commit>/steel_literature_comparison_<heat size>t.csv:
+# Runs examples/pyevolve_ex_tsp_15_steel_literature_crossover_comparison.py: the literature crossovers (none, heat and
+# the 9 crossovers of GA studies of hot rolling mills, in both modes) on the 27 datasets of the comparison (12 generated,
+# 2 csp, Torres et al. 2024 A-D, the 9 WRoKS-SMC instances of Wu et al. 2026), the random start and the sorted start
+# with each share of the sorted_shares input, every seed: 71,280 runs per heat size. One workflow run per heat size
+# (150 t heats in 1950 t campaigns, 200 t and 250 t in 2000 t campaigns), one results file and report each.
+# runner "github" (the default): the runs are split into the shards input of nearly equal parts (--shard K/N), one
+# GitHub-hosted job each (at most 256; a job stops after 345 minutes), every job using all its CPUs; the report job
+# merges the shards' results files. A job that times out still uploads the runs it finished; the report warns about
+# every run that stopped early and lists the left-out algorithms.
+# A self-hosted runner (MainAtillaUbuntu): one job runs everything with the workers input as parallel processes and
+# keeps the results file on the runner, in <results_dir>/<ref>-<commit>/steel_literature_comparison_<heat size>t.csv:
 # a self-hosted job stops after 5 days at most, and a job that stopped (timeout, cancel, reboot) resumes where it
-# stopped when the same ref and heat size are run again; another commit starts a new folder. Every row keeps its code
-# version (git describe and commit), the CPU model, the time spent in the crossover and the CPU time of the run.
-# The report job then writes the report from the results file alone: settings, data sources, code versions and CPU
-# models, results per dataset and GA setup, the critical difference comparisons (Friedman, Nemenyi), every crossover
-# against the controls of the controls input (Friedman, Holm and Bonferroni-Dunn, Demsar 2006), all on the cost and
-# on the time in the crossover, and the coffin figures; the report, the diagrams, the tests (control_tests.csv) and
-# the results file are uploaded as an artifact. The external datasets are downloaded into the runner's cache
-# (~/.cache/pyevolve/external, SHA-256 checked); the artifacts hold only results, never the data files.
+# stopped when the same ref and heat size are run again; another commit starts a new folder. One CPU model for every
+# run, so this is the place for timing the crossovers (e.g. a few seeds with one worker per physical core).
+# Every row keeps its code version (git describe and commit), the CPU model, the time spent in the crossover and the
+# CPU time of the run. The report job writes the report from the results file alone: settings, data sources, code
+# versions and CPU models, results per dataset and GA setup, the critical difference comparisons (Friedman, Nemenyi),
+# every crossover against the controls of the controls input (Friedman, Holm and Bonferroni-Dunn, Demsar 2006), all
+# on the cost and on the time in the crossover, and the coffin figures; the report, the diagrams, the tests
+# (control_tests.csv) and the merged results file are uploaded as an artifact. The external datasets are downloaded
+# (SHA-256 checked; GitHub-hosted jobs keep them in the Actions cache keyed on the commit); the artifacts hold only
+# results, never the data files.
 
 name: Steel literature comparison
 run-name: "Steel literature comparison: ${{ inputs.heat_size }} t heats, seeds ${{ inputs.seeds }} (${{ github.ref_name }})"
@@ -27,13 +33,16 @@ on:
         default: "200"
         options: ["150", "200", "250"]
       runner:
-        description: "Label of the self-hosted runner"
+        description: "Where the jobs run: GitHub-hosted (github, split into shards) or the self-hosted runner with this label (one job, resumable)"
         type: choice
-        default: "MainAtillaUbuntu"
-        options: ["MainAtillaUbuntu"]
+        default: "github"
+        options: ["github", "MainAtillaUbuntu"]
+      shards:
+        description: "GitHub-hosted: number of jobs the runs are split into (at most 256; a job stops after 345 minutes)"
+        default: "256"
       workers:
-        description: "Parallel runs (processes) on the runner, one per CPU"
-        default: "6"
+        description: "Parallel runs per job: auto (GitHub-hosted: all CPUs; self-hosted: 6) or a number"
+        default: "auto"
       datasets:
         description: "Datasets: article-2026-12-14 (the 27 of the comparison) or names / unique parts of names of any source"
         default: "article-2026-12-14"
@@ -78,9 +87,57 @@ on:
         options: ["carbon", "hardness", "thickness", "weight", "grade", "heat", "order", "phase", "none"]
 
 jobs:
+  matrix:  # checks the inputs and turns the shards input into the job matrix (one job on a self-hosted runner)
+    runs-on: ${{ inputs.runner == 'github' && 'ubuntu-24.04' || fromJSON(format('["self-hosted", "{0}"]', inputs.runner)) }}
+    outputs:
+      shards: ${{ steps.list.outputs.shards }}
+      count: ${{ steps.list.outputs.count }}
+    steps:
+    - uses: actions/checkout@v7
+    - name: Set up Python
+      uses: actions/setup-python@v6
+      with:
+        python-version: "3.13"
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        python -m pip install -e ".[examples]"
+    - id: list
+      env:  # the free-text inputs reach the shell as variables, never pasted into the script
+        DATASETS: ${{ inputs.datasets }}
+        CROSSOVERS: ${{ inputs.crossovers }}
+        SEEDS: ${{ inputs.seeds }}
+        SHARDS: ${{ inputs.runner == 'github' && inputs.shards || '1' }}
+        SETUP: ${{ inputs.setup }}
+        SORTED_SHARES: ${{ inputs.sorted_shares }}
+      run: |
+        python - >> "$GITHUB_OUTPUT" <<'PY'
+        import argparse, json, os, sys
+        from pyevolve.planning.steel import comparison
+        shards = int(os.environ["SHARDS"])
+        if not 1 <= shards <= 256:
+            sys.exit(f"shards = {shards}: GitHub allows 1 to 256 jobs per matrix")
+        args = argparse.Namespace(dataset=os.environ["DATASETS"], mode="all", crossover=os.environ["CROSSOVERS"],
+                                  setup=os.environ["SETUP"], seeds=comparison.parse_seeds([os.environ["SEEDS"]]),
+                                  sorted_share=comparison.parse_sorted_shares([os.environ["SORTED_SHARES"]]),
+                                  max_minutes=None, plant_rules={}, costs={}, ga={}, db_frequency=10, shard=None,
+                                  mixed_sources=True)
+        runs = len(comparison.make_tasks(args))  # also checks the dataset and crossover names
+        print(f"{runs} runs in {shards} jobs (about {runs / shards:.0f} runs each)", file=sys.stderr)
+        print("shards=" + json.dumps(list(range(1, shards + 1))))
+        print(f"count={shards}")
+        PY
+        cat "$GITHUB_OUTPUT"
+
   run:
-    runs-on: ["self-hosted", "${{ inputs.runner }}"]
-    timeout-minutes: 7200  # the most a self-hosted job may run (5 days); a stopped run resumes when run again
+    needs: matrix
+    runs-on: ${{ inputs.runner == 'github' && 'ubuntu-24.04' || fromJSON(format('["self-hosted", "{0}"]', inputs.runner)) }}
+    # GitHub-hosted jobs stop at 6 h; a self-hosted job may run 5 days, and a stopped one resumes when run again
+    timeout-minutes: ${{ inputs.runner == 'github' && 345 || 7200 }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.matrix.outputs.shards) }}
     steps:
     - uses: actions/checkout@v7
       with:
@@ -93,12 +150,26 @@ jobs:
       run: |
         python -m pip install --upgrade pip
         python -m pip install -e ".[examples]"
+    - name: Cache the Torres et al. (2024) instances
+      if: inputs.runner == 'github'
+      uses: actions/cache@v6
+      with:
+        path: ~/.cache/pyevolve/external/torres2024
+        key: pyevolve-external-torres2024-9f6efb358f2607f3c11d7685a88f9f86381f8344
+    - name: Cache the WRoKS-SMC dataset
+      if: inputs.runner == 'github'
+      uses: actions/cache@v6
+      with:
+        path: ~/.cache/pyevolve/external/wroks2026
+        key: pyevolve-external-wroks2026-327289445fa5b31bd2af34480c0f70932ad95db6
     - name: Download the external datasets (SHA-256 checked, cached files reused)
       run: |
         python -m pyevolve.planning.steel download torres2024
         python -m pyevolve.planning.steel download wroks2026
-    - name: Run (resumes the results file of this ref, commit and heat size)
+    - name: Run shard ${{ matrix.shard }} of ${{ needs.matrix.outputs.count }}
       env:  # free-text inputs reach the shell as variables, never pasted into the script
+        RUNNER_CHOICE: ${{ inputs.runner }}
+        SHARD: ${{ matrix.shard }}/${{ needs.matrix.outputs.count }}
         HEAT_SIZE: ${{ inputs.heat_size }}
         WORKERS: ${{ inputs.workers }}
         DATASETS: ${{ inputs.datasets }}
@@ -112,19 +183,37 @@ jobs:
         MAX_MINUTES: ${{ inputs.max_minutes }}
         RESULTS_DIR: ${{ inputs.results_dir }}
       run: |
-        folder="${RESULTS_DIR/#\~/$HOME}/${GITHUB_REF_NAME//\//_}-${GITHUB_SHA::12}"
+        if [ "$RUNNER_CHOICE" = "github" ]; then
+          folder=results
+          results="$folder/steel-literature-shard-${{ matrix.shard }}.csv"
+        else
+          folder="${RESULTS_DIR/#\~/$HOME}/${GITHUB_REF_NAME//\//_}-${GITHUB_SHA::12}"
+          results="$folder/steel_literature_comparison_${HEAT_SIZE}t.csv"
+        fi
+        workers=()
+        if [ "$WORKERS" = "auto" ]; then
+          [ "$RUNNER_CHOICE" = "github" ] || workers=(--workers 6)
+        else
+          workers=(--workers "$WORKERS")
+        fi
         mkdir -p "$folder"
-        echo "Results file: $folder/steel_literature_comparison_${HEAT_SIZE}t.csv"
+        echo "Results file: $results"
         python examples/pyevolve_ex_tsp_15_steel_literature_crossover_comparison.py \
-          --heat-size "$HEAT_SIZE" --workers "$WORKERS" --dataset "$DATASETS" --crossover "$CROSSOVERS" \
+          --heat-size "$HEAT_SIZE" --shard "$SHARD" "${workers[@]}" --dataset "$DATASETS" --crossover "$CROSSOVERS" \
           --setup "$SETUP" --sorted-share $SORTED_SHARES --seeds $SEEDS --ga "$GA" --costs "$COSTS" \
-          --hardness "$HARDNESS" --max-minutes "$MAX_MINUTES" \
-          --csv "$folder/steel_literature_comparison_${HEAT_SIZE}t.csv"  # progress lines, then the report (log only)
+          --hardness "$HARDNESS" --max-minutes "$MAX_MINUTES" --csv "$results"  # progress, then the report (log)
+    - name: Upload the shard's results
+      if: always() && inputs.runner == 'github'
+      uses: actions/upload-artifact@v7
+      with:
+        name: steel-literature-shard-${{ matrix.shard }}
+        path: results/*.csv
+        if-no-files-found: warn
 
   report:
     needs: run
     if: always()
-    runs-on: ["self-hosted", "${{ inputs.runner }}"]
+    runs-on: ${{ inputs.runner == 'github' && 'ubuntu-24.04' || fromJSON(format('["self-hosted", "{0}"]', inputs.runner)) }}
     steps:
     - uses: actions/checkout@v7
     - name: Set up Python
@@ -135,26 +224,72 @@ jobs:
       run: |
         python -m pip install --upgrade pip
         python -m pip install -e ".[examples]"
+    - name: Cache the Torres et al. (2024) instances
+      if: inputs.runner == 'github'
+      uses: actions/cache@v6
+      with:
+        path: ~/.cache/pyevolve/external/torres2024
+        key: pyevolve-external-torres2024-9f6efb358f2607f3c11d7685a88f9f86381f8344
+    - name: Cache the WRoKS-SMC dataset
+      if: inputs.runner == 'github'
+      uses: actions/cache@v6
+      with:
+        path: ~/.cache/pyevolve/external/wroks2026
+        key: pyevolve-external-wroks2026-327289445fa5b31bd2af34480c0f70932ad95db6
     - name: Download the external datasets (for the coffin figures and the plant reference)
       run: |
         python -m pyevolve.planning.steel download torres2024
         python -m pyevolve.planning.steel download wroks2026
+    - name: Download the shards' results
+      if: inputs.runner == 'github'
+      uses: actions/download-artifact@v8
+      with:
+        pattern: steel-literature-shard-*
+        path: shards
+        merge-multiple: true
+    - name: Collect the results file
+      env:
+        RUNNER_CHOICE: ${{ inputs.runner }}
+        HEAT_SIZE: ${{ inputs.heat_size }}
+        RESULTS_DIR: ${{ inputs.results_dir }}
+      run: |
+        mkdir -p report
+        results="report/steel_literature_comparison_${HEAT_SIZE}t.csv"
+        if [ "$RUNNER_CHOICE" = "github" ]; then
+          # one merged results file (header once, one row per run even if a run is in more than one file)
+          python - "$results" shards/*.csv <<'PY'
+        import csv, sys
+        runs, fields = {}, None
+        for path in sorted(sys.argv[2:]):
+            with open(path, newline="") as csv_file:
+                reader = csv.DictReader(csv_file)
+                fields = fields or reader.fieldnames
+                for row in reader:
+                    runs.setdefault((row["dataset"], row["setup"], row["mode"], row["crossover"], row["seed"]), row)
+        rows = sorted(runs.values(), key=lambda row: (row["dataset"], row["setup"], row["mode"], row["crossover"],
+                                                      int(row["seed"])))
+        with open(sys.argv[1], "w", newline="") as csv_file:
+            writer = csv.DictWriter(csv_file, fieldnames=fields)
+            writer.writeheader()
+            writer.writerows(rows)
+        print(f"{len(rows)} runs merged", file=sys.stderr)
+        PY
+        else
+          folder="${RESULTS_DIR/#\~/$HOME}/${GITHUB_REF_NAME//\//_}-${GITHUB_SHA::12}"
+          cp "$folder/steel_literature_comparison_${HEAT_SIZE}t.csv" "$results"
+        fi
     - name: Report (results, CD, comparisons with the controls, crossover times, coffin figures)
       env:
         HEAT_SIZE: ${{ inputs.heat_size }}
         CONTROLS: ${{ inputs.controls }}
         COFFIN_COLOR: ${{ inputs.coffin_color }}
-        RESULTS_DIR: ${{ inputs.results_dir }}
         INPUTS: ${{ toJSON(inputs) }}
       run: |
-        folder="${RESULTS_DIR/#\~/$HOME}/${GITHUB_REF_NAME//\//_}-${GITHUB_SHA::12}"
-        results="$folder/steel_literature_comparison_${HEAT_SIZE}t.csv"
-        mkdir -p report
-        cp "$results" report/
+        results="report/steel_literature_comparison_${HEAT_SIZE}t.csv"
         {
           echo "## Steel literature comparison, ${HEAT_SIZE} t heats"
           echo ""
-          echo "Commit \`$GITHUB_SHA\` (ref \`$GITHUB_REF_NAME\`), run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID (attempt $GITHUB_RUN_ATTEMPT); results file \`$results\` on the runner."
+          echo "Commit \`$GITHUB_SHA\` (ref \`$GITHUB_REF_NAME\`), run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID (attempt $GITHUB_RUN_ATTEMPT)."
           echo ""
           echo "Inputs:"
           echo ""
