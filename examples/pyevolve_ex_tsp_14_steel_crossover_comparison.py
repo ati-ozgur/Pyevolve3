@@ -68,6 +68,9 @@ They are not shipped: the first run downloads them from the authors' repository 
 The coils become slabs (inches to mm, pounds to tonnes) with a ``grade`` label and no carbon content, so the campaign model uses the grade as heat key (`grade_of`; heats hold one grade, a grade change costs like a carbon change) and leaves out the hardness penalty, which is estimated from carbon; the heat crossovers and the sorted start group by the same key.
 The objective is ours (one caster, Kosiba penalties, coffin, heats), not the one of Torres et al., so the costs cannot be compared with theirs.
 Their results go to ``steel_crossover_comparison_torres2024.csv`` by default, every row records the source, commit and heat key in the column ``data_source``, and neither a resume nor the report mixes them with runs on the bundled datasets.
+``--dataset wroks`` selects the nine WRoKS-SMC instances of Wu et al. (2026) (``wroks_roll``, ``wroks_day``, ``wroks_week_d1`` to ``wroks_week_d7``; real 2022 coils of a hot strip mill, used as an order book; reading them needs the ``external`` extra).
+They have a grade and a hardness class: ``--hardness wroks`` (the default) scores the hardness class jump with the plant's own points from its downloaded ``penalty_func.xls``, ``--hardness none`` leaves the hardness out; the option is part of ``data_source``.
+Their results go to ``steel_crossover_comparison_wroks2026.csv``, and the report adds the plant's own rolling sequence of every instance, scored with the same objective, as a reference.
 
 **Results file, resuming and progress.**
 Every finished run is appended at once to ``--csv`` (default ``steel_crossover_comparison.csv`` in the current directory).
@@ -137,6 +140,7 @@ from pyevolve.planning.steel import (
     SlabCampaignModel,
     carbon_content_of,
     download_external_dataset,
+    wroks_hardness_cost,
     grade_of,
     is_external_instance,
     list_external_instances,
@@ -194,7 +198,8 @@ DEFAULT_CSV = "steel_crossover_comparison.csv"
 #: ``data_source`` of the bundled datasets, also of rows written before the column existed (up to the v4 runs)
 BUNDLED_SOURCE = "bundled; heat key carbon_content"
 #: ``--dataset`` names of groups of external instances
-EXTERNAL_GROUPS = {"torres2024": [f"torres2024_{letter}" for letter in "ABCD"],
+EXTERNAL_GROUPS = {"wroks": list_external_instances("wroks2026"), "wroks2026": list_external_instances("wroks2026"),
+                   "torres2024": [f"torres2024_{letter}" for letter in "ABCD"],
                    "torres2024_small": [f"torres2024_small{number}" for number in range(1, 10)]}
 HEAT = "heat"  # built per dataset: make_heat_crossover (direct) or make_order_heat_crossover (order)
 HEAT_IGX = "heatIGX"  # built per dataset: the heat crossover of the mode with the distance matrix of the mode
@@ -232,12 +237,24 @@ def format_settings(settings):
     return " ".join(f"{key}={'none' if value is None else value}" for key, value in settings.items())
 
 
-def data_source(dataset):
-    """The ``data_source`` CSV value of a dataset: where it comes from and the heat key (rows of different sources are never mixed)."""  # noqa: E501
+#: ``--hardness`` choices: the hardness penalty of data with a hardness class (WRoKS-SMC)
+HARDNESS_OPTIONS = ["wroks", "none"]
+
+
+def data_source(dataset, hardness="wroks"):
+    """The ``data_source`` CSV value of a dataset: where it comes from, the heat key and for WRoKS-SMC the ``--hardness`` option and the weight used (rows of different sources are never mixed)."""  # noqa: E501
     if not is_external_instance(dataset):
         return BUNDLED_SOURCE
-    source = EXTERNAL_DATASETS[EXTERNAL_INSTANCES[dataset][0]]
-    return f"{source.name} ({source.repository} at {source.commit}); heat key grade; no hardness penalty"
+    source = EXTERNAL_DATASETS[EXTERNAL_INSTANCES[dataset].dataset]
+    head = f"{source.name} ({source.repository} at {source.commit}); heat key grade"
+    if source.name == "wroks2026":
+        return f"{head}; hardness {hardness}; weight slab"
+    return f"{head}; no hardness penalty"
+
+
+def hardness_option(row):
+    """The ``--hardness`` option of a results row, read back from its ``data_source``."""
+    return "none" if "; hardness none" in (row.get("data_source") or "") else "wroks"
 
 
 def load_orders(dataset):
@@ -245,10 +262,10 @@ def load_orders(dataset):
     return load_external_orders(dataset) if is_external_instance(dataset) else load_steel_orders(dataset)
 
 
-def make_model(dataset, plant_rules, costs):
+def make_model(dataset, plant_rules, costs, hardness="wroks"):
     """Build the campaign model of a dataset for the given ``--plant-rules`` and ``--costs`` settings.
 
-    Data without a carbon content (the external datasets) gets the ``grade`` label as heat key (``grade_of``) and no hardness penalty, which is estimated from carbon.
+    Data without a carbon content (the external datasets) gets the ``grade`` label as heat key (``grade_of``); the hardness penalty, estimated from carbon for the bundled data, is then left out, except for data with a hardness class (WRoKS-SMC) with ``hardness="wroks"``: the plant's own hardness points on the class jump (``wroks_hardness_cost``).
     """  # noqa: E501
     rules = CampaignRules(max_weight=plant_rules["max_weight"], heat_size=plant_rules["heat_size"],
                           warmup_length=plant_rules["warmup_length"],
@@ -258,9 +275,15 @@ def make_model(dataset, plant_rules, costs):
     thickness_down_table = scale_penalty_table(THICKNESS_UP_PENALTY_TABLE, costs["thickness_down_factor"])
     slab_orders = load_orders(dataset)
     has_carbon = all("carbon_content" in slab for slab in slab_orders.slabs)
-    transition_cost = make_combined_penalty_cost(width=make_width_penalty_cost(outward_factor=1),
-                                                 thickness=make_thickness_penalty_cost(down_table=thickness_down_table),
-                                                 weights=None if has_carbon else {"hardness": 0})
+    parts = {"width": make_width_penalty_cost(outward_factor=1),
+             "thickness": make_thickness_penalty_cost(down_table=thickness_down_table)}
+    weights = None
+    if not has_carbon:
+        if hardness == "wroks" and all("hardness_class" in slab for slab in slab_orders.slabs):
+            parts["hardness"] = wroks_hardness_cost()
+        else:
+            weights = {"hardness": 0}
+    transition_cost = make_combined_penalty_cost(**parts, weights=weights)
     return SlabCampaignModel(slab_orders, rules, transition_cost=transition_cost,
                              grade=carbon_content_of if has_carbon else grade_of)
 
@@ -376,7 +399,7 @@ def _datasets_of(choice, names):
         return article_datasets()
     if choice in EXTERNAL_GROUPS:
         return EXTERNAL_GROUPS[choice]
-    if choice.startswith("torres"):
+    if choice.startswith(("torres", "wroks")):
         return select(list_external_instances(), choice, "dataset")
     return select(names, choice, "dataset")
 
@@ -451,10 +474,11 @@ def run_task(task):
     """One run (a parallel task, a dict of plain values); returns its CSV row."""
     plant_rules, costs = format_settings(task["plant_rules"]), format_settings(task["costs"])
     ga = task["ga"]
-    key = (task["dataset"], plant_rules, costs, ga["carbon_aware_distances"])
+    hardness = task.get("hardness", "wroks")
+    key = (task["dataset"], plant_rules, costs, ga["carbon_aware_distances"], hardness)
     if key not in _MODELS:
         _MODELS.clear()  # keep one dataset in memory per process
-        model = make_model(task["dataset"], task["plant_rules"], task["costs"])
+        model = make_model(task["dataset"], task["plant_rules"], task["costs"], hardness)
         _MODELS[key] = [model, model.distance_matrix(carbon_aware=bool(ga["carbon_aware_distances"])), None]
     model, order_matrix, slab_matrix = _MODELS[key]
     if task["mode"] == "direct" and task["crossover"] in DISTANCE_CROSSOVERS and slab_matrix is None:
@@ -483,7 +507,7 @@ def run_task(task):
         "plant_rules": plant_rules,
         "costs": costs, "ga": format_settings(ga), "identify": identify,
         "sequence": " ".join(map(str, sequence)),  # the best slab order, for the coffin figures (--coffin-dir)
-        "data_source": data_source(task["dataset"]),
+        "data_source": data_source(task["dataset"], hardness),
     }
 
 
@@ -544,7 +568,7 @@ def run(args):
     With ``--db`` every run writes its own database file in a temporary directory next to the target, merged into the target as soon as the run's result arrives (a fresh start replaces the target).
     """  # noqa: E501
     datasets = select_datasets(args.dataset)
-    args.data_source = data_source(datasets[0])
+    args.data_source = data_source(datasets[0], getattr(args, "hardness", "wroks"))
     finished = [] if args.fresh else read_finished_rows(args.csv)
     check_settings(finished, args)
     download_datasets(datasets)
@@ -573,7 +597,8 @@ def make_tasks(args, parts_directory=None):
             tasks.append({"dataset": dataset, "setup": setup_name, "mode": mode, "crossover": name, "seed": seed,
                           "max_seconds": None if args.max_minutes is None else args.max_minutes * 60,
                           "max_minutes": format_minutes(args.max_minutes), "plant_rules": args.plant_rules,
-                          "costs": args.costs, "ga": args.ga, "db_part": None, "db_frequency": args.db_frequency})
+                          "costs": args.costs, "ga": args.ga, "db_part": None, "db_frequency": args.db_frequency,
+                          "hardness": getattr(args, "hardness", "wroks")})
     shard, shards = getattr(args, "shard", None) or (1, 1)
     tasks = tasks[shard - 1::shards]
     if parts_directory:
@@ -1061,7 +1086,7 @@ def draw_coffins(rows, directory, color_by="carbon", y="slab", out=sys.stdout):
         runs.sort(key=lambda row: (float(row["cost"]), row["mode"], row["crossover"], int(row["seed"])))
         best = runs[0]
         model = make_model(dataset, parse_settings(best["plant_rules"], PLANT_RULE_DEFAULTS, "plant-rules"),
-                           parse_settings(best["costs"], COST_DEFAULTS, "costs"))
+                           parse_settings(best["costs"], COST_DEFAULTS, "costs"), hardness_option(best))
         name = f"{dataset_label(dataset)}_{_file_part(setup)}"
         label = f"{best['mode']} {best['crossover']}, seed {best['seed']}"
         sequence = [int(slab) for slab in best["sequence"].split()]
@@ -1092,6 +1117,51 @@ def draw_coffins(rows, directory, color_by="carbon", y="slab", out=sys.stdout):
     return written
 
 
+def plant_references(rows):
+    """Evaluate the plant's own rolling sequence of every dataset of ``rows`` that has one (WRoKS-SMC: slabs with ``plant_position``) under the rows' settings; return ``{dataset: CampaignResult}``.
+
+    The slabs are stored in the plant's rolling order, so the plant sequence is ``range(len(slabs))``; it may split orders, so it is evaluated as a slab permutation (direct mode).
+    It is not a GA run and has no seeds; it depends on the plant rules and costs, so it is evaluated for the settings of the report.
+    """  # noqa: E501
+    references = {}
+    for row in rows:
+        dataset = row["dataset"]
+        if dataset in references or not is_external_instance(dataset):
+            continue
+        model = make_model(dataset, parse_settings(row["plant_rules"], PLANT_RULE_DEFAULTS, "plant-rules"),
+                           parse_settings(row["costs"], COST_DEFAULTS, "costs"), hardness_option(row))
+        slabs = model.slab_orders.slabs
+        if all("plant_position" in slab for slab in slabs):
+            references[dataset] = model.details(list(range(len(slabs))))
+    return references
+
+
+def print_plant_references(rows, scenarios, out=sys.stdout):
+    """Print the plant's own sequence of every dataset that has one, next to the best GA mean cost of each GA setup."""
+    try:
+        references = plant_references(rows)
+    except (ExternalDataError, ImportError) as error:
+        print(f"\n### Plant sequence (reference)\n\nNot evaluated: {error}", file=out)
+        return
+    if not references:
+        return
+    best = defaultdict(list)
+    for (_, label, setup), stats in scenarios.items():
+        best[label].append(f"{setup}: {stats[0]['mode']} {stats[0]['crossover']} {stats[0]['mean']:,.0f}")
+    print("\n### Plant sequence (reference)\n", file=out)
+    print("The plant's own rolling order of every dataset, scored with the same objective and settings as the GA runs "
+          "(a slab sequence, as in direct mode; not a GA run, no seeds). The plant scheduled for its own rules, not "
+          "for this objective.\n", file=out)
+    print("| dataset | plant cost | violations | splits | campaigns | heats | waste t | carbon changes "
+          "| best GA mean cost |", file=out)
+    print("|---|---:|---:|---:|---:|---:|---:|---:|---|", file=out)
+    for dataset, result in sorted(references.items(), key=lambda item: dataset_label(item[0])):
+        label = dataset_label(dataset)
+        print(f"| {label} | {result.total:.0f} | {result.violations} | {result.splits} | {len(result.campaigns)} "
+              f"| {result.heats} | {result.heat_waste:.0f} | {result.carbon_changes} | {'; '.join(best[label])} |",
+              file=out)
+
+
 def print_report(rows, out=sys.stdout, cd_image=None, alpha=0.05, aggregate="mean", pairwise=None,  # noqa: PLR0913
                  pairwise_csv=None):
     """Print the settings, the runs that stopped early, the podium table (best crossovers per scenario), the table of all results, the critical difference comparisons (one per GA setup and mode, and overall) and with ``pairwise`` (reference crossover names) the per-dataset pairwise tests (markdown).
@@ -1103,6 +1173,7 @@ def print_report(rows, out=sys.stdout, cd_image=None, alpha=0.05, aggregate="mea
     scenarios = summarize(rows)
     print_podium(scenarios, out)
     print_results_table(scenarios, out)
+    print_plant_references(rows, scenarios, out)
     for comparison in cd_comparisons(rows, alpha, aggregate):
         image = None
         if comparison.result is not None and cd_image:
@@ -1117,7 +1188,8 @@ def print_report(rows, out=sys.stdout, cd_image=None, alpha=0.05, aggregate="mea
             print(f"\nEvery test is in `{pairwise_csv}`.", file=out)
 
 
-def main(argv=None):
+def build_parser():
+    """The command line of the example."""
     parser = argparse.ArgumentParser(description=__doc__.strip().splitlines()[0])
     parser.add_argument("--dataset", default="article",
                         help="dataset names or unique parts of them, separated by spaces or commas (e.g. \"80 200\"), "
@@ -1157,6 +1229,9 @@ def main(argv=None):
                              "matplotlib and CSV rows with the sequence column)")
     parser.add_argument("--coffin-color", default="carbon", choices=COLOR_OPTIONS,
                         help="with --coffin-dir: what the line color shows (default carbon content)")
+    parser.add_argument("--hardness", default="wroks", choices=HARDNESS_OPTIONS,
+                        help="hardness penalty of data with a hardness class (WRoKS-SMC): wroks (the plant's points on "
+                             "the class jump, the default) or none; other data ignore it")
     parser.add_argument("--coffin-y", default="slab", choices=["slab", "tonnes"],
                         help="with --coffin-dir: one row per slab or row height = slab weight (default slab)")
     parser.add_argument("--db", metavar="FILE",
@@ -1176,6 +1251,11 @@ def main(argv=None):
                              "mode) against every other algorithm on every dataset and GA setup: Mann-Whitney U, "
                              "Holm, Vargha-Delaney A12")
     parser.add_argument("--pairwise-csv", metavar="FILE", help="with --pairwise: write every test to this CSV file")
+    return parser
+
+
+def main(argv=None):
+    parser = build_parser()
     args = parser.parse_args(argv)
     args.plant_rules = parse_settings(args.plant_rules, PLANT_RULE_DEFAULTS, "plant-rules")
     args.costs = parse_settings(args.costs, COST_DEFAULTS, "costs")

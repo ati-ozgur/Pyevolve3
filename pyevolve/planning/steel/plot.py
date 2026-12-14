@@ -9,7 +9,7 @@ The phases are the campaign model's own (:func:`~pyevolve.planning.steel.sequenc
 
 Options shared by all three:
 
-- ``color_by``: what the line color shows, one of :data:`COLOR_OPTIONS`: ``carbon`` (carbon content, the default; slabs without a carbon content, such as the external datasets, are colored by ``grade`` instead), ``hardness`` (as-cast Brinell hardness; needs a carbon content), ``thickness``, ``weight``, ``grade`` (one color per heat key value, the model's ``grade``), ``heat`` (alternating colors per heat), ``order`` (alternating colors per order), ``phase`` (warm-up / body) or ``none``
+- ``color_by``: what the line color shows, one of :data:`COLOR_OPTIONS`: ``carbon`` (carbon content, the default; slabs without a carbon content, such as the external datasets, are colored by ``grade`` instead), ``hardness`` (as-cast Brinell hardness; for slabs without a carbon content their hardness class, if they have one), ``thickness``, ``weight``, ``grade`` (one color per heat key value, the model's ``grade``), ``heat`` (alternating colors per heat), ``order`` (alternating colors per order), ``phase`` (warm-up / body) or ``none``
 - ``y``: ``"slab"`` (one row per slab) or ``"tonnes"`` (row height = slab weight, the y axis is rolled tonnage)
 - ``mark_violations``: coffin violations get a red edge and a red marker on their left
 - ``heat_lines``: a dashed line between heats, a solid dark one where a heat starts because the carbon content changes
@@ -62,15 +62,22 @@ class _Colors:
             raise ValueError(f"color_by must be one of {COLOR_OPTIONS}, got {color_by!r}")
         from matplotlib import colormaps, colors
 
-        if color_by in CONTINUOUS_COLORS and any(getattr(slab, "carbon_content", 0) is None for slab in slabs):
-            if color_by != "carbon":
-                raise ValueError(f"color_by={color_by!r} needs slabs with a carbon content; use 'grade'")
-            color_by = "grade"  # no carbon content (external datasets): their grade labels instead
+        hardness_classes = False
+        if color_by in ("carbon", "hardness") and any(getattr(slab, "carbon_content", 0) is None for slab in slabs):
+            if color_by == "carbon":
+                color_by = "grade"  # no carbon content (external datasets): their grade labels instead
+            elif any(slab.hardness is None for slab in slabs):
+                raise ValueError("color_by='hardness' needs slabs with a carbon content or a hardness class; use "
+                                 "'grade'")
+            else:
+                hardness_classes = True  # the hardness class of the data (WRoKS-SMC)
         self.color_by = color_by
         self.norm = self.cmap = None
         self.categories = {}
         if color_by in CONTINUOUS_COLORS:
             self.label, self.attribute, cmap = CONTINUOUS_COLORS[color_by]
+            if hardness_classes:
+                self.label = "hardness class"
             values = [getattr(slab, self.attribute) for slab in slabs]
             low, high = min(values), max(values)
             self.norm = colors.Normalize(low, high if high > low else low + 1)

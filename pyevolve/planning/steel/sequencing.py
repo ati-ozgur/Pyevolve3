@@ -428,7 +428,7 @@ class ProfileSlab:
     """One slab of a :class:`CampaignProfile`.
 
     ``position`` is its 0-based place in the campaign, ``order`` its order index, ``heat`` the number of its heat in the whole sequence (0-based), ``phase`` :data:`WARMUP` or :data:`BODY` as the campaign model sees it, ``violation`` whether the model counts a coffin violation here (a widening in the body), ``heat_start`` whether a new heat starts with this slab and ``carbon_change`` whether that heat was started by a carbon change (a change of the model's heat key).
-    ``grade`` is the slab's heat key (``model.grade``); ``carbon_content`` and ``hardness`` are ``None`` for a slab without a carbon content.
+    ``grade`` is the slab's heat key (``model.grade``); ``carbon_content`` is ``None`` for a slab without a carbon content, and ``hardness`` is then its ``hardness_class`` if it has one (the WRoKS-SMC coils), else ``None``.
     """  # noqa: E501
 
     slab: int
@@ -505,7 +505,7 @@ def campaign_profiles(model, sequence):
             records.append(ProfileSlab(
                 slab=slab, position=position, order=current, width=data["width"], thickness=data["thickness_end"],
                 carbon_content=carbon, weight=data["weight"],
-                hardness=None if carbon is None else brinell_hardness(data), heat=heat_of[at],
+                hardness=data.get("hardness_class") if carbon is None else brinell_hardness(data), heat=heat_of[at],
                 phase=BODY if in_body else WARMUP, violation=violation, heat_start=heat_start,
                 carbon_change=carbon_change, grade=model.slab_grade[slab]))
             previous = current

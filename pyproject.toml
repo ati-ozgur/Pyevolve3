@@ -46,9 +46,14 @@ planning = [
     "networkx>=2.6",
     "packaging",
 ]
+# pyevolve.planning.steel.external: reading the Excel files of the WRoKS-SMC dataset (.xlsx, .xls)
+external = [
+    "openpyxl>=3.1",
+    "xlrd>=2.0",
+]
 # Dependencies of the scripts in examples/ (TSP/CVRP experiments)
 examples = [
-    "Pyevolve3[graph,planning]",
+    "Pyevolve3[graph,planning,external]",
 ]
 test = [
     "pytest",

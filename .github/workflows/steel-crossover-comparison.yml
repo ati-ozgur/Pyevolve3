@@ -23,11 +23,13 @@
 # With db_frequency > 0 every run is also recorded with DBAdapters.DBSQLite (one database per job, merged by the report
 # job into steel.db, artifact steel-crossover-comparison-db) for the pyevolve_graph tool, e.g.
 #   pyevolve_graph -f steel.db -m -i sorted_start_direct_heat@csp_80orders#1 --stats-raw
-# External datasets: datasets "torres2024" (instances A-D of Torres et al. 2024) or "torres2024_small" (small1-9) are
-# downloaded by the run and report jobs from the authors' repository at the pinned commit (checksums checked, the files
-# kept in the Actions cache keyed on that commit) and run on our objective with the grade label as heat key and no
-# hardness penalty; they cannot be mixed with bundled datasets in one run (the report refuses it). The artifacts hold
-# only results (and the coffin figures), never the data files.
+# External datasets: datasets "torres2024" (instances A-D of Torres et al. 2024), "torres2024_small" (small1-9) or
+# "wroks" (the 9 WRoKS-SMC instances of Wu et al. 2026: ROLL, DAY and the 7 days of WEEK) are downloaded by the run and
+# report jobs from the authors' repositories at the pinned commits (checksums checked, the files kept in the Actions
+# cache keyed on the commit) and run on our objective with the grade label as heat key; Torres without a hardness
+# penalty, WRoKS with the plant's hardness points (hardness input "wroks") or without (none). They cannot be mixed
+# with bundled datasets in one run (the report refuses it); for WRoKS the report adds the plant's own sequence as a
+# reference. The artifacts hold only results (and the coffin figures), never the data files.
 # The runner input sends every job to GitHub-hosted runners (github) or to the self-hosted runner with that label
 # (MainAtillaUbuntu): one job at a time per registered runner, every job using all its CPU cores (--workers default).
 
@@ -43,7 +45,7 @@ on:
         default: "github"
         options: ["github", "MainAtillaUbuntu"]
       datasets:
-        description: "Datasets: article (38 generated + 2 csp), all, torres2024 (external, Torres et al. A-D), torres2024_small, or names / unique parts of names separated by spaces or commas (80 = 800 slabs, 200 = 2000 slabs)"
+        description: "Datasets: article (38 generated + 2 csp), all, torres2024 (external, Torres et al. A-D), torres2024_small, wroks (external, Wu et al. 2026), or names / unique parts of names separated by spaces or commas (80 = 800 slabs, 200 = 2000 slabs)"
         default: "article"
       crossovers:
         description: "Crossovers: article (none heat PMX OX CutCrossfill TPX POS CX OX2 MPX EPMX), all, or names separated by spaces or commas (none = no-crossover baseline, heat = heat-aware; every crossover in both modes)"
@@ -77,6 +79,11 @@ on:
       costs:
         description: "Costs, key=value pairs: coffin_violation_penalty, roll_change_cost, heat_waste_penalty (per t), carbon_change_penalty (none = heat_size x heat_waste_penalty), thickness_down_factor"
         default: "coffin_violation_penalty=50 roll_change_cost=200 heat_waste_penalty=5 carbon_change_penalty=none thickness_down_factor=2"  # costs.py
+      hardness:
+        description: "Hardness penalty of the WRoKS-SMC data: wroks (the plant's points on the hardness class jump) or none; other datasets ignore it"
+        type: choice
+        default: "wroks"
+        options: ["wroks", "none"]
       coffin_color:
         description: "Line color of the coffin figures"
         type: choice
@@ -150,6 +157,15 @@ jobs:
     - name: Download the external datasets (SHA-256 checked, cached files reused)
       if: contains(inputs.datasets, 'torres')
       run: python -m pyevolve.planning.steel download torres2024
+    - name: Cache the WRoKS-SMC dataset
+      if: contains(inputs.datasets, 'wroks')
+      uses: actions/cache@v6
+      with:
+        path: ~/.cache/pyevolve/external/wroks2026
+        key: pyevolve-external-wroks2026-327289445fa5b31bd2af34480c0f70932ad95db6
+    - name: Download the WRoKS-SMC dataset (SHA-256 checked, cached files reused)
+      if: contains(inputs.datasets, 'wroks')
+      run: python -m pyevolve.planning.steel download wroks2026
     - name: Run shard ${{ matrix.shard }} of ${{ inputs.shards }}
       env:  # free-text inputs reach the shell as variables, never pasted into the script
         PLANT_RULES: ${{ inputs.plant_rules }}
@@ -160,6 +176,7 @@ jobs:
         CROSSOVERS: ${{ inputs.crossovers }}
         SEEDS: ${{ inputs.seeds }}
         MAX_MINUTES: ${{ inputs.max_minutes }}
+        HARDNESS: ${{ inputs.hardness }}
       run: |
         mkdir -p results
         name="steel-shard-${{ matrix.shard }}"
@@ -170,7 +187,7 @@ jobs:
         python examples/pyevolve_ex_tsp_14_steel_crossover_comparison.py \
           --dataset "$DATASETS" --crossover "$CROSSOVERS" --shard "${{ matrix.shard }}/${{ inputs.shards }}" \
           --ga "$GA" --max-minutes "$MAX_MINUTES" --seeds $SEEDS --plant-rules "$PLANT_RULES" --costs "$COSTS" \
-          --csv "results/$name.csv" "${db_options[@]}"
+          --hardness "$HARDNESS" --csv "results/$name.csv" "${db_options[@]}"
     - name: Upload results
       if: always()
       uses: actions/upload-artifact@v7
@@ -204,6 +221,15 @@ jobs:
     - name: Download the external datasets (SHA-256 checked, cached files reused)
       if: contains(inputs.datasets, 'torres')
       run: python -m pyevolve.planning.steel download torres2024
+    - name: Cache the WRoKS-SMC dataset
+      if: contains(inputs.datasets, 'wroks')
+      uses: actions/cache@v6
+      with:
+        path: ~/.cache/pyevolve/external/wroks2026
+        key: pyevolve-external-wroks2026-327289445fa5b31bd2af34480c0f70932ad95db6
+    - name: Download the WRoKS-SMC dataset (SHA-256 checked, cached files reused)
+      if: contains(inputs.datasets, 'wroks')
+      run: python -m pyevolve.planning.steel download wroks2026
     - name: Download results
       uses: actions/download-artifact@v8
       with:

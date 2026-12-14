@@ -68,6 +68,7 @@ __all__ = [
     "estimate_as_cast_hardness",
     "hardness_penalty_transition_cost",
     "make_combined_penalty_cost",
+    "make_hardness_class_cost",
     "make_hardness_penalty_cost",
     "make_simple_transition_cost",
     "make_thickness_penalty_cost",
@@ -445,6 +446,24 @@ def make_hardness_penalty_cost(table=HARDNESS_PENALTY_TABLE, hardness=brinell_ha
 
 #: Hardness-penalty-table cost with the default settings of :func:`make_hardness_penalty_cost`.
 hardness_penalty_transition_cost = make_hardness_penalty_cost()
+
+
+def make_hardness_class_cost(points, key="hardness_class", missing=1000):
+    """Return a hardness-only cost from a hardness class column (symmetric): ``points[|class(to) - class(from)|]``.
+
+    For data that gives a hardness class instead of a carbon content (the WRoKS-SMC coils of :mod:`~pyevolve.planning.steel.external`, classes 1-10).
+    ``points`` is indexed by the absolute class jump (``points[0]`` for no change); a jump beyond the list, or a ``None`` entry, costs ``missing``, as in the plant's own penalty function.
+    Plug it into :func:`make_combined_penalty_cost` as ``hardness=``.
+    """  # noqa: E501
+    points = tuple(points)
+
+    def cost(from_slab, to_slab):
+        jump = abs(to_slab[key] - from_slab[key])
+        value = points[jump] if jump < len(points) else None
+        return missing if value is None else value
+
+    cost.__name__ = cost.__qualname__ = "hardness_class_transition_cost"
+    return cost
 
 
 def weighted_sum_cost(weighted_costs, name="weighted_sum_cost"):

@@ -2,6 +2,15 @@
 
 What's new on the release 0.8:
 
+**External steel datasets: the WRoKS-SMC hot strip mill data (Wu et al. 2026)**
+
+> `pyevolve.planning.steel.external` also downloads the WRoKS-SMC production records published with Wu et al. (2026), a 2250 mm hot strip mill in 2022 (`python -m pyevolve.planning.steel download wroks2026`), checks their SHA-256 and never ships them.
+> `read_wroks` reads the Excel files (the new `external` extra: openpyxl, xlrd; also part of `examples`) and replaces the customer names at once by their MD5 hash; `wroks_to_slabs` converts the coils into slabs with a `grade`, a `hardness_class`, the plant heat and the plant's rolling position, an order being a sales order line split by grade, hardness class, width and thickness.
+> The nine instances `wroks_roll`, `wroks_day` and `wroks_week_d1` to `wroks_week_d7` are the paper's ROLL, DAY and WEEK files, the week split by production date.
+> `make_hardness_class_cost` scores a hardness class jump with a table, `wroks_hardness_cost` with the plant's own points read from the downloaded `penalty_func.xls`; with a hardness class, the coffin figures color `hardness` by it.
+> Example 14 runs them with `--dataset wroks` and `--hardness wroks|none` into `steel_crossover_comparison_wroks2026.csv`, and its report adds the plant's own rolling sequence scored with the same objective as a reference.
+> See [External steel datasets](external_steel_datasets.md).
+
 **External steel datasets: the Torres et al. (2024) instances, downloaded on demand**
 
 > The new module `pyevolve.planning.steel.external` downloads the Nucor coil instances of Torres et al. (2024) from the authors' repository at a pinned commit, checks the SHA-256 of every file and keeps them in a cache outside the package (`PYEVOLVE_DATA_DIR`, else `~/.cache/pyevolve/external`); the repository has no licence, so Pyevolve3 never ships the files.

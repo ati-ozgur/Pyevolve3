@@ -680,6 +680,9 @@ They are not shipped: the first run downloads them from the authors' repository 
 The coils become slabs (inches to mm, pounds to tonnes) with a ``grade`` label and no carbon content, so the campaign model uses the grade as heat key (`grade_of`; heats hold one grade, a grade change costs like a carbon change) and leaves out the hardness penalty, which is estimated from carbon; the heat crossovers and the sorted start group by the same key.
 The objective is ours (one caster, Kosiba penalties, coffin, heats), not the one of Torres et al., so the costs cannot be compared with theirs.
 Their results go to ``steel_crossover_comparison_torres2024.csv`` by default, every row records the source, commit and heat key in the column ``data_source``, and neither a resume nor the report mixes them with runs on the bundled datasets.
+``--dataset wroks`` selects the nine WRoKS-SMC instances of Wu et al. (2026) (``wroks_roll``, ``wroks_day``, ``wroks_week_d1`` to ``wroks_week_d7``; real 2022 coils of a hot strip mill, used as an order book; reading them needs the ``external`` extra).
+They have a grade and a hardness class: ``--hardness wroks`` (the default) scores the hardness class jump with the plant's own points from its downloaded ``penalty_func.xls``, ``--hardness none`` leaves the hardness out; the option is part of ``data_source``.
+Their results go to ``steel_crossover_comparison_wroks2026.csv``, and the report adds the plant's own rolling sequence of every instance, scored with the same objective, as a reference.
 
 **Results file, resuming and progress.**
 Every finished run is appended at once to ``--csv`` (default ``steel_crossover_comparison.csv`` in the current directory).

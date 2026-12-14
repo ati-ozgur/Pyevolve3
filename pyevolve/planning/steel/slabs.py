@@ -82,13 +82,15 @@ ORDER_ATTRIBUTES = ("width", "thickness_end", "carbon_content")
 def order_attributes(slabs, grade=None):
     """Return what must match for the pieces of an order to count as identical, for these ``slabs``.
 
-    :data:`ORDER_ATTRIBUTES` when every slab has a ``carbon_content``, else ``("width", "thickness_end", "grade")`` (the external datasets have a grade label instead).
+    :data:`ORDER_ATTRIBUTES` when every slab has a ``carbon_content``, else ``("width", "thickness_end", "grade")`` (the external datasets have a grade label instead), with ``"hardness_class"`` added when every slab has one.
     A ``grade`` key function (the heat key of a campaign model) is added to them, so the pieces of an order also share their heat key.
     """  # noqa: E501
     if all("carbon_content" in slab for slab in slabs):
         attributes = ORDER_ATTRIBUTES
     else:
         attributes = ("width", "thickness_end", "grade")
+        if all("hardness_class" in slab for slab in slabs):
+            attributes += ("hardness_class",)
     return attributes if grade is None else attributes + (grade,)
 
 

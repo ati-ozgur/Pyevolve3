@@ -11,7 +11,8 @@ But right now, more focus is given to more genetic algorithm operators, especial
 Optional extras:
 
 - `graph`: matplotlib, for the `pyevolve_graph` plotting tool and interactive plots
-- `examples`: everything the scripts in `examples/` need (Pillow, scipy, scikit-fuzzy, matplotlib)
+- `external`: openpyxl and xlrd, to read the Excel files of the WRoKS-SMC steel dataset (downloaded on demand, see the docs page "External steel datasets")
+- `examples`: everything the scripts in `examples/` need (Pillow, scipy, scikit-fuzzy, matplotlib, openpyxl, xlrd)
 - `test`: pytest, coverage, ruff
 
 Extras are given in brackets before the git URL (keep the quotes, shells like zsh treat `[...]` as a glob):
