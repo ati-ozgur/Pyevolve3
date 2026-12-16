@@ -16,8 +16,8 @@ from .score_loaders import (DB_CSV_COLUMNS, DEFAULT_IDENTIFY_SEPARATOR, RUN_SEPA
 from .statistical_tests import (ControlResult, ControlTest, FriedmanResult, MannWhitneyResult, RankResult,
                                 a12_magnitude, average_ranks, bonferroni_dunn_cd, bonferroni_dunn_q_alpha, chi2_sf,
                                 compare_with_control, critical_difference, f_sf, format_control_report,
-                                friedman_test, holm, inverse_normal_cdf, mann_whitney_u, nemenyi_q_alpha,
-                                rank_values, vargha_delaney_a12)
+                                format_pvalue, friedman_test, holm, inverse_normal_cdf, mann_whitney_u,
+                                nemenyi_q_alpha, p_equals, rank_values, vargha_delaney_a12)
 
 __all__ = [
     # CD diagram
@@ -28,8 +28,8 @@ __all__ = [
     # re-exported from statistical_tests
     "ControlResult", "ControlTest", "FriedmanResult", "MannWhitneyResult", "RankResult", "a12_magnitude",
     "average_ranks", "bonferroni_dunn_cd", "bonferroni_dunn_q_alpha", "chi2_sf", "compare_with_control",
-    "critical_difference", "f_sf", "format_control_report", "friedman_test", "holm", "inverse_normal_cdf",
-    "mann_whitney_u", "nemenyi_q_alpha", "rank_values", "vargha_delaney_a12",
+    "critical_difference", "f_sf", "format_control_report", "format_pvalue", "friedman_test", "holm",
+    "inverse_normal_cdf", "mann_whitney_u", "nemenyi_q_alpha", "p_equals", "rank_values", "vargha_delaney_a12",
 ]
 
 
@@ -96,8 +96,8 @@ def format_cd_report(result):
     for name in sorted(result.average_ranks, key=lambda name: (result.average_ranks[name], name)):
         lines.append("  %-*s  %.3f" % (width, name, result.average_ranks[name]))
     friedman = result.friedman
-    lines.append("Friedman chi2 = %.4f, p = %.4g; Iman-Davenport F = %.4f, p = %.4g"
-                 % (friedman.chi2, friedman.chi2_pvalue, friedman.f_statistic, friedman.f_pvalue))
+    lines.append(f"Friedman chi2 = {friedman.chi2:.4f}, {p_equals(friedman.chi2_pvalue, 4)}; "
+                 f"Iman-Davenport F = {friedman.f_statistic:.4f}, {p_equals(friedman.f_pvalue, 4)}")
     if friedman.f_pvalue > result.alpha:
         lines.append("  The ranks do not differ significantly (p > %g): the post-hoc test is not meaningful."
                      % result.alpha)

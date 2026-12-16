@@ -20,6 +20,7 @@ from collections import defaultdict, namedtuple
 from statistics import mean, median
 
 from pyevolve import cd_diagram, statistical_tests
+from pyevolve.statistical_tests import format_pvalue, p_equals
 from pyevolve.planning.steel import ExternalDataError, is_external_instance
 from pyevolve.planning.steel.comparison import (
     BUNDLED_SOURCE,
@@ -168,14 +169,39 @@ def _cd_comparison(title, name, records, alpha, aggregate):
 COMPARED_VALUES = {"cost": "cost", "crossover_seconds": "time in the crossover"}
 
 
+#: the crossover that recombines nothing: its runs are the same in both modes (only mutation), see :func:`mode_free`
+NO_CROSSOVER = "none"
+
+
+def mode_free(rows, crossover=NO_CROSSOVER):
+    """True if ``crossover`` has the same cost in direct and order mode in every run of ``rows`` that has both modes.
+
+    ``none`` recombines nothing, so its runs do not depend on the mode; the overall comparison then counts it once per GA setup instead of once per setup and mode.
+    """  # noqa: E501
+    costs = defaultdict(dict)
+    for row in rows:
+        if row["crossover"] == crossover:
+            costs[(row["dataset"], row["setup"], str(row["seed"]))][row["mode"]] = row["cost"]
+    pairs = [modes for modes in costs.values() if {"direct", "order"} <= set(modes)]
+    return bool(pairs) and all(modes["direct"] == modes["order"] for modes in pairs)
+
+
 def _records_by_setup_and_mode(rows, value):
-    """``({(setup, mode): [(dataset, crossover, value)]}, [(dataset, "setup, mode crossover", value)])``, rows without the value left out (e.g. no timing recorded)."""  # noqa: E501
+    """``({(setup, mode): [(dataset, crossover, value)]}, [(dataset, "setup, mode crossover", value)])``, rows without the value left out (e.g. no timing recorded).
+
+    In the overall records, ``none`` is ``"setup, none"`` once (its direct runs) when :func:`mode_free` holds.
+    """  # noqa: E501
     groups, overall = defaultdict(list), []
+    merge_none = mode_free(rows)
     for row in rows:
         if row.get(value) in (None, ""):
             continue
         dataset, number = dataset_label(row["dataset"]), float(row[value])
         groups[(row["setup"], row["mode"])].append((dataset, row["crossover"], number))
+        if merge_none and row["crossover"] == NO_CROSSOVER:
+            if row["mode"] == "direct":
+                overall.append((dataset, f"{row['setup']}, {NO_CROSSOVER}", number))
+            continue
         overall.append((dataset, f"{row['setup']}, {row['mode']} {row['crossover']}", number))
     return groups, overall
 
@@ -200,7 +226,7 @@ def cd_comparisons(rows, alpha=0.05, aggregate="mean", value="cost"):
     The GA setup (sorted / random start) and the mode belong to the algorithm, not to the problem:
 
     - one comparison per GA setup and mode, the algorithms being the crossovers (``"heat"``, ``"PMX"``, ...)
-    - one overall comparison, the algorithms being setup + mode + crossover (``"sorted start 20%, order heat"``, ...)
+    - one overall comparison, the algorithms being setup + mode + crossover (``"sorted start 20%, order heat"``, ...), ``none`` once per setup (``"sorted start 20%, none"``) when its runs are the same in both modes (:func:`mode_free`)
 
     Algorithms without a cost on every dataset are left out.
     ``value`` is the CSV column ranked (:data:`COMPARED_VALUES`): ``"cost"`` or ``"crossover_seconds"`` (the titles and file names then say ``time``).
@@ -250,8 +276,8 @@ def print_cd_comparison(comparison, aggregate="mean", image=None, out=sys.stdout
           f"Every algorithm's {value} on a dataset is the {aggregate} over its {seeds} GA seeds; the algorithms are "
           f"ranked by it within each dataset (rank 1 is the lowest {value}).  ", file=out)
     friedman = result.friedman
-    print(f"Friedman test: chi2 = {friedman.chi2:.2f}, p = {friedman.chi2_pvalue:.3g}; Iman-Davenport "
-          f"F = {friedman.f_statistic:.2f}, p = {friedman.f_pvalue:.3g}.  ", file=out)
+    print(f"Friedman test: chi2 = {friedman.chi2:.2f}, {p_equals(friedman.chi2_pvalue)}; Iman-Davenport "
+          f"F = {friedman.f_statistic:.2f}, {p_equals(friedman.f_pvalue)}.  ", file=out)
     print(f"Nemenyi critical difference (alpha = {result.alpha:g}): **CD = {result.cd:.2f}**: two algorithms "
           f"whose average ranks differ by less than the CD are not significantly different.", file=out)
     if friedman.f_pvalue > result.alpha:
@@ -282,7 +308,8 @@ def draw_cd_diagram(comparison, filename):
     result = comparison.result
     note = f"{comparison.title}: N = {len(result.problems)} datasets, k = {len(result.average_ranks)}"
     if result.friedman.f_pvalue > result.alpha:
-        note += f"; Friedman test: no significant difference (p = {result.friedman.f_pvalue:.3g} > {result.alpha:g})"
+        note += (f"; Friedman test: no significant difference ({p_equals(result.friedman.f_pvalue)} > "
+                 f"{result.alpha:g})")
     with contextlib.redirect_stdout(sys.stderr):  # the report goes to stdout, the "saved" message does not
         graph_cd_diagram(result.average_ranks, result.cd, result.cliques, note, filename)
 
@@ -341,8 +368,8 @@ def print_control_comparison(comparison, aggregate="mean", image=None, out=sys.s
     print(f"**N = {len(result.problems)} datasets, k = {len(result.average_ranks)} crossovers,** control "
           f"**{comparison.control}** (average rank {result.average_ranks[comparison.control]:.2f}); every crossover's "
           f"value on a dataset is the {aggregate} over its {seeds} GA seeds.  ", file=out)
-    print(f"Friedman test: chi2 = {friedman.chi2:.2f}, p = {friedman.chi2_pvalue:.3g}; Iman-Davenport "
-          f"F = {friedman.f_statistic:.2f}, p = {friedman.f_pvalue:.3g}.  ", file=out)
+    print(f"Friedman test: chi2 = {friedman.chi2:.2f}, {p_equals(friedman.chi2_pvalue)}; Iman-Davenport "
+          f"F = {friedman.f_statistic:.2f}, {p_equals(friedman.f_pvalue)}.  ", file=out)
     print(f"z = (R_crossover - R_control) / SE with SE = sqrt(k (k + 1) / (6 N)) = {result.standard_error:.3f}; "
           f"Holm's step-down procedure over the {len(result.tests)} comparisons with the control "
           f"(alpha = {result.alpha:g}); Bonferroni-Dunn critical difference **CD = {result.bonferroni_dunn_cd:.2f}**.",
@@ -355,7 +382,7 @@ def print_control_comparison(comparison, aggregate="mean", image=None, out=sys.s
     for test in result.tests:
         dunn = "significant" if test.bonferroni_dunn_significant else "within CD"
         print(f"| {test.algorithm} | {test.average_rank:.2f} | {test.rank_difference:+.2f} | {test.z:+.2f} "
-              f"| {test.pvalue:.3g} | {test.p_holm:.3g} | {test.result} | {dunn} |", file=out)
+              f"| {format_pvalue(test.pvalue)} | {format_pvalue(test.p_holm)} | {test.result} | {dunn} |", file=out)
     if image:
         print(f"\nThe diagram is in `{image}`.", file=out)
 

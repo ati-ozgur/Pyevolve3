@@ -8,7 +8,9 @@ The same runs as `pyevolve_ex_tsp_14_steel_crossover_comparison.py` (a permutati
 - the 4 instances A-D of Torres et al. (2024) and the 9 WRoKS-SMC instances of Wu et al. (2026), downloaded on the first run (`pyevolve.planning.steel.external`; see the page on the external steel datasets)
 
 The crossovers are those of the article (``--crossover article-2026-12-14``, the same as ``article``): the no-crossover baseline ``none``, the heat-aware crossover ``heat`` and the 9 crossovers of GA studies of hot rolling mills (PMX, OX, CutCrossfill, TPX, POS, CX, OX2, MPX, EPMX), each applied directly and wrapped by `make_order_crossover`.
-The GA setups are the random start (tournament selection) and the sorted start (linear ranking) with 20%, 50% and 100% sorted individuals (``--sorted-share``, one setup each), every combination with the GA seeds 1-30: 27 x 4 x 2 x 11 x 30 = 71,280 runs per heat size.
+The GA setups are the random start and the sorted start with 20%, 50% and 100% sorted individuals (``--sorted-share``, one setup each), every combination with the GA seeds 1-30: 27 x 4 x 2 x 11 x 30 = 71,280 runs per heat size.
+Every setup uses the same GA, tournament selection (pool 3) and crossover rate 0.9, so the setups differ only in the share of sorted individuals; ``initial_cost`` keeps each run's best start, the cost without the GA.
+The runs on tag article-2026-12-14 split them instead (sorted start: linear ranking and crossover rate 0.5), ``--ga "selection=split sorted_crossover_rate=0.5"`` (see example 14).
 
 **One heat size per run.**
 ``--heat-size`` sets the plant rules (`LITERATURE_PLANT_RULES`): 150 t heats in 1950 t campaigns (13 whole heats; 2000 t would end every full campaign with a partial heat), 200 t and 250 t heats in 2000 t campaigns, a 5-slab warm-up.

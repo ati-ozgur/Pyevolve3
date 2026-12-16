@@ -61,8 +61,8 @@ on:
         description: "GA seeds and ranges, e.g. 1-30 or 1 2 3"
         default: "1-30"
       ga:
-        description: "GA, key=value pairs: generations, population_size, mutation_rate, sorted_crossover_rate, random_crossover_rate, tournament_pool"
-        default: "generations=1000 population_size=80 mutation_rate=0.5 sorted_crossover_rate=0.5 random_crossover_rate=0.9 tournament_pool=3"
+        description: "GA, key=value pairs: generations, population_size, mutation_rate, selection (tournament, ranking, split), tournament_pool, crossover_rate, sorted_crossover_rate (none = crossover_rate)"
+        default: "generations=1000 population_size=80 mutation_rate=0.5 selection=tournament tournament_pool=3 crossover_rate=0.9"
       costs:
         description: "Costs, key=value pairs: coffin_violation_penalty, roll_change_cost, heat_waste_penalty (per t), carbon_change_penalty (none = heat_size x heat_waste_penalty), thickness_down_factor"
         default: "coffin_violation_penalty=50 roll_change_cost=200 heat_waste_penalty=5 carbon_change_penalty=none thickness_down_factor=2"  # costs.py

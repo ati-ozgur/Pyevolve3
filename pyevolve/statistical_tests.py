@@ -290,6 +290,22 @@ def critical_difference(k, n_problems, alpha=0.05):
 # Multiple testing
 # ---------------------------------------------------------------------------
 
+#: p-values below this are printed as ``< 1e-300``:
+#: the distribution functions lose their precision there and may return 0 or a subnormal number
+PVALUE_FLOOR = 1e-300
+
+
+def format_pvalue(pvalue, digits=3):
+    """``0.01234`` -> ``"0.0123"``; below :data:`PVALUE_FLOOR` (also 0) ``"< 1e-300"``, never ``"0"``."""
+    return f"< {PVALUE_FLOOR:g}" if pvalue < PVALUE_FLOOR else f"{pvalue:.{digits}g}"
+
+
+def p_equals(pvalue, digits=3):
+    """``"p = 0.0123"``, or ``"p < 1e-300"`` (:func:`format_pvalue`)."""
+    text = format_pvalue(pvalue, digits)
+    return f"p {text}" if text.startswith("<") else f"p = {text}"
+
+
 def holm(pvalues):
     """Holm-adjusted p-values of several tests, in the order given (compare each with alpha)."""
     order = sorted(range(len(pvalues)), key=lambda i: pvalues[i])
@@ -392,8 +408,8 @@ def format_control_report(result):
     friedman = result.friedman
     lines = [f"{k} algorithms, {n} problems, control {result.control} (average rank "
              f"{result.average_ranks[result.control]:.3f})",
-             f"Friedman chi2 = {friedman.chi2:.4f}, p = {friedman.chi2_pvalue:.4g}; Iman-Davenport "
-             f"F = {friedman.f_statistic:.4f}, p = {friedman.f_pvalue:.4g}"]
+             f"Friedman chi2 = {friedman.chi2:.4f}, {p_equals(friedman.chi2_pvalue, 4)}; Iman-Davenport "
+             f"F = {friedman.f_statistic:.4f}, {p_equals(friedman.f_pvalue, 4)}"]
     if friedman.f_pvalue > result.alpha:
         lines.append(f"  The ranks do not differ significantly (p > {result.alpha:g}): the post-hoc tests are not "
                      "meaningful.")
@@ -401,7 +417,8 @@ def format_control_report(result):
     width = max(len(test.algorithm) for test in result.tests)
     for test in result.tests:
         lines.append(f"  {test.algorithm:<{width}}  rank {test.average_rank:.3f}  diff {test.rank_difference:+.3f}  "
-                     f"z {test.z:+.3f}  p {test.pvalue:.4g}  Holm p {test.p_holm:.4g}  {test.result}"
+                     f"z {test.z:+.3f}  p {format_pvalue(test.pvalue, 4)}  "
+                     f"Holm p {format_pvalue(test.p_holm, 4)}  {test.result}"
                      f"{'' if test.bonferroni_dunn_significant else '  (within the Bonferroni-Dunn CD)'}")
     return "\n".join(lines)
 

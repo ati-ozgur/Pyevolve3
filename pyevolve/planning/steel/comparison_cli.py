@@ -17,6 +17,7 @@ from pyevolve.planning.steel.comparison import (
     PLANT_RULE_DEFAULTS,
     SETUPS,
     SORTED_SHARES,
+    SPLIT_GA,
     ARTICLE_CROSSOVERS,
     default_csv,
     format_settings,
@@ -122,6 +123,9 @@ def prepare_args(parser, args):
     args.costs = parse_settings(args.costs, COST_DEFAULTS, "costs")
     if "sorted_share" in args.ga:
         parser.error("--ga: sorted_share is now --sorted-share (several shares, one GA setup each)")
+    if "random_crossover_rate" in args.ga:
+        parser.error("--ga: random_crossover_rate is now crossover_rate, the rate of every GA setup; the setting of "
+                     f"the v4 and article-2026-12-14 runs is {SPLIT_GA!r}")
     args.ga = parse_settings(args.ga, GA_DEFAULTS, "ga")
     args.seeds = parse_seeds(args.seeds)
     args.sorted_share = parse_sorted_shares(args.sorted_share)

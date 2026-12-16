@@ -10,6 +10,7 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase, mock
 
 from pyevolve.planning.steel import SlabOrders, comparison, comparison_report, torres_to_slabs
+from pyevolve.selections.Selectors import GTournamentSelectorAlternative
 
 from .test_steel_comparison_resume import fake_rows
 from .test_steel_external import FIXTURE
@@ -61,6 +62,54 @@ class LiteratureDatasetsTestCase(TestCase):
         self.assertEqual({rule["warmup_length"] for rule in rules.values()}, {5})
 
 
+class GASettingsTestCase(TestCase):
+    """The GA setups differ only in the start unless ``selection=split`` (the v4 and article-2026-12-14 runs)."""
+
+    SETUPS = [("sorted start 20%", 0.2), ("sorted start 50%", 0.5), ("sorted start 100%", 1.0), ("random start", 0.0)]
+
+    def setups(self, text=""):
+        ga = comparison.parse_settings(text, comparison.GA_DEFAULTS, "ga")
+        return {name: comparison.make_setup(name, ga, share) for name, share in self.SETUPS}
+
+    def test_default_is_the_same_for_every_setup(self):
+        setups = self.setups()
+        for name, share in self.SETUPS:
+            setup = setups[name]
+            self.assertEqual(setup["sorted_share"], share)
+            self.assertEqual((setup["selector"], setup["tournament_pool"], setup["crossover_rate"]),
+                             (GTournamentSelectorAlternative, 3, 0.9), name)
+
+    def test_ranking_for_every_setup(self):
+        for setup in self.setups("selection=ranking crossover_rate=0.8").values():
+            self.assertEqual((setup["selector"], setup["tournament_pool"], setup["crossover_rate"]), (None, None, 0.8))
+
+    def test_split_is_the_old_setting(self):
+        setups = self.setups(comparison.SPLIT_GA)
+        for name in ("sorted start 20%", "sorted start 50%", "sorted start 100%"):
+            self.assertEqual((setups[name]["selector"], setups[name]["tournament_pool"],
+                              setups[name]["crossover_rate"]), (None, None, 0.5))
+        self.assertEqual((setups["random start"]["selector"], setups["random start"]["tournament_pool"],
+                          setups["random start"]["crossover_rate"]), (GTournamentSelectorAlternative, 3, 0.9))
+
+    def test_bad_and_removed_keys(self):
+        with self.assertRaisesRegex(SystemExit, "is not one of"):
+            comparison.parse_settings("selection=roulette", comparison.GA_DEFAULTS, "ga")
+        with TemporaryDirectory() as directory, self.assertRaises(SystemExit), \
+                contextlib.redirect_stderr(io.StringIO()) as err:
+            load_example().main(["--ga", "random_crossover_rate=0.9", "--csv", str(Path(directory) / "x.csv")])
+        self.assertIn(comparison.SPLIT_GA, err.getvalue())
+
+    def test_old_ga_column_is_upgraded(self):
+        old = ("generations=1000 population_size=80 mutation_rate=0.5 sorted_crossover_rate=0.5 "
+               "random_crossover_rate=0.9 tournament_pool=3 carbon_aware_distances=1")
+        split = comparison.format_settings(comparison.parse_settings(comparison.SPLIT_GA, comparison.GA_DEFAULTS,
+                                                                     "ga"))
+        self.assertEqual(comparison.upgrade_ga(old), split)
+        self.assertEqual(comparison.upgrade_ga(split), split)
+        row = comparison.upgrade_row({"setup": "random start", "sorted_share": "0", "ga": old, "data_source": "x"})
+        self.assertEqual((row["ga"], row["initial_cost"]), (split, ""))
+
+
 class ControlAndTimingReportTestCase(TestCase):
     datasets = ["slab_data_a", "slab_data_bb", "slab_data_ccc", "slab_data_dddd"]
 
@@ -86,6 +135,20 @@ class ControlAndTimingReportTestCase(TestCase):
         self.assertEqual(set(rows_out[0]), set(comparison_report.CONTROL_FIELDS))
         missing = comparison_report.control_comparisons(rows, ["CX"])
         self.assertTrue(all(item.result is None for item in missing))
+
+    def test_none_once_in_the_overall_comparison(self):
+        datasets = ["slab_data_a", "slab_data_bb", "slab_data_ccc"]
+        rows = fake_rows(datasets, [1, 2, 3])  # none: the same cost in both modes
+        self.assertTrue(comparison_report.mode_free(rows))
+        overall = comparison_report.cd_comparisons(rows)[-1].result.average_ranks
+        self.assertIn("random start, none", overall)
+        self.assertNotIn("random start, direct none", overall)
+        changed = [{**row, "cost": str(float(row["cost"]) + 1)}
+                   if (row["crossover"], row["mode"], row["seed"]) == ("none", "order", "2") else row for row in rows]
+        self.assertFalse(comparison_report.mode_free(changed))
+        overall = comparison_report.cd_comparisons(changed)[-1].result.average_ranks
+        self.assertIn("random start, direct none", overall)
+        self.assertIn("random start, order none", overall)
 
     def test_timing_table_and_time_comparisons(self):
         rows = timed_rows(fake_rows(self.datasets, [1, 2]))
@@ -168,6 +231,11 @@ class LiteratureExampleTestCase(TestCase):
             self.assertGreaterEqual(float(row["cpu_seconds"]), 0)  # a tiny run may take under a millisecond
             self.assertTrue(row["cpu_model"])
             self.assertTrue(row["code_version"].startswith("pyevolve "))
+            # the best start, before any generation; elitism keeps the best, so the GA ends at or below it
+            self.assertGreaterEqual(float(row["initial_cost"]), float(row["cost"]))
+        self.assertEqual({row["ga"] for row in rows},
+                         {"generations=2 population_size=10 mutation_rate=0.5 selection=tournament tournament_pool=3 "
+                          "crossover_rate=0.9 sorted_crossover_rate=none carbon_aware_distances=1"})
         self.assertIn("### Data sources", out)
         self.assertIn("### heat against every crossover: random start, order mode", out)
         self.assertIn("### none against every crossover", out)

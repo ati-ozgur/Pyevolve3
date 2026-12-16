@@ -183,3 +183,13 @@ class ControlTestCase(TestCase):
         self.assertTrue(all(test.rank_difference > 0 for test in result.tests))
         with self.assertRaises(ValueError):
             statistical_tests.compare_with_control(demsar_table(), "C5.0")
+
+
+class PValueFormatTestCase(TestCase):
+    def test_tiny_pvalues_are_not_zero(self):
+        self.assertEqual(statistical_tests.format_pvalue(0.0), "< 1e-300")
+        self.assertEqual(statistical_tests.format_pvalue(3.72e-319), "< 1e-300")
+        self.assertEqual(statistical_tests.format_pvalue(0.01234), "0.0123")
+        self.assertEqual(statistical_tests.format_pvalue(2e-12, 4), "2e-12")
+        self.assertEqual(statistical_tests.p_equals(0.0), "p < 1e-300")
+        self.assertEqual(statistical_tests.p_equals(0.5), "p = 0.5")

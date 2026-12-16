@@ -193,7 +193,8 @@ class SteelComparisonReportTestCase(TestCase):
             self.assertEqual(few.result.cd, many.result.cd)
             self.assertEqual((few.seeds, many.seeds), ((3, 3), (10, 10)))
         self.assertEqual(sorted(three[0].result.average_ranks), ["PMX", "heat", "none"])
-        self.assertEqual(len(three[-1].result.average_ranks), 2 * 2 * 3)  # setup x mode x crossover
+        # setup x (mode x crossover, none once: its fake costs are the same in both modes)
+        self.assertEqual(len(three[-1].result.average_ranks), 2 * (2 * 2 + 1))
         self.assertIn("random start, order heat", three[-1].result.average_ranks)
 
     def test_cd_aggregate_median_and_left_out(self):

@@ -2,6 +2,13 @@
 
 What's new on the release 0.8:
 
+**Steel comparisons: the same GA for every setup, the start's cost**
+
+> The steel comparisons (examples 14 and 15) now give every GA setup the same selection and crossover rate: `--ga selection=tournament` (pool 3, the default) or `ranking`, and one `crossover_rate` (0.9), so the random and sorted starts differ only in their initial population.
+> Up to the article-2026-12-14 runs the sorted start used linear ranking and crossover rate 0.5, the random start the tournament and 0.9; that is `--ga "selection=split sorted_crossover_rate=0.5"`, older results files are read in these keys, and `random_crossover_rate` is refused.
+> Every run records `initial_cost`, the lowest cost of its initial population: the start without the GA.
+> The overall CD comparison counts `none` once per setup when its runs are the same in both modes, and the reports print p-values below 1e-300 as `p < 1e-300` (`statistical_tests.format_pvalue`), never `p = 0`.
+
 **Steel comparisons: the literature comparison (example 15), crossover times and comparisons with a control**
 
 > The new example 15 (`pyevolve_ex_tsp_15_steel_literature_crossover_comparison.py`) runs the article crossovers on 27 datasets of four sources in one results file and one comparison: one generated dataset per design cell of the generator (12), the 2 csp datasets, Torres et al. (2024) A-D and the 9 WRoKS-SMC instances; every row keeps its source, and the crossovers are ranked within each dataset.

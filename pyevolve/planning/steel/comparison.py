@@ -71,11 +71,20 @@ COST_DEFAULTS = {"coffin_violation_penalty": COFFIN_VIOLATION_PENALTY, "roll_cha
                  "heat_waste_penalty": HEAT_WASTE_PENALTY, "carbon_change_penalty": None,
                  "thickness_down_factor": THICKNESS_DOWN_FACTOR}
 #: settings that may be ``none``
-OPTIONAL_SETTINGS = {"warmup_length", "carbon_change_penalty"}
-#: ``--ga`` keys and defaults (the search: run length, population, operator rates, the two setups)
-GA_DEFAULTS = {"generations": 1000, "population_size": 80, "mutation_rate": 0.5,
-               "sorted_crossover_rate": 0.5, "random_crossover_rate": 0.9, "tournament_pool": 3,
+OPTIONAL_SETTINGS = {"warmup_length", "carbon_change_penalty", "sorted_crossover_rate"}
+#: settings whose value is a word, with their choices
+WORD_SETTINGS = {"selection": ["tournament", "ranking", "split"]}
+#: ``--ga`` keys and defaults (the search: run length, population, selection, operator rates).
+#: Every GA setup gets the same selection and crossover rate unless ``selection=split``
+#: or ``sorted_crossover_rate`` says otherwise;
+#: ``split`` is the setting of the v4 and article-2026-12-14 runs (:data:`SPLIT_GA`).
+GA_DEFAULTS = {"generations": 1000, "population_size": 80, "mutation_rate": 0.5, "selection": "tournament",
+               "tournament_pool": 3, "crossover_rate": 0.9, "sorted_crossover_rate": None,
                "carbon_aware_distances": 1}
+#: ``--ga`` settings of the v4 and article-2026-12-14 runs:
+#: the sorted start with linear ranking and crossover rate 0.5, the random start with tournament selection
+#: and crossover rate 0.9
+SPLIT_GA = "selection=split sorted_crossover_rate=0.5"
 #: settings that must be whole numbers
 INTEGER_SETTINGS = {"generations", "population_size", "tournament_pool", "warmup_length", "carbon_aware_distances"}
 SETUPS = ["sorted start", "random start"]
@@ -111,23 +120,31 @@ def make_setup(name, ga, sorted_share=V4_SORTED_SHARE):
     """Return the GA setup ``name`` (initial population, selection, crossover rate) for the ``--ga`` settings.
 
     ``name`` is ``"random start"`` or a sorted start (``"sorted start"``, ``"sorted start 50%"``), whose share of sorted individuals is ``sorted_share``.
+    ``selection=tournament`` (the default) gives every setup tournament selection (``GTournamentSelectorAlternative``, ``tournament_pool``, raw scores), ``ranking`` the GA's default linear ranking; ``split`` gives the sorted start linear ranking and the random start the tournament, as in the v4 and article-2026-12-14 runs.
+    The crossover rate is ``crossover_rate``, for a sorted start ``sorted_crossover_rate`` unless that is None.
     """  # noqa: E501
-    if name.startswith("sorted start"):
-        # selector None: the GA default (linear ranking)
-        return {"sorted_share": sorted_share, "selector": None, "tournament_pool": None,
-                "crossover_rate": ga["sorted_crossover_rate"]}
-    return {"sorted_share": 0.0, "selector": GTournamentSelectorAlternative, "tournament_pool": ga["tournament_pool"],
-            "crossover_rate": ga["random_crossover_rate"]}
+    sorted_start = name.startswith("sorted start")
+    selection = ga["selection"]
+    if selection == "split":
+        selection = "ranking" if sorted_start else "tournament"
+    rate = ga["crossover_rate"]
+    if sorted_start and ga["sorted_crossover_rate"] is not None:
+        rate = ga["sorted_crossover_rate"]
+    tournament = selection == "tournament"
+    # selector None: the GA default (linear ranking)
+    return {"sorted_share": sorted_share if sorted_start else 0.0,
+            "selector": GTournamentSelectorAlternative if tournament else None,
+            "tournament_pool": ga["tournament_pool"] if tournament else None, "crossover_rate": rate}
 
 
 MODES = ["direct", "order"]
 CSV_FIELDS = ["dataset", "slabs", "setup", "mode", "crossover", "seed", "cost", "violations", "splits", "campaigns",
               "heats", "heat_waste", "carbon_changes", "generations", "target_generations", "seconds", "max_minutes",
               "stop_reason", "plant_rules", "costs", "ga", "identify", "sequence", "data_source", "sorted_share",
-              "crossover_seconds", "crossover_calls", "cpu_seconds", "cpu_model", "code_version"]
+              "crossover_seconds", "crossover_calls", "cpu_seconds", "cpu_model", "code_version", "initial_cost"]
 #: columns added after the v4 runs, in order; a file may lack a tail of them (:func:`upgrade_row`)
 LATER_FIELDS = ["data_source", "sorted_share", "crossover_seconds", "crossover_calls", "cpu_seconds", "cpu_model",
-                "code_version"]
+                "code_version", "initial_cost"]
 #: columns that must be equal in every row of a results file (a resumed run must use the same settings)
 SETTING_FIELDS = ["plant_rules", "costs", "ga", "max_minutes", "data_source"]
 DEFAULT_CSV = "steel_crossover_comparison.csv"
@@ -146,6 +163,10 @@ ORDER_ONLY_CROSSOVERS = set()
 
 
 def _number(text, key):
+    if key in WORD_SETTINGS:
+        if text not in WORD_SETTINGS[key]:
+            raise SystemExit(f"{key}={text!r} is not one of {WORD_SETTINGS[key]}")
+        return text
     if text.lower() == "none" and key in OPTIONAL_SETTINGS:
         return None
     try:
@@ -323,7 +344,7 @@ def code_version():
 
 
 def evolve(model, crossover, mode, setup, budget):
-    """Run one GA; return ``(CampaignResult, best slab sequence, generations reached, seconds, timing)``, ``timing`` = ``{"seconds": time in the crossover, "calls": crossover calls, "cpu_seconds": CPU time of the run}``.
+    """Run one GA; return ``(CampaignResult, best slab sequence, generations reached, seconds, timing)``, ``timing`` = ``{"seconds": time in the crossover, "calls": crossover calls, "cpu_seconds": CPU time of the run, "initial_cost": the lowest cost in the initial population}``.
 
     ``budget`` holds ``seed``, ``generations``, ``population_size``, ``mutation_rate``, ``max_seconds``, ``order_matrix`` (order-to-order distances for the order-mode distance-aware crossovers), ``slab_matrix`` (direct GX/IGX/SCX/CSOX, else None) and ``db_adapter`` (a ``DBAdapters`` instance or None).
     """  # noqa: E501
@@ -353,6 +374,13 @@ def evolve(model, crossover, mode, setup, budget):
     if budget["db_adapter"] is not None:
         ga.setDBAdapter(budget["db_adapter"])
 
+    def record_initial_cost(engine):
+        # called before every generation, first with the evaluated initial population (draws no random numbers)
+        if "initial_cost" not in timing:
+            timing["initial_cost"] = min(individual.score for individual in engine.getPopulation())
+        return False
+
+    ga.stepCallback.set(record_initial_cost)
     start, cpu_start = time.time(), time.process_time()
     ga.evolve(freq_stats=0)
     timing["cpu_seconds"] = time.process_time() - cpu_start
@@ -534,6 +562,8 @@ def run_task(task):
         "sorted_share": f"{task['sorted_share']:g}",
         "crossover_seconds": round(timing["seconds"], 3), "crossover_calls": timing["calls"],
         "cpu_seconds": round(timing["cpu_seconds"], 3), "cpu_model": cpu_model(), "code_version": code_version(),
+        # the start without the GA: the best of the initial population (for a sorted start, of its sorted sequences)
+        "initial_cost": timing["initial_cost"],
     }
 
 
@@ -751,13 +781,15 @@ def upgrade_row(row):
 
     - no ``data_source`` (written before it existed, e.g. the v4 runs): the bundled datasets, :data:`BUNDLED_SOURCE`
     - no ``sorted_share`` (up to v4, the share was the ``--ga`` key ``sorted_share``): the key leaves the ``ga`` column for the ``sorted_share`` column, the random start gets 0 and the sorted start's ``setup`` its share (``"sorted start 20%"``), so the v4 runs resume and compare as the 20% setup
-    - no timing columns or ``code_version``: empty (not recorded)
+    - no timing columns, ``code_version`` or ``initial_cost``: empty (not recorded)
+    - ``ga`` with ``random_crossover_rate`` (up to article-2026-12-14): the same settings in the current keys, ``selection=split`` (:func:`upgrade_ga`)
     """  # noqa: E501
     if all(field in row for field in LATER_FIELDS) and row["sorted_share"] not in (None, ""):
         return row
     row = dict(row)
     for field in LATER_FIELDS[2:]:
         row.setdefault(field, "")
+    row["ga"] = upgrade_ga(row.get("ga") or "")
     if row.get("sorted_share") not in (None, ""):
         return row
     row["data_source"] = row.get("data_source") or BUNDLED_SOURCE
@@ -771,6 +803,20 @@ def upgrade_row(row):
         share = 0.0
     row["sorted_share"] = f"{share:g}"
     return row
+
+
+def upgrade_ga(text):
+    """The ``ga`` column of a run up to article-2026-12-14 in the current keys (other text is returned unchanged).
+
+    Those runs had ``sorted_crossover_rate`` (sorted start, linear ranking) and ``random_crossover_rate`` (random start, tournament): ``selection=split``, ``crossover_rate`` = the random start's rate, ``sorted_crossover_rate`` kept.
+    """  # noqa: E501
+    settings = dict(item.partition("=")[::2] for item in text.split())
+    if "random_crossover_rate" not in settings:
+        return text
+    settings["crossover_rate"] = settings.pop("random_crossover_rate")
+    settings["selection"] = "split"
+    order = list(GA_DEFAULTS) + [key for key in settings if key not in GA_DEFAULTS]
+    return " ".join(f"{key}={settings[key]}" for key in order if key in settings)
 
 
 def check_settings(rows, args):

@@ -391,8 +391,8 @@ def example_task(example, dataset, setup, mode, crossover, generations=3):  # no
             "crossover": crossover, "seed": 1, "max_seconds": None,
             "max_minutes": "none", "plant_rules": dict(comparison.PLANT_RULE_DEFAULTS),
             "costs": dict(comparison.COST_DEFAULTS),
-            "ga": comparison.parse_settings(f"generations={generations} population_size=10", comparison.GA_DEFAULTS,
-                                            "ga"),
+            "ga": comparison.parse_settings(f"generations={generations} population_size=10 {comparison.SPLIT_GA}",
+                                            comparison.GA_DEFAULTS, "ga"),
             "db_part": None, "db_frequency": 10}
 
 
