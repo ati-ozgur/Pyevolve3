@@ -10,6 +10,15 @@
       Now `1 - e^(-score)`.
 - [x] **`Scaling.BoltzmannScaling` overflows**: `exp(score / T)` raised `OverflowError` for scores above about `700 * T` (and divided by zero for very negative scores).
       Fixed by subtracting the maximum score before `exp`, which gives the same fitness.
+- [ ] **DOI for citable versions** (the tag `v0.9` exists, so an article can cite it once it has a DOI).
+      Options:
+      - Zenodo with GitHub (most common for software): sign in to Zenodo with GitHub and turn on the repository; Zenodo then makes a DOI for every GitHub Release (a bare tag is not enough), so turn it on first and then publish a Release from `v0.9`; a concept DOI always points to the latest version.
+      - Zenodo by hand: upload the `v0.9` source archive as a Zenodo record with its metadata; one DOI for that upload, nothing automatic for later versions.
+      - Figshare: links to GitHub releases or takes uploads, DataCite DOI; like Zenodo but less used for software.
+      - The university's repository: many give DataCite DOIs for research outputs, software included.
+      - A JOSS paper (Journal of Open Source Software): a DOI for a short peer-reviewed paper, with the code archived in Zenodo anyway; review takes weeks to months.
+      - Whichever option: add a `CITATION.cff` (GitHub's "Cite this repository" button, read by Zenodo).
+      - Not a DOI: Software Heritage archives the code too, but gives a SWHID.
 
 
 ## Tests and coverage
