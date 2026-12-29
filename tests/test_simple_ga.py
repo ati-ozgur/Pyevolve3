@@ -162,3 +162,46 @@ class GSimpleGADBAdapterTestCase(TestCase):
         self.assertEqual(self._dumped_generations(4, 1), [0, 1, 2, 3, 4])
         self.assertEqual(self._dumped_generations(6, 3), [0, 3, 6])
         self.assertEqual(self._dumped_generations(7, 3), [0, 3, 6, 7])
+
+
+class GSimpleGAElitismReevaluationTestCase(TestCase):
+    """setElitismReevaluation(False) saves one evaluation per elite and generation, and changes nothing else."""
+
+    def _run(self, reevaluation=None):
+        calls = []
+
+        def evaluator(chromosome):
+            calls.append(1)
+            return sum(chromosome)
+
+        genome = G1DList.G1DList(3)
+        genome.evaluator.set(evaluator)
+        ga = GSimpleGA.GSimpleGA(genome, seed=5, interactiveMode=False)
+        ga.setPopulationSize(10)
+        ga.setGenerations(7)
+        ga.setElitismReplacement(3)
+        if reevaluation is not None:
+            ga.setElitismReevaluation(reevaluation)
+        ga.evolve()
+        return len(calls), [(individual.genomeList, individual.score) for individual in ga.getPopulation()]
+
+    def test_default_reevaluates(self):
+        self.assertTrue(GSimpleGA.GSimpleGA(G1DList.G1DList(2)).elitismReevaluation)
+        self.assertEqual(self._run(), self._run(True))
+
+    def test_counts_the_evaluations(self):
+        with_calls, with_population = self._run(True)
+        without_calls, without_population = self._run(False)
+        # initial population 10, then per generation 10 children and 3 elites
+        self.assertEqual(with_calls, 10 + 7 * (10 + 3))
+        self.assertEqual(without_calls, 10 + 7 * 10)
+        self.assertEqual(with_population, without_population)
+
+    def test_flag_must_be_bool(self):
+        with self.assertRaises(TypeError):
+            GSimpleGA.GSimpleGA(G1DList.G1DList(2)).setElitismReevaluation(1)
+
+    def test_repr(self):
+        ga = GSimpleGA.GSimpleGA(G1DList.G1DList(2))
+        ga.setElitismReevaluation(False)
+        self.assertIn("Elitism Reevaluation:\t False", repr(ga))

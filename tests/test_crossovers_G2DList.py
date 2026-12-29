@@ -57,6 +57,6 @@ class G2DListCrossoversTestCase(CrossoverTestCase):
         self.assertCrossoverResultsEqual(
             G2DListCrossoverSingleHPoint,
             [[1, 2, 3], [2, 5, 8], [3, 6, 9]],
-            [[1, 2, 3], [4, 5, 6], [7, 8, 9]],
+            [[1, 4, 7], [4, 5, 6], [7, 8, 9]],
             crossover_extra_kwargs={'count': 2}
         )

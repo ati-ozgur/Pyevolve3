@@ -109,7 +109,12 @@ def G1DListCrossoverRealSBX(genome, **args):  # noqa: C901, PLR0912
         This crossover method is Data Type Dependent, which means that
         must be used for 1D genome of real values.
         :::
-    """
+
+        ::: {.callout-note title="Changed in version 0.9"}
+        Up to version 0.8 it swapped the genes of the parents in place where `mom[i] > dad[i]`, so the selected individuals of the current population had other genes than their scores.
+        The parents are now left unchanged; the children and the random draws of one call are the same as before, but the runs of a GA that uses this crossover are not.
+        :::
+    """  # noqa: E501
     from .. import Consts
 
     EPS = Consts.CDefG1DListSBXEPS
@@ -131,16 +136,14 @@ def G1DListCrossoverRealSBX(genome, **args):  # noqa: C901, PLR0912
 
     for i in range(0, len(gMom)):
         if math.fabs(gMom[i] - gDad[i]) > EPS:
-            if gMom[i] > gDad[i]:
-                # swap
-                temp = gMom[i]
-                gMom[i] = gDad[i]
-                gDad[i] = temp
+            # The smaller and the larger of the two genes.
+            # Local copies: the parents are individuals of the current population and must not change.
+            low, high = sorted((gMom[i], gDad[i]))
 
             # random number betwn. 0 & 1
             u = rand_random()
 
-            beta = 1.0 + 2 * (gMom[i] - lb) / (1.0 * (gDad[i] - gMom[i]))
+            beta = 1.0 + 2 * (low - lb) / (1.0 * (high - low))
             alpha = 2.0 - beta ** (-(eta_c + 1.0))
 
             if u <= (1.0 / alpha):
@@ -148,9 +151,9 @@ def G1DListCrossoverRealSBX(genome, **args):  # noqa: C901, PLR0912
             else:
                 beta_q = (1.0 / (2.0 - u * alpha)) ** (1.0 / (1.0 * (eta_c + 1.0)))
 
-            brother[i] = 0.5 * ((gMom[i] + gDad[i]) - beta_q * (gDad[i] - gMom[i]))
+            brother[i] = 0.5 * ((low + high) - beta_q * (high - low))
 
-            beta = 1.0 + 2.0 * (ub - gDad[i]) / (1.0 * (gDad[i] - gMom[i]))
+            beta = 1.0 + 2.0 * (ub - high) / (1.0 * (high - low))
             alpha = 2.0 - beta ** (-(eta_c + 1.0))
 
             if u <= (1.0 / alpha):
@@ -158,7 +161,7 @@ def G1DListCrossoverRealSBX(genome, **args):  # noqa: C901, PLR0912
             else:
                 beta_q = (1.0 / (2.0 - u * alpha)) ** (1.0 / (1.0 * (eta_c + 1.0)))
 
-            sister[i] = 0.5 * ((gMom[i] + gDad[i]) + beta_q * (gDad[i] - gMom[i]))
+            sister[i] = 0.5 * ((low + high) + beta_q * (high - low))
 
             if brother[i] > ub:
                 brother[i] = ub
@@ -180,3 +183,35 @@ def G1DListCrossoverRealSBX(genome, **args):  # noqa: C901, PLR0912
             brother[i] = gDad[i]
 
     return (sister, brother)
+
+
+def G1DListCrossoverRealArithmetic(genome, **args):
+    """ The G1DList whole arithmetic crossover, for real values
+
+    Each child is `w * mom + (1 - w) * dad`, gene by gene, with one weight `w` drawn from U(0, 1) for all genes of that child.
+    Every child draws its own `w`, the sister first, so each child lies on the line segment between its parents.
+    With `count=1` only the sister is made and only one `w` is drawn.
+
+    The children stay between their parents, so they need no clipping to *rangemin* and *rangemax*.
+    The parents are not changed.
+
+    ::: {.callout-warning}
+    This crossover method is Data Type Dependent, which means that must be used for 1D genome of real values.
+    :::
+
+    ::: {.callout-note title="Added in version 0.9"}
+    The *G1DListCrossoverRealArithmetic* crossover.
+    :::
+    """  # noqa: E501
+    gMom = args["mom"]
+    gDad = args["dad"]
+
+    children = [None, None]
+    for index, parent in enumerate((gMom, gDad)[:args["count"]]):
+        child = parent.clone()
+        child.resetStats()
+        w = rand_random()
+        child[:] = [w * m + (1.0 - w) * d for m, d in zip(gMom, gDad)]
+        children[index] = child
+
+    return tuple(children)

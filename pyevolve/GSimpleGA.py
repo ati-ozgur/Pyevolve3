@@ -235,6 +235,7 @@ class GSimpleGA(object):
         self.setPopulationSize(Consts.CDefGAPopulationSize)
         self.minimax = Consts.minimaxType["maximize"]
         self.elitism = True
+        self.elitismReevaluation = True
 
         # Adapters
         self.dbAdapter = None
@@ -391,6 +392,7 @@ class GSimpleGA(object):
         ret += "\tMinimax Type:\t\t %s\n" % minimax_type.capitalize()
         ret += "\tElitism:\t\t %s\n" % self.elitism
         ret += "\tElitism Replacement:\t %d\n" % self.nElitismReplacement
+        ret += "\tElitism Reevaluation:\t %s\n" % self.elitismReevaluation
         ret += "\tDB Adapter:\t\t %s\n" % self.dbAdapter
         for slot in self.allSlots:
             ret += "\t" + slot.__repr__()
@@ -554,6 +556,26 @@ class GSimpleGA(object):
             Util.raiseException("Elitism option must be True or False", TypeError)
         self.elitism = flag
 
+    def setElitismReevaluation(self, flag):
+        """
+            Sets whether the elitism evaluates the best individuals of the old population again, True (the default) or False
+
+            Before it compares them with the best children, the elitism calls `evaluate()` on each of the `nElitismReplacement` best individuals of the old population.
+            That matters only for an evaluator that can give another score to the same genome (a noisy or changing evaluator).
+            With a deterministic evaluator the scores stay the same, so `False` saves these evaluations (e.g. 6 per generation with 6 elites) and gives the same run.
+
+            ### Parameters
+
+            - `flag`: True or False
+
+            ::: {.callout-note title="Added in version 0.9"}
+            The *setElitismReevaluation* method.
+            :::
+        """  # noqa: E501
+        if not isinstance(flag, bool):
+            Util.raiseException("Elitism reevaluation option must be True or False", TypeError)
+        self.elitismReevaluation = flag
+
     def getDBAdapter(self):
         """
             Gets the DB Adapter of the GA Engine
@@ -697,13 +719,15 @@ class GSimpleGA(object):
             if self.getMinimax() == Consts.minimaxType["maximize"]:
                 for i in range(self.nElitismReplacement):
                     # re-evaluate before being sure this is the best
-                    self.internalPop.bestRaw(i).evaluate()
+                    if self.elitismReevaluation:
+                        self.internalPop.bestRaw(i).evaluate()
                     if self.internalPop.bestRaw(i).score > newPop.bestRaw(i).score:
                         newPop[len(newPop) - 1 - i] = self.internalPop.bestRaw(i)
             elif self.getMinimax() == Consts.minimaxType["minimize"]:
                 for i in range(self.nElitismReplacement):
                     # re-evaluate before being sure this is the best
-                    self.internalPop.bestRaw(i).evaluate()
+                    if self.elitismReevaluation:
+                        self.internalPop.bestRaw(i).evaluate()
                     if self.internalPop.bestRaw(i).score < newPop.bestRaw(i).score:
                         newPop[len(newPop) - 1 - i] = self.internalPop.bestRaw(i)
 

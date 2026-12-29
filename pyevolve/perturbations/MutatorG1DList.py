@@ -1,3 +1,6 @@
+import math
+import weakref
+
 from .. import Util
 from random import randint as rand_randint, gauss as rand_gauss, uniform as rand_uniform
 
@@ -272,6 +275,75 @@ def G1DListMutatorRealGaussianGradient(genome, **args):
 
     return int(mutations)
 
+
+# The spread of each parent population, computed once per generation: population -> (generation, individuals, spread).
+# Weak keys, so a finished population is not kept alive.
+_spread_cache = weakref.WeakKeyDictionary()
+
+
+def _population_spread(ga_engine):
+    """ The mean Euclidean distance of the individuals of the engine's population to its best raw individual
+
+    During `GSimpleGA.step()` the engine's population is still the parent population.
+    The result is kept per population and generation, so the children of one generation share one value and the cost stays linear in the population size.
+    The list of individuals is part of the key too, since `GPopulation.create()` replaces it when `evolve()` starts again.
+    """  # noqa: E501
+    population = ga_engine.getPopulation()
+    generation = ga_engine.getCurrentGeneration()
+    cached = _spread_cache.get(population)
+    if cached is not None and cached[0] == generation and cached[1] is population.internalPop:
+        return cached[2]
+    best = population.bestRaw().genomeList
+    spread = sum(math.dist(individual.genomeList, best) for individual in population) / len(population)
+    _spread_cache[population] = (generation, population.internalPop, spread)
+    return spread
+
+
+def G1DListMutatorRealGaussianSpread(genome, **args):
+    """ A gaussian mutator for G1DList of real values whose step follows the spread of the population
+
+    The standard deviation is `sigma = clip(gauss_sigma_factor * spread, gauss_sigma_min, gauss_sigma_max)`, where `spread` is the mean Euclidean distance of the individuals of the parent population to its best individual by raw score (`GPopulation.bestRaw()`), also with scaling and when minimizing.
+    So the steps are large while the population is spread out and small once it has converged.
+    The spread is computed once per generation.
+
+    Unlike `G1DListMutatorRealGaussian`, *pmut* is the probability **per genome**, not per gene: a mutated genome gets a Gaussian step with mean 0 on every gene, each gene its own step.
+    The new values are clipped to *rangemin* and *rangemax*.
+
+    Genome parameters, all optional:
+
+    - *gauss_sigma_factor*: multiplies the spread (default `Consts.CDefG1DListMutRealSpreadSigmaFactor`, 1.0)
+    - *gauss_sigma_min*: lower limit of sigma (default `Consts.CDefG1DListMutRealSpreadSigmaMin`, 0.001)
+    - *gauss_sigma_max*: upper limit of sigma (default `Consts.CDefG1DListMutRealSpreadSigmaMax`, no limit)
+    - *rangemin*, *rangemax*: limits of the genes (default `Consts.CDefRangeMin`, `Consts.CDefRangeMax`)
+
+    It needs the engine (`ga_engine`, which `GSimpleGA` passes) and raises `ValueError` without it.
+
+    ### Returns
+
+    the number of changed genes: the genome's length, or 0 if it is not mutated
+
+    ::: {.callout-note title="Added in version 0.9"}
+    The *G1DListMutatorRealGaussianSpread* mutator.
+    :::
+    """  # noqa: E501
+    if args["pmut"] <= 0.0 or not Util.randomFlipCoin(args["pmut"]):
+        return 0
+    ga_engine = args.get("ga_engine")
+    if ga_engine is None:
+        Util.raiseException("G1DListMutatorRealGaussianSpread needs the GA engine (ga_engine) "
+                            "to measure the spread of the population", ValueError)
+
+    sigma_min = genome.getParam("gauss_sigma_min", Consts.CDefG1DListMutRealSpreadSigmaMin)
+    sigma_max = genome.getParam("gauss_sigma_max", Consts.CDefG1DListMutRealSpreadSigmaMax)
+    sigma_factor = genome.getParam("gauss_sigma_factor", Consts.CDefG1DListMutRealSpreadSigmaFactor)
+    sigma = min(sigma_max, max(sigma_min, sigma_factor * _population_spread(ga_engine)))
+
+    low = genome.getParam("rangemin", Consts.CDefRangeMin)
+    high = genome.getParam("rangemax", Consts.CDefRangeMax)
+    for it in range(len(genome)):
+        genome[it] = min(high, max(low, genome[it] + rand_gauss(0.0, sigma)))
+
+    return len(genome)
 
 def G1DListMutatorIntegerBinary(genome, **args):
     """ The mutator of G1DList, the binary mutator

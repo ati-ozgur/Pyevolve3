@@ -77,7 +77,7 @@ def G2DListCrossoverSingleHPoint(genome, **args):
     if args["count"] == 2:
         brother = gDad.clone()
         brother.resetStats()
-        for i in range(brother.getHeight()):
+        for i in range(cut, brother.getHeight()):
             brother[i][:] = gMom[i][:]
 
     return (sister, brother)

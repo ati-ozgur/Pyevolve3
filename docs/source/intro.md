@@ -144,7 +144,7 @@ Once you have installed setuptools, you will find the easy_install.exe program i
 > **1D List**
 >
 > : Single Point Crossover, Two Point Crossover, Uniform Crossover, OX Crossover, Edge Recombination
->   Crossover, Cut and Crossfill Crossover, Real SBX Crossover
+>   Crossover, Cut and Crossfill Crossover, Real SBX Crossover, Real Arithmetic Crossover
 >
 > **2D List**
 >
@@ -171,7 +171,7 @@ Once you have installed setuptools, you will find the easy_install.exe program i
 > **1D List**
 >
 > : Swap Mutator, Integer Range Mutator, Real Range Mutator, Integer Gaussian Mutator,
->   Real Gaussian Mutator, Integer Binary Mutator, Allele Mutator, Simple Inversion Mutator
+>   Real Gaussian Mutator, Real Gaussian Spread Mutator, Integer Binary Mutator, Allele Mutator, Simple Inversion Mutator
 >
 > **2D List**
 >

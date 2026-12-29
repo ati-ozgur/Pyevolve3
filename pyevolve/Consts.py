@@ -188,6 +188,18 @@
     Default *sigma* value of the 1D List Gaussian Real Mutator (`Mutators.G1DListMutatorRealGaussian`),
     the *sigma* represents the mean of the distribution.
 
+    #### `CDefG1DListMutRealSpreadSigmaFactor`
+
+    Default *gauss_sigma_factor* of the 1D List Gaussian Spread Mutator (`MutatorG1DList.G1DListMutatorRealGaussianSpread`): sigma is this factor times the spread of the population.
+
+    #### `CDefG1DListMutRealSpreadSigmaMin`
+
+    Default *gauss_sigma_min* of the 1D List Gaussian Spread Mutator, the lower limit of sigma, so that a converged population still moves.
+
+    #### `CDefG1DListMutRealSpreadSigmaMax`
+
+    Default *gauss_sigma_max* of the 1D List Gaussian Spread Mutator, the upper limit of sigma; infinite, so no limit.
+
     ### Tree chromosome constants (`GTree.GTree`)
 
     #### `CDefGTreeInit`
@@ -341,7 +353,7 @@
     #### `CDefXMLRPCStatsGenFreq`
 
     Default generational frequency for dump statistics.
-"""
+"""  # noqa: E501
 import logging
 
 from . import Scaling
@@ -440,6 +452,11 @@ CDefG1DListMutIntSIGMA = 10
 
 CDefG1DListMutRealMU = 0
 CDefG1DListMutRealSIGMA = 1
+
+# Gaussian Spread Mutator: sigma = clip(factor * spread, min, max)
+CDefG1DListMutRealSpreadSigmaFactor = 1.0
+CDefG1DListMutRealSpreadSigmaMin = 1.0e-3
+CDefG1DListMutRealSpreadSigmaMax = float("inf")
 
 CDefG1DListMutator = MutatorG1DList.G1DListMutatorSwap
 CDefG1DListCrossover = G1DListCrossoverSinglePoint

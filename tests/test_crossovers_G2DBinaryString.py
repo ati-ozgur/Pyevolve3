@@ -61,7 +61,7 @@ class G2DBinaryStringCrossoversTestCase(CrossoverTestCase):
         self.assertCrossoverResultsEqual(
             G2DBinaryStringXSingleHPoint,
             [[0, 0, 0], [1, 0, 0], [1, 0, 1]],
-            [[0, 0, 0], [0, 0, 1], [0, 1, 0]],
+            [[0, 1, 1], [0, 0, 1], [0, 1, 0]],
             genome_attr_name='genomeString',
             crossover_extra_kwargs={'count': 2}
         )

@@ -13,7 +13,7 @@ Pyevolve was developed to be a *complete genetic algorithm framework written in 
 
 See the changes in the [whatsnew](whatsnew.md#whatsnew) section of this documentation.
 
-This is the documentation for the release v.0.8.
+This is the documentation for the release v.0.9.
 
 See some plot screenshots on the [graphs screens](graphs.md#graphs_screens) section.
 

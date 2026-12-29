@@ -1,5 +1,31 @@
 # What's new ? {#whatsnew}
 
+What's new on the release 0.9:
+
+**Changes results: `G1DListCrossoverRealSBX` no longer changes its parents**
+
+> Where `mom[i] > dad[i]`, the SBX crossover swapped the two genes in the parents themselves.
+> The parents are the selected individuals of the current population, so their genes changed while their scores did not, and later selections and the elitism of the same generation used scores of other genes.
+> The parents are now left unchanged; one call gives the same children with the same random draws as before, but every GA run that uses SBX gives different results, and usually better ones (on a planar position problem with two real unknowns, the share of successful runs rose from about 51% to 97%).
+> A new test runs every crossover of `G1DList`, `G2DList`, `G1DBinaryString` and `G2DBinaryString` and checks that the parents are unchanged.
+
+**Changes results: the brother of the single horizontal point crossovers of 2D genomes**
+
+> `G2DListCrossoverSingleHPoint` and `G2DBinaryStringXSingleHPoint` gave the brother all rows of mom, so the brother was a copy of mom.
+> It now keeps dad's rows above the cut and takes mom's rows from the cut on, as the sister does the other way round; GA runs that use these crossovers give different results.
+
+**New real-valued operators for `G1DList`: arithmetic crossover and a Gaussian mutator that follows the spread of the population**
+
+> `CrossoverG1DList.G1DListCrossoverRealArithmetic` is the whole arithmetic crossover: each child is `w * mom + (1 - w) * dad`, with one weight `w` from U(0, 1) for all genes of that child and its own `w` for each child, so the children lie between their parents.
+> `MutatorG1DList.G1DListMutatorRealGaussianSpread` adds a Gaussian step to every gene of a mutated genome with `sigma = clip(gauss_sigma_factor * spread, gauss_sigma_min, gauss_sigma_max)`, where `spread` is the mean Euclidean distance of the parent population to its best individual by raw score, computed once per generation: large steps while the population is spread out, small ones once it has converged.
+> Unlike `G1DListMutatorRealGaussian`, its *pmut* is the probability per genome, not per gene.
+> The defaults of the genome parameters are `Consts.CDefG1DListMutRealSpreadSigmaFactor = 1.0`, `CDefG1DListMutRealSpreadSigmaMin = 0.001` and `CDefG1DListMutRealSpreadSigmaMax = inf` (no limit); the genes are clipped to *rangemin* and *rangemax*.
+
+**The elitism can skip the evaluation of the old best individuals**
+
+> `GSimpleGA.setElitismReevaluation(False)` stops the elitism from calling `evaluate()` again on each of the `nElitismReplacement` best individuals of the old population every generation.
+> With a deterministic evaluator the run is the same with fewer evaluations (6 elites in a population of 150 is 4% of the evaluations); the default, `True`, keeps existing runs unchanged.
+
 What's new on the release 0.8:
 
 **Steel comparisons: the same GA for every setup, the start's cost**
