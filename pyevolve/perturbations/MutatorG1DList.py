@@ -6,7 +6,7 @@ from random import randint as rand_randint, gauss as rand_gauss, uniform as rand
 
 
 from .. import Consts
-from ._blocks import _block_size, _gene_values, _range_function
+from ._blocks import _block_groups, _block_size, _gene_values, _group_of, _range_function
 
 
 # 1D List
@@ -435,6 +435,59 @@ def G1DListMutatorRealRangeBlock(genome, **args):
 
     start = block_size * rand_randint(0, len(genome) // block_size - 1)
     genome[start:start + block_size] = [rand_uniform(low, high) for low, high in zip(lows, highs)]
+    return 1
+
+
+def G1DListMutatorSwapBlock(genome, **args):
+    """ A mutator for G1DList that exchanges two blocks of genes inside the genome
+
+    A block is a group of *block_size* neighbouring genes that describe one object, e.g. `x1, y1, x2, y2, ...` with *block_size* 2.
+
+    *block_groups* is for genomes with several kinds of objects: the number of blocks of each kind, in genome order, e.g. `[75, 100]` for 75 sensors of one type and then 100 of another.
+    Exchanging two blocks of one kind changes nothing in such a solution, so the two blocks always come from different groups: a random block, and a random one of all blocks outside its group.
+    Without *block_groups*, any two different blocks are exchanged.
+
+    It makes at most one exchange per call, with the probability *block_swap_rate* **per genome**, so it can be chained with other mutators at its own rate (see `G1DListMutatorRealRangeBlock`).
+
+    Genome parameters, all optional:
+
+    - *block_size*: number of genes in a block (default `Consts.CDefG1DListBlockSize`, 1)
+    - *block_groups*: number of blocks of each kind (default: no kinds)
+    - *block_swap_rate*: probability per genome of an exchange (default: *pmut*); *pmut* 0 switches the mutator off, also when this rate is set
+
+    It raises `ValueError` if *block_size* does not divide the genome length or *block_groups* does not add up to the number of blocks.
+
+    ::: {.callout-note}
+    this mutator is `Data Type Independent`
+    :::
+
+    ### Returns
+
+    the number of exchanges, 0 or 1; always 0 if there is only one block or one group
+
+    ::: {.callout-note title="Added in version 0.10"}
+    The *G1DListMutatorSwapBlock* mutator.
+    :::
+    """  # noqa: E501
+    if args["pmut"] <= 0.0:
+        return 0
+    block_size = _block_size(genome)
+    block_count = len(genome) // block_size
+    groups = _block_groups(genome, block_count)
+    if not Util.randomFlipCoin(genome.getParam("block_swap_rate", args["pmut"])):
+        return 0
+
+    one = rand_randint(0, block_count - 1)
+    # the blocks that must not be the partner: the group of the first block, or only the block itself
+    first, count = (one, 1) if groups is None else _group_of(one, groups)
+    if count == block_count:
+        return 0
+    other = rand_randint(0, block_count - count - 1)
+    if other >= first:
+        other += count
+
+    one, other = (slice(block * block_size, (block + 1) * block_size) for block in (one, other))
+    genome[one], genome[other] = genome[other], genome[one]
     return 1
 
 

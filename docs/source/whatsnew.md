@@ -9,6 +9,7 @@ What's new on the release 0.10:
 > `MutatorG1DList.G1DListMutatorRealGaussianBlock` gives every gene of a chosen block its own Gaussian step; its *pmut* is the probability per block.
 > *gauss_sigma*, *rangemin* and *rangemax* can be lists there, with one value per gene of the block, and the new parameter *range_mode* chooses what happens to a value outside the range: `"clip"` (default) sets it to the limit, `"reflect"` mirrors it back inside.
 > `MutatorG1DList.G1DListMutatorRealRangeBlock` moves one block to a random place, with the probability *block_range_rate* per genome (default: *pmut*), so it can be chained with the Gaussian mutator at its own rate.
+> `MutatorG1DList.G1DListMutatorSwapBlock` exchanges two blocks, with the probability *block_swap_rate* per genome (default: *pmut*); with *block_groups*, the number of blocks of each kind, the two blocks are always of different kinds.
 > The new example 25 (`pyevolve_ex25_sensor_coverage.py`) places 37 sensors on a 2D map and compares the block operators with the other operators for real genes; the docs page [Sensor placement on a 2D map](sensor_coverage.qmd) shows the map and the tables.
 
 What's new on the release 0.9:

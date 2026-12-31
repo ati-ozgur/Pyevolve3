@@ -18,6 +18,26 @@ def _block_size(genome):
     return size
 
 
+def _block_groups(genome, block_count):
+    """Return the checked *block_groups* parameter (the number of blocks of each kind, in genome order) or `None`."""
+    groups = genome.getParam("block_groups")
+    if groups is None:
+        return None
+    if any(count < 0 for count in groups) or sum(groups) != block_count:
+        Util.raiseException(f"block_groups {groups} must be counts that add up to the {block_count} blocks", ValueError)
+    return groups
+
+
+def _group_of(block, groups):
+    """Return `(first block, number of blocks)` of the group that contains the block with this index."""
+    first = 0
+    for count in groups:
+        if block < first + count:
+            break
+        first += count
+    return first, count
+
+
 def _gene_values(name, value, block_size):
     """Return a parameter as a list with one value per gene of a block; a single number counts for every gene."""
     if not isinstance(value, (list, tuple)):

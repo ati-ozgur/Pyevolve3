@@ -4,7 +4,11 @@ import unittest
 from unittest.mock import patch
 
 from pyevolve.perturbations.CrossoverG1DList import G1DListCrossoverUniform, G1DListCrossoverUniformBlock
-from pyevolve.perturbations.MutatorG1DList import G1DListMutatorRealGaussianBlock, G1DListMutatorRealRangeBlock
+from pyevolve.perturbations.MutatorG1DList import (
+    G1DListMutatorRealGaussianBlock,
+    G1DListMutatorRealRangeBlock,
+    G1DListMutatorSwapBlock,
+)
 from pyevolve.perturbations._blocks import _reflect
 from pyevolve.representations.G1DList import G1DList
 
@@ -203,6 +207,59 @@ class G1DListMutatorRealRangeBlockTestCase(unittest.TestCase):
             with self.subTest(wrong=wrong):
                 with self.assertRaises(ValueError):
                     G1DListMutatorRealRangeBlock(_genome([0.5] * 6, **{**self.PARAMS, **wrong}), pmut=0.5)
+
+
+class G1DListMutatorSwapBlockTestCase(unittest.TestCase):
+    @patch("pyevolve.perturbations.MutatorG1DList.rand_randint")
+    def test_exchanges_two_blocks(self, randint_mock):
+        # groups [2, 1, 2]: (first draw, second draw) -> the two exchanged blocks
+        cases = [(None, 0, 0, (0, 1)), (None, 4, 3, (4, 3)), (None, 2, 2, (2, 3)),
+                 ([2, 1, 2], 1, 0, (1, 2)), ([2, 1, 2], 2, 1, (2, 1)), ([2, 1, 2], 2, 2, (2, 3)),
+                 ([2, 1, 2], 4, 2, (4, 2))]
+        for groups, first, second, (one, other) in cases:
+            with self.subTest(groups=groups, first=first, second=second):
+                randint_mock.side_effect = [first, second]
+                genome = _genome(range(10), block_size=2, block_groups=groups)
+                expected = _blocks(genome, 2)
+                expected[one], expected[other] = expected[other], expected[one]
+                self.assertEqual(G1DListMutatorSwapBlock(genome, pmut=1.0), 1)
+                self.assertEqual(_blocks(genome, 2), expected)
+
+    def test_blocks_come_from_different_groups(self):
+        groups = [3, 0, 2, 4]
+        kinds = [kind for kind, count in enumerate(groups) for _ in range(count)]
+        random.seed(1)
+        pairs = set()
+        for _ in range(2000):
+            genome = _genome(range(18), block_size=2, block_groups=groups)
+            self.assertEqual(G1DListMutatorSwapBlock(genome, pmut=1.0), 1)
+            changed = [i for i, block in enumerate(_blocks(genome, 2)) if block != (2 * i, 2 * i + 1)]
+            self.assertEqual(len(changed), 2)
+            self.assertNotEqual(kinds[changed[0]], kinds[changed[1]])
+            pairs.add(tuple(changed))
+        self.assertEqual(len(pairs), 3 * 2 + 3 * 4 + 2 * 4)  # every pair of blocks of different kinds
+
+    def test_nothing_to_exchange(self):
+        for genes, groups in ((2, None), (6, [3]), (6, [0, 3])):
+            with self.subTest(genes=genes, groups=groups):
+                genome = _genome(range(genes), block_size=2, block_groups=groups)
+                self.assertEqual(G1DListMutatorSwapBlock(genome, pmut=1.0), 0)
+                self.assertEqual(genome.genomeList, list(range(genes)))
+
+    def test_rate(self):
+        for params, pmut, expected in (({}, 0.3, 0.3), ({"block_swap_rate": 0.1}, 0.9, 0.1),
+                                       ({"block_swap_rate": 1.0}, 0.0, 0.0)):
+            with self.subTest(params=params, pmut=pmut):
+                random.seed(1)
+                genome = _genome(range(6), block_size=2, **params)
+                swapped = sum(G1DListMutatorSwapBlock(genome, pmut=pmut) for _ in range(4000))
+                self.assertAlmostEqual(swapped / 4000, expected, delta=0.03 if expected else 0)
+
+    def test_wrong_parameters(self):
+        for wrong in ({"block_size": 4}, {"block_groups": [1, 1]}, {"block_groups": [4, -1]}, {"block_groups": []}):
+            with self.subTest(wrong=wrong):
+                with self.assertRaises(ValueError):
+                    G1DListMutatorSwapBlock(_genome(range(6), **{"block_size": 2, **wrong}), pmut=0.5)
 
 
 if __name__ == "__main__":
