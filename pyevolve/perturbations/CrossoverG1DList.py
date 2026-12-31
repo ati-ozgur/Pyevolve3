@@ -2,6 +2,7 @@ from random import randint as rand_randint
 from random import random as rand_random
 import math
 from .. import Util
+from ._blocks import _block_size
 
 
 # 1D List
@@ -94,6 +95,46 @@ def G1DListCrossoverUniform(genome, **args):
             temp = sister[i]
             sister[i] = brother[i]
             brother[i] = temp
+
+    return (sister, brother)
+
+
+def G1DListCrossoverUniformBlock(genome, **args):
+    """ The G1DList uniform crossover for blocks of genes
+
+    A block is a group of *block_size* neighbouring genes that describe one object, e.g. `x1, y1, x2, y2, ...` with *block_size* 2.
+    Each block has a 50% chance (`Consts.CDefG1DListCrossUniformProb`) of being swapped between mom and dad, always as a whole, so a child never gets the x of one parent and the y of the other.
+
+    The blocks are matched by their index: block 5 of mom is swapped with block 5 of dad.
+    With *block_size* 1 it makes the same random draws and the same children as `G1DListCrossoverUniform`, except that `count=1` gives only the sister.
+    The parents are not changed.
+
+    Genome parameter, optional:
+
+    - *block_size*: number of genes in a block (default `Consts.CDefG1DListBlockSize`, 1); `ValueError` if it is below 1 or the genome length is not a multiple of it
+
+    ::: {.callout-note title="Added in version 0.10"}
+    The *G1DListCrossoverUniformBlock* crossover.
+    :::
+    """  # noqa: E501
+    from .. import Consts
+    gMom = args["mom"]
+    gDad = args["dad"]
+    block_size = _block_size(gMom)
+
+    sister = gMom.clone()
+    sister.resetStats()
+    brother = None
+    if args["count"] == 2:
+        brother = gDad.clone()
+        brother.resetStats()
+
+    for start in range(0, len(gMom), block_size):
+        if Util.randomFlipCoin(Consts.CDefG1DListCrossUniformProb):
+            block = slice(start, start + block_size)
+            sister[block] = gDad[block]
+            if brother is not None:
+                brother[block] = gMom[block]
 
     return (sister, brother)
 

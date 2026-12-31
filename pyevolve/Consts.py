@@ -200,6 +200,10 @@
 
     Default *gauss_sigma_max* of the 1D List Gaussian Spread Mutator, the upper limit of sigma; infinite, so no limit.
 
+    #### `CDefG1DListBlockSize`
+
+    Default *block_size* of the 1D List block operators (e.g. `CrossoverG1DList.G1DListCrossoverUniformBlock`), the number of neighbouring genes that form one block; 1, so every gene is its own block.
+
     ### Tree chromosome constants (`GTree.GTree`)
 
     #### `CDefGTreeInit`
@@ -462,6 +466,9 @@ CDefG1DListMutator = MutatorG1DList.G1DListMutatorSwap
 CDefG1DListCrossover = G1DListCrossoverSinglePoint
 CDefG1DListInit = InitializationG1DList.G1DListInitializatorInteger
 CDefG1DListCrossUniformProb = 0.5
+
+# Block operators: number of neighbouring genes that form one block
+CDefG1DListBlockSize = 1
 
 # SBX Crossover defaults
 # Crossover distribution index for SBX
