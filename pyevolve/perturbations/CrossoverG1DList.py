@@ -1,8 +1,9 @@
 from random import randint as rand_randint
 from random import random as rand_random
+from random import uniform as rand_uniform
 import math
 from .. import Util
-from ._blocks import _block_size, _matched_genes
+from ._blocks import _block_groups, _block_size, _gene_values, _matched_genes
 
 
 # 1D List
@@ -177,6 +178,73 @@ def G1DListCrossoverMatchedBlock(genome, **args):
     matched_dad = gDad.clone()
     matched_dad[:] = _matched_genes(gMom, gDad, _block_size(gMom))
     return crossover(genome, **{**args, "dad": matched_dad})
+
+
+def G1DListCrossoverRegion(genome, **args):
+    """ A G1DList crossover that exchanges the blocks on one side of a random line on the map
+
+    A block is a group of *block_size* neighbouring genes that describe one object, and its first two genes are the coordinates of the object on a map, e.g. `x1, y1, x2, y2, ...` with *block_size* 2.
+    The crossover chooses the blocks by their place and not by their index, so it is for objects whose order in the genome has no meaning.
+
+    A random point in the range of the coordinates and a random angle, the direction of the line's normal, define a line.
+    The sister gets mom's blocks on one side of it and dad's on the other, the brother gets the rest.
+    Every kind of block (*block_groups*) keeps its number: for each kind with `n` blocks, the sister gets the `n` best of the `2 n` blocks of both parents, scored by the signed distance to the line for mom's blocks and by minus this distance for dad's.
+    So only blocks near the line are added or left out if the numbers do not fit.
+    In a child, mom's blocks come before dad's in every group, each in their old order.
+
+    It is the cut and splice crossover of Deaven and Ho (1995, Physical Review Letters 75:288, [arXiv](https://arxiv.org/abs/mtrl-th/9506004)) for clusters of atoms, in two dimensions, for each kind of block and with both children; taking the `n` best is the same as their shift of the parents in opposite directions.
+    Drezner et al. (2015), [doi 10.1016/j.cor.2014.05.010](https://doi.org/10.1016/j.cor.2014.05.010), use a similar crossover to place facilities.
+    The parents are not changed.
+
+    Genome parameters; those marked with * are one number or a list with one value per gene of the block:
+
+    - *block_size*: number of genes in a block, at least 2 (required, since the default is 1)
+    - *block_groups*: number of blocks of each kind, in genome order, e.g. `[75, 100]` (default: all blocks are of one kind)
+    - *rangemin* *, *rangemax* *: limits of the genes, for the random point (default `Consts.CDefRangeMin`, `Consts.CDefRangeMax`)
+
+    It raises `ValueError` if *block_size* is below 2 or does not divide the genome length, *block_groups* does not add up to the number of blocks or a list has not *block_size* values.
+
+    ::: {.callout-note title="Added in version 0.10"}
+    The *G1DListCrossoverRegion* crossover.
+    :::
+    """  # noqa: E501
+    from .. import Consts
+    gMom = args["mom"]
+    gDad = args["dad"]
+    block_size = _block_size(gMom)
+    if block_size < 2:
+        Util.raiseException("G1DListCrossoverRegion needs a block_size of at least 2: the first two genes of a block "
+                            "are its coordinates", ValueError)
+    block_count = len(gMom) // block_size
+    groups = _block_groups(gMom, block_count) or [block_count]
+    lows = _gene_values("rangemin", gMom.getParam("rangemin", Consts.CDefRangeMin), block_size)
+    highs = _gene_values("rangemax", gMom.getParam("rangemax", Consts.CDefRangeMax), block_size)
+
+    point_x, point_y = rand_uniform(lows[0], highs[0]), rand_uniform(lows[1], highs[1])
+    angle = rand_uniform(0.0, 2.0 * math.pi)
+    normal_x, normal_y = math.cos(angle), math.sin(angle)
+
+    sister_genes, brother_genes = [], []
+    first = 0
+    for count in groups:
+        blocks, scores = [], []
+        for parent, sign in ((gMom, 1.0), (gDad, -1.0)):
+            for start in range(first * block_size, (first + count) * block_size, block_size):
+                block = parent[start:start + block_size]
+                blocks.append(block)
+                scores.append(sign * ((block[0] - point_x) * normal_x + (block[1] - point_y) * normal_y))
+        # the sort is stable: ties go to the block that comes first, mom's before dad's
+        chosen = set(sorted(range(2 * count), key=lambda index: -scores[index])[:count])
+        for index, block in enumerate(blocks):
+            (sister_genes if index in chosen else brother_genes).extend(block)
+        first += count
+
+    children = [None, None]
+    for index, (parent, genes) in enumerate(((gMom, sister_genes), (gDad, brother_genes))[:args["count"]]):
+        children[index] = parent.clone()
+        children[index].resetStats()
+        children[index][:] = genes
+    return tuple(children)
 
 
 def G1DListCrossoverRealSBX(genome, **args):  # noqa: C901, PLR0912

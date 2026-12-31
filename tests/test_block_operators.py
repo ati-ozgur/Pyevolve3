@@ -1,5 +1,6 @@
 """The block operators of `G1DList`: a block of `block_size` neighbouring genes is one unit."""
 import itertools
+import math
 import random
 import unittest
 from unittest.mock import patch
@@ -7,6 +8,7 @@ from unittest.mock import patch
 from pyevolve.perturbations.CrossoverG1DList import (
     G1DListCrossoverMatchedBlock,
     G1DListCrossoverRealArithmetic,
+    G1DListCrossoverRegion,
     G1DListCrossoverUniform,
     G1DListCrossoverUniformBlock,
 )
@@ -350,6 +352,77 @@ class G1DListCrossoverMatchedBlockTestCase(unittest.TestCase):
                 self.mom.setParams(**{**self.params, **wrong})
                 with self.assertRaises(ValueError):
                     G1DListCrossoverMatchedBlock(None, mom=self.mom, dad=self._parent(self.places), count=2)
+
+
+class G1DListCrossoverRegionTestCase(unittest.TestCase):
+    PARAMS = {"rangemin": 0.0, "rangemax": 1.0, "block_size": 2}
+
+    def _random_parents(self, rng, blocks, **params):
+        return [_genome([rng.random() for _ in range(params["block_size"] * blocks)], **params) for _ in range(2)]
+
+    @patch("pyevolve.perturbations.CrossoverG1DList.rand_uniform")
+    def test_worked_example(self, uniform_mock):
+        # a vertical line through (0.5, 0.5); (0.4, 0.5) and (0.6, 0.2) are equally close to it
+        mom = _genome([0.1, 0.5, 0.4, 0.5, 0.9, 0.5], **self.PARAMS)
+        dad = _genome([0.2, 0.2, 0.6, 0.2, 0.8, 0.2], **self.PARAMS)
+        for count in (1, 2):
+            with self.subTest(count=count):
+                uniform_mock.side_effect = [0.5, 0.5, 0.0]
+                sister, brother = G1DListCrossoverRegion(None, mom=mom, dad=dad, count=count)
+                self.assertEqual(sister.genomeList, [0.4, 0.5, 0.9, 0.5, 0.2, 0.2])
+                if count == 1:
+                    self.assertIsNone(brother)
+                else:
+                    self.assertEqual(brother.genomeList, [0.1, 0.5, 0.6, 0.2, 0.8, 0.2])
+
+    @patch("pyevolve.perturbations.CrossoverG1DList.rand_uniform")
+    def test_the_angle_is_that_of_the_normal(self, uniform_mock):
+        # a horizontal line: the sister gets mom's upper and dad's lower block
+        uniform_mock.side_effect = [0.5, 0.5, math.pi / 2]
+        mom = _genome([0.1, 0.9, 0.9, 0.1], **self.PARAMS)
+        dad = _genome([0.2, 0.8, 0.8, 0.2], **self.PARAMS)
+        sister, brother = G1DListCrossoverRegion(None, mom=mom, dad=dad, count=2)
+        self.assertEqual(sister.genomeList, [0.1, 0.9, 0.8, 0.2])
+        self.assertEqual(brother.genomeList, [0.9, 0.1, 0.2, 0.8])
+
+    def test_children_keep_the_blocks_of_both_parents_in_every_group(self):
+        for size, groups in ((2, None), (2, [3, 7]), (3, [4, 0, 6])):
+            params = {**self.PARAMS, "block_size": size, "block_groups": groups}
+            for seed in range(30):
+                with self.subTest(size=size, groups=groups, seed=seed):
+                    random.seed(seed)
+                    mom, dad = self._random_parents(random, 10, **params)
+                    children = G1DListCrossoverRegion(None, mom=mom, dad=dad, count=2)
+                    first = 0
+                    for count in groups or [10]:
+                        group = slice(first, first + count)
+                        self.assertCountEqual([block for child in children for block in _blocks(child, size)[group]],
+                                              _blocks(mom, size)[group] + _blocks(dad, size)[group])
+                        first += count
+
+    def test_equal_parents_give_the_same_solution(self):
+        for seed in range(30):
+            with self.subTest(seed=seed):
+                random.seed(seed)
+                mom, _ = self._random_parents(random, 8, **self.PARAMS, block_groups=[3, 5])
+                blocks = _blocks(mom, 2)
+                dad = _genome([gene for block in blocks[2::-1] + blocks[:2:-1] for gene in block], **mom.internalParams)
+                for child in G1DListCrossoverRegion(None, mom=mom, dad=dad, count=2):
+                    self.assertCountEqual(_blocks(child, 2)[:3], blocks[:3])
+                    self.assertCountEqual(_blocks(child, 2)[3:], blocks[3:])
+
+    def test_children_scores_are_reset(self):
+        mom, dad = self._random_parents(random.Random(1), 4, **self.PARAMS)
+        mom.score = dad.score = 7.0
+        for child in G1DListCrossoverRegion(None, mom=mom, dad=dad, count=2):
+            self.assertEqual(child.score, 0.0)
+
+    def test_wrong_parameters(self):
+        for wrong in ({"block_size": 1}, {"block_size": 5}, {"block_groups": [2, 2]}, {"rangemax": [1.0]}):
+            with self.subTest(wrong=wrong):
+                mom, dad = (_genome([0.5] * 6, **{**self.PARAMS, **wrong}) for _ in range(2))
+                with self.assertRaises(ValueError):
+                    G1DListCrossoverRegion(None, mom=mom, dad=dad, count=2)
 
 
 if __name__ == "__main__":

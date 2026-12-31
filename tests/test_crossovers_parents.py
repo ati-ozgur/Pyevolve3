@@ -27,6 +27,17 @@ def _g1dlist(rng):
     return genome
 
 
+def _g1dlist_blocks(rng):
+    genome = G1DList(6)
+    genome.genomeList = [rng.uniform(0.0, 1000.0) for _ in range(6)]
+    genome.setParams(rangemin=0.0, rangemax=1000.0, block_size=2)
+    return genome
+
+
+# crossovers that do not work on the genome of their row in CASES
+OWN_GENOMES = {"G1DListCrossoverRegion": _g1dlist_blocks}
+
+
 def _g2dlist(rng):
     genome = G2DList(4, 3)
     genome.genomeList = [[rng.uniform(0.0, 1000.0) for _ in range(3)] for _ in range(4)]
@@ -60,8 +71,9 @@ class CrossoverParentsUnchangedTestCase(unittest.TestCase):
         self.assertIn("G1DListCrossoverRealArithmetic", names)
         self.assertIn("G1DListCrossoverUniformBlock", names)
         self.assertIn("G1DListCrossoverMatchedBlock", names)
+        self.assertIn("G1DListCrossoverRegion", names)
         self.assertIn("G2DListCrossoverSingleHPoint", names)
-        self.assertEqual(len(names), 16)
+        self.assertEqual(len(names), 17)
 
     def test_parents_unchanged(self):
         for module, prefix, make, attribute in CASES:
@@ -70,7 +82,8 @@ class CrossoverParentsUnchangedTestCase(unittest.TestCase):
                     for seed in range(20):
                         with self.subTest(crossover=name, count=count, seed=seed):
                             rng = random.Random(seed)
-                            mom, dad = make(rng), make(rng)
+                            make_genome = OWN_GENOMES.get(name, make)
+                            mom, dad = make_genome(rng), make_genome(rng)
                             mom_genes = copy.deepcopy(getattr(mom, attribute))
                             dad_genes = copy.deepcopy(getattr(dad, attribute))
                             random.seed(seed)

@@ -7,6 +7,7 @@ What's new on the release 0.10:
 > `CrossoverG1DList.G1DListCrossoverUniformBlock` is a uniform crossover that swaps whole blocks of neighbouring genes, for genomes in which a group of genes describes one object, e.g. `x1, y1, x2, y2, ...`.
 > The genome parameter *block_size* is the number of genes in a block (default `Consts.CDefG1DListBlockSize = 1`, every gene is its own block).
 > `CrossoverG1DList.G1DListCrossoverMatchedBlock` is for blocks that are interchangeable, e.g. sensors of one type (*block_groups*): it rearranges dad's blocks to be as close as possible to mom's (Yoon and Kim 2013) and then calls any other crossover (*matched_crossover*, default the uniform block crossover).
+> `CrossoverG1DList.G1DListCrossoverRegion` exchanges the blocks on one side of a random line on the map, for each kind of block, so it chooses blocks by their place and not by their index (cut and splice, Deaven and Ho 1995).
 > `MutatorG1DList.G1DListMutatorRealGaussianBlock` gives every gene of a chosen block its own Gaussian step; its *pmut* is the probability per block.
 > *gauss_sigma*, *rangemin* and *rangemax* can be lists there, with one value per gene of the block, and the new parameter *range_mode* chooses what happens to a value outside the range: `"clip"` (default) sets it to the limit, `"reflect"` mirrors it back inside.
 > `MutatorG1DList.G1DListMutatorRealRangeBlock` moves one block to a random place, with the probability *block_range_rate* per genome (default: *pmut*), so it can be chained with the Gaussian mutator at its own rate.
