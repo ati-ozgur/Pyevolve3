@@ -142,12 +142,21 @@ That is a detail of the implementation, not a new idea, and the search was not e
 **The other approach: match the blocks first.**
 It solves the same problem, that block 5 of the mother and block 5 of the father can be in opposite corners, but keeps the crossover by index.
 
-- Yoon and Kim (2013), doi [10.1109/TCYB.2013.2250955](https://doi.org/10.1109/TCYB.2013.2250955), rearrange the sensors of the second parent so that the sum of the distances to the first parent is minimal, and then cross over.
-  This is their "normalization"; sensors of one type are interchangeable, exactly as in `block_groups`.
-  The paper itself was not accessible: this is from the description by Tossa et al. (2020), and the interchangeable sensors from the authors' earlier paper (Yoon and Kim 2010, in Korean).
+- Yoon and Kim (2013), doi [10.1109/TCYB.2013.2250955](https://doi.org/10.1109/TCYB.2013.2250955), rearrange the sensors of the second parent so that the sum of the Euclidean distances to the first parent is minimal ("normalization", MINDIST), and then cross over.
+  Only sensors of one type change places, exactly the blocks of one group of `block_groups`.
+  The matching is exact (Hungarian method, cubic in the number of sensors of a type).
 - Seo et al. (2008), doi [10.1093/ietcom/e91-b.11.3534](https://doi.org/10.1093/ietcom/e91-b.11.3534), pair the nearest sensors of both parents with stable marriage and recombine the pairs.
 
-Matching the blocks of every group before `G1DListCrossoverUniformBlock` is therefore the baseline that the region crossover has to beat.
+Results of Yoon and Kim on 15 instances (3 sensor types, about 20 to 130 sensors, map 100 x 100, 30 runs each):
+
+- The matching raised the coverage by 0.25 to 1.86 percentage points against the same GA without it, more with more sensors (0.72 to 1.86 for the largest instances); p was below 0.01 on 14 of the 15 instances.
+- Stable marriage was as good as the exact matching on small instances, but on the instance with the most sensors it was worse than no matching at all (78.6% against 80.7%; exact 82.6%).
+  So an approximate matching is not a safe replacement.
+- A local search on every child (virtual forces) added 0.3 to 4.5 points more.
+- Their crossover is BLX-0.5, which mixes the coordinates of both parents, with a Gaussian mutation; they did not test a uniform crossover.
+  A crossover that mixes coordinates needs the matching more than one that copies whole blocks, so the gain may be smaller for `G1DListCrossoverUniformBlock` and larger for `G1DListCrossoverRealArithmetic` and SBX.
+
+The matching should therefore work before any crossover, not only the block crossover, and it is the baseline that the region crossover has to beat.
 
 ## Tests
 
