@@ -4,7 +4,7 @@ import unittest
 from unittest.mock import patch
 
 from pyevolve.perturbations.CrossoverG1DList import G1DListCrossoverUniform, G1DListCrossoverUniformBlock
-from pyevolve.perturbations.MutatorG1DList import G1DListMutatorRealGaussianBlock
+from pyevolve.perturbations.MutatorG1DList import G1DListMutatorRealGaussianBlock, G1DListMutatorRealRangeBlock
 from pyevolve.perturbations._blocks import _reflect
 from pyevolve.representations.G1DList import G1DList
 
@@ -161,6 +161,48 @@ class G1DListMutatorRealGaussianBlockTestCase(unittest.TestCase):
                 genome = _genome([0.5] * 6, **{**self.PARAMS, **wrong})
                 with self.assertRaises(ValueError):
                     G1DListMutatorRealGaussianBlock(genome, pmut=0.5)
+
+
+class G1DListMutatorRealRangeBlockTestCase(unittest.TestCase):
+    PARAMS = {"rangemin": 0.0, "rangemax": 1.0, "block_size": 2}
+
+    @patch("pyevolve.perturbations.MutatorG1DList.rand_uniform")
+    @patch("pyevolve.perturbations.MutatorG1DList.rand_randint")
+    def test_moves_one_block_only(self, randint_mock, uniform_mock):
+        randint_mock.return_value = 1
+        uniform_mock.side_effect = [0.1, 7.0]
+        genome = _genome([0.5] * 6, **{**self.PARAMS, "rangemax": [1.0, 10.0]})
+        self.assertEqual(G1DListMutatorRealRangeBlock(genome, pmut=1.0), 1)
+        self.assertEqual(genome.genomeList, [0.5, 0.5, 0.1, 7.0, 0.5, 0.5])
+        randint_mock.assert_called_once_with(0, 2)
+        self.assertEqual([call.args for call in uniform_mock.call_args_list], [(0.0, 1.0), (0.0, 10.0)])
+
+    def test_every_block_is_reached_and_stays_in_the_range(self):
+        random.seed(1)
+        reached = set()
+        for _ in range(200):
+            genome = _genome([5.0] * 6, **self.PARAMS)
+            G1DListMutatorRealRangeBlock(genome, pmut=1.0)
+            changed = [i for i, block in enumerate(_blocks(genome, 2)) if block != (5.0, 5.0)]
+            self.assertEqual(len(changed), 1)
+            self.assertTrue(all(0.0 <= gene <= 1.0 for gene in _blocks(genome, 2)[changed[0]]))
+            reached.update(changed)
+        self.assertEqual(reached, {0, 1, 2})
+
+    def test_rate(self):
+        for params, pmut, expected in (({}, 0.3, 0.3), ({"block_range_rate": 0.1}, 0.9, 0.1),
+                                       ({"block_range_rate": 1.0}, 0.0, 0.0), ({"block_range_rate": 0.0}, 0.9, 0.0)):
+            with self.subTest(params=params, pmut=pmut):
+                random.seed(1)
+                genome = _genome([0.5] * 6, **self.PARAMS, **params)
+                moved = sum(G1DListMutatorRealRangeBlock(genome, pmut=pmut) for _ in range(4000))
+                self.assertAlmostEqual(moved / 4000, expected, delta=0.03 if expected else 0)
+
+    def test_wrong_parameters(self):
+        for wrong in ({"block_size": 4}, {"rangemin": [0]}, {"rangemax": [1, 1, 1]}):
+            with self.subTest(wrong=wrong):
+                with self.assertRaises(ValueError):
+                    G1DListMutatorRealRangeBlock(_genome([0.5] * 6, **{**self.PARAMS, **wrong}), pmut=0.5)
 
 
 if __name__ == "__main__":

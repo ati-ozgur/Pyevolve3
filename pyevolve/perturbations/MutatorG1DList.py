@@ -394,6 +394,50 @@ def G1DListMutatorRealGaussianBlock(genome, **args):
     return mutations
 
 
+def G1DListMutatorRealRangeBlock(genome, **args):
+    """ A mutator for G1DList of real values that moves one block of genes to a random place
+
+    A block is a group of *block_size* neighbouring genes that describe one object, e.g. `x1, y1, x2, y2, ...` with *block_size* 2.
+    Every gene of one random block gets a new uniform value between *rangemin* and *rangemax*, which frees an object that is stuck in a useless place.
+
+    It moves at most one block per call, with the probability *block_range_rate* **per genome**.
+    Its own rate is useful when it is chained with another mutator, since all mutators of a genome get the same *pmut*:
+
+    ```python
+    genome.setParams(block_size=2, block_range_rate=0.1)
+    genome.mutator.set(G1DListMutatorRealGaussianBlock)
+    genome.mutator += G1DListMutatorRealRangeBlock
+    ```
+
+    Genome parameters, all optional; those marked with * are one number or a list with one value per gene of the block:
+
+    - *block_size*: number of genes in a block (default `Consts.CDefG1DListBlockSize`, 1)
+    - *block_range_rate*: probability per genome of moving a block (default: *pmut*); *pmut* 0 switches the mutator off, also when this rate is set
+    - *rangemin* *, *rangemax* *: limits of the genes (default `Consts.CDefRangeMin`, `Consts.CDefRangeMax`)
+
+    It raises `ValueError` if *block_size* does not divide the genome length or a list has not *block_size* values.
+
+    ### Returns
+
+    the number of changed blocks, 0 or 1
+
+    ::: {.callout-note title="Added in version 0.10"}
+    The *G1DListMutatorRealRangeBlock* mutator.
+    :::
+    """  # noqa: E501
+    if args["pmut"] <= 0.0:
+        return 0
+    block_size = _block_size(genome)
+    lows = _gene_values("rangemin", genome.getParam("rangemin", Consts.CDefRangeMin), block_size)
+    highs = _gene_values("rangemax", genome.getParam("rangemax", Consts.CDefRangeMax), block_size)
+    if not Util.randomFlipCoin(genome.getParam("block_range_rate", args["pmut"])):
+        return 0
+
+    start = block_size * rand_randint(0, len(genome) // block_size - 1)
+    genome[start:start + block_size] = [rand_uniform(low, high) for low, high in zip(lows, highs)]
+    return 1
+
+
 def G1DListMutatorIntegerBinary(genome, **args):
     """ The mutator of G1DList, the binary mutator
 
