@@ -1,0 +1,67 @@
+---
+title: "Sensor placement on a 2D map"
+execute:
+  echo: false
+---
+
+The example `examples/pyevolve_ex25_sensor_coverage.py` places sensors on a map with [`G1DListCrossoverUniformBlock`](reference/perturbations.CrossoverG1DList.qmd), the uniform crossover for blocks of genes.
+This page runs it while the docs are built, so the map and the numbers below come from that run.
+
+```{python}
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path("../../examples").resolve()))
+import pyevolve_ex25_sensor_coverage as example  # noqa: E402
+
+genes, start = example.place_sensors()
+```
+
+## The problem
+
+Cover a map of `{python} example.MAP_SIZE` x `{python} example.MAP_SIZE` pixels with `{python} example.SENSORS` sensors that each see `{python} example.RADIUS` pixels far.
+
+The discs of 37 sensors have 116% of the area of the map, so it looks as if they could cover everything.
+They cannot: discs that leave no gap must overlap, and even a perfect honeycomb needs at least 39 of them for this area (Kershner 1939), and more at the borders.
+A good placement is therefore a compromise between gaps, overlaps and area lost outside the map.
+
+## The genome: one block per sensor
+
+The genome is a flat `G1DList` of real genes in which two neighbouring genes are one sensor:
+
+```text
+x1, y1,  x2, y2,  x3, y3,  ...  x37, y37
+```
+
+`block_size=2` tells the crossover about these pairs:
+
+```python
+genome = G1DList(2 * SENSORS)
+genome.setParams(rangemin=0, rangemax=MAP_SIZE, block_size=2, gauss_mu=0, gauss_sigma=3)
+genome.crossover.set(G1DListCrossoverUniformBlock)
+genome.mutator.set(G1DListMutatorRealGaussian)
+```
+
+A child gets every sensor as a whole from one of its parents.
+`G1DListCrossoverUniform` decides for every gene, so it can combine the x of one sensor with the y of another and put a sensor where neither parent had one.
+
+## The result
+
+The best random placement of the first population covers `{python} "%.1f" % start`% of the map, and the best one after `{python} example.GENERATIONS` generations `{python} "%.1f" % example.coverage(genes)`%.
+
+```{python}
+#| fig-cap: "The best placement of the run: every dot is a sensor, every circle its radius"
+#| fig-alt: "Map of 100 x 100 pixels with 37 sensors and their circles; the few pixels that no sensor covers are orange"
+figure = example.make_figure(genes)
+```
+
+The example shows how to use the operator, not that it is better: on this small problem, runs with `G1DListCrossoverUniform` reached about the same coverage.
+
+## Running it
+
+```bash
+python examples/pyevolve_ex25_sensor_coverage.py
+```
+
+It prints both coverages and writes the map to `sensor_coverage.png` in the current directory (the figure needs matplotlib, the `graph` extra).
+`SENSORS`, `RADIUS`, `MAP_SIZE`, `SEED`, `POPULATION_SIZE` and `GENERATIONS` at the top of the example change the setup.

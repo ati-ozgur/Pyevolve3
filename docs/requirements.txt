@@ -1,3 +1,3 @@
 quartodoc>=0.11.1
-# runs the {python} cells of eight_queens.qmd
+# runs the {python} cells of eight_queens.qmd and sensor_coverage.qmd
 jupyter

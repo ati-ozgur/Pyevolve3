@@ -6,6 +6,7 @@ What's new on the release 0.10:
 
 > `CrossoverG1DList.G1DListCrossoverUniformBlock` is a uniform crossover that swaps whole blocks of neighbouring genes, for genomes in which a group of genes describes one object, e.g. `x1, y1, x2, y2, ...`.
 > The genome parameter *block_size* is the number of genes in a block (default `Consts.CDefG1DListBlockSize = 1`, every gene is its own block).
+> The new example 25 (`pyevolve_ex25_sensor_coverage.py`) uses it to place 37 sensors on a 2D map, and the docs page [Sensor placement on a 2D map](sensor_coverage.qmd) shows the result.
 
 What's new on the release 0.9:
 
