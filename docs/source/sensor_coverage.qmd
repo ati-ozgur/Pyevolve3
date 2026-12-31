@@ -22,7 +22,8 @@ from pyevolve.planning.steel.comparison import cpu_model  # noqa: E402
 quick = example.QUICK
 begin = time.perf_counter()
 
-crossover_rows, matching_rows, mutator_rows, combination_rows, (best_name, genes, start, _) = example.run_all(
+(crossover_rows, matching_rows, mutator_rows, combination_rows, start_rows,
+ (best_name, genes, start, _)) = example.run_all(
     quick["seeds"], quick["generations"])
 cd_result = example.compare_problems(quick["cd_seeds"], quick["generations"])
 seconds = time.perf_counter() - begin
@@ -140,7 +141,7 @@ These are the same runs as above; here "p" compares each crossover with its own 
 
 ```{python}
 #| output: asis
-example.print_matching_table(matching_rows)
+example.print_pairs_table("crossover", matching_rows, "without matching", "with matching")
 ```
 
 The arithmetic crossover needs the matching most: without it, it puts a sensor somewhere between two unrelated ones.
@@ -177,15 +178,31 @@ Compared with the uniform block crossover and the Gaussian block mutator:
 - significantly worse: `{python} compared(combination_rows, better=False)`
 - no significant difference: `{python} not_different(combination_rows)`
 
+### Does a greedy start help?
+
+The GA does not have to start from random placements only.
+Here the greedy placement is one of the `{python} example.POPULATION_SIZE` individuals of the initial population; the others stay random.
+"p" compares each combination with itself, with a random and with a greedy start (corrected for the three tests).
+
+```{python}
+#| output: asis
+example.print_pairs_table("crossover, mutator", start_rows, "random start", "greedy start")
+```
+
+With the greedy start, the GA is never worse than the greedy placement, because elitism keeps the best individual.
+A greedy start can also hold the population near one placement.
+In the full comparison (20 runs of 400 generations), it made no difference on this map for the first combination and cost 0.4 to 0.5 points for the two with virtual forces.
+Over the ten maps of the next section, both combinations with a greedy start had a better average rank than the same ones with a random start, but these differences were not significant.
+
 ### Over several maps: the critical difference diagram
 
 The tables above are about one map.
-The critical difference diagram (Demšar 2006) compares eight combinations of crossover and mutator and the greedy placement over `{python} len(example.PROBLEMS)` maps with other numbers and radii of sensors.
+The critical difference diagram (Demšar 2006) compares eight combinations of crossover and mutator, two of them also with a greedy start, and the greedy placement over `{python} len(example.PROBLEMS)` maps with other numbers and radii of sensors.
 The score of a combination on a map is its mean coverage over `{python} len(quick["cd_seeds"])` runs; the combinations are ranked within every map, and the diagram shows their average ranks, 1 being the best.
 
 ```{python}
 #| fig-cap: "Average ranks over the maps; a thick bar joins combinations whose ranks are not significantly different (Nemenyi test)"
-#| fig-alt: "Critical difference diagram of eight combinations of crossover and mutator and the greedy placement"
+#| fig-alt: "Critical difference diagram of the combinations of crossover and mutator and the greedy placement"
 example.draw_cd_diagram(cd_result)
 ```
 
@@ -214,5 +231,5 @@ python examples/pyevolve_ex25_sensor_coverage.py
 ```
 
 It makes the full comparison, prints the tables and writes the map to `sensor_coverage.png` and the diagram to `sensor_coverage_cd.png` in the current directory.
-It needs the `examples` extra and takes about eight minutes on 12 cores; with `--quick` it makes the runs of this page.
+It needs the `examples` extra and takes about nine minutes on 12 cores; with `--quick` it makes the runs of this page.
 `PROBLEMS`, `MAIN_PROBLEM`, `SEEDS`, `CD_SEEDS`, `POPULATION_SIZE`, `GENERATIONS`, `CROSSOVERS`, `MUTATORS` and `COMBINATIONS` at the top of the example change the setup.

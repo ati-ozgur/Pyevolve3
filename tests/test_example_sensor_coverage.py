@@ -69,6 +69,23 @@ class SensorCoverageTestCase(unittest.TestCase):
         self.assertTrue(20 <= x <= 80 and 20 <= y <= 80)
         self.assertAlmostEqual(example.coverage(genes, [(1, 5), (1, 20)]), 13.4, delta=0.3)
 
+    @patch.object(example, "GREEDY_STEP", 5)
+    def test_greedy_start(self):
+        greedy, _ = example.greedy_placement()
+        genes, start, _ = example.place_sensors(greedy_start=True, generations=2)
+        self.assertAlmostEqual(start, example.coverage(greedy))  # it is in the evaluated initial population
+        self.assertGreaterEqual(example.coverage(genes), start)
+        self.assertEqual(greedy, example.greedy_placement()[0])  # the run does not change it
+
+    def test_only_the_first_individual_is_given(self):
+        initialize = example.first_individual([1.0, 2.0])
+        genomes = [example.G1DList(2) for _ in range(3)]
+        for genome in genomes:
+            genome.setParams(rangemin=10, rangemax=20)
+            initialize(genome)
+        self.assertEqual(genomes[0].genomeList, [1.0, 2.0])
+        self.assertTrue(all(10 <= gene <= 20 for genome in genomes[1:] for gene in genome.genomeList))
+
     def test_greedy_row(self):
         row = {"name": "a", "reference": True, "mean": 1.0, "stdev": 0.0, "worst": 1.0, "best": 1.0, "p": None,
                "seconds": 1.0}

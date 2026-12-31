@@ -27,17 +27,18 @@ The example compares these operators with the similar ones of Pyevolve3, over `S
 - three of these crossovers with and without the matching of the sensors (Yoon and Kim 2013)
 - the mutators for lists of real genes, all with the uniform block crossover; the range block, swap block and virtual force mutators are added to the Gaussian block mutator
 - combinations of the block crossovers and the block mutators
+- three of these combinations with and without a greedy start: the greedy placement (see below) is one individual of the initial population, the others are random
 
 Every table also has a greedy placement as a baseline without a GA (`greedy_placement`): it places the sensors one after the other, the large ones first, each where it covers the most pixels that are not covered yet.
 
 Those tables are about one map.
-The critical difference diagram (Demšar 2006) compares eight combinations and the greedy placement over ten problems (`PROBLEMS`), maps with other numbers and radii of sensors: the score of a combination on a problem is its mean over `CD_SEEDS` (5) runs, and the combinations are ranked within every problem.
+The critical difference diagram (Demšar 2006) compares eight combinations, two of them also with a greedy start, and the greedy placement over ten problems (`PROBLEMS`), maps with other numbers and radii of sensors: the score of a combination on a problem is its mean over `CD_SEEDS` (5) runs, and the combinations are ranked within every problem.
 
 The settings of every mutator (`MUTATORS`) are among the best of a small search on this problem with other seeds, so no mutator loses only because its steps are too large or too many.
 
 It prints a table for each of these comparisons and writes the map of one run of the best combination to `sensor_coverage.png` in the current directory (needs matplotlib), and the diagram to `sensor_coverage_cd.png`.
 The column "p" is the Mann-Whitney test against the setup in bold, corrected for the number of tests in the table (Holm).
-The runs are spread over the CPU cores (`WORKERS`) and take about eight minutes on 12 cores; it needs the `examples` extra.
+The runs are spread over the CPU cores (`WORKERS`) and take about nine minutes on 12 cores; it needs the `examples` extra.
 With `--quick` it makes fewer and shorter runs (`QUICK`), for a first look only.
 
 The docs page [Sensor placement on a 2D map](sensor_coverage.qmd) runs the quick version when the docs are built and shows its tables, map and diagram.
@@ -172,7 +173,13 @@ COMBINATIONS = [
       for mutator in ("Gaussian block + range block + swap block", "Gaussian block + virtual forces")
       for crossover in (BLOCK_CROSSOVER, "matched uniform block", "region")),
 ]
-# short name in the critical difference diagram: (crossover, mutator)
+# combinations that also run with the greedy placement as one individual of the initial population
+WITH_GREEDY_START = [
+    (BLOCK_CROSSOVER, BLOCK_MUTATOR),
+    (BLOCK_CROSSOVER, "Gaussian block + virtual forces"),
+    ("region", "Gaussian block + virtual forces"),
+]
+# short name in the critical difference diagram: (crossover, mutator) or (crossover, mutator, True) for a greedy start
 CD_SETUPS = {
     "none + Gaussian block": ("none", "Gaussian block"),
     "uniform + Gaussian": ("uniform", "Gaussian"),
@@ -182,6 +189,8 @@ CD_SETUPS = {
     "uniform block + virtual forces": ("uniform block", "Gaussian block + virtual forces"),
     "matched + virtual forces": ("matched uniform block", "Gaussian block + virtual forces"),
     "region + virtual forces": ("region", "Gaussian block + virtual forces"),
+    "uniform block + Gaussian block, greedy start": ("uniform block", "Gaussian block", True),
+    "region + virtual forces, greedy start": ("region", "Gaussian block + virtual forces", True),
 }
 
 
@@ -229,9 +238,25 @@ def coverage(genes, sensor_types=SENSOR_TYPES):
     return 100.0 * bin(covered_pixels(genes, sensor_types)).count("1") / MAP_SIZE ** 2
 
 
-def place_sensors(crossover=BLOCK_CROSSOVER, mutator=BLOCK_MUTATOR, seed=SEEDS[0], generations=GENERATIONS,
-                  problem=MAIN_PROBLEM):
-    """One GA run; returns the genes of the best placement, the coverage of the best random start and the seconds."""
+def first_individual(genes):
+    """An initializator that gives ``genes`` to the first individual and random places to all others."""
+    waiting = [genes]
+
+    def initialize(genome, **args):
+        if waiting:
+            genome.genomeList = list(waiting.pop())
+        else:
+            G1DListInitializatorReal(genome, **args)
+
+    return initialize
+
+
+def place_sensors(crossover=BLOCK_CROSSOVER, mutator=BLOCK_MUTATOR, greedy_start=False, seed=SEEDS[0],  # noqa: PLR0913
+                  generations=GENERATIONS, problem=MAIN_PROBLEM):
+    """One GA run; returns the genes of the best placement, the coverage of the best start and the seconds.
+
+    With ``greedy_start``, the first individual is the greedy placement; the seconds do not include making it.
+    """
     mutators, mutation_rate, mutator_params = MUTATORS[mutator]
     sensor_types = PROBLEMS[problem]
     sensors = sum(count for count, _ in sensor_types)
@@ -241,7 +266,8 @@ def place_sensors(crossover=BLOCK_CROSSOVER, mutator=BLOCK_MUTATOR, seed=SEEDS[0
                      block_groups=[count for count, _ in sensor_types],
                      block_radii=[radius for _, radius in sensor_types], **mutator_params)
     genome.evaluator.set(lambda chromosome: coverage(chromosome.genomeList, sensor_types))
-    genome.initializator.set(G1DListInitializatorReal)
+    genome.initializator.set(first_individual(greedy_placement(problem)[0]) if greedy_start
+                             else G1DListInitializatorReal)
     if crossover.startswith("matched "):
         genome.setParams(matched_crossover=CROSSOVERS[crossover.removeprefix("matched ")])
         genome.crossover.set(MATCHED)
@@ -276,9 +302,14 @@ def greedy_placement(problem=MAIN_PROBLEM):
     The sensors are placed one after the other, the largest first, each at the point of a grid (every ``GREEDY_STEP`` pixels) where it covers the most pixels that are not covered yet.
     It draws no random numbers, so every run gives the same placement.
     """  # noqa: E501
+    return _greedy_placement(tuple(PROBLEMS[problem]), GREEDY_STEP)
+
+
+@functools.lru_cache(maxsize=None)
+def _greedy_placement(sensor_types, step):
+    """``greedy_placement``, made once per problem and process."""
     begin = time.perf_counter()
-    sensor_types = PROBLEMS[problem]
-    steps = range(0, MAP_SIZE + 1, GREEDY_STEP)
+    steps = range(0, MAP_SIZE + 1, step)
     placed = {}
     uncovered = MAP_PIXELS
     for kind in sorted(range(len(sensor_types)), key=lambda kind: -sensor_types[kind][1]):
@@ -324,33 +355,46 @@ def compare_matching(runs):
     rows = []
     for name in WITH_MATCHING:
         without, matched = ([coverage(genes) for genes, _, _ in runs[key]] for key in (name, "matched " + name))
-        rows.append({"name": name, "without": statistics.mean(without), "matched": statistics.mean(matched),
+        rows.append({"name": name, "without": statistics.mean(without), "with": statistics.mean(matched),
                      "p": mann_whitney_u(without, matched).pvalue})
     for row, pvalue in zip(rows, holm([row["p"] for row in rows])):
         row["p"] = pvalue
     return rows
 
 
+def compare_starts(runs):
+    """One row per combination of ``WITH_GREEDY_START``: its mean coverage with a random and with a greedy start."""
+    rows = []
+    for setup in WITH_GREEDY_START:
+        without, greedy = ([coverage(genes) for genes, _, _ in runs[(*setup, start)]] for start in (False, True))
+        rows.append({"name": "%s, %s" % setup, "without": statistics.mean(without), "with": statistics.mean(greedy),
+                     "p": mann_whitney_u(without, greedy).pvalue})
+    for row, pvalue in zip(rows, holm([row["p"] for row in rows])):
+        row["p"] = pvalue
+    return rows
+
+
 def run_all(seeds=SEEDS, generations=GENERATIONS, workers=WORKERS):
-    """Every setup over every seed; returns the rows of the four tables and one run of the best combination."""
+    """Every setup over every seed; returns the rows of the five tables and one run of the best combination."""
     crossovers = [*CROSSOVERS, *("matched " + name for name in WITH_MATCHING)]
     setups = [(crossover, BLOCK_MUTATOR) for crossover in crossovers]
     setups += [(BLOCK_CROSSOVER, mutator) for mutator in MUTATORS if mutator != BLOCK_MUTATOR]
     setups += [setup for setup in COMBINATIONS if setup not in setups]
+    setups = [(*setup, False) for setup in setups] + [(*setup, True) for setup in WITH_GREEDY_START]
     tasks = [(*setup, seed, generations) for setup in setups for seed in seeds]
     runs = {setup: [] for setup in setups}
     for task, result in zip(tasks, run_parallel(place_sensors, tasks, workers=workers)):
-        runs[task[:2]].append(result)
-    by_crossover = {name: runs[name, BLOCK_MUTATOR] for name in crossovers}
-    by_mutator = {name: runs[BLOCK_CROSSOVER, name] for name in MUTATORS}
-    by_combination = {"%s, %s" % setup: runs[setup] for setup in COMBINATIONS}
+        runs[task[:3]].append(result)
+    by_crossover = {name: runs[name, BLOCK_MUTATOR, False] for name in crossovers}
+    by_mutator = {name: runs[BLOCK_CROSSOVER, name, False] for name in MUTATORS}
+    by_combination = {"%s, %s" % setup: runs[(*setup, False)] for setup in COMBINATIONS}
     names = list(by_combination)
     combination_rows = summarize(names, by_combination, names[0])
     best = combination_rows[0]["name"]
     greedy = greedy_placement()
     return (with_greedy(summarize(crossovers, by_crossover, BLOCK_CROSSOVER), greedy), compare_matching(by_crossover),
             with_greedy(summarize(MUTATORS, by_mutator, BLOCK_MUTATOR), greedy), with_greedy(combination_rows, greedy),
-            (best, *by_combination[best][0]))
+            compare_starts(runs), (best, *by_combination[best][0]))
 
 
 def compare_problems(seeds=CD_SEEDS, generations=GENERATIONS, workers=WORKERS):
@@ -359,7 +403,8 @@ def compare_problems(seeds=CD_SEEDS, generations=GENERATIONS, workers=WORKERS):
     Every setup has one score per problem, the mean coverage over the seeds.
     """
     keys = [(problem, name) for problem in PROBLEMS for name in CD_SETUPS]
-    tasks = [(*CD_SETUPS[name], seed, generations, problem) for problem, name in keys for seed in seeds]
+    setups = {name: (*setup, False)[:3] for name, setup in CD_SETUPS.items()}
+    tasks = [(*setups[name], seed, generations, problem) for problem, name in keys for seed in seeds]
     results = run_parallel(place_sensors, tasks, workers=workers)
     table = {problem: {} for problem in PROBLEMS}
     for problem, name in keys:
@@ -381,13 +426,13 @@ def print_table(kind, rows):
         print("| %s | %.2f | %s | %s | %.1f |" % (name, row["mean"], " | ".join(spread), pvalue, row["seconds"]))
 
 
-def print_matching_table(rows):
-    """The Markdown table of ``compare_matching``."""
-    print("| crossover | without matching (%) | with matching (%) | difference | p |")
+def print_pairs_table(kind, rows, without, with_):
+    """The Markdown table of ``compare_matching`` or ``compare_starts``."""
+    print("| %s | %s (%%) | %s (%%) | difference | p |" % (kind, without, with_))
     print("|---|---:|---:|---:|---:|")
     for row in rows:
-        print("| %s | %.2f | %.2f | %+.2f | %s |" % (row["name"], row["without"], row["matched"],
-                                                     row["matched"] - row["without"], format_pvalue(row["p"])))
+        print("| %s | %.2f | %.2f | %+.2f | %s |" % (row["name"], row["without"], row["with"],
+                                                     row["with"] - row["without"], format_pvalue(row["p"])))
 
 
 def make_figure(genes):
@@ -449,15 +494,18 @@ def draw_cd_diagram(result, path=None):
 
 def run_main(quick=False):
     seeds, cd_seeds, generations = QUICK.values() if quick else (SEEDS, CD_SEEDS, GENERATIONS)
-    crossover_rows, matching_rows, mutator_rows, combination_rows, (name, genes, start, _) = run_all(seeds, generations)
+    (crossover_rows, matching_rows, mutator_rows, combination_rows, start_rows,
+     (name, genes, start, _)) = run_all(seeds, generations)
     print("Crossovers, all with the %s mutator (%d runs each):\n" % (BLOCK_MUTATOR, len(seeds)))
     print_table("crossover", crossover_rows)
     print("\nThe same runs: crossovers without and with the matching of the sensors:\n")
-    print_matching_table(matching_rows)
+    print_pairs_table("crossover", matching_rows, "without matching", "with matching")
     print("\nMutators, all with the %s crossover (%d runs each):\n" % (BLOCK_CROSSOVER, len(seeds)))
     print_table("mutator", mutator_rows)
     print("\nCombinations (%d runs each):\n" % len(seeds))
     print_table("crossover, mutator", combination_rows)
+    print("\nCombinations with a random start and with the greedy placement in the initial population:\n")
+    print_pairs_table("crossover, mutator", start_rows, "random start", "greedy start")
     print("\nRun %d with %s: %.2f%% covered by the best random start, %.2f%% after %d generations"
           % (seeds[0], name, start, coverage(genes), generations))
     draw_figure(genes, FIGURE)

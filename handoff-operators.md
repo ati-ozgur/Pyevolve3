@@ -213,5 +213,10 @@ The sigma of these runs was not written down here; add it before repeating them.
 On the small map of example 25 (37 sensors of two types, 20 seeds, tuned rates) there is no difference: 96.54% and 96.53%.
 There, only the virtual forces help: 97.73% against 96.68% with the uniform block crossover, and 97.85% with the region crossover.
 
+**Greedy start** (the greedy placement as one individual of the initial population, example 25): on the small map with 400 generations it changes nothing for the uniform block crossover with the Gaussian block mutator, and costs 0.4 to 0.5 points with the virtual forces.
+With only 100 generations it adds 2.1 points to the first setup.
+Over ten maps it improves the average rank of both setups tested (8.05 to 4.05 and 2.40 to 1.70), not significantly.
+
 Still open: the same comparison on the real problem with 75 + 100 sensors, with at least 10 seeds and a tuned mutation rate for every setup.
 Start with the virtual forces; they do not know the penalties of the objective, so try smaller `block_radii` and rates too.
+Try the greedy start as well: there, greedy (55.8) is far better than the GA (49.4).
