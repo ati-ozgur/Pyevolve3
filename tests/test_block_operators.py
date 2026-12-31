@@ -5,6 +5,7 @@ import random
 import unittest
 from unittest.mock import patch
 
+from pyevolve.perturbations import MutatorG1DList
 from pyevolve.perturbations.CrossoverG1DList import (
     G1DListCrossoverMatchedBlock,
     G1DListCrossoverRealArithmetic,
@@ -16,6 +17,7 @@ from pyevolve.perturbations.MutatorG1DList import (
     G1DListMutatorRealGaussianBlock,
     G1DListMutatorRealRangeBlock,
     G1DListMutatorSwapBlock,
+    G1DListMutatorVirtualForceBlock,
 )
 from pyevolve.perturbations._blocks import _matched_genes, _min_cost_assignment, _reflect
 from pyevolve.representations.G1DList import G1DList
@@ -423,6 +425,68 @@ class G1DListCrossoverRegionTestCase(unittest.TestCase):
                 mom, dad = (_genome([0.5] * 6, **{**self.PARAMS, **wrong}) for _ in range(2))
                 with self.assertRaises(ValueError):
                     G1DListCrossoverRegion(None, mom=mom, dad=dad, count=2)
+
+
+class G1DListMutatorVirtualForceBlockTestCase(unittest.TestCase):
+    PARAMS = {"rangemin": 0, "rangemax": 100, "block_size": 2, "block_radii": 10}
+
+    def _assert_moves(self, genes, expected, moved, **params):
+        genome = _genome(genes, **{**self.PARAMS, **params})
+        self.assertEqual(G1DListMutatorVirtualForceBlock(genome, pmut=0.1), moved)
+        for gene, value in zip(genome.genomeList, expected):
+            self.assertAlmostEqual(gene, value)
+
+    def test_the_first_of_two_overlapping_discs_moves_until_they_touch(self):
+        # then the second one is no longer overlapped (distance 20.0, not below the sum of the radii)
+        self._assert_moves([50, 50, 60, 50], [40, 50, 60, 50], 1)
+        self._assert_moves([50, 50, 50, 58], [50, 38, 50, 58], 1)
+
+    def test_a_disc_between_two_others_gets_the_mean_push(self):
+        # pushes of the first disc: 10 to the left (by the second) and 15 up (by the third)
+        genome = _genome([50, 50, 60, 50, 50, 45], **self.PARAMS)
+        with patch("pyevolve.perturbations.MutatorG1DList._push_apart", wraps=MutatorG1DList._push_apart) as push:
+            G1DListMutatorVirtualForceBlock(genome, pmut=1.0)
+        self.assertEqual(push.call_count, 3)
+        self.assertAlmostEqual(genome[0], 45)
+        self.assertAlmostEqual(genome[1], 57.5)
+
+    def test_the_borders_push_inwards(self):
+        self._assert_moves([50, 4], [50, 10], 1)
+        self._assert_moves([97, 50], [90, 50], 1)
+        self._assert_moves([0, 100], [5, 95], 1)  # the mean of 10 to the right and 10 down
+
+    def test_no_overlap_changes_nothing(self):
+        self._assert_moves([20, 20, 40, 20, 70, 70], [20, 20, 40, 20, 70, 70], 0)
+
+    def test_discs_at_the_same_place_have_no_direction(self):
+        self._assert_moves([50, 50, 50, 50], [50, 50, 50, 50], 0)
+
+    def test_radii_per_group_and_other_genes(self):
+        self._assert_moves([50, 50, 7, 60, 50, 8, 90, 50, 9], [45, 50, 7, 60, 50, 8, 90, 50, 9], 1,
+                           block_size=3, block_groups=[1, 2], block_radii=[10, 5])
+
+    def test_stays_in_the_range(self):
+        random.seed(1)
+        genome = _genome([random.uniform(0, 100) for _ in range(60)], **{**self.PARAMS, "block_radii": 40})
+        for _ in range(20):
+            G1DListMutatorVirtualForceBlock(genome, pmut=1.0)
+            self.assertTrue(all(0 <= gene <= 100 for gene in genome.genomeList))
+
+    def test_rate(self):
+        for rate, pmut, expected in ((0.3, 0.9, 0.3), (1.0, 0.0, 0.0), (0.0, 0.9, 0.0)):
+            with self.subTest(rate=rate, pmut=pmut):
+                random.seed(1)
+                calls = sum(G1DListMutatorVirtualForceBlock(_genome([5, 50], **self.PARAMS, block_force_rate=rate),
+                                                            pmut=pmut) for _ in range(4000))
+                self.assertAlmostEqual(calls / 4000, expected, delta=0.03 if expected else 0)
+
+    def test_wrong_parameters(self):
+        for wrong in ({"block_size": 1}, {"block_size": 4}, {"block_radii": None}, {"block_radii": [1, 2]},
+                      {"block_groups": [1, 1]}, {"rangemin": [0]}):
+            with self.subTest(wrong=wrong):
+                genome = _genome([50] * 6, **{**self.PARAMS, **wrong})
+                with self.assertRaises(ValueError):
+                    G1DListMutatorVirtualForceBlock(genome, pmut=0.5)
 
 
 if __name__ == "__main__":

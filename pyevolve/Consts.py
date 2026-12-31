@@ -204,6 +204,10 @@
 
     Default *block_size* of the 1D List block operators (e.g. `CrossoverG1DList.G1DListCrossoverUniformBlock`), the number of neighbouring genes that form one block; 1, so every gene is its own block.
 
+    #### `CDefG1DListBlockForceRate`
+
+    Default *block_force_rate* of `MutatorG1DList.G1DListMutatorVirtualForceBlock`, its probability per genome; 1.0, so every child.
+
     #### `CDefG1DListRangeMode`
 
     Default *range_mode* of the 1D List block mutators: `"clip"` sets a value outside *rangemin* and *rangemax* to the limit, `"reflect"` mirrors it back inside.
@@ -473,6 +477,8 @@ CDefG1DListCrossUniformProb = 0.5
 
 # Block operators: number of neighbouring genes that form one block
 CDefG1DListBlockSize = 1
+# Virtual force mutator: probability per genome
+CDefG1DListBlockForceRate = 1.0
 # Block mutators: "clip" sets a value outside the range to the limit, "reflect" mirrors it back inside
 CDefG1DListRangeMode = "clip"
 

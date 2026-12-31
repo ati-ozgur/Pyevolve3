@@ -491,6 +491,107 @@ def G1DListMutatorSwapBlock(genome, **args):
     return 1
 
 
+def _push_apart(index, places, radii, lows, highs):
+    """Return the mean push `(x, y)` on one disc: from every disc that overlaps it and every border that it crosses."""
+    x, y = places[index]
+    radius = radii[index]
+    push_x = push_y = 0.0
+    pushes = 0
+    for other, (other_x, other_y) in enumerate(places):
+        delta_x, delta_y = x - other_x, y - other_y
+        squared = delta_x * delta_x + delta_y * delta_y
+        reach = radius + radii[other]
+        # squared is 0 for the disc itself and for a disc at the same place, which gives no direction
+        if 0.0 < squared < reach * reach:
+            factor = reach / math.sqrt(squared) - 1.0
+            push_x += factor * delta_x
+            push_y += factor * delta_y
+            pushes += 1
+    if x - radius < lows[0]:
+        push_x += lows[0] + radius - x
+        pushes += 1
+    if x + radius > highs[0]:
+        push_x += highs[0] - radius - x
+        pushes += 1
+    if y - radius < lows[1]:
+        push_y += lows[1] + radius - y
+        pushes += 1
+    if y + radius > highs[1]:
+        push_y += highs[1] - radius - y
+        pushes += 1
+    return (push_x / pushes, push_y / pushes) if pushes else (0.0, 0.0)
+
+
+def G1DListMutatorVirtualForceBlock(genome, **args):
+    """ A local search for G1DList that pushes overlapping discs apart, without calling the evaluator
+
+    A block is a group of *block_size* neighbouring genes that describe one object, and its first two genes are the coordinates of the object on a map, e.g. `x1, y1, x2, y2, ...` with *block_size* 2.
+    Every object is a disc with a radius, e.g. a sensor and its range.
+
+    One after the other, every disc is pushed by all discs that overlap it and by the borders of the map that it crosses.
+    Each push alone would move it just far enough to only touch the other disc or the border; it moves by the mean of all pushes.
+    This is one pass, not a search for the best place: it only knows the geometry, not your objective.
+
+    It is the virtual force algorithm of Yoon and Kim (2013), [doi 10.1109/TCYB.2013.2250955](https://doi.org/10.1109/TCYB.2013.2250955), without attraction, which they apply to every child of a genetic algorithm that maximizes the area covered by sensors; it goes back to Zou and Chakrabarty.
+    Chain it after the other mutators:
+
+    ```python
+    genome.setParams(block_size=2, block_groups=[10, 27], block_radii=[14, 8])
+    genome.mutator.set(G1DListMutatorRealGaussianBlock)
+    genome.mutator += G1DListMutatorVirtualForceBlock
+    ```
+
+    Genome parameters; those marked with * are one number or a list with one value per gene of the block:
+
+    - *block_size*: number of genes in a block, at least 2 (required, since the default is 1)
+    - *block_radii*: the radius of all discs, or a list with one radius per group of *block_groups* (required); smaller radii than the real ones allow some overlap
+    - *block_groups*: number of blocks of each kind, in genome order (default: all blocks are of one kind)
+    - *block_force_rate*: probability per genome (default `Consts.CDefG1DListBlockForceRate`, 1.0, every child); *pmut* 0 switches the mutator off, also when this rate is set
+    - *rangemin* *, *rangemax* *: limits of the genes and borders of the map (default `Consts.CDefRangeMin`, `Consts.CDefRangeMax`)
+
+    It raises `ValueError` if *block_radii* is missing or does not have one value per group, *block_size* is below 2 or does not divide the genome length, *block_groups* does not add up to the number of blocks or a list has not *block_size* values.
+
+    The time grows with the square of the number of blocks.
+
+    ### Returns
+
+    the number of moved blocks
+
+    ::: {.callout-note title="Added in version 0.10"}
+    The *G1DListMutatorVirtualForceBlock* mutator.
+    :::
+    """  # noqa: E501
+    if args["pmut"] <= 0.0:
+        return 0
+    block_size = _block_size(genome)
+    if block_size < 2:
+        Util.raiseException("G1DListMutatorVirtualForceBlock needs a block_size of at least 2: the first two genes of "
+                            "a block are its coordinates", ValueError)
+    block_count = len(genome) // block_size
+    groups = _block_groups(genome, block_count) or [block_count]
+    group_radii = genome.getParam("block_radii")
+    if group_radii is None:
+        Util.raiseException("G1DListMutatorVirtualForceBlock needs the genome parameter block_radii", ValueError)
+    group_radii = _gene_values("block_radii", group_radii, len(groups), "the number of groups")
+    lows = _gene_values("rangemin", genome.getParam("rangemin", Consts.CDefRangeMin), block_size)
+    highs = _gene_values("rangemax", genome.getParam("rangemax", Consts.CDefRangeMax), block_size)
+    if not Util.randomFlipCoin(genome.getParam("block_force_rate", Consts.CDefG1DListBlockForceRate)):
+        return 0
+
+    radii = [radius for count, radius in zip(groups, group_radii) for _ in range(count)]
+    starts = range(0, len(genome), block_size)
+    places = [(genome[start], genome[start + 1]) for start in starts]
+    moved = 0
+    for index, start in enumerate(starts):
+        push = _push_apart(index, places, radii, lows, highs)
+        if push != (0.0, 0.0):
+            places[index] = tuple(min(high, max(low, place + step))
+                                  for place, step, low, high in zip(places[index], push, lows, highs))
+            genome[start:start + 2] = places[index]
+            moved += 1
+    return moved
+
+
 def G1DListMutatorIntegerBinary(genome, **args):
     """ The mutator of G1DList, the binary mutator
 

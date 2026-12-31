@@ -101,12 +101,15 @@ def _matched_genes(mom, dad, block_size):
     return genes
 
 
-def _gene_values(name, value, block_size):
-    """Return a parameter as a list with one value per gene of a block; a single number counts for every gene."""
+def _gene_values(name, value, count, count_name="block_size"):
+    """Return a parameter as a list with one value per gene of a block; a single number counts for every gene.
+
+    `count` is the number of values, and `count_name` what the error message calls it.
+    """
     if not isinstance(value, (list, tuple)):
-        return [value] * block_size
-    if len(value) != block_size:
-        Util.raiseException(f"{name} has {len(value)} values, but block_size is {block_size}", ValueError)
+        return [value] * count
+    if len(value) != count:
+        Util.raiseException(f"{name} has {len(value)} values, but {count_name} is {count}", ValueError)
     return list(value)
 
 
