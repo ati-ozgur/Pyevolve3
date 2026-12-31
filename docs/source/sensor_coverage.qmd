@@ -4,7 +4,7 @@ execute:
   echo: false
 ---
 
-The example `examples/pyevolve_ex25_sensor_coverage.py` places sensors of two types on a map and compares the block operators for `G1DList`, a [crossover](reference/perturbations.CrossoverG1DList.qmd) and three [mutators](reference/perturbations.MutatorG1DList.qmd), with the similar operators for lists of real genes.
+The example `examples/pyevolve_ex25_sensor_coverage.py` places sensors of two types on a map and compares the block operators for `G1DList`, two [crossovers](reference/perturbations.CrossoverG1DList.qmd) and three [mutators](reference/perturbations.MutatorG1DList.qmd), with the similar operators for lists of real genes.
 This page runs it while the docs are built, so the tables, the map and the numbers below are computed afresh by every build.
 
 ```{python}
@@ -14,7 +14,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path("../../examples").resolve()))
 import pyevolve_ex25_sensor_coverage as example  # noqa: E402
 
-crossover_rows, mutator_rows, (genes, start, _) = example.run_all()
+crossover_rows, matching_rows, mutator_rows, (genes, start, _) = example.run_all()
 
 
 def as_text(names):
@@ -64,6 +64,7 @@ genome.mutator += G1DListMutatorSwapBlock
 | operator | what it does here |
 |---|---|
 | `G1DListCrossoverUniformBlock` | a child gets every sensor as a whole from one of its parents; `G1DListCrossoverUniform` can combine the x of one sensor with the y of another and put a sensor where neither parent had one |
+| `G1DListCrossoverMatchedBlock` | first gives the sensors of one parent the numbers of the nearest sensors of the other one, only among sensors of the same type, and then calls another crossover |
 | `G1DListMutatorRealGaussianBlock` | moves a sensor a little, in x and y at once |
 | `G1DListMutatorRealRangeBlock` | moves one sensor to a random place |
 | `G1DListMutatorSwapBlock` | exchanges the places of a large and a small sensor |
@@ -86,7 +87,7 @@ Every setup runs `{python} len(example.SEEDS)` times, with a population of `{pyt
 
 ### Crossovers
 
-All with the Gaussian block mutator; "none" makes copies of the parents.
+All with the Gaussian block mutator; "none" makes copies of the parents, "matched" is `G1DListCrossoverMatchedBlock` with the crossover after it.
 
 ```{python}
 #| output: asis
@@ -98,6 +99,26 @@ Compared with the uniform block crossover:
 - significantly better: `{python} compared(crossover_rows, better=True)`
 - significantly worse: `{python} compared(crossover_rows, better=False)`
 - no significant difference: `{python} not_different(crossover_rows)`
+
+### Does matching the sensors help?
+
+The order of the sensors of one type has no meaning, so sensor 5 of one parent and sensor 5 of the other can be in opposite corners of the map.
+`G1DListCrossoverMatchedBlock` renumbers the sensors of the second parent so that the sum of the distances to the first parent is minimal, and then calls the crossover:
+
+```python
+genome.setParams(block_size=2, block_groups=[10, 27], matched_crossover=G1DListCrossoverRealArithmetic)
+genome.crossover.set(G1DListCrossoverMatchedBlock)
+```
+
+These are the same runs as above; here "p" compares each crossover with its own matched version (corrected for the three tests).
+
+```{python}
+#| output: asis
+example.print_matching_table(matching_rows)
+```
+
+The arithmetic crossover needs the matching most: without it, it puts a sensor somewhere between two unrelated ones.
+Yoon and Kim ([2013](https://doi.org/10.1109/TCYB.2013.2250955)), who introduced this matching for sensor placement, used it with BLX-0.5, which also mixes the coordinates of both parents, and gained 0.25 to 1.86 points, more on maps with more sensors.
 
 ### Mutators
 
@@ -122,7 +143,7 @@ Compared with the Gaussian block mutator (which clips at the border of the map):
 - The result holds for this problem and this budget only; it does not rank the operators in general.
 - "No significant difference" does not mean that two operators are equal, only that these runs do not show a difference.
 - The runs are seeded, so the coverages do not depend on the machine; the times do.
-  The coverage of a sensor that was seen before is taken from a cache, so operators that change every gene (SBX, arithmetic, Gaussian spread) take longer.
+  The coverage of a sensor that was seen before is taken from a cache, so operators that change every gene (SBX, arithmetic, Gaussian spread) take longer; the matching takes time too.
 
 ## Running it
 
@@ -130,5 +151,5 @@ Compared with the Gaussian block mutator (which clips at the border of the map):
 python examples/pyevolve_ex25_sensor_coverage.py
 ```
 
-It prints both tables and writes the map to `sensor_coverage.png` in the current directory; it needs the `examples` extra and takes about two minutes on 12 cores.
+It prints the tables and writes the map to `sensor_coverage.png` in the current directory; it needs the `examples` extra and takes about three minutes on 12 cores.
 `SENSOR_TYPES`, `MAP_SIZE`, `SEEDS`, `POPULATION_SIZE`, `GENERATIONS`, `CROSSOVERS` and `MUTATORS` at the top of the example change the setup.

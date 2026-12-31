@@ -10,22 +10,26 @@ The genome is a flat list of 74 real genes, `x1, y1, x2, y2, ...`, and two neigh
 The genome parameter `block_size=2` tells this to the block operators:
 
 - `G1DListCrossoverUniformBlock` gives a child whole sensors of its parents, never the x of one parent and the y of the other
+- `G1DListCrossoverMatchedBlock` first gives the sensors of one parent the numbers of the nearest sensors of the other one, only among sensors of the same type, and then calls another crossover
 - `G1DListMutatorRealGaussianBlock` moves a sensor a little, in x and y at once
 - `G1DListMutatorRealRangeBlock` moves a sensor to a random place
-- `G1DListMutatorSwapBlock` exchanges a large and a small sensor; `block_groups=[10, 27]` tells it which sensors are of the same type
+- `G1DListMutatorSwapBlock` exchanges a large and a small sensor
+
+`block_groups=[10, 27]` tells the matching and the swap mutator which sensors are of the same type.
 
 The score is the share of covered pixels in percent; a pixel is covered when its center is inside the disc of a sensor.
 
 The example compares these operators with the similar ones of Pyevolve3, over `SEEDS` (20) runs each:
 
 - every crossover for lists of real genes, and no crossover ("none", children are copies of their parents), all with the Gaussian block mutator
+- three of these crossovers with and without the matching of the sensors (Yoon and Kim 2013)
 - the mutators for lists of real genes, all with the uniform block crossover; the range block and swap block mutators are added to the Gaussian block mutator, since they make no small steps
 
 The settings of every mutator (`MUTATORS`) are among the best of a small search on this problem with other seeds, so no mutator loses only because its steps are too large or too many.
 
-It prints one table for the crossovers and one for the mutators, and writes the map of one run with the uniform block crossover and the Gaussian block mutator to `sensor_coverage.png` in the current directory (needs matplotlib).
+It prints a table for each of these comparisons and writes the map of one run with the uniform block crossover and the Gaussian block mutator to `sensor_coverage.png` in the current directory (needs matplotlib).
 The column "p" is the Mann-Whitney test against the uniform block crossover or the Gaussian block mutator, corrected for the number of tests in the table (Holm).
-The runs are spread over the CPU cores (`WORKERS`) and take about two minutes on 12 cores; it needs the `examples` extra.
+The runs are spread over the CPU cores (`WORKERS`) and take about three minutes on 12 cores; it needs the `examples` extra.
 
 The docs page [Sensor placement on a 2D map](sensor_coverage.qmd) runs this example when the docs are built and shows its tables and map.
 """  # noqa: E501
@@ -61,6 +65,7 @@ def no_crossover(genome, **args):
     return sister, brother
 
 
+MATCHED = CrossoverG1DList.G1DListCrossoverMatchedBlock  # calls the crossover in "matched_crossover"
 CROSSOVERS = {
     "uniform block": CrossoverG1DList.G1DListCrossoverUniformBlock,
     "uniform": CrossoverG1DList.G1DListCrossoverUniform,
@@ -70,6 +75,8 @@ CROSSOVERS = {
     "arithmetic": CrossoverG1DList.G1DListCrossoverRealArithmetic,
     "none": no_crossover,
 }
+# crossovers that also run after a matching of the sensors, as "matched <name>"
+WITH_MATCHING = ["uniform block", "SBX", "arithmetic"]
 
 GENES = 2 * SENSORS
 GAUSSIAN = MutatorG1DList.G1DListMutatorRealGaussian
@@ -155,7 +162,11 @@ def place_sensors(crossover=BLOCK_CROSSOVER, mutator=BLOCK_MUTATOR, seed=SEEDS[0
                      block_groups=[count for count, _ in SENSOR_TYPES], **mutator_params)
     genome.evaluator.set(lambda chromosome: coverage(chromosome.genomeList))
     genome.initializator.set(G1DListInitializatorReal)
-    genome.crossover.set(CROSSOVERS[crossover])
+    if crossover.startswith("matched "):
+        genome.setParams(matched_crossover=CROSSOVERS[crossover.removeprefix("matched ")])
+        genome.crossover.set(MATCHED)
+    else:
+        genome.crossover.set(CROSSOVERS[crossover])
     genome.mutator.clear()
     for mutate in mutators:
         genome.mutator.add(mutate)  # applied one after the other
@@ -196,17 +207,31 @@ def summarize(names, runs, reference):
     return sorted(rows, key=lambda row: -row["mean"])
 
 
+def compare_matching(runs):
+    """One row per crossover of ``WITH_MATCHING``: its mean coverage without and with the matching."""
+    rows = []
+    for name in WITH_MATCHING:
+        without, matched = ([coverage(genes) for genes, _, _ in runs[key]] for key in (name, "matched " + name))
+        rows.append({"name": name, "without": statistics.mean(without), "matched": statistics.mean(matched),
+                     "p": mann_whitney_u(without, matched).pvalue})
+    for row, pvalue in zip(rows, holm([row["p"] for row in rows])):
+        row["p"] = pvalue
+    return rows
+
+
 def run_all(workers=WORKERS):
-    """Every setup over every seed; returns the rows of both tables and one run with the block operators."""
-    setups = [(crossover, BLOCK_MUTATOR) for crossover in CROSSOVERS]
+    """Every setup over every seed; returns the rows of the three tables and one run with the block operators."""
+    crossovers = [*CROSSOVERS, *("matched " + name for name in WITH_MATCHING)]
+    setups = [(crossover, BLOCK_MUTATOR) for crossover in crossovers]
     setups += [(BLOCK_CROSSOVER, mutator) for mutator in MUTATORS if mutator != BLOCK_MUTATOR]
     tasks = [(*setup, seed) for setup in setups for seed in SEEDS]
     runs = {setup: [] for setup in setups}
     for task, result in zip(tasks, run_parallel(place_sensors, tasks, workers=workers)):
         runs[task[:2]].append(result)
-    crossover_rows = summarize(CROSSOVERS, {name: runs[name, BLOCK_MUTATOR] for name in CROSSOVERS}, BLOCK_CROSSOVER)
-    mutator_rows = summarize(MUTATORS, {name: runs[BLOCK_CROSSOVER, name] for name in MUTATORS}, BLOCK_MUTATOR)
-    return crossover_rows, mutator_rows, runs[BLOCK_CROSSOVER, BLOCK_MUTATOR][0]
+    by_crossover = {name: runs[name, BLOCK_MUTATOR] for name in crossovers}
+    by_mutator = {name: runs[BLOCK_CROSSOVER, name] for name in MUTATORS}
+    return (summarize(crossovers, by_crossover, BLOCK_CROSSOVER), compare_matching(by_crossover),
+            summarize(MUTATORS, by_mutator, BLOCK_MUTATOR), by_crossover[BLOCK_CROSSOVER][0])
 
 
 def print_table(kind, rows):
@@ -218,6 +243,15 @@ def print_table(kind, rows):
         name = "**%s**" % row["name"] if row["p"] is None else row["name"]
         print("| %s | %.2f | %.2f | %.2f | %.2f | %s | %.1f |" % (name, row["mean"], row["stdev"], row["worst"],
                                                                  row["best"], pvalue, row["seconds"]))
+
+
+def print_matching_table(rows):
+    """The Markdown table of ``compare_matching``."""
+    print("| crossover | without matching (%) | with matching (%) | difference | p |")
+    print("|---|---:|---:|---:|---:|")
+    for row in rows:
+        print("| %s | %.2f | %.2f | %+.2f | %s |" % (row["name"], row["without"], row["matched"],
+                                                     row["matched"] - row["without"], format_pvalue(row["p"])))
 
 
 def make_figure(genes):
@@ -268,9 +302,11 @@ def draw_figure(genes, path):
 
 
 def run_main():
-    crossover_rows, mutator_rows, (genes, start, _) = run_all()
+    crossover_rows, matching_rows, mutator_rows, (genes, start, _) = run_all()
     print("Crossovers, all with the %s mutator (%d runs each):\n" % (BLOCK_MUTATOR, len(SEEDS)))
     print_table("crossover", crossover_rows)
+    print("\nThe same runs: crossovers without and with the matching of the sensors:\n")
+    print_matching_table(matching_rows)
     print("\nMutators, all with the %s crossover (%d runs each):\n" % (BLOCK_CROSSOVER, len(SEEDS)))
     print_table("mutator", mutator_rows)
     print("\nRun %d with %s and %s: %.2f%% covered by the best random start, %.2f%% after %d generations"

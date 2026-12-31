@@ -29,7 +29,7 @@ class SensorCoverageTestCase(unittest.TestCase):
         self.assertGreater(example.coverage(genes), start)
 
     def test_every_operator_runs(self):
-        for crossover in example.CROSSOVERS:
+        for crossover in [*example.CROSSOVERS, *("matched " + name for name in example.WITH_MATCHING)]:
             with self.subTest(crossover=crossover):
                 example.place_sensors(crossover=crossover, generations=2)
         for mutator in example.MUTATORS:
