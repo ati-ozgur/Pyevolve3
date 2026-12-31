@@ -6,6 +6,7 @@ from random import randint as rand_randint, gauss as rand_gauss, uniform as rand
 
 
 from .. import Consts
+from ._blocks import _block_size, _gene_values, _range_function
 
 
 # 1D List
@@ -344,6 +345,54 @@ def G1DListMutatorRealGaussianSpread(genome, **args):
         genome[it] = min(high, max(low, genome[it] + rand_gauss(0.0, sigma)))
 
     return len(genome)
+
+
+def G1DListMutatorRealGaussianBlock(genome, **args):
+    """ A gaussian mutator for G1DList of real values that moves whole blocks of genes
+
+    A block is a group of *block_size* neighbouring genes that describe one object, e.g. `x1, y1, x2, y2, ...` with *block_size* 2.
+    Every gene of a chosen block gets its own Gaussian step, so an object moves in all its directions at once.
+
+    *pmut* is the probability **per block**, and every block is chosen or not by its own coin flip, so the number of changed blocks varies and can be 0.
+    `G1DListMutatorRealGaussian` differs: once `pmut * length` is at least 1, it always changes that (rounded) number of genes.
+
+    Genome parameters, all optional; those marked with * are one number or a list with one value per gene of the block, e.g. `[0.03, 0.06]` for axes with different scales:
+
+    - *block_size*: number of genes in a block (default `Consts.CDefG1DListBlockSize`, 1)
+    - *gauss_mu*: mean of the steps (default `Consts.CDefG1DListMutRealMU`, 0)
+    - *gauss_sigma* *: standard deviation of the steps (default `Consts.CDefG1DListMutRealSIGMA`, 1, far too large for genes from 0 to 1, so set it to fit the range)
+    - *rangemin* *, *rangemax* *: limits of the genes (default `Consts.CDefRangeMin`, `Consts.CDefRangeMax`)
+    - *range_mode*: what happens to a value outside the limits (default `Consts.CDefG1DListRangeMode`, `"clip"`): `"clip"` sets it to the limit, `"reflect"` mirrors it back inside, so blocks do not collect on the border
+
+    It raises `ValueError` if *block_size* does not divide the genome length, a list has not *block_size* values or *range_mode* is unknown.
+
+    ### Returns
+
+    the number of changed blocks
+
+    ::: {.callout-note title="Added in version 0.10"}
+    The *G1DListMutatorRealGaussianBlock* mutator.
+    :::
+    """  # noqa: E501
+    if args["pmut"] <= 0.0:
+        return 0
+    block_size = _block_size(genome)
+    into_range = _range_function(genome)
+    mu = genome.getParam("gauss_mu", Consts.CDefG1DListMutRealMU)
+    sigmas = _gene_values("gauss_sigma", genome.getParam("gauss_sigma", Consts.CDefG1DListMutRealSIGMA), block_size)
+    lows = _gene_values("rangemin", genome.getParam("rangemin", Consts.CDefRangeMin), block_size)
+    highs = _gene_values("rangemax", genome.getParam("rangemax", Consts.CDefRangeMax), block_size)
+
+    mutations = 0
+    for start in range(0, len(genome), block_size):
+        if Util.randomFlipCoin(args["pmut"]):
+            for offset in range(block_size):
+                it = start + offset
+                genome[it] = into_range(genome[it] + rand_gauss(mu, sigmas[offset]), lows[offset], highs[offset])
+            mutations += 1
+
+    return mutations
+
 
 def G1DListMutatorIntegerBinary(genome, **args):
     """ The mutator of G1DList, the binary mutator

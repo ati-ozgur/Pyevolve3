@@ -204,6 +204,10 @@
 
     Default *block_size* of the 1D List block operators (e.g. `CrossoverG1DList.G1DListCrossoverUniformBlock`), the number of neighbouring genes that form one block; 1, so every gene is its own block.
 
+    #### `CDefG1DListRangeMode`
+
+    Default *range_mode* of the 1D List block mutators: `"clip"` sets a value outside *rangemin* and *rangemax* to the limit, `"reflect"` mirrors it back inside.
+
     ### Tree chromosome constants (`GTree.GTree`)
 
     #### `CDefGTreeInit`
@@ -469,6 +473,8 @@ CDefG1DListCrossUniformProb = 0.5
 
 # Block operators: number of neighbouring genes that form one block
 CDefG1DListBlockSize = 1
+# Block mutators: "clip" sets a value outside the range to the limit, "reflect" mirrors it back inside
+CDefG1DListRangeMode = "clip"
 
 # SBX Crossover defaults
 # Crossover distribution index for SBX

@@ -2,10 +2,12 @@
 
 What's new on the release 0.10:
 
-**New block crossover for `G1DList`**
+**New block operators for `G1DList`: a uniform crossover and a Gaussian mutator**
 
 > `CrossoverG1DList.G1DListCrossoverUniformBlock` is a uniform crossover that swaps whole blocks of neighbouring genes, for genomes in which a group of genes describes one object, e.g. `x1, y1, x2, y2, ...`.
 > The genome parameter *block_size* is the number of genes in a block (default `Consts.CDefG1DListBlockSize = 1`, every gene is its own block).
+> `MutatorG1DList.G1DListMutatorRealGaussianBlock` gives every gene of a chosen block its own Gaussian step; its *pmut* is the probability per block.
+> *gauss_sigma*, *rangemin* and *rangemax* can be lists there, with one value per gene of the block, and the new parameter *range_mode* chooses what happens to a value outside the range: `"clip"` (default) sets it to the limit, `"reflect"` mirrors it back inside.
 > The new example 25 (`pyevolve_ex25_sensor_coverage.py`) uses it to place 37 sensors on a 2D map, and the docs page [Sensor placement on a 2D map](sensor_coverage.qmd) shows the result.
 
 What's new on the release 0.9:
