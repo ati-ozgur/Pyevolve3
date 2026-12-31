@@ -17,7 +17,7 @@ def eval_func(genome):
 
 
 def create_initial_population(genome, size=10):
-    genome_size = len(genome)
+    genome_size = genome.getListSize()  # len(genome) is 0 until the genome is initialized
     population = []
     for i in range(size):
         val = i + 1

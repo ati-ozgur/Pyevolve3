@@ -15,6 +15,11 @@ What's new on the release 0.10:
 > `MutatorG1DList.G1DListMutatorVirtualForceBlock` is a local search for discs on a map, e.g. sensors with a range: overlapping discs push each other apart and the borders push them inwards (virtual forces, Yoon and Kim 2013), without calling the evaluator.
 > The new example 25 (`pyevolve_ex25_sensor_coverage.py`) places 37 sensors of two types on a 2D map and compares the block operators with the other operators for real genes; the docs page [Sensor placement on a 2D map](sensor_coverage.qmd) shows the map, the tables and a critical difference diagram over ten maps, with a greedy placement as the baseline and as a start of the GA, from a quick version of the comparison.
 
+**Changes results: `GPopulation.setInitialPopulation` keeps the given individuals**
+
+> `GSimpleGA.evolve()` initialized all individuals again, so the individuals given with `setInitialPopulation` were replaced by random ones and the method had no effect.
+> They now keep their genes, and only the rest of the population is made by the initializator; GA runs that use the method give different results.
+
 What's new on the release 0.9:
 
 **Changes results: `G1DListCrossoverRealSBX` no longer changes its parents**

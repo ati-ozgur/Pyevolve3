@@ -160,6 +160,7 @@ class GPopulation(object):
             self.oneSelfGenome = genome.oneSelfGenome
             self.internalPop = []
             self.internalPopRaw = []
+            self.givenIndividuals = []
             self.popSize = genome.popSize
             self.sortType = genome.sortType
             self.sorted = False
@@ -178,6 +179,7 @@ class GPopulation(object):
         self.oneSelfGenome = genome
         self.internalPop = []
         self.internalPopRaw = []
+        self.givenIndividuals = []
         self.popSize = 0
         self.sortType = Consts.CDefPopSortType
         self.sorted = False
@@ -412,8 +414,16 @@ class GPopulation(object):
     def setInitialPopulation(self, init_population):
         """
             Add initial population to fill some or all the population
+
+            These individuals keep their genes when the population is initialized.
+            The rest is made by the initializator.
+
+            ### Parameters
+
+            - `init_population`: list of individuals, e.g. changed clones of the genome
         """
-        self.internalPop = init_population
+        self.internalPop = list(init_population)
+        self.givenIndividuals = list(init_population)
 
     def create(self, **args):
         """
@@ -436,20 +446,24 @@ class GPopulation(object):
 
     def initialize(self, **args):
         """
-            Initialize all individuals of population,
-            this calls the initialize() of individuals
+            Initialize the individuals of the population, this calls the initialize() of the individuals.
+            Those given with `setInitialPopulation` keep their genes.
         """
         logging.debug("Initializing the population")
+        given = {id(individual) for individual in self.givenIndividuals}
 
         if self.oneSelfGenome.getParam("full_diversity", True) and hasattr(self.oneSelfGenome, "compare"):
             for i in range(len(self.internalPop)):
                 curr = self.internalPop[i]
+                if id(curr) in given:
+                    continue
                 curr.initialize(**args)
                 while self.__findIndividual(curr, i):
                     curr.initialize(**args)
         else:
             for gen in self.internalPop:
-                gen.initialize(**args)
+                if id(gen) not in given:
+                    gen.initialize(**args)
         self.clearFlags()
 
     def evaluate(self, **args):
