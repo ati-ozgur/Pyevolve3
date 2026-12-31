@@ -9,8 +9,11 @@ Corrected on 2026-12-31 after a review against the code.
 1. `G1DListCrossoverUniformBlock`, `G1DListMutatorRealGaussianBlock` and `range_mode` with `"reflect"`: done.
 2. `G1DListMutatorRealRangeBlock` and `G1DListMutatorSwapBlock`: done.
    Example 25 (`examples/pyevolve_ex25_sensor_coverage.py`) compares them on a small map with two sensor types.
-3. `G1DListCrossoverRegion`, only after the missing comparison (see the end of this file).
-   The literature check is done: the operator is known, see its section.
+3. `G1DListCrossoverRegion`: done.
+   The literature check showed that the operator is known, see its section.
+4. Added after the literature check: `G1DListCrossoverMatchedBlock` (matching before any crossover) and `G1DListMutatorVirtualForceBlock` (local search), both from Yoon and Kim (2013): done.
+
+What is left is the comparison on the real problem with 175 sensors, see the end of this file.
 
 ## Why
 
@@ -206,6 +209,9 @@ The sigma of these runs was not written down here; add it before repeating them.
 - A greedy placement without a GA reaches 55.8, so all of these are still worse.
   For sensor placement, greedy solutions in the initial population or a local search may help more than new operators.
 
-**The missing comparison:** uniform block crossover with all three block mutators, against the region crossover with the same three.
-Without it, the 49.4 cannot be credited to the region crossover.
-Use at least 10 seeds and tune the mutation rate of every setup first.
+**The missing comparison** was uniform block crossover with all three block mutators against the region crossover with the same three.
+On the small map of example 25 (37 sensors of two types, 20 seeds, tuned rates) there is no difference: 96.54% and 96.53%.
+There, only the virtual forces help: 97.73% against 96.68% with the uniform block crossover, and 97.85% with the region crossover.
+
+Still open: the same comparison on the real problem with 75 + 100 sensors, with at least 10 seeds and a tuned mutation rate for every setup.
+Start with the virtual forces; they do not know the penalties of the objective, so try smaller `block_radii` and rates too.

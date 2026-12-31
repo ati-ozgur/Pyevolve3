@@ -348,11 +348,13 @@ The genome parameter `block_size=2` tells this to the block operators:
 
 - `G1DListCrossoverUniformBlock` gives a child whole sensors of its parents, never the x of one parent and the y of the other
 - `G1DListCrossoverMatchedBlock` first gives the sensors of one parent the numbers of the nearest sensors of the other one, only among sensors of the same type, and then calls another crossover
+- `G1DListCrossoverRegion` gives a child the sensors of one parent on one side of a random line and those of the other parent on the other side
 - `G1DListMutatorRealGaussianBlock` moves a sensor a little, in x and y at once
 - `G1DListMutatorRealRangeBlock` moves a sensor to a random place
 - `G1DListMutatorSwapBlock` exchanges a large and a small sensor
+- `G1DListMutatorVirtualForceBlock` is a local search: overlapping sensors push each other apart (Yoon and Kim 2013)
 
-`block_groups=[10, 27]` tells the matching and the swap mutator which sensors are of the same type.
+`block_groups=[10, 27]` tells these operators which sensors are of the same type.
 
 The score is the share of covered pixels in percent; a pixel is covered when its center is inside the disc of a sensor.
 
@@ -360,13 +362,14 @@ The example compares these operators with the similar ones of Pyevolve3, over `S
 
 - every crossover for lists of real genes, and no crossover ("none", children are copies of their parents), all with the Gaussian block mutator
 - three of these crossovers with and without the matching of the sensors (Yoon and Kim 2013)
-- the mutators for lists of real genes, all with the uniform block crossover; the range block and swap block mutators are added to the Gaussian block mutator, since they make no small steps
+- the mutators for lists of real genes, all with the uniform block crossover; the range block, swap block and virtual force mutators are added to the Gaussian block mutator
+- combinations of the block crossovers and the block mutators
 
 The settings of every mutator (`MUTATORS`) are among the best of a small search on this problem with other seeds, so no mutator loses only because its steps are too large or too many.
 
-It prints a table for each of these comparisons and writes the map of one run with the uniform block crossover and the Gaussian block mutator to `sensor_coverage.png` in the current directory (needs matplotlib).
-The column "p" is the Mann-Whitney test against the uniform block crossover or the Gaussian block mutator, corrected for the number of tests in the table (Holm).
-The runs are spread over the CPU cores (`WORKERS`) and take about three minutes on 12 cores; it needs the `examples` extra.
+It prints a table for each of these comparisons and writes the map of one run of the best combination to `sensor_coverage.png` in the current directory (needs matplotlib).
+The column "p" is the Mann-Whitney test against the setup in bold, corrected for the number of tests in the table (Holm).
+The runs are spread over the CPU cores (`WORKERS`) and take about four minutes on 12 cores; it needs the `examples` extra.
 
 The docs page [Sensor placement on a 2D map](sensor_coverage.qmd) runs this example when the docs are built and shows its tables and map.
 

@@ -4,7 +4,7 @@ execute:
   echo: false
 ---
 
-The example `examples/pyevolve_ex25_sensor_coverage.py` places sensors of two types on a map and compares the block operators for `G1DList`, two [crossovers](reference/perturbations.CrossoverG1DList.qmd) and three [mutators](reference/perturbations.MutatorG1DList.qmd), with the similar operators for lists of real genes.
+The example `examples/pyevolve_ex25_sensor_coverage.py` places sensors of two types on a map and compares the block operators for `G1DList`, three [crossovers](reference/perturbations.CrossoverG1DList.qmd) and four [mutators](reference/perturbations.MutatorG1DList.qmd), with the similar operators for lists of real genes.
 This page runs it while the docs are built, so the tables, the map and the numbers below are computed afresh by every build.
 
 ```{python}
@@ -14,7 +14,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path("../../examples").resolve()))
 import pyevolve_ex25_sensor_coverage as example  # noqa: E402
 
-crossover_rows, matching_rows, mutator_rows, (genes, start, _) = example.run_all()
+crossover_rows, matching_rows, mutator_rows, combination_rows, (best_name, genes, start, _) = example.run_all()
 
 
 def as_text(names):
@@ -65,13 +65,15 @@ genome.mutator += G1DListMutatorSwapBlock
 |---|---|
 | `G1DListCrossoverUniformBlock` | a child gets every sensor as a whole from one of its parents; `G1DListCrossoverUniform` can combine the x of one sensor with the y of another and put a sensor where neither parent had one |
 | `G1DListCrossoverMatchedBlock` | first gives the sensors of one parent the numbers of the nearest sensors of the other one, only among sensors of the same type, and then calls another crossover |
+| `G1DListCrossoverRegion` | gives a child the sensors of one parent on one side of a random line and those of the other parent on the other side, and keeps the number of sensors of every type (cut and splice, [Deaven and Ho 1995](https://arxiv.org/abs/mtrl-th/9506004)) |
 | `G1DListMutatorRealGaussianBlock` | moves a sensor a little, in x and y at once |
 | `G1DListMutatorRealRangeBlock` | moves one sensor to a random place |
 | `G1DListMutatorSwapBlock` | exchanges the places of a large and a small sensor |
+| `G1DListMutatorVirtualForceBlock` | a local search: overlapping sensors push each other apart and the borders of the map push them inwards, without calling the evaluator ([Yoon and Kim 2013](https://doi.org/10.1109/TCYB.2013.2250955)); it needs the radii, `block_radii=[14, 8]` |
 
 ## A placement
 
-This is run `{python} example.SEEDS[0]` with the uniform block crossover and the Gaussian block mutator.
+This is run `{python} example.SEEDS[0]` of the best combination below, `{python} best_name`.
 The best random placement of the first population covers `{python} "%.1f" % start`% of the map, and the best one after `{python} example.GENERATIONS` generations `{python} "%.1f" % example.coverage(genes)`%.
 
 ```{python}
@@ -123,7 +125,7 @@ Yoon and Kim ([2013](https://doi.org/10.1109/TCYB.2013.2250955)), who introduced
 ### Mutators
 
 All with the uniform block crossover.
-The range block and swap block mutators are added to the Gaussian block mutator ("+"), since they make no small steps.
+The range block, swap block and virtual force mutators are added to the Gaussian block mutator ("+"); "all four block mutators" is all of them.
 
 ```{python}
 #| output: asis
@@ -136,14 +138,32 @@ Compared with the Gaussian block mutator (which clips at the border of the map):
 - significantly worse: `{python} compared(mutator_rows, better=False)`
 - no significant difference: `{python} not_different(mutator_rows)`
 
+### Combinations
+
+The crossovers that take the places of the sensors into account, together with the other block mutators.
+
+```{python}
+#| output: asis
+example.print_table("crossover, mutator", combination_rows)
+```
+
+Compared with the uniform block crossover and the Gaussian block mutator:
+
+- significantly better: `{python} compared(combination_rows, better=True)`
+- significantly worse: `{python} compared(combination_rows, better=False)`
+- no significant difference: `{python} not_different(combination_rows)`
+
 ### How to read the tables
+
+- The virtual forces know the geometry of the problem, the radii and the map, which no other operator does.
+  They call the evaluator no more often, but the runs take longer.
 
 - The settings of every mutator are among the best of a small search on this problem, with other seeds and the uniform block crossover: the Gaussian mutator moves two genes per child (standard deviation 1 pixel), the Gaussian block mutator one sensor per child on average (1.5 pixels).
   With worse settings, e.g. three sensors per child and 2.5 pixels, or the range and swap block mutators in 30% of the children each, the coverage was about 2 points lower.
 - The result holds for this problem and this budget only; it does not rank the operators in general.
 - "No significant difference" does not mean that two operators are equal, only that these runs do not show a difference.
 - The runs are seeded, so the coverages do not depend on the machine; the times do.
-  The coverage of a sensor that was seen before is taken from a cache, so operators that change every gene (SBX, arithmetic, Gaussian spread) take longer; the matching takes time too.
+  The coverage of a sensor that was seen before is taken from a cache, so operators that change every gene (SBX, arithmetic, Gaussian spread, virtual forces) take longer; the matching takes time too.
 
 ## Running it
 
@@ -151,5 +171,5 @@ Compared with the Gaussian block mutator (which clips at the border of the map):
 python examples/pyevolve_ex25_sensor_coverage.py
 ```
 
-It prints the tables and writes the map to `sensor_coverage.png` in the current directory; it needs the `examples` extra and takes about three minutes on 12 cores.
-`SENSOR_TYPES`, `MAP_SIZE`, `SEEDS`, `POPULATION_SIZE`, `GENERATIONS`, `CROSSOVERS` and `MUTATORS` at the top of the example change the setup.
+It prints the tables and writes the map to `sensor_coverage.png` in the current directory; it needs the `examples` extra and takes about four minutes on 12 cores.
+`SENSOR_TYPES`, `MAP_SIZE`, `SEEDS`, `POPULATION_SIZE`, `GENERATIONS`, `CROSSOVERS`, `MUTATORS` and `COMBINATIONS` at the top of the example change the setup.

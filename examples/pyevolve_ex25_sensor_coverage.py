@@ -11,11 +11,13 @@ The genome parameter `block_size=2` tells this to the block operators:
 
 - `G1DListCrossoverUniformBlock` gives a child whole sensors of its parents, never the x of one parent and the y of the other
 - `G1DListCrossoverMatchedBlock` first gives the sensors of one parent the numbers of the nearest sensors of the other one, only among sensors of the same type, and then calls another crossover
+- `G1DListCrossoverRegion` gives a child the sensors of one parent on one side of a random line and those of the other parent on the other side
 - `G1DListMutatorRealGaussianBlock` moves a sensor a little, in x and y at once
 - `G1DListMutatorRealRangeBlock` moves a sensor to a random place
 - `G1DListMutatorSwapBlock` exchanges a large and a small sensor
+- `G1DListMutatorVirtualForceBlock` is a local search: overlapping sensors push each other apart (Yoon and Kim 2013)
 
-`block_groups=[10, 27]` tells the matching and the swap mutator which sensors are of the same type.
+`block_groups=[10, 27]` tells these operators which sensors are of the same type.
 
 The score is the share of covered pixels in percent; a pixel is covered when its center is inside the disc of a sensor.
 
@@ -23,13 +25,14 @@ The example compares these operators with the similar ones of Pyevolve3, over `S
 
 - every crossover for lists of real genes, and no crossover ("none", children are copies of their parents), all with the Gaussian block mutator
 - three of these crossovers with and without the matching of the sensors (Yoon and Kim 2013)
-- the mutators for lists of real genes, all with the uniform block crossover; the range block and swap block mutators are added to the Gaussian block mutator, since they make no small steps
+- the mutators for lists of real genes, all with the uniform block crossover; the range block, swap block and virtual force mutators are added to the Gaussian block mutator
+- combinations of the block crossovers and the block mutators
 
 The settings of every mutator (`MUTATORS`) are among the best of a small search on this problem with other seeds, so no mutator loses only because its steps are too large or too many.
 
-It prints a table for each of these comparisons and writes the map of one run with the uniform block crossover and the Gaussian block mutator to `sensor_coverage.png` in the current directory (needs matplotlib).
-The column "p" is the Mann-Whitney test against the uniform block crossover or the Gaussian block mutator, corrected for the number of tests in the table (Holm).
-The runs are spread over the CPU cores (`WORKERS`) and take about three minutes on 12 cores; it needs the `examples` extra.
+It prints a table for each of these comparisons and writes the map of one run of the best combination to `sensor_coverage.png` in the current directory (needs matplotlib).
+The column "p" is the Mann-Whitney test against the setup in bold, corrected for the number of tests in the table (Holm).
+The runs are spread over the CPU cores (`WORKERS`) and take about four minutes on 12 cores; it needs the `examples` extra.
 
 The docs page [Sensor placement on a 2D map](sensor_coverage.qmd) runs this example when the docs are built and shows its tables and map.
 """  # noqa: E501
@@ -71,6 +74,7 @@ CROSSOVERS = {
     "uniform": CrossoverG1DList.G1DListCrossoverUniform,
     "single point": CrossoverG1DList.G1DListCrossoverSinglePoint,
     "two point": CrossoverG1DList.G1DListCrossoverTwoPoint,
+    "region": CrossoverG1DList.G1DListCrossoverRegion,
     "SBX": CrossoverG1DList.G1DListCrossoverRealSBX,
     "arithmetic": CrossoverG1DList.G1DListCrossoverRealArithmetic,
     "none": no_crossover,
@@ -83,6 +87,7 @@ GAUSSIAN = MutatorG1DList.G1DListMutatorRealGaussian
 GAUSSIAN_BLOCK = MutatorG1DList.G1DListMutatorRealGaussianBlock
 RANGE_BLOCK = MutatorG1DList.G1DListMutatorRealRangeBlock
 SWAP_BLOCK = MutatorG1DList.G1DListMutatorSwapBlock
+VIRTUAL_FORCE = MutatorG1DList.G1DListMutatorVirtualForceBlock
 
 # name: (mutators, mutation rate, genome parameters); what the mutation rate means differs per mutator
 MUTATORS = {
@@ -97,6 +102,12 @@ MUTATORS = {
     "Gaussian block + range block + swap block": ([GAUSSIAN_BLOCK, RANGE_BLOCK, SWAP_BLOCK], 1 / SENSORS,
                                                   {"gauss_sigma": 1.5, "block_range_rate": 0.1,
                                                    "block_swap_rate": 0.1}),
+    # the same, and in 30% of the children all overlapping sensors push each other apart
+    "Gaussian block + virtual forces": ([GAUSSIAN_BLOCK, VIRTUAL_FORCE], 1 / SENSORS,
+                                        {"gauss_sigma": 1.5, "block_force_rate": 0.3}),
+    "all four block mutators": ([GAUSSIAN_BLOCK, RANGE_BLOCK, SWAP_BLOCK, VIRTUAL_FORCE], 1 / SENSORS,
+                                {"gauss_sigma": 1.5, "block_range_rate": 0.1, "block_swap_rate": 0.1,
+                                 "block_force_rate": 0.3}),
     # two genes per child
     "Gaussian": ([GAUSSIAN], 2.01 / GENES, {"gauss_sigma": 1.0}),
     # one gene per child
@@ -108,6 +119,14 @@ MUTATORS = {
     "range": ([MutatorG1DList.G1DListMutatorRealRange], 0.5 / GENES, {}),
 }
 BLOCK_CROSSOVER, BLOCK_MUTATOR = "uniform block", "Gaussian block"
+
+# (crossover, mutator); the others are compared with the first one
+COMBINATIONS = [
+    (BLOCK_CROSSOVER, BLOCK_MUTATOR),
+    *((crossover, mutator)
+      for mutator in ("Gaussian block + range block + swap block", "Gaussian block + virtual forces")
+      for crossover in (BLOCK_CROSSOVER, "matched uniform block", "region")),
+]
 
 
 def sensors_of(genes):
@@ -159,7 +178,8 @@ def place_sensors(crossover=BLOCK_CROSSOVER, mutator=BLOCK_MUTATOR, seed=SEEDS[0
     random.seed(seed)
     genome = G1DList(GENES)
     genome.setParams(rangemin=0, rangemax=MAP_SIZE, block_size=2,
-                     block_groups=[count for count, _ in SENSOR_TYPES], **mutator_params)
+                     block_groups=[count for count, _ in SENSOR_TYPES],
+                     block_radii=[radius for _, radius in SENSOR_TYPES], **mutator_params)
     genome.evaluator.set(lambda chromosome: coverage(chromosome.genomeList))
     genome.initializator.set(G1DListInitializatorReal)
     if crossover.startswith("matched "):
@@ -220,18 +240,23 @@ def compare_matching(runs):
 
 
 def run_all(workers=WORKERS):
-    """Every setup over every seed; returns the rows of the three tables and one run with the block operators."""
+    """Every setup over every seed; returns the rows of the four tables and one run of the best combination."""
     crossovers = [*CROSSOVERS, *("matched " + name for name in WITH_MATCHING)]
     setups = [(crossover, BLOCK_MUTATOR) for crossover in crossovers]
     setups += [(BLOCK_CROSSOVER, mutator) for mutator in MUTATORS if mutator != BLOCK_MUTATOR]
+    setups += [setup for setup in COMBINATIONS if setup not in setups]
     tasks = [(*setup, seed) for setup in setups for seed in SEEDS]
     runs = {setup: [] for setup in setups}
     for task, result in zip(tasks, run_parallel(place_sensors, tasks, workers=workers)):
         runs[task[:2]].append(result)
     by_crossover = {name: runs[name, BLOCK_MUTATOR] for name in crossovers}
     by_mutator = {name: runs[BLOCK_CROSSOVER, name] for name in MUTATORS}
+    by_combination = {"%s, %s" % setup: runs[setup] for setup in COMBINATIONS}
+    names = list(by_combination)
+    combination_rows = summarize(names, by_combination, names[0])
     return (summarize(crossovers, by_crossover, BLOCK_CROSSOVER), compare_matching(by_crossover),
-            summarize(MUTATORS, by_mutator, BLOCK_MUTATOR), by_crossover[BLOCK_CROSSOVER][0])
+            summarize(MUTATORS, by_mutator, BLOCK_MUTATOR), combination_rows,
+            (combination_rows[0]["name"], *by_combination[combination_rows[0]["name"]][0]))
 
 
 def print_table(kind, rows):
@@ -302,15 +327,17 @@ def draw_figure(genes, path):
 
 
 def run_main():
-    crossover_rows, matching_rows, mutator_rows, (genes, start, _) = run_all()
+    crossover_rows, matching_rows, mutator_rows, combination_rows, (name, genes, start, _) = run_all()
     print("Crossovers, all with the %s mutator (%d runs each):\n" % (BLOCK_MUTATOR, len(SEEDS)))
     print_table("crossover", crossover_rows)
     print("\nThe same runs: crossovers without and with the matching of the sensors:\n")
     print_matching_table(matching_rows)
     print("\nMutators, all with the %s crossover (%d runs each):\n" % (BLOCK_CROSSOVER, len(SEEDS)))
     print_table("mutator", mutator_rows)
-    print("\nRun %d with %s and %s: %.2f%% covered by the best random start, %.2f%% after %d generations"
-          % (SEEDS[0], BLOCK_CROSSOVER, BLOCK_MUTATOR, start, coverage(genes), GENERATIONS))
+    print("\nCombinations (%d runs each):\n" % len(SEEDS))
+    print_table("crossover, mutator", combination_rows)
+    print("\nRun %d with %s: %.2f%% covered by the best random start, %.2f%% after %d generations"
+          % (SEEDS[0], name, start, coverage(genes), GENERATIONS))
     draw_figure(genes, FIGURE)
 
 
