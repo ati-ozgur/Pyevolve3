@@ -1,11 +1,11 @@
 ---
-title: "Sensor placement on a 2D map"
+title: "Sensor placement on a 2D map: operators compared"
 execute:
   echo: false
 ---
 
-The example `examples/pyevolve_ex25_sensor_coverage.py` places sensors on a map with [`G1DListCrossoverUniformBlock`](reference/perturbations.CrossoverG1DList.qmd), the uniform crossover for blocks of genes.
-This page runs it while the docs are built, so the map and the numbers below come from that run.
+The example `examples/pyevolve_ex25_sensor_coverage.py` places sensors on a map and compares the block operators, [`G1DListCrossoverUniformBlock`](reference/perturbations.CrossoverG1DList.qmd) and [`G1DListMutatorRealGaussianBlock`](reference/perturbations.MutatorG1DList.qmd), with the similar operators for lists of real genes.
+This page runs it while the docs are built, so the tables, the map and the numbers below are computed afresh by every build.
 
 ```{python}
 import sys
@@ -14,7 +14,23 @@ from pathlib import Path
 sys.path.insert(0, str(Path("../../examples").resolve()))
 import pyevolve_ex25_sensor_coverage as example  # noqa: E402
 
-genes, start = example.place_sensors()
+crossover_rows, mutator_rows, (genes, start, _) = example.run_all()
+
+
+def as_text(names):
+    return ", ".join('"%s"' % name for name in names) or "no operator"
+
+
+def compared(rows, better):
+    """The names of the rows that are significantly better (or worse) than the block operator, as text."""
+    reference = next(row for row in rows if row["p"] is None)
+    names = [row["name"] for row in rows
+             if row["p"] is not None and row["p"] < 0.05 and (row["mean"] > reference["mean"]) == better]
+    return as_text(names)
+
+
+def not_different(rows):
+    return as_text([row["name"] for row in rows if row["p"] is not None and row["p"] >= 0.05])
 ```
 
 ## The problem
@@ -33,20 +49,22 @@ The genome is a flat `G1DList` of real genes in which two neighbouring genes are
 x1, y1,  x2, y2,  x3, y3,  ...  x37, y37
 ```
 
-`block_size=2` tells the crossover about these pairs:
+`block_size=2` tells the block operators about these pairs:
 
 ```python
 genome = G1DList(2 * SENSORS)
-genome.setParams(rangemin=0, rangemax=MAP_SIZE, block_size=2, gauss_mu=0, gauss_sigma=3)
+genome.setParams(rangemin=0, rangemax=MAP_SIZE, block_size=2, gauss_sigma=1.5)
 genome.crossover.set(G1DListCrossoverUniformBlock)
-genome.mutator.set(G1DListMutatorRealGaussian)
+genome.mutator.set(G1DListMutatorRealGaussianBlock)
 ```
 
-A child gets every sensor as a whole from one of its parents.
+With the block crossover, a child gets every sensor as a whole from one of its parents.
 `G1DListCrossoverUniform` decides for every gene, so it can combine the x of one sensor with the y of another and put a sensor where neither parent had one.
+The block mutator moves a sensor in x and y at once, `G1DListMutatorRealGaussian` only in one of them.
 
-## The result
+## A placement
 
+This is run `{python} example.SEEDS[0]` with both block operators.
 The best random placement of the first population covers `{python} "%.1f" % start`% of the map, and the best one after `{python} example.GENERATIONS` generations `{python} "%.1f" % example.coverage(genes)`%.
 
 ```{python}
@@ -55,7 +73,49 @@ The best random placement of the first population covers `{python} "%.1f" % star
 figure = example.make_figure(genes)
 ```
 
-The example shows how to use the operator, not that it is better: on this small problem, runs with `G1DListCrossoverUniform` reached about the same coverage.
+## The operators compared
+
+Every setup runs `{python} len(example.SEEDS)` times, with a population of `{python} example.POPULATION_SIZE`, `{python} example.GENERATIONS` generations, crossover rate 0.9 and tournament selection.
+"p" is the Mann-Whitney test against the block operator (bold), corrected for the number of tests in the table (Holm): below 0.05, the difference is unlikely to be chance.
+
+### Crossovers
+
+All with the Gaussian block mutator; "none" makes copies of the parents.
+
+```{python}
+#| output: asis
+example.print_table("crossover", crossover_rows)
+```
+
+Compared with the uniform block crossover:
+
+- significantly better: `{python} compared(crossover_rows, better=True)`
+- significantly worse: `{python} compared(crossover_rows, better=False)`
+- no significant difference: `{python} not_different(crossover_rows)`
+
+### Mutators
+
+All with the uniform block crossover.
+
+```{python}
+#| output: asis
+example.print_table("mutator", mutator_rows)
+```
+
+Compared with the Gaussian block mutator (which clips at the border of the map):
+
+- significantly better: `{python} compared(mutator_rows, better=True)`
+- significantly worse: `{python} compared(mutator_rows, better=False)`
+- no significant difference: `{python} not_different(mutator_rows)`
+
+### How to read the tables
+
+- The settings of every mutator are among the best of a small search on this problem, with other seeds and the uniform block crossover: the Gaussian mutator moves one gene per child, the Gaussian block mutator two sensors per child on average, both with a standard deviation of 1.5 pixels.
+  With worse settings, e.g. 5 pixels and four genes or two sensors per child, both lost about 3 to 4 points, much more than the difference between them.
+- The result holds for this problem and this budget only; it does not rank the operators in general.
+- "No significant difference" does not mean that two operators are equal, only that these runs do not show a difference.
+- The runs are seeded, so the coverages do not depend on the machine; the times do.
+  The coverage of a sensor that was seen before is taken from a cache, so operators that change every gene (SBX, arithmetic, Gaussian spread) take longer.
 
 ## Running it
 
@@ -63,5 +123,5 @@ The example shows how to use the operator, not that it is better: on this small 
 python examples/pyevolve_ex25_sensor_coverage.py
 ```
 
-It prints both coverages and writes the map to `sensor_coverage.png` in the current directory (the figure needs matplotlib, the `graph` extra).
-`SENSORS`, `RADIUS`, `MAP_SIZE`, `SEED`, `POPULATION_SIZE` and `GENERATIONS` at the top of the example change the setup.
+It prints both tables and writes the map to `sensor_coverage.png` in the current directory; it needs the `examples` extra and takes about two minutes on 12 cores.
+`SENSORS`, `RADIUS`, `MAP_SIZE`, `SEEDS`, `POPULATION_SIZE`, `GENERATIONS`, `CROSSOVERS` and `MUTATORS` at the top of the example change the setup.

@@ -336,7 +336,7 @@ Filename: `examples/pyevolve_ex24_real_minimum_Putnam_B1.py`
 ## Example25 Sensor Coverage
 
 
-Sensor placement: cover a 2D map with 37 sensors, using the uniform block crossover
+Sensor placement: cover a 2D map with 37 sensors, and compare the operators for lists of real genes
 
 Place `SENSORS` (37) sensors with a radius of 10 pixels on a map of 100 x 100 pixels so that they cover as many pixels as possible.
 The discs of 37 sensors have 116% of the area of the map, so it looks as if they could cover everything.
@@ -344,14 +344,21 @@ They cannot: discs that leave no gap must overlap, and even a perfect honeycomb 
 So the GA has to find a good compromise between gaps, overlaps and area lost outside the map.
 
 The genome is a flat list of 74 real genes, `x1, y1, x2, y2, ...`, and two neighbouring genes describe one sensor.
-The genome parameter `block_size=2` tells this to `G1DListCrossoverUniformBlock`, which gives a child whole sensors of its parents, never the x of one parent and the y of the other.
-The Gaussian mutator moves one gene per child.
+The genome parameter `block_size=2` tells this to the block operators: `G1DListCrossoverUniformBlock` gives a child whole sensors of its parents, never the x of one parent and the y of the other, and `G1DListMutatorRealGaussianBlock` moves a sensor in x and y at once.
 The score is the share of covered pixels in percent; a pixel is covered when its center is inside the disc of a sensor.
 
-It prints the coverage of the best random start and of the best placement found, and writes the map to `sensor_coverage.png` in the current directory (needs matplotlib, the `graph` extra).
-A run takes a few seconds.
+The example compares these two operators with the similar ones of Pyevolve3, over `SEEDS` (20) runs each:
 
-The docs page [Sensor placement on a 2D map](sensor_coverage.qmd) runs this example when the docs are built and shows its map.
+- every crossover for lists of real genes, and no crossover ("none", children are copies of their parents), all with the Gaussian block mutator
+- the mutators for lists of real genes, all with the uniform block crossover
+
+The settings of every mutator (`MUTATORS`) are among the best of a small search on this problem with other seeds, so no mutator loses only because its steps are too large or too many.
+
+It prints one table for the crossovers and one for the mutators, and writes the map of one run with both block operators to `sensor_coverage.png` in the current directory (needs matplotlib).
+The column "p" is the Mann-Whitney test against the block operators, corrected for the number of tests in the table (Holm).
+The runs are spread over the CPU cores (`WORKERS`) and take about two minutes on 12 cores; it needs the `examples` extra.
+
+The docs page [Sensor placement on a 2D map](sensor_coverage.qmd) runs this example when the docs are built and shows its tables and map.
 
 Filename: `examples/pyevolve_ex25_sensor_coverage.py`
 

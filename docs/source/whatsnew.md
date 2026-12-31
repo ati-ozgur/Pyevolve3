@@ -8,7 +8,7 @@ What's new on the release 0.10:
 > The genome parameter *block_size* is the number of genes in a block (default `Consts.CDefG1DListBlockSize = 1`, every gene is its own block).
 > `MutatorG1DList.G1DListMutatorRealGaussianBlock` gives every gene of a chosen block its own Gaussian step; its *pmut* is the probability per block.
 > *gauss_sigma*, *rangemin* and *rangemax* can be lists there, with one value per gene of the block, and the new parameter *range_mode* chooses what happens to a value outside the range: `"clip"` (default) sets it to the limit, `"reflect"` mirrors it back inside.
-> The new example 25 (`pyevolve_ex25_sensor_coverage.py`) uses it to place 37 sensors on a 2D map, and the docs page [Sensor placement on a 2D map](sensor_coverage.qmd) shows the result.
+> The new example 25 (`pyevolve_ex25_sensor_coverage.py`) places 37 sensors on a 2D map and compares the block operators with the other operators for real genes; the docs page [Sensor placement on a 2D map](sensor_coverage.qmd) shows the map and the tables.
 
 What's new on the release 0.9:
 
