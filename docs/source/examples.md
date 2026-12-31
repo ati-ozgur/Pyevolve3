@@ -336,26 +336,32 @@ Filename: `examples/pyevolve_ex24_real_minimum_Putnam_B1.py`
 ## Example25 Sensor Coverage
 
 
-Sensor placement: cover a 2D map with 37 sensors, and compare the operators for lists of real genes
+Sensor placement: cover a 2D map with 37 sensors of two types, and compare the operators for lists of real genes
 
-Place `SENSORS` (37) sensors with a radius of 10 pixels on a map of 100 x 100 pixels so that they cover as many pixels as possible.
-The discs of 37 sensors have 116% of the area of the map, so it looks as if they could cover everything.
-They cannot: discs that leave no gap must overlap, and even a perfect honeycomb needs at least 39 of them for this area (Kershner 1939), and more at the borders.
-So the GA has to find a good compromise between gaps, overlaps and area lost outside the map.
+Place 37 sensors on a map of 100 x 100 pixels so that they cover as many pixels as possible: 10 sensors with a radius of 14 pixels and 27 with a radius of 8 (`SENSOR_TYPES`).
+Their discs have 116% of the area of the map, so it looks as if they could cover everything.
+But discs that leave no gap must overlap, and a disc near the border also covers area outside the map, which uses up the 16% quickly.
+So the GA has to find a good compromise between gaps, overlaps and area lost outside the map, and good places for the large and the small sensors.
 
-The genome is a flat list of 74 real genes, `x1, y1, x2, y2, ...`, and two neighbouring genes describe one sensor.
-The genome parameter `block_size=2` tells this to the block operators: `G1DListCrossoverUniformBlock` gives a child whole sensors of its parents, never the x of one parent and the y of the other, and `G1DListMutatorRealGaussianBlock` moves a sensor in x and y at once.
+The genome is a flat list of 74 real genes, `x1, y1, x2, y2, ...`, and two neighbouring genes describe one sensor; the first 10 sensors are the large ones.
+The genome parameter `block_size=2` tells this to the block operators:
+
+- `G1DListCrossoverUniformBlock` gives a child whole sensors of its parents, never the x of one parent and the y of the other
+- `G1DListMutatorRealGaussianBlock` moves a sensor a little, in x and y at once
+- `G1DListMutatorRealRangeBlock` moves a sensor to a random place
+- `G1DListMutatorSwapBlock` exchanges a large and a small sensor; `block_groups=[10, 27]` tells it which sensors are of the same type
+
 The score is the share of covered pixels in percent; a pixel is covered when its center is inside the disc of a sensor.
 
-The example compares these two operators with the similar ones of Pyevolve3, over `SEEDS` (20) runs each:
+The example compares these operators with the similar ones of Pyevolve3, over `SEEDS` (20) runs each:
 
 - every crossover for lists of real genes, and no crossover ("none", children are copies of their parents), all with the Gaussian block mutator
-- the mutators for lists of real genes, all with the uniform block crossover
+- the mutators for lists of real genes, all with the uniform block crossover; the range block and swap block mutators are added to the Gaussian block mutator, since they make no small steps
 
 The settings of every mutator (`MUTATORS`) are among the best of a small search on this problem with other seeds, so no mutator loses only because its steps are too large or too many.
 
-It prints one table for the crossovers and one for the mutators, and writes the map of one run with both block operators to `sensor_coverage.png` in the current directory (needs matplotlib).
-The column "p" is the Mann-Whitney test against the block operators, corrected for the number of tests in the table (Holm).
+It prints one table for the crossovers and one for the mutators, and writes the map of one run with the uniform block crossover and the Gaussian block mutator to `sensor_coverage.png` in the current directory (needs matplotlib).
+The column "p" is the Mann-Whitney test against the uniform block crossover or the Gaussian block mutator, corrected for the number of tests in the table (Holm).
 The runs are spread over the CPU cores (`WORKERS`) and take about two minutes on 12 cores; it needs the `examples` extra.
 
 The docs page [Sensor placement on a 2D map](sensor_coverage.qmd) runs this example when the docs are built and shows its tables and map.

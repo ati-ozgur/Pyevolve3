@@ -6,8 +6,9 @@ Corrected on 2026-12-31 after a review against the code.
 
 ## Order of work
 
-1. `G1DListCrossoverUniformBlock`, `G1DListMutatorRealGaussianBlock` and `range_mode` with `"reflect"`.
-2. `G1DListMutatorRealRangeBlock` and `G1DListMutatorSwapBlock`.
+1. `G1DListCrossoverUniformBlock`, `G1DListMutatorRealGaussianBlock` and `range_mode` with `"reflect"`: done.
+2. `G1DListMutatorRealRangeBlock` and `G1DListMutatorSwapBlock`: done.
+   Example 25 (`examples/pyevolve_ex25_sensor_coverage.py`) compares them on a small map with two sensor types.
 3. `G1DListCrossoverRegion`, only after the missing comparison (see the end of this file) and the literature check.
 
 ## Why

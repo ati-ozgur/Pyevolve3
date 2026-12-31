@@ -1,24 +1,30 @@
 """
-Sensor placement: cover a 2D map with 37 sensors, and compare the operators for lists of real genes
+Sensor placement: cover a 2D map with 37 sensors of two types, and compare the operators for lists of real genes
 
-Place `SENSORS` (37) sensors with a radius of 10 pixels on a map of 100 x 100 pixels so that they cover as many pixels as possible.
-The discs of 37 sensors have 116% of the area of the map, so it looks as if they could cover everything.
-They cannot: discs that leave no gap must overlap, and even a perfect honeycomb needs at least 39 of them for this area (Kershner 1939), and more at the borders.
-So the GA has to find a good compromise between gaps, overlaps and area lost outside the map.
+Place 37 sensors on a map of 100 x 100 pixels so that they cover as many pixels as possible: 10 sensors with a radius of 14 pixels and 27 with a radius of 8 (`SENSOR_TYPES`).
+Their discs have 116% of the area of the map, so it looks as if they could cover everything.
+But discs that leave no gap must overlap, and a disc near the border also covers area outside the map, which uses up the 16% quickly.
+So the GA has to find a good compromise between gaps, overlaps and area lost outside the map, and good places for the large and the small sensors.
 
-The genome is a flat list of 74 real genes, `x1, y1, x2, y2, ...`, and two neighbouring genes describe one sensor.
-The genome parameter `block_size=2` tells this to the block operators: `G1DListCrossoverUniformBlock` gives a child whole sensors of its parents, never the x of one parent and the y of the other, and `G1DListMutatorRealGaussianBlock` moves a sensor in x and y at once.
+The genome is a flat list of 74 real genes, `x1, y1, x2, y2, ...`, and two neighbouring genes describe one sensor; the first 10 sensors are the large ones.
+The genome parameter `block_size=2` tells this to the block operators:
+
+- `G1DListCrossoverUniformBlock` gives a child whole sensors of its parents, never the x of one parent and the y of the other
+- `G1DListMutatorRealGaussianBlock` moves a sensor a little, in x and y at once
+- `G1DListMutatorRealRangeBlock` moves a sensor to a random place
+- `G1DListMutatorSwapBlock` exchanges a large and a small sensor; `block_groups=[10, 27]` tells it which sensors are of the same type
+
 The score is the share of covered pixels in percent; a pixel is covered when its center is inside the disc of a sensor.
 
-The example compares these two operators with the similar ones of Pyevolve3, over `SEEDS` (20) runs each:
+The example compares these operators with the similar ones of Pyevolve3, over `SEEDS` (20) runs each:
 
 - every crossover for lists of real genes, and no crossover ("none", children are copies of their parents), all with the Gaussian block mutator
-- the mutators for lists of real genes, all with the uniform block crossover
+- the mutators for lists of real genes, all with the uniform block crossover; the range block and swap block mutators are added to the Gaussian block mutator, since they make no small steps
 
 The settings of every mutator (`MUTATORS`) are among the best of a small search on this problem with other seeds, so no mutator loses only because its steps are too large or too many.
 
-It prints one table for the crossovers and one for the mutators, and writes the map of one run with both block operators to `sensor_coverage.png` in the current directory (needs matplotlib).
-The column "p" is the Mann-Whitney test against the block operators, corrected for the number of tests in the table (Holm).
+It prints one table for the crossovers and one for the mutators, and writes the map of one run with the uniform block crossover and the Gaussian block mutator to `sensor_coverage.png` in the current directory (needs matplotlib).
+The column "p" is the Mann-Whitney test against the uniform block crossover or the Gaussian block mutator, corrected for the number of tests in the table (Holm).
 The runs are spread over the CPU cores (`WORKERS`) and take about two minutes on 12 cores; it needs the `examples` extra.
 
 The docs page [Sensor placement on a 2D map](sensor_coverage.qmd) runs this example when the docs are built and shows its tables and map.
@@ -38,8 +44,9 @@ from pyevolve.selections.Selectors import GTournamentSelector
 from pyevolve.statistical_tests import format_pvalue, holm, mann_whitney_u
 
 MAP_SIZE = 100
-RADIUS = 10
-SENSORS = 37
+SENSOR_TYPES = [(10, 14), (27, 8)]  # (number of sensors, radius) of every type, in genome order
+SENSORS = sum(count for count, _ in SENSOR_TYPES)
+RADII = [radius for count, radius in SENSOR_TYPES for _ in range(count)]
 SEEDS = range(1, 21)
 POPULATION_SIZE = 50
 GENERATIONS = 400
@@ -64,49 +71,63 @@ CROSSOVERS = {
     "none": no_crossover,
 }
 
-# name: (mutator, mutation rate, genome parameters); what the rate means differs per mutator
 GENES = 2 * SENSORS
+GAUSSIAN = MutatorG1DList.G1DListMutatorRealGaussian
+GAUSSIAN_BLOCK = MutatorG1DList.G1DListMutatorRealGaussianBlock
+RANGE_BLOCK = MutatorG1DList.G1DListMutatorRealRangeBlock
+SWAP_BLOCK = MutatorG1DList.G1DListMutatorSwapBlock
+
+# name: (mutators, mutation rate, genome parameters); what the mutation rate means differs per mutator
 MUTATORS = {
-    # two sensors per child on average
-    "Gaussian block": (MutatorG1DList.G1DListMutatorRealGaussianBlock, 2 / SENSORS, {"gauss_sigma": 1.5}),
-    "Gaussian block, reflect": (MutatorG1DList.G1DListMutatorRealGaussianBlock, 2 / SENSORS,
-                                {"gauss_sigma": 1.5, "range_mode": "reflect"}),
+    # one sensor per child on average
+    "Gaussian block": ([GAUSSIAN_BLOCK], 1 / SENSORS, {"gauss_sigma": 1.5}),
+    "Gaussian block, reflect": ([GAUSSIAN_BLOCK], 1 / SENSORS, {"gauss_sigma": 1.5, "range_mode": "reflect"}),
+    # the same, and in a few children also a sensor at a random place or two sensors of different types exchanged
+    "Gaussian block + range block": ([GAUSSIAN_BLOCK, RANGE_BLOCK], 1 / SENSORS,
+                                     {"gauss_sigma": 1.5, "block_range_rate": 0.03}),
+    "Gaussian block + swap block": ([GAUSSIAN_BLOCK, SWAP_BLOCK], 1 / SENSORS,
+                                    {"gauss_sigma": 1.5, "block_swap_rate": 0.03}),
+    "Gaussian block + range block + swap block": ([GAUSSIAN_BLOCK, RANGE_BLOCK, SWAP_BLOCK], 1 / SENSORS,
+                                                  {"gauss_sigma": 1.5, "block_range_rate": 0.1,
+                                                   "block_swap_rate": 0.1}),
+    # two genes per child
+    "Gaussian": ([GAUSSIAN], 2.01 / GENES, {"gauss_sigma": 1.0}),
     # one gene per child
-    "Gaussian": (MutatorG1DList.G1DListMutatorRealGaussian, 1.01 / GENES, {"gauss_sigma": 1.5}),
-    "Gaussian gradient": (MutatorG1DList.G1DListMutatorRealGaussianGradient, 1.01 / GENES, {}),
+    "Gaussian gradient": ([MutatorG1DList.G1DListMutatorRealGaussianGradient], 1.01 / GENES, {}),
     # every gene of every child, with a step that follows the spread of the population
-    "Gaussian spread": (MutatorG1DList.G1DListMutatorRealGaussianSpread, 1.0,
+    "Gaussian spread": ([MutatorG1DList.G1DListMutatorRealGaussianSpread], 1.0,
                         {"gauss_sigma_factor": 0.01, "gauss_sigma_min": 0.1}),
     # a new random value for one gene in every second child on average
-    "range": (MutatorG1DList.G1DListMutatorRealRange, 0.5 / GENES, {}),
+    "range": ([MutatorG1DList.G1DListMutatorRealRange], 0.5 / GENES, {}),
 }
 BLOCK_CROSSOVER, BLOCK_MUTATOR = "uniform block", "Gaussian block"
 
 
 def sensors_of(genes):
-    """The flat gene list as a list of ``(x, y)`` sensors."""
-    return list(zip(genes[0::2], genes[1::2]))
+    """The flat gene list as a list of ``(x, y, radius)`` sensors."""
+    return list(zip(genes[0::2], genes[1::2], RADII))
 
 
-# The pixels are bits of one integer, on a map with a border of RADIUS pixels on every side:
+# The pixels are bits of one integer, on a map with a border on every side that is as wide as the largest radius:
 # a disc then always fits, and MAP_PIXELS removes the border at the end.
-ROW_BITS = MAP_SIZE + 2 * RADIUS
-MAP_PIXELS = sum(((1 << MAP_SIZE) - 1) << (row * ROW_BITS + RADIUS) for row in range(RADIUS, RADIUS + MAP_SIZE))
+BORDER = max(RADII)
+ROW_BITS = MAP_SIZE + 2 * BORDER
+MAP_PIXELS = sum(((1 << MAP_SIZE) - 1) << (row * ROW_BITS + BORDER) for row in range(BORDER, BORDER + MAP_SIZE))
 
 
 @functools.lru_cache(maxsize=20000)
-def disc(x, y):
+def disc(x, y, radius):
     """The pixels that a sensor covers as one integer, border included.
 
     The center of pixel ``(column, row)`` is ``(column + 0.5, row + 0.5)``.
     Most sensors of a child are often unchanged sensors of its parents, so the cache saves much work.
     """
-    x += RADIUS - 0.5
-    y += RADIUS - 0.5
-    first_row = math.ceil(y - RADIUS)
+    x += BORDER - 0.5
+    y += BORDER - 0.5
+    first_row = math.ceil(y - radius)
     pixels = 0
-    for row in range(math.floor(y + RADIUS), first_row - 1, -1):
-        half_width = math.sqrt(max(0.0, RADIUS * RADIUS - (row - y) * (row - y)))
+    for row in range(math.floor(y + radius), first_row - 1, -1):
+        half_width = math.sqrt(max(0.0, radius * radius - (row - y) * (row - y)))
         # the bits from ceil(x - half_width) to floor(x + half_width)
         pixels = (pixels << ROW_BITS) | ((1 << (math.floor(x + half_width) + 1)) - (1 << math.ceil(x - half_width)))
     return pixels << (first_row * ROW_BITS)
@@ -115,8 +136,8 @@ def disc(x, y):
 def covered_pixels(genes):
     """The pixels of the map that at least one sensor covers, as an integer like that of ``disc``."""
     pixels = 0
-    for x, y in sensors_of(genes):
-        pixels |= disc(x, y)
+    for sensor in sensors_of(genes):
+        pixels |= disc(*sensor)
     return pixels & MAP_PIXELS
 
 
@@ -127,14 +148,17 @@ def coverage(genes):
 
 def place_sensors(crossover=BLOCK_CROSSOVER, mutator=BLOCK_MUTATOR, seed=SEEDS[0], generations=GENERATIONS):
     """One GA run; returns the genes of the best placement, the coverage of the best random start and the seconds."""
-    mutate, mutation_rate, mutator_params = MUTATORS[mutator]
+    mutators, mutation_rate, mutator_params = MUTATORS[mutator]
     random.seed(seed)
     genome = G1DList(GENES)
-    genome.setParams(rangemin=0, rangemax=MAP_SIZE, block_size=2, **mutator_params)
+    genome.setParams(rangemin=0, rangemax=MAP_SIZE, block_size=2,
+                     block_groups=[count for count, _ in SENSOR_TYPES], **mutator_params)
     genome.evaluator.set(lambda chromosome: coverage(chromosome.genomeList))
     genome.initializator.set(G1DListInitializatorReal)
     genome.crossover.set(CROSSOVERS[crossover])
-    genome.mutator.set(mutate)
+    genome.mutator.clear()
+    for mutate in mutators:
+        genome.mutator.add(mutate)  # applied one after the other
 
     start = []
 
@@ -205,20 +229,25 @@ def make_figure(genes):
     covered_color, gap_color, line = "#cfe2f9", "#eb6834", "#1c5cab"
     sensors = sensors_of(genes)
     covered = covered_pixels(genes)
-    pixels = [[(covered >> (row * ROW_BITS + column)) & 1 for column in range(RADIUS, RADIUS + MAP_SIZE)]
-              for row in range(RADIUS, RADIUS + MAP_SIZE)]
+    pixels = [[(covered >> (row * ROW_BITS + column)) & 1 for column in range(BORDER, BORDER + MAP_SIZE)]
+              for row in range(BORDER, BORDER + MAP_SIZE)]
 
     figure, axis = plt.subplots(figsize=(7, 7.6))
     axis.imshow(pixels, origin="lower", extent=(0, MAP_SIZE, 0, MAP_SIZE), vmin=0, vmax=1, interpolation="nearest",
                 cmap=ListedColormap([gap_color, covered_color]))
-    for x, y in sensors:
-        axis.add_patch(Circle((x, y), RADIUS, fill=False, edgecolor=line, linewidth=0.8, alpha=0.7))
-    dots = axis.scatter(*zip(*sensors), s=18, color=line, zorder=3, clip_on=False, label="sensor")
+    for x, y, radius in sensors:
+        axis.add_patch(Circle((x, y), radius, fill=False, edgecolor=line, linewidth=0.8, alpha=0.7))
+    dots = []
+    for (count, radius), marker in zip(SENSOR_TYPES, "so^D"):
+        places = [(x, y) for x, y, sensor_radius in sensors if sensor_radius == radius]
+        dots.append(axis.scatter(*zip(*places), s=24, color=line, marker=marker, zorder=3, clip_on=False,
+                                 label="%d sensors, radius %d" % (count, radius)))
     axis.set_xlabel("x (pixels)")
     axis.set_ylabel("y (pixels)")
-    axis.set_title("%d sensors of radius %d cover %.1f%% of the map" % (len(sensors), RADIUS, coverage(genes)))
+    axis.set_title("%d sensors of %d types cover %.1f%% of the map"
+                   % (len(sensors), len(SENSOR_TYPES), coverage(genes)))
     areas = [Patch(color=covered_color, label="covered"), Patch(color=gap_color, label="not covered")]
-    axis.legend(handles=[dots, *areas], loc="upper center", bbox_to_anchor=(0.5, -0.08), ncol=3, frameon=False)
+    axis.legend(handles=[*dots, *areas], loc="upper center", bbox_to_anchor=(0.5, -0.08), ncol=2, frameon=False)
     figure.tight_layout()
     return figure
 
@@ -244,8 +273,8 @@ def run_main():
     print_table("crossover", crossover_rows)
     print("\nMutators, all with the %s crossover (%d runs each):\n" % (BLOCK_CROSSOVER, len(SEEDS)))
     print_table("mutator", mutator_rows)
-    print("\nRun %d with both block operators: %.2f%% covered by the best random start, %.2f%% after %d generations"
-          % (SEEDS[0], start, coverage(genes), GENERATIONS))
+    print("\nRun %d with %s and %s: %.2f%% covered by the best random start, %.2f%% after %d generations"
+          % (SEEDS[0], BLOCK_CROSSOVER, BLOCK_MUTATOR, start, coverage(genes), GENERATIONS))
     draw_figure(genes, FIGURE)
 
 

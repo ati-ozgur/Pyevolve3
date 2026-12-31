@@ -4,7 +4,7 @@ execute:
   echo: false
 ---
 
-The example `examples/pyevolve_ex25_sensor_coverage.py` places sensors on a map and compares the block operators, [`G1DListCrossoverUniformBlock`](reference/perturbations.CrossoverG1DList.qmd) and [`G1DListMutatorRealGaussianBlock`](reference/perturbations.MutatorG1DList.qmd), with the similar operators for lists of real genes.
+The example `examples/pyevolve_ex25_sensor_coverage.py` places sensors of two types on a map and compares the block operators for `G1DList`, a [crossover](reference/perturbations.CrossoverG1DList.qmd) and three [mutators](reference/perturbations.MutatorG1DList.qmd), with the similar operators for lists of real genes.
 This page runs it while the docs are built, so the tables, the map and the numbers below are computed afresh by every build.
 
 ```{python}
@@ -35,48 +35,54 @@ def not_different(rows):
 
 ## The problem
 
-Cover a map of `{python} example.MAP_SIZE` x `{python} example.MAP_SIZE` pixels with `{python} example.SENSORS` sensors that each see `{python} example.RADIUS` pixels far.
+Cover a map of `{python} example.MAP_SIZE` x `{python} example.MAP_SIZE` pixels with `{python} example.SENSORS` sensors of two types: `{python} " and ".join("%d with a radius of %d pixels" % sensor_type for sensor_type in example.SENSOR_TYPES)`.
 
-The discs of 37 sensors have 116% of the area of the map, so it looks as if they could cover everything.
-They cannot: discs that leave no gap must overlap, and even a perfect honeycomb needs at least 39 of them for this area (Kershner 1939), and more at the borders.
-A good placement is therefore a compromise between gaps, overlaps and area lost outside the map.
+Their discs have 116% of the area of the map, so it looks as if they could cover everything.
+But discs that leave no gap must overlap, and a disc near the border also covers area outside the map, which uses up the 16% quickly.
+A good placement is a compromise between gaps, overlaps and area lost outside the map, with the large and the small sensors in the right places.
 
 ## The genome: one block per sensor
 
-The genome is a flat `G1DList` of real genes in which two neighbouring genes are one sensor:
+The genome is a flat `G1DList` of real genes in which two neighbouring genes are one sensor, first the 10 large ones and then the 27 small ones:
 
 ```text
-x1, y1,  x2, y2,  x3, y3,  ...  x37, y37
+x1, y1,  x2, y2,  ...  x10, y10,    x11, y11,  ...  x37, y37
 ```
 
-`block_size=2` tells the block operators about these pairs:
+`block_size` tells the block operators about the pairs, and `block_groups` which sensors are of the same type:
 
 ```python
-genome = G1DList(2 * SENSORS)
-genome.setParams(rangemin=0, rangemax=MAP_SIZE, block_size=2, gauss_sigma=1.5)
+genome = G1DList(2 * 37)
+genome.setParams(rangemin=0, rangemax=100, gauss_sigma=1.5, block_size=2, block_groups=[10, 27],
+                 block_range_rate=0.1, block_swap_rate=0.1)
 genome.crossover.set(G1DListCrossoverUniformBlock)
 genome.mutator.set(G1DListMutatorRealGaussianBlock)
+genome.mutator += G1DListMutatorRealRangeBlock
+genome.mutator += G1DListMutatorSwapBlock
 ```
 
-With the block crossover, a child gets every sensor as a whole from one of its parents.
-`G1DListCrossoverUniform` decides for every gene, so it can combine the x of one sensor with the y of another and put a sensor where neither parent had one.
-The block mutator moves a sensor in x and y at once, `G1DListMutatorRealGaussian` only in one of them.
+| operator | what it does here |
+|---|---|
+| `G1DListCrossoverUniformBlock` | a child gets every sensor as a whole from one of its parents; `G1DListCrossoverUniform` can combine the x of one sensor with the y of another and put a sensor where neither parent had one |
+| `G1DListMutatorRealGaussianBlock` | moves a sensor a little, in x and y at once |
+| `G1DListMutatorRealRangeBlock` | moves one sensor to a random place |
+| `G1DListMutatorSwapBlock` | exchanges the places of a large and a small sensor |
 
 ## A placement
 
-This is run `{python} example.SEEDS[0]` with both block operators.
+This is run `{python} example.SEEDS[0]` with the uniform block crossover and the Gaussian block mutator.
 The best random placement of the first population covers `{python} "%.1f" % start`% of the map, and the best one after `{python} example.GENERATIONS` generations `{python} "%.1f" % example.coverage(genes)`%.
 
 ```{python}
-#| fig-cap: "The best placement of the run: every dot is a sensor, every circle its radius"
-#| fig-alt: "Map of 100 x 100 pixels with 37 sensors and their circles; the few pixels that no sensor covers are orange"
+#| fig-cap: "The best placement of the run: squares are the large sensors, dots the small ones, every circle is the area a sensor covers"
+#| fig-alt: "Map of 100 x 100 pixels with 10 large and 27 small sensors and their circles; the few pixels that no sensor covers are orange"
 figure = example.make_figure(genes)
 ```
 
 ## The operators compared
 
 Every setup runs `{python} len(example.SEEDS)` times, with a population of `{python} example.POPULATION_SIZE`, `{python} example.GENERATIONS` generations, crossover rate 0.9 and tournament selection.
-"p" is the Mann-Whitney test against the block operator (bold), corrected for the number of tests in the table (Holm): below 0.05, the difference is unlikely to be chance.
+"p" is the Mann-Whitney test against the operator in bold, corrected for the number of tests in the table (Holm): below 0.05, the difference is unlikely to be chance.
 
 ### Crossovers
 
@@ -96,6 +102,7 @@ Compared with the uniform block crossover:
 ### Mutators
 
 All with the uniform block crossover.
+The range block and swap block mutators are added to the Gaussian block mutator ("+"), since they make no small steps.
 
 ```{python}
 #| output: asis
@@ -110,8 +117,8 @@ Compared with the Gaussian block mutator (which clips at the border of the map):
 
 ### How to read the tables
 
-- The settings of every mutator are among the best of a small search on this problem, with other seeds and the uniform block crossover: the Gaussian mutator moves one gene per child, the Gaussian block mutator two sensors per child on average, both with a standard deviation of 1.5 pixels.
-  With worse settings, e.g. 5 pixels and four genes or two sensors per child, both lost about 3 to 4 points, much more than the difference between them.
+- The settings of every mutator are among the best of a small search on this problem, with other seeds and the uniform block crossover: the Gaussian mutator moves two genes per child (standard deviation 1 pixel), the Gaussian block mutator one sensor per child on average (1.5 pixels).
+  With worse settings, e.g. three sensors per child and 2.5 pixels, or the range and swap block mutators in 30% of the children each, the coverage was about 2 points lower.
 - The result holds for this problem and this budget only; it does not rank the operators in general.
 - "No significant difference" does not mean that two operators are equal, only that these runs do not show a difference.
 - The runs are seeded, so the coverages do not depend on the machine; the times do.
@@ -124,4 +131,4 @@ python examples/pyevolve_ex25_sensor_coverage.py
 ```
 
 It prints both tables and writes the map to `sensor_coverage.png` in the current directory; it needs the `examples` extra and takes about two minutes on 12 cores.
-`SENSORS`, `RADIUS`, `MAP_SIZE`, `SEEDS`, `POPULATION_SIZE`, `GENERATIONS`, `CROSSOVERS` and `MUTATORS` at the top of the example change the setup.
+`SENSOR_TYPES`, `MAP_SIZE`, `SEEDS`, `POPULATION_SIZE`, `GENERATIONS`, `CROSSOVERS` and `MUTATORS` at the top of the example change the setup.
