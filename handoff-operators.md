@@ -9,7 +9,8 @@ Corrected on 2026-12-31 after a review against the code.
 1. `G1DListCrossoverUniformBlock`, `G1DListMutatorRealGaussianBlock` and `range_mode` with `"reflect"`: done.
 2. `G1DListMutatorRealRangeBlock` and `G1DListMutatorSwapBlock`: done.
    Example 25 (`examples/pyevolve_ex25_sensor_coverage.py`) compares them on a small map with two sensor types.
-3. `G1DListCrossoverRegion`, only after the missing comparison (see the end of this file) and the literature check.
+3. `G1DListCrossoverRegion`, only after the missing comparison (see the end of this file).
+   The literature check is done: the operator is known, see its section.
 
 ## Why
 
@@ -125,8 +126,28 @@ brother  (0.1, 0.5) (0.6, 0.2) (0.8, 0.2)
 Only two blocks are on the wanted sides, (0.9, 0.5) and (0.2, 0.2).
 (0.4, 0.5) and (0.6, 0.2) are equally close to the line, so the mother's block fills the third place.
 
-**Check the literature before calling it new.**
-Similar operators probably exist; start with Yoon and Kim (2013), doi [10.1109/TCYB.2013.2250955](https://doi.org/10.1109/TCYB.2013.2250955), on interchangeable sensors in coverage problems.
+**It is not new** (literature check of 2026-12-31): it is the cut and splice crossover of Deaven and Ho (1995) in two dimensions, applied to each group.
+Cite them, and Drezner et al. (2015) for locations on a map, and do not claim a new operator.
+
+| Source | What it does | Difference from this operator |
+|---|---|---|
+| Deaven and Ho (1995), atomic clusters, [arXiv](https://arxiv.org/abs/mtrl-th/9506004) | A random plane through the center of mass cuts both parents; the child gets the atoms above it from one parent and below it from the other. If their number is wrong, the parents are moved by the same distance in opposite directions along the normal. | 3D, one child, one kind of atom, the plane goes through the center |
+| Drezner, Brimberg, Mladenović and Salhi (2015), planar p-median, [doi](https://doi.org/10.1016/j.cor.2014.05.010) | A random angle, $v_i = x_i \cos\theta + y_i \sin\theta$; the child gets the $\lfloor p/2 \rfloor$ smallest $v_i$ of one parent and the $p - \lfloor p/2 \rfloor$ largest of the other. | One child, one kind of facility, always half of each parent, so no common line |
+| `CutAndSplicePairing` of the Python package ASE | Cut and splice with a fixed number of atoms of every element. | One child; missing or surplus atoms are chosen at random, not by their distance to the plane |
+
+Moving the parents by the same distance in opposite directions is the same as taking the $n$ largest scores of step 4, so the way to fix the numbers is that of Deaven and Ho too.
+What was not found in the sources read: the second, complementary child together with one shift per group.
+That is a detail of the implementation, not a new idea, and the search was not exhaustive.
+
+**The other approach: match the blocks first.**
+It solves the same problem, that block 5 of the mother and block 5 of the father can be in opposite corners, but keeps the crossover by index.
+
+- Yoon and Kim (2013), doi [10.1109/TCYB.2013.2250955](https://doi.org/10.1109/TCYB.2013.2250955), rearrange the sensors of the second parent so that the sum of the distances to the first parent is minimal, and then cross over.
+  This is their "normalization"; sensors of one type are interchangeable, exactly as in `block_groups`.
+  The paper itself was not accessible: this is from the description by Tossa et al. (2020), and the interchangeable sensors from the authors' earlier paper (Yoon and Kim 2010, in Korean).
+- Seo et al. (2008), doi [10.1093/ietcom/e91-b.11.3534](https://doi.org/10.1093/ietcom/e91-b.11.3534), pair the nearest sensors of both parents with stable marriage and recombine the pairs.
+
+Matching the blocks of every group before `G1DListCrossoverUniformBlock` is therefore the baseline that the region crossover has to beat.
 
 ## Tests
 
