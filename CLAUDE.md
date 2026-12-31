@@ -41,7 +41,7 @@ for f in examples/pyevolve_ex_tsp_*; do python "$f"; done
 python docs/source/generate_examples.py        # regenerates docs/source/examples.md from example docstrings
 docs/build_docs.sh                             # quartodoc build && quarto render
 # docs/source/eight_queens.qmd runs examples/pyevolve_ex21_8queens.py in {python} cells at render time (no freeze, no stored results):
-# docs/source/sensor_coverage.qmd does the same with examples/pyevolve_ex25_sensor_coverage.py.
+# docs/source/sensor_coverage.qmd does the same with examples/pyevolve_ex25_sensor_coverage.py, but only its short runs (QUICK) to keep the build short.
 # rendering needs jupyter (docs/requirements.txt) and the examples extra.
 ```
 

@@ -365,13 +365,19 @@ The example compares these operators with the similar ones of Pyevolve3, over `S
 - the mutators for lists of real genes, all with the uniform block crossover; the range block, swap block and virtual force mutators are added to the Gaussian block mutator
 - combinations of the block crossovers and the block mutators
 
+Every table also has a greedy placement as a baseline without a GA (`greedy_placement`): it places the sensors one after the other, the large ones first, each where it covers the most pixels that are not covered yet.
+
+Those tables are about one map.
+The critical difference diagram (Demšar 2006) compares eight combinations and the greedy placement over ten problems (`PROBLEMS`), maps with other numbers and radii of sensors: the score of a combination on a problem is its mean over `CD_SEEDS` (5) runs, and the combinations are ranked within every problem.
+
 The settings of every mutator (`MUTATORS`) are among the best of a small search on this problem with other seeds, so no mutator loses only because its steps are too large or too many.
 
-It prints a table for each of these comparisons and writes the map of one run of the best combination to `sensor_coverage.png` in the current directory (needs matplotlib).
+It prints a table for each of these comparisons and writes the map of one run of the best combination to `sensor_coverage.png` in the current directory (needs matplotlib), and the diagram to `sensor_coverage_cd.png`.
 The column "p" is the Mann-Whitney test against the setup in bold, corrected for the number of tests in the table (Holm).
-The runs are spread over the CPU cores (`WORKERS`) and take about four minutes on 12 cores; it needs the `examples` extra.
+The runs are spread over the CPU cores (`WORKERS`) and take about eight minutes on 12 cores; it needs the `examples` extra.
+With `--quick` it makes fewer and shorter runs (`QUICK`), for a first look only.
 
-The docs page [Sensor placement on a 2D map](sensor_coverage.qmd) runs this example when the docs are built and shows its tables and map.
+The docs page [Sensor placement on a 2D map](sensor_coverage.qmd) runs the quick version when the docs are built and shows its tables, map and diagram.
 
 Filename: `examples/pyevolve_ex25_sensor_coverage.py`
 

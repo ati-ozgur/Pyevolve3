@@ -5,16 +5,28 @@ execute:
 ---
 
 The example `examples/pyevolve_ex25_sensor_coverage.py` places sensors of two types on a map and compares the block operators for `G1DList`, three [crossovers](reference/perturbations.CrossoverG1DList.qmd) and four [mutators](reference/perturbations.MutatorG1DList.qmd), with the similar operators for lists of real genes.
-This page runs it while the docs are built, so the tables, the map and the numbers below are computed afresh by every build.
+This page runs it while the docs are built, so the tables, the map, the diagram and the numbers below are computed afresh by every build.
 
 ```{python}
+import os
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path("../../examples").resolve()))
 import pyevolve_ex25_sensor_coverage as example  # noqa: E402
+from pyevolve.cd_diagram import format_cd_report  # noqa: E402
+from pyevolve.planning.parallel import default_workers  # noqa: E402
+from pyevolve.planning.steel.comparison import cpu_model  # noqa: E402
 
-crossover_rows, matching_rows, mutator_rows, combination_rows, (best_name, genes, start, _) = example.run_all()
+quick = example.QUICK
+begin = time.perf_counter()
+
+crossover_rows, matching_rows, mutator_rows, combination_rows, (best_name, genes, start, _) = example.run_all(
+    quick["seeds"], quick["generations"])
+cd_result = example.compare_problems(quick["cd_seeds"], quick["generations"])
+seconds = time.perf_counter() - begin
+machine = "a GitHub Actions virtual machine" if os.environ.get("GITHUB_ACTIONS") == "true" else "a local computer"
 
 
 def as_text(names):
@@ -23,7 +35,7 @@ def as_text(names):
 
 def compared(rows, better):
     """The names of the rows that are significantly better (or worse) than the block operator, as text."""
-    reference = next(row for row in rows if row["p"] is None)
+    reference = next(row for row in rows if row["reference"])
     names = [row["name"] for row in rows
              if row["p"] is not None and row["p"] < 0.05 and (row["mean"] > reference["mean"]) == better]
     return as_text(names)
@@ -33,9 +45,17 @@ def not_different(rows):
     return as_text([row["name"] for row in rows if row["p"] is not None and row["p"] >= 0.05])
 ```
 
+::: {.callout-warning title="This page shows only a quick comparison"}
+To keep the build of the docs short, the runs on this page are fewer and shorter than those of the example: `{python} len(quick["seeds"])` instead of `{python} len(example.SEEDS)` runs per setup, and `{python} quick["generations"]` instead of `{python} example.GENERATIONS` generations, after which the GA has not converged.
+The order of the operators can differ in longer runs, also where the tables call a difference significant: an operator that is fast at the start is not always the best one at the end.
+Do not choose an operator from this page; run the [full comparison](#running-it) for that.
+
+This page was built on `{python} machine` with `{python} default_workers()` CPU cores (`{python} cpu_model()`), where all runs of this page together took `{python} "%.0f" % seconds` seconds.
+:::
+
 ## The problem
 
-Cover a map of `{python} example.MAP_SIZE` x `{python} example.MAP_SIZE` pixels with `{python} example.SENSORS` sensors of two types: `{python} " and ".join("%d with a radius of %d pixels" % sensor_type for sensor_type in example.SENSOR_TYPES)`.
+Cover a map of `{python} example.MAP_SIZE` x `{python} example.MAP_SIZE` pixels with `{python} sum(count for count, _ in example.SENSOR_TYPES)` sensors of two types: `{python} " and ".join("%d with a radius of %d pixels" % sensor_type for sensor_type in example.SENSOR_TYPES)`.
 
 Their discs have 116% of the area of the map, so it looks as if they could cover everything.
 But discs that leave no gap must overlap, and a disc near the border also covers area outside the map, which uses up the 16% quickly.
@@ -73,8 +93,8 @@ genome.mutator += G1DListMutatorSwapBlock
 
 ## A placement
 
-This is run `{python} example.SEEDS[0]` of the best combination below, `{python} best_name`.
-The best random placement of the first population covers `{python} "%.1f" % start`% of the map, and the best one after `{python} example.GENERATIONS` generations `{python} "%.1f" % example.coverage(genes)`%.
+This is run `{python} quick["seeds"][0]` of the best combination below, `{python} best_name`.
+The best random placement of the first population covers `{python} "%.1f" % start`% of the map, and the best one after `{python} quick["generations"]` generations `{python} "%.1f" % example.coverage(genes)`%.
 
 ```{python}
 #| fig-cap: "The best placement of the run: squares are the large sensors, dots the small ones, every circle is the area a sensor covers"
@@ -84,8 +104,12 @@ figure = example.make_figure(genes)
 
 ## The operators compared
 
-Every setup runs `{python} len(example.SEEDS)` times, with a population of `{python} example.POPULATION_SIZE`, `{python} example.GENERATIONS` generations, crossover rate 0.9 and tournament selection.
+Every setup runs `{python} len(quick["seeds"])` times, with a population of `{python} example.POPULATION_SIZE`, `{python} quick["generations"]` generations, crossover rate 0.9 and tournament selection.
 "p" is the Mann-Whitney test against the operator in bold, corrected for the number of tests in the table (Holm): below 0.05, the difference is unlikely to be chance.
+
+"`{python} example.GREEDY`" is a baseline without a GA.
+It places the sensors one after the other, the large ones first, each at the point of a grid (every `{python} example.GREEDY_STEP` pixels) where it covers the most pixels that are not covered yet.
+It always gives the same placement, so it has one value, no spread and no test; it covers `{python} "%.2f" % next(row["mean"] for row in combination_rows if row["name"] == example.GREEDY)`% of the map.
 
 ### Crossovers
 
@@ -153,14 +177,32 @@ Compared with the uniform block crossover and the Gaussian block mutator:
 - significantly worse: `{python} compared(combination_rows, better=False)`
 - no significant difference: `{python} not_different(combination_rows)`
 
-### How to read the tables
+### Over several maps: the critical difference diagram
+
+The tables above are about one map.
+The critical difference diagram (Demšar 2006) compares eight combinations of crossover and mutator and the greedy placement over `{python} len(example.PROBLEMS)` maps with other numbers and radii of sensors.
+The score of a combination on a map is its mean coverage over `{python} len(quick["cd_seeds"])` runs; the combinations are ranked within every map, and the diagram shows their average ranks, 1 being the best.
+
+```{python}
+#| fig-cap: "Average ranks over the maps; a thick bar joins combinations whose ranks are not significantly different (Nemenyi test)"
+#| fig-alt: "Critical difference diagram of eight combinations of crossover and mutator and the greedy placement"
+example.draw_cd_diagram(cd_result)
+```
+
+```{python}
+print(format_cd_report(cd_result))
+```
+
+In the names, "virtual forces" is the Gaussian block mutator with the virtual forces, and "matched" the matched uniform block crossover.
+
+### How to read the results
 
 - The virtual forces know the geometry of the problem, the radii and the map, which no other operator does.
   They call the evaluator no more often, but the runs take longer.
-
-- The settings of every mutator are among the best of a small search on this problem, with other seeds and the uniform block crossover: the Gaussian mutator moves two genes per child (standard deviation 1 pixel), the Gaussian block mutator one sensor per child on average (1.5 pixels).
+- The settings of every mutator are among the best of a small search on this problem, with other seeds, 400 generations and the uniform block crossover: the Gaussian mutator moves two genes per child (standard deviation 1 pixel), the Gaussian block mutator one sensor per child on average (1.5 pixels).
   With worse settings, e.g. three sensors per child and 2.5 pixels, or the range and swap block mutators in 30% of the children each, the coverage was about 2 points lower.
-- The result holds for this problem and this budget only; it does not rank the operators in general.
+- The mutation rates follow the number of sensors, but nothing else is tuned for the other maps of the diagram.
+- The results hold for these problems and this budget only; they do not rank the operators in general.
 - "No significant difference" does not mean that two operators are equal, only that these runs do not show a difference.
 - The runs are seeded, so the coverages do not depend on the machine; the times do.
   The coverage of a sensor that was seen before is taken from a cache, so operators that change every gene (SBX, arithmetic, Gaussian spread, virtual forces) take longer; the matching takes time too.
@@ -171,5 +213,6 @@ Compared with the uniform block crossover and the Gaussian block mutator:
 python examples/pyevolve_ex25_sensor_coverage.py
 ```
 
-It prints the tables and writes the map to `sensor_coverage.png` in the current directory; it needs the `examples` extra and takes about four minutes on 12 cores.
-`SENSOR_TYPES`, `MAP_SIZE`, `SEEDS`, `POPULATION_SIZE`, `GENERATIONS`, `CROSSOVERS`, `MUTATORS` and `COMBINATIONS` at the top of the example change the setup.
+It makes the full comparison, prints the tables and writes the map to `sensor_coverage.png` and the diagram to `sensor_coverage_cd.png` in the current directory.
+It needs the `examples` extra and takes about eight minutes on 12 cores; with `--quick` it makes the runs of this page.
+`PROBLEMS`, `MAIN_PROBLEM`, `SEEDS`, `CD_SEEDS`, `POPULATION_SIZE`, `GENERATIONS`, `CROSSOVERS`, `MUTATORS` and `COMBINATIONS` at the top of the example change the setup.
