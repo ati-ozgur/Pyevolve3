@@ -38,6 +38,69 @@ def _group_of(block, groups):
     return first, count
 
 
+def _min_cost_assignment(costs):
+    """Return for every row of a square cost matrix its column, so that the sum of the costs is minimal.
+
+    The Hungarian method with shortest augmenting paths, cubic in the number of rows.
+    Row and column 0 of the internal lists are a sentinel.
+    """
+    size = len(costs)
+    row_potential, column_potential = [0.0] * (size + 1), [0.0] * (size + 1)
+    row_of = [0] * (size + 1)  # the row assigned to every column
+    for row in range(1, size + 1):
+        row_of[0] = row
+        column = 0
+        slack = [math.inf] * (size + 1)
+        previous = [0] * (size + 1)
+        free = list(range(1, size + 1))
+        visited = [0]
+        while row_of[column] != 0:
+            current = row_of[column]
+            current_costs, potential = costs[current - 1], row_potential[current]
+            for other in free:
+                reduced = current_costs[other - 1] - potential - column_potential[other]
+                if reduced < slack[other]:
+                    slack[other] = reduced
+                    previous[other] = column
+            column = min(free, key=slack.__getitem__)
+            delta = slack[column]
+            for other in visited:
+                row_potential[row_of[other]] += delta
+                column_potential[other] -= delta
+            for other in free:
+                slack[other] -= delta
+            free.remove(column)
+            visited.append(column)
+        while column != 0:
+            row_of[column] = row_of[previous[column]]
+            column = previous[column]
+
+    column_of = [0] * size
+    for column in range(1, size + 1):
+        column_of[row_of[column] - 1] = column - 1
+    return column_of
+
+
+def _matched_genes(mom, dad, block_size):
+    """Return dad's genes with the blocks of every group rearranged to be as close as possible to mom's blocks.
+
+    The sum of the Euclidean distances between mom's and dad's blocks with the same index is minimal.
+    Without *block_groups*, all blocks are one group.
+    """
+    mom_blocks, dad_blocks = ([tuple(parent[i:i + block_size]) for i in range(0, len(parent), block_size)]
+                              for parent in (mom, dad))
+    groups = _block_groups(mom, len(mom_blocks)) or [len(mom_blocks)]
+    genes = []
+    first = 0
+    for count in groups:
+        candidates = dad_blocks[first:first + count]
+        costs = [[math.dist(block, candidate) for candidate in candidates] for block in mom_blocks[first:first + count]]
+        for column in _min_cost_assignment(costs):
+            genes.extend(candidates[column])
+        first += count
+    return genes
+
+
 def _gene_values(name, value, block_size):
     """Return a parameter as a list with one value per gene of a block; a single number counts for every gene."""
     if not isinstance(value, (list, tuple)):

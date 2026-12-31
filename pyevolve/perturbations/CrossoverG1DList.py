@@ -2,7 +2,7 @@ from random import randint as rand_randint
 from random import random as rand_random
 import math
 from .. import Util
-from ._blocks import _block_size
+from ._blocks import _block_size, _matched_genes
 
 
 # 1D List
@@ -137,6 +137,46 @@ def G1DListCrossoverUniformBlock(genome, **args):
                 brother[block] = gMom[block]
 
     return (sister, brother)
+
+
+def G1DListCrossoverMatchedBlock(genome, **args):
+    """ A G1DList crossover that matches the interchangeable blocks of the parents before another crossover
+
+    A block is a group of *block_size* neighbouring genes that describe one object, e.g. `x1, y1, x2, y2, ...` with *block_size* 2.
+    If objects of one kind are interchangeable, their order in the genome has no meaning: object 5 of mom and object 5 of dad can be in opposite corners of a map, although dad has another object right next to mom's.
+
+    This crossover first rearranges a copy of dad: the blocks change places so that the sum of the Euclidean distances to mom's blocks with the same index is minimal.
+    That is still the same solution.
+    Then it calls the crossover *matched_crossover* with mom and the rearranged dad.
+    The matching is exact (Hungarian method, cubic in the number of blocks of a kind) and draws no random numbers.
+    The parents are not changed.
+
+    The method is the normalization "MINDIST" of Yoon and Kim (2013), [doi 10.1109/TCYB.2013.2250955](https://doi.org/10.1109/TCYB.2013.2250955), who used it with BLX-0.5 to place sensors.
+
+    Genome parameters, all optional:
+
+    - *block_size*: number of genes in a block (default `Consts.CDefG1DListBlockSize`, 1)
+    - *block_groups*: number of blocks of each kind, in genome order, e.g. `[75, 100]`; only blocks of one kind change places (default: all blocks are of one kind)
+    - *matched_crossover*: the crossover function to call after the matching (default `G1DListCrossoverUniformBlock`)
+
+    It raises `ValueError` if *block_size* does not divide the genome length or *block_groups* does not add up to the number of blocks.
+
+    ::: {.callout-warning}
+    Do not use it if the order of the blocks matters in your problem.
+    All genes of a block count in the distance, so they should have similar scales.
+    :::
+
+    ::: {.callout-note title="Added in version 0.10"}
+    The *G1DListCrossoverMatchedBlock* crossover.
+    :::
+    """  # noqa: E501
+    gMom = args["mom"]
+    gDad = args["dad"]
+    crossover = gMom.getParam("matched_crossover", G1DListCrossoverUniformBlock)
+
+    matched_dad = gDad.clone()
+    matched_dad[:] = _matched_genes(gMom, gDad, _block_size(gMom))
+    return crossover(genome, **{**args, "dad": matched_dad})
 
 
 def G1DListCrossoverRealSBX(genome, **args):  # noqa: C901, PLR0912

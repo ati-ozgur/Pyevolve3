@@ -59,8 +59,9 @@ class CrossoverParentsUnchangedTestCase(unittest.TestCase):
         self.assertIn("G1DListCrossoverRealSBX", names)
         self.assertIn("G1DListCrossoverRealArithmetic", names)
         self.assertIn("G1DListCrossoverUniformBlock", names)
+        self.assertIn("G1DListCrossoverMatchedBlock", names)
         self.assertIn("G2DListCrossoverSingleHPoint", names)
-        self.assertEqual(len(names), 15)
+        self.assertEqual(len(names), 16)
 
     def test_parents_unchanged(self):
         for module, prefix, make, attribute in CASES:

@@ -1,15 +1,21 @@
 """The block operators of `G1DList`: a block of `block_size` neighbouring genes is one unit."""
+import itertools
 import random
 import unittest
 from unittest.mock import patch
 
-from pyevolve.perturbations.CrossoverG1DList import G1DListCrossoverUniform, G1DListCrossoverUniformBlock
+from pyevolve.perturbations.CrossoverG1DList import (
+    G1DListCrossoverMatchedBlock,
+    G1DListCrossoverRealArithmetic,
+    G1DListCrossoverUniform,
+    G1DListCrossoverUniformBlock,
+)
 from pyevolve.perturbations.MutatorG1DList import (
     G1DListMutatorRealGaussianBlock,
     G1DListMutatorRealRangeBlock,
     G1DListMutatorSwapBlock,
 )
-from pyevolve.perturbations._blocks import _reflect
+from pyevolve.perturbations._blocks import _matched_genes, _min_cost_assignment, _reflect
 from pyevolve.representations.G1DList import G1DList
 
 
@@ -260,6 +266,90 @@ class G1DListMutatorSwapBlockTestCase(unittest.TestCase):
             with self.subTest(wrong=wrong):
                 with self.assertRaises(ValueError):
                     G1DListMutatorSwapBlock(_genome(range(6), **{"block_size": 2, **wrong}), pmut=0.5)
+
+
+class MinCostAssignmentTestCase(unittest.TestCase):
+    def test_equals_the_best_of_all_permutations(self):
+        rng = random.Random(1)
+        for size in range(7):
+            for draw in (rng.random, lambda: rng.randint(0, 3)):  # the integers give many ties
+                for _ in range(15):
+                    costs = [[draw() for _ in range(size)] for _ in range(size)]
+                    columns = _min_cost_assignment(costs)
+                    self.assertEqual(sorted(columns), list(range(size)))
+                    best = min(sum(costs[row][column] for row, column in enumerate(permutation))
+                               for permutation in itertools.permutations(range(size)))
+                    self.assertAlmostEqual(sum(costs[row][column] for row, column in enumerate(columns)), best)
+
+    def test_finds_a_hidden_permutation(self):
+        rng = random.Random(2)
+        hidden = list(range(100))
+        rng.shuffle(hidden)
+        costs = [[0.0 if column == hidden[row] else rng.uniform(0.1, 1) for column in range(100)] for row in range(100)]
+        self.assertEqual(_min_cost_assignment(costs), hidden)
+
+
+class G1DListCrossoverMatchedBlockTestCase(unittest.TestCase):
+    def setUp(self):
+        rng = random.Random(3)
+        self.places = [(rng.random(), rng.random()) for _ in range(10)]
+        self.params = {"block_size": 2, "block_groups": [4, 6]}
+        self.mom = self._parent(self.places)
+
+    def _parent(self, blocks):
+        return _genome([gene for block in blocks for gene in block], **self.params)
+
+    def test_the_same_solution_in_another_order_gives_children_equal_to_mom(self):
+        small, large = self.places[:4], self.places[4:]
+        random.Random(4).shuffle(small)
+        random.Random(5).shuffle(large)
+        dad = self._parent(small + large)
+        self.assertNotEqual(dad.genomeList, self.mom.genomeList)
+        for crossover in (None, G1DListCrossoverRealArithmetic):
+            with self.subTest(crossover=crossover):
+                if crossover is not None:
+                    self.mom.setParams(matched_crossover=crossover)
+                for child in G1DListCrossoverMatchedBlock(None, mom=self.mom, dad=dad, count=2):
+                    for gene, expected in zip(child.genomeList, self.mom.genomeList):
+                        self.assertAlmostEqual(gene, expected)
+
+    def test_blocks_stay_in_their_group(self):
+        # dad has the same places, but those of the first group are now in the second: no block may cross
+        dad = self._parent(self.places[6:] + self.places[:6])
+        genes = _matched_genes(self.mom, dad, 2)
+        blocks = list(zip(genes[0::2], genes[1::2]))
+        self.assertCountEqual(blocks[:4], self.places[6:])
+        self.assertCountEqual(blocks[4:], self.places[:6])
+
+    def test_without_groups_all_blocks_are_interchangeable(self):
+        self.params = {"block_size": 2}
+        mom, dad = self._parent(self.places), self._parent(self.places[::-1])
+        self.assertEqual(_matched_genes(mom, dad, 2), mom.genomeList)
+
+    def test_calls_the_crossover_with_the_matched_dad(self):
+        rng = random.Random(6)
+        dad = self._parent([(rng.random(), rng.random()) for _ in range(10)])
+        dad_genes = list(dad.genomeList)
+        matched = self._parent([])
+        matched.genomeList = _matched_genes(self.mom, dad, 2)
+        for count in (1, 2):
+            with self.subTest(count=count):
+                random.seed(7)
+                expected = G1DListCrossoverUniformBlock(None, mom=self.mom, dad=matched, count=count)
+                state = random.getstate()
+                random.seed(7)
+                children = G1DListCrossoverMatchedBlock(None, mom=self.mom, dad=dad, count=count)
+                self.assertEqual(random.getstate(), state)  # the matching draws no random numbers
+                self.assertEqual([child and child.genomeList for child in children],
+                                 [child and child.genomeList for child in expected])
+                self.assertEqual(dad.genomeList, dad_genes)
+
+    def test_wrong_parameters(self):
+        for wrong in ({"block_size": 3}, {"block_groups": [4, 5]}):
+            with self.subTest(wrong=wrong):
+                self.mom.setParams(**{**self.params, **wrong})
+                with self.assertRaises(ValueError):
+                    G1DListCrossoverMatchedBlock(None, mom=self.mom, dad=self._parent(self.places), count=2)
 
 
 if __name__ == "__main__":
