@@ -31,6 +31,10 @@ class ProblemToScoreTestCase(unittest.TestCase):
         self.assertEqual(queens.solved_or_not(one_attack), 0)
         self.assertEqual(queens.peaceful_pairs(one_attack), 28 - queens.attacks(one_attack))
 
+    def test_the_boards_of_the_picture(self):
+        for board, left, score in ((queens.ONE_ATTACK, 1, 27), (queens.TEN_ATTACKS, 10, 18)):
+            self.assertEqual((queens.attacks(board), queens.peaceful_pairs(board)), (left, score))
+
     def test_there_are_92_solutions(self):
         self.assertEqual(sum(queens.solved_or_not(rows) for rows in permutations(range(8))), 92)
 

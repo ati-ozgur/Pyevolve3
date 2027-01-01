@@ -10,6 +10,18 @@ Gene 1 is the queen in column 1, so there is always exactly one queen in every c
 
 **The idea.**
 The problem says what a *solution* is, but the GA needs a score for every board, also for the bad ones.
+One way is to look at two queens at a time.
+Two queens attack each other if they are in the same row, in the same column or on the same diagonal.
+Such a pair gets 0 points, and every other pair gets 1 point.
+
+![Two queens that attack each other, two queens that do not, and two full boards; every red line is an attack](/imgs/ex05_1_pairs_of_queens.png)
+
+Eight queens make 8 x 7 / 2 = 28 pairs, so the score of a full board is 28 minus the number of attacks.
+The third board has one attack (red line), so its score is 28 - 1 = 27.
+The fourth board has 10 attacks (count the red lines), so its score is 28 - 10 = 18.
+A solution has no attacks and the score 28.
+Queens also count as attacking each other when a third queen stands between them.
+
 We run the same GA with two scores:
 
 | Score | A board without attacks | A board with 1 attack | A board with 10 attacks |
