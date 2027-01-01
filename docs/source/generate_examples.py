@@ -86,6 +86,8 @@ GROUPS = {
         "ex11_4_ackley": "11.4: Ackley function",
         "ex11_5_schaffer": "11.5: Schaffer F6 function",
         "ex11_6_putnam_b1": "11.6: Putnam B1 problem",
+        "ex11_7_relatives": "11.7: The relatives of the GA",
+        "ex11_solutions": "Solutions of chapter 11",
     }),
     "12_constraints": ("12. Constraints", {
         "ex12_1_n_queens": "12.1: N queens",

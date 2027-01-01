@@ -179,6 +179,7 @@ Makaleler, GA ve benzeri yöntemlerin gerçek problemleri çözdüğünü göste
 ### Ödev
 
 Fonksiyon en iyileme: [küre fonksiyonundan](examples/11_functions/ex11_1_sphere.md) [Schaffer F6 fonksiyonuna](examples/11_functions/ex11_5_schaffer.md).
+Sonra [GA'nın akrabaları](examples/11_functions/ex11_7_relatives.md): evrim stratejisi, diferansiyel evrim ve parçacık sürüsü; [alıştırmaların çözümleri](examples/11_functions/ex11_solutions.md).
 
 ## Kaynakça
 

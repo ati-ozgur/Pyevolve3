@@ -3,7 +3,21 @@ title: "11.3: Rastrigin function"
 order: 3
 ---
 
-This example minimizes the deceptive function Rastrigin with 20 variables:
+The Rastrigin function: a large pit with many small pits in it.
+
+**One gene means:** one variable of the function, a real number between -5.2 and 5.3.
+
+**The problem.**
+The minimum is 0, and all variables are 0 there.
+But near every whole number there is a small pit, a local optimum: this is "many hills" of lesson 2.1, with 20 genes.
+
+**What to look for.**
+
+- The best score of this run is 1.98, and the run never reaches 0.
+- Look at the genes: 19 of them are near 0, and one is at -0.972.
+  It sits in the pit next to the right one, and this costs about 1.
+  A small step makes it worse, so only a large step can help.
+- The GA stops early if the score is 0.00 (`RawScoreCriteria`, with `bestrawscore` and `rounddecimal`), which does not happen here.
 
 Filename: `examples/pyevolve_ex11_3_rastrigin.py`
 

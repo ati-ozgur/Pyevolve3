@@ -1,16 +1,17 @@
-"""Minimize the Schaffer F6 function with a real-valued genetic algorithm.
+"""The Schaffer F6 function: rings around the best point.
 
-The Schaffer F6 function is a deceptive function, considered a GA-hard function to optimize:
+**One gene means:** x or y, a real number between -100 and 100.
 
-The two-dimensional genome is initialized with real values and evolved using Gaussian mutation and roulette-wheel selection.
+**The problem.**
+The minimum is 0 at x = 0 and y = 0.
+Around it are rings like waves in water, and every ring is a local optimum.
+The ring next to the best point is nearly as good as the point itself (0.0097), so it is a trap.
 
-Run this example with ``python examples/pyevolve_ex11_5_schaffer.py``.
+**What to look for.**
 
-Public functions:
-    schafferF6(genome): Evaluate the Schaffer F6 objective for a genome.
-    run_main(): Configure and run the genetic algorithm.
-"""  # noqa: E501
-
+- There are only two genes, and still it takes 3,146 generations.
+- The GA uses roulette wheel selection (lesson 6.1), and it stops when the score is 0.0000.
+"""
 from pyevolve.representations.G1DList import G1DList
 from pyevolve.initializations.InitializationG1DList import G1DListInitializatorReal
 from pyevolve.perturbations.MutatorG1DList import G1DListMutatorRealGaussian
@@ -44,7 +45,7 @@ def run_main():
     genome.evaluator.set(schafferF6)
 
     # Genetic Algorithm Instance
-    ga = GSimpleGA.GSimpleGA(genome)
+    ga = GSimpleGA.GSimpleGA(genome, seed=1)
     ga.selector.set(Selectors.GRouletteWheel)
 
     ga.setMinimax(Consts.minimaxType["minimize"])
@@ -53,13 +54,11 @@ def run_main():
     ga.setPopulationSize(100)
     ga.terminationCriteria.set(GSimpleGA.RawScoreCriteria)
 
-    # Do the evolution, with stats dump frequency of 10 generations
     ga.evolve(freq_stats=250)
 
     # Best individual
     best = ga.bestIndividual()
-    print(best)
-    print("Best individual score: %.2f" % best.getRawScore())
+    print("best score: %.4f at" % best.score, [round(gene, 3) for gene in best])
 
 
 if __name__ == "__main__":

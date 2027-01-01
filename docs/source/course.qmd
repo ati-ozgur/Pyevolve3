@@ -179,6 +179,7 @@ The articles show that GAs and their relatives solve real problems.
 ### Homework
 
 Function optimization, from the [sphere](examples/11_functions/ex11_1_sphere.md) to [Schaffer F6](examples/11_functions/ex11_5_schaffer.md).
+Then [the relatives of the GA](examples/11_functions/ex11_7_relatives.md): evolution strategy, differential evolution and particle swarm, with the [solutions of the exercises](examples/11_functions/ex11_solutions.md).
 
 ## References
 

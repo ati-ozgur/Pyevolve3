@@ -78,7 +78,7 @@ Chapter 1, "What can a GA solve?" (decision 1.10), is one docs page with the pro
 | 8. Mutation | `ex08_1_step_size`, `ex08_2_mutation_rate`, `ex08_3_what_each_operator_does`, `ex_old_gauss_int` | the chapter is finished (section 2.4); delete `ex_old_gauss_int`, which 8.1 replaces |
 | 9. Population and stopping | `ex09_1_initial_population` to `ex09_6_why_a_ga_works` | none, the chapter is finished |
 | 10. Fair experiments | `ex10_1_fair_comparison` to `ex10_4_choosing_parameters` | none, the chapter is finished |
-| 11. Function optimization | `ex11_1_sphere`, `ex11_2_rosenbrock`, `ex11_3_rastrigin`, `ex11_4_ackley`, `ex11_5_schaffer`, `ex11_6_putnam_b1` | none |
+| 11. Function optimization | `ex11_1_sphere`, `ex11_2_rosenbrock`, `ex11_3_rastrigin`, `ex11_4_ackley`, `ex11_5_schaffer`, `ex11_6_putnam_b1`, `ex11_7_relatives` | none, the chapter is finished |
 | 12. Constraints | `ex12_1_n_queens` to `ex12_6_several_objectives` | none, the chapter is finished |
 | 13. Permutations and TSP | `ex13_1_why_tours_break` to `ex13_11_hybrid_ga` | none, the chapter is finished |
 | Applications | `ex_tsp_09` to `ex_tsp_15` (steel) | 3.20 |
@@ -343,6 +343,6 @@ Decided, compared with the usual topics of an introduction (Luke; Eiben and Smit
 - [x] **10.4 Simulated annealing** (`ex02_3_simulated_annealing`) as an alternative to a GA, week 2.
 - [x] **10.5 Baselines** (`ex10_1_fair_comparison`, `ex12_2_thief_in_the_warehouse`): greedy and exact solutions to compare the GA with, e.g. dynamic programming for the knapsack, weeks 10 and 12.
 - [x] **10.6 Theory** (`ex09_6_why_a_ga_works`), a short lesson without proofs: building blocks, the schema theorem with its criticism, "no free lunch".
-- [ ] **10.7 The relatives**, a short lesson: evolution strategies, differential evolution, particle swarm and ant colony.
+- [x] **10.7 The relatives** (`ex11_7_relatives`), a short lesson: evolution strategies, differential evolution, particle swarm and ant colony.
 
 Not chosen for now: lessons on niching, crowding and islands, and on generational against steady-state GA.

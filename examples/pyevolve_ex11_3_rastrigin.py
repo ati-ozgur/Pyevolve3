@@ -1,6 +1,19 @@
-"""
-This example minimizes the deceptive function Rastrigin with 20 variables:
-"""
+"""The Rastrigin function: a large pit with many small pits in it.
+
+**One gene means:** one variable of the function, a real number between -5.2 and 5.3.
+
+**The problem.**
+The minimum is 0, and all variables are 0 there.
+But near every whole number there is a small pit, a local optimum: this is "many hills" of lesson 2.1, with 20 genes.
+
+**What to look for.**
+
+- The best score of this run is 1.98, and the run never reaches 0.
+- Look at the genes: 19 of them are near 0, and one is at -0.972.
+  It sits in the pit next to the right one, and this costs about 1.
+  A small step makes it worse, so only a large step can help.
+- The GA stops early if the score is 0.00 (`RawScoreCriteria`, with `bestrawscore` and `rounddecimal`), which does not happen here.
+"""  # noqa: E501
 from pyevolve import GSimpleGA
 from pyevolve.representations import G1DList
 from pyevolve.initializations.InitializationG1DList import G1DListInitializatorReal
@@ -9,7 +22,7 @@ from pyevolve import Consts
 import math
 
 
-# This is the Rastrigin Function, a deception function
+# This is the Rastrigin function
 def rastrigin(genome):
     n = len(genome)
     total = 0
@@ -28,7 +41,7 @@ def run_main():
     genome.evaluator.set(rastrigin)
 
     # Genetic Algorithm Instance
-    ga = GSimpleGA.GSimpleGA(genome)
+    ga = GSimpleGA.GSimpleGA(genome, seed=1)
     ga.terminationCriteria.set(GSimpleGA.RawScoreCriteria)
     ga.setMinimax(Consts.minimaxType["minimize"])
     ga.setGenerations(3000)
@@ -39,7 +52,7 @@ def run_main():
     ga.evolve(freq_stats=50)
 
     best = ga.bestIndividual()
-    print(best)
+    print("best score: %.4f at" % best.score, [round(gene, 3) for gene in best])
 
 
 if __name__ == "__main__":

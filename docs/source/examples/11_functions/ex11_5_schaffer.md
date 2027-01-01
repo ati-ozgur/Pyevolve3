@@ -3,17 +3,19 @@ title: "11.5: Schaffer F6 function"
 order: 5
 ---
 
-Minimize the Schaffer F6 function with a real-valued genetic algorithm.
+The Schaffer F6 function: rings around the best point.
 
-The Schaffer F6 function is a deceptive function, considered a GA-hard function to optimize:
+**One gene means:** x or y, a real number between -100 and 100.
 
-The two-dimensional genome is initialized with real values and evolved using Gaussian mutation and roulette-wheel selection.
+**The problem.**
+The minimum is 0 at x = 0 and y = 0.
+Around it are rings like waves in water, and every ring is a local optimum.
+The ring next to the best point is nearly as good as the point itself (0.0097), so it is a trap.
 
-Run this example with ``python examples/pyevolve_ex11_5_schaffer.py``.
+**What to look for.**
 
-Public functions:
-    schafferF6(genome): Evaluate the Schaffer F6 objective for a genome.
-    run_main(): Configure and run the genetic algorithm.
+- There are only two genes, and still it takes 3,146 generations.
+- The GA uses roulette wheel selection (lesson 6.1), and it stops when the score is 0.0000.
 
 Filename: `examples/pyevolve_ex11_5_schaffer.py`
 

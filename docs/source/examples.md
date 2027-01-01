@@ -81,6 +81,8 @@ All the examples can be downloaded from the [download sec](intro.md#download_sec
 - [11.4: Ackley function](examples/11_functions/ex11_4_ackley.md)
 - [11.5: Schaffer F6 function](examples/11_functions/ex11_5_schaffer.md)
 - [11.6: Putnam B1 problem](examples/11_functions/ex11_6_putnam_b1.md)
+- [11.7: The relatives of the GA](examples/11_functions/ex11_7_relatives.md)
+- [Solutions of chapter 11](examples/11_functions/ex11_solutions.md)
 
 ## 12. Constraints
 

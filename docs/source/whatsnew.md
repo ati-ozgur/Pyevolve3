@@ -107,6 +107,9 @@ What's new on the release 0.10:
 > `pyevolve_ex02_1_four_landscapes.py` compares random search, hill climbing and restarts on four landscapes, before the first GA.
 > `pyevolve_ex02_2_one_setting.py` moves hill climbing step by step to random search, with the step size or the time until a restart.
 > `pyevolve_ex02_3_simulated_annealing.py` compares simulated annealing with hill climbing on berlin52.
+> `pyevolve_ex11_7_relatives.py` compares a GA with an evolution strategy, differential evolution and a particle swarm on four functions.
+> `pyevolve_ex11_6_putnam_b1.py` now allows only positive numbers, so it finds the right answer, 6; before, it stopped at once with a negative number.
+> The Ackley function of `pyevolve_ex11_4_ackley.py` is now right for any number of genes, not only for 5.
 > The old first example is now `pyevolve_ex_old_simple.py`, because it is nearly the same problem.
 > The lessons of chapter 3 now explain the idea and have exercises, with the solutions in `pyevolve_ex03_solutions.py`.
 
