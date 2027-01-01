@@ -51,7 +51,7 @@ import pyevolve_ex05_2_why_scaling as wheel
 from pyevolve import Consts, Scaling
 from pyevolve.perturbations.permutation import G1DListCrossoverOX, G1DListMutatorExchange
 from pyevolve.representations.G1DList import G1DList
-from pyevolve.selections.Selectors import GTournamentSelectorAlternative
+from pyevolve.selections.Selectors import SelectorTournament
 
 
 def best_random_board(seed, boards=queens.POPULATION * (queens.GENERATIONS + 1)):
@@ -107,7 +107,7 @@ def why_scaling():
             print("5.2, 1 %4d extra points, %-10s %.1f ones at the end" % (
                 extra, name, wheel.average_run(wheel.SCALINGS[name], extra=extra)[-1]))
     for extra in (0, 1000):
-        ones = wheel.average_run(None, extra=extra, selector=GTournamentSelectorAlternative)
+        ones = wheel.average_run(None, extra=extra, selector=SelectorTournament)
         print("5.2, 2 %4d extra points, tournament %.1f ones at the end" % (extra, ones[-1]))
     for multiplier in (1.2, 1.5, 2.0):
         with patch.object(Consts, "CDefScaleLinearMultiplier", multiplier):

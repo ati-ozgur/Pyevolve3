@@ -49,7 +49,7 @@ from pyevolve.planning.steel import (
 )
 from pyevolve.planning.tsp_helper import PERMUTATION_CROSSOVERS as LIBRARY_CROSSOVERS
 from pyevolve.representations import G1DList
-from pyevolve.selections.Selectors import GTournamentSelectorAlternative
+from pyevolve.selections.Selectors import SelectorTournament
 
 DATASETS = [
     "slab_data_csp_final_number_of_orders_80_piece_count_per_order_10",
@@ -65,7 +65,7 @@ WORKERS = None  # parallel processes: None = all CPU cores, 1 = run one after an
 SETUPS = {
     "sorted start": {"sorted_share": 0.2, "selector": None, "tournament_pool": None,  # None: the GA default
                      "crossover_rate": 0.5},
-    "random start": {"sorted_share": 0.0, "selector": GTournamentSelectorAlternative, "tournament_pool": 3,
+    "random start": {"sorted_share": 0.0, "selector": SelectorTournament, "tournament_pool": 3,
                      "crossover_rate": 0.9},
 }
 

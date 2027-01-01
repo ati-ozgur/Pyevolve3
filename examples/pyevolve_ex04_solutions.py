@@ -136,7 +136,7 @@ from pyevolve import Consts, GSimpleGA
 from pyevolve.perturbations.CrossoverBinary import G1DBinaryStringXUniform, G2DBinaryStringXSingleHPoint
 from pyevolve.perturbations.MutatorG1DList import G1DListMutatorIntegerGaussian, G1DListMutatorIntegerRange
 from pyevolve.representations.G1DBinaryString import G1DBinaryString
-from pyevolve.selections.Selectors import GTournamentSelectorAlternative
+from pyevolve.selections.Selectors import SelectorTournament
 
 SEEDS = range(1, 31)
 
@@ -263,7 +263,7 @@ def smiley_in_one_dimension(seed):
     ga.setPopulationSize(80)
     ga.setGenerations(300)
     ga.setMutationRate(0.005)
-    ga.selector.set(GTournamentSelectorAlternative)
+    ga.selector.set(SelectorTournament)
     ga.setSortType(Consts.sortType["raw"])
     ga.terminationCriteria.set(GSimpleGA.RawScoreCriteria)
     ga.evolve(freq_stats=0)

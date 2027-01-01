@@ -38,7 +38,7 @@ from pyevolve.planning.datasets import load_tsp_problem
 from pyevolve.planning.parallel import run_parallel
 from pyevolve.planning.tsp_helper import PERMUTATION_CROSSOVERS
 from pyevolve.representations.G1DList import G1DList
-from pyevolve.selections.Selectors import GTournamentSelectorAlternative
+from pyevolve.selections.Selectors import SelectorTournament
 
 # Optimal tour lengths published with TSPLIB (Reinelt 1991,
 # http://comopt.ifi.uni-heidelberg.de/software/TSPLIB95/STSP.html); pcb442 and gr666 are also checked
@@ -85,7 +85,7 @@ BUDGET_FIELDS = ("generations", "population_size", "crossover_rate", "mutation_r
 class Protocol:
     """What a benchmark runs: every crossover on every instance with every seed, with one GA budget.
 
-    The GA is ``GSimpleGA`` minimizing the TSPLIB tour length: random initial tours, tournament selection (``GTournamentSelectorAlternative``: the shortest of ``tournament_pool`` tours drawn uniformly), the crossover under test, exchange mutation (``G1DListMutatorExchange``, ``pmut`` per individual) and one elite.
+    The GA is ``GSimpleGA`` minimizing the TSPLIB tour length: random initial tours, tournament selection (``SelectorTournament``: the shortest of ``tournament_pool`` tours drawn uniformly), the crossover under test, exchange mutation (``G1DListMutatorExchange``, ``pmut`` per individual) and one elite.
 
     Not ``GRankBestSelector`` (the ``GSimpleGA`` default up to 0.7, then named ``GRankSelector``): it always returns the best tour, so both parents are the same tour and a permutation crossover mostly returns it unchanged.
     """  # noqa: E501
@@ -156,7 +156,7 @@ def run_one(instance, crossover, seed, generations, population_size,  # noqa: PL
     ga.setCrossoverRate(crossover_rate)
     ga.setMutationRate(mutation_rate)
     ga.setElitism(elitism)
-    ga.selector.set(GTournamentSelectorAlternative)
+    ga.selector.set(SelectorTournament)
     ga.setSortType(Consts.sortType["raw"])  # the tournament compares raw tour lengths
     ga.getPopulation().setParams(tournamentPool=tournament_pool)
 
@@ -184,7 +184,7 @@ def _write_protocol(results_directory, protocol):
         return
     record = {
         "budget": protocol.budget(),
-        "ga": "GSimpleGA: random initial tours, GTournamentSelectorAlternative on raw tour length, "
+        "ga": "GSimpleGA: random initial tours, SelectorTournament on raw tour length, "
               "swap mutation, elitism replacement %d" % (Consts.CDefGAElitismReplacement,),
         "scoring": "TSPLIB tour length; gap = 100 * (score - optimum) / optimum",
         "pyevolve": pyevolve_version,

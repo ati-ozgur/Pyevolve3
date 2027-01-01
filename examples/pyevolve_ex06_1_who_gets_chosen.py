@@ -33,7 +33,7 @@ The size of the tournament is the simplest way to set the pressure.
    Then count it.
 3. `GRankBestSelector` always chooses the best one.
    What does crossover do then?
-4. Pyevolve has a second tournament, `GTournamentSelector`.
+4. Pyevolve has a second tournament, `SelectorRouletteTournament`.
    Count its choices with a pool of 2: what is different?
 """
 from collections import Counter
@@ -41,7 +41,7 @@ from collections import Counter
 from pyevolve import Consts, GSimpleGA
 from pyevolve.representations.G1DList import G1DList
 from pyevolve.selections.SelectionRank import SelectorLinearRanking
-from pyevolve.selections.Selectors import GRouletteWheel, GTournamentSelectorAlternative
+from pyevolve.selections.Selectors import GRouletteWheel, SelectorTournament
 
 SCORES = [30, 9, 8, 7, 6, 5, 4, 3, 2, 1]
 DRAWS = 10000
@@ -94,9 +94,9 @@ def compare(scores=SCORES):
     return {
         "roulette": (count_choices(GRouletteWheel, scores), roulette_chances(scores)),
         "linear ranking": (count_choices(SelectorLinearRanking, scores), ranking_chances(scores)),
-        "tournament of 2": (count_choices(GTournamentSelectorAlternative, scores, tournamentPool=2),
+        "tournament of 2": (count_choices(SelectorTournament, scores, tournamentPool=2),
                             tournament_chances(scores, 2)),
-        "tournament of 5": (count_choices(GTournamentSelectorAlternative, scores, tournamentPool=5),
+        "tournament of 5": (count_choices(SelectorTournament, scores, tournamentPool=5),
                             tournament_chances(scores, 5)),
     }
 

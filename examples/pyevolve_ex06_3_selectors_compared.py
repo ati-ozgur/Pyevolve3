@@ -47,7 +47,7 @@ from pyevolve.perturbations.permutation import G1DListCrossoverOX, G1DListMutato
 from pyevolve.planning import load_tsp_problem, run_parallel
 from pyevolve.representations.G1DList import G1DList
 from pyevolve.selections.SelectionRank import SelectorLinearRanking
-from pyevolve.selections.Selectors import GRankBestSelector, GRouletteWheel, GTournamentSelectorAlternative
+from pyevolve.selections.Selectors import GRankBestSelector, GRouletteWheel, SelectorTournament
 
 OPTIMUM = 7542
 GENERATIONS = 500
@@ -55,10 +55,10 @@ SEEDS = range(1, 31)
 SELECTORS = {  # name: selector, its parameters; from weak to strong
     "roulette": (GRouletteWheel, {}),
     "linear ranking": (SelectorLinearRanking, {}),
-    "tournament of 2": (GTournamentSelectorAlternative, {"tournamentPool": 2}),
-    "tournament of 3": (GTournamentSelectorAlternative, {"tournamentPool": 3}),
-    "tournament of 5": (GTournamentSelectorAlternative, {"tournamentPool": 5}),
-    "tournament of 20": (GTournamentSelectorAlternative, {"tournamentPool": 20}),
+    "tournament of 2": (SelectorTournament, {"tournamentPool": 2}),
+    "tournament of 3": (SelectorTournament, {"tournamentPool": 3}),
+    "tournament of 5": (SelectorTournament, {"tournamentPool": 5}),
+    "tournament of 20": (SelectorTournament, {"tournamentPool": 20}),
     "always the best": (GRankBestSelector, {}),
 }
 PROBLEM = load_tsp_problem("berlin52")

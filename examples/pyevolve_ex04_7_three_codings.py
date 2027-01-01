@@ -50,7 +50,7 @@ from pyevolve.initializations.InitializationG1DList import G1DListInitializatorR
 from pyevolve.perturbations.MutatorG1DList import G1DListMutatorRealGaussian
 from pyevolve.representations.G1DBinaryString import G1DBinaryString
 from pyevolve.representations.G1DList import G1DList
-from pyevolve.selections.Selectors import GTournamentSelectorAlternative
+from pyevolve.selections.Selectors import SelectorTournament
 
 DIALS = 5
 BITS = 10  # per dial: 0 to 1023
@@ -125,7 +125,7 @@ def run(seed, make_genome, secret=SECRET):
     ga.setPopulationSize(50)
     ga.setGenerations(GENERATIONS)
     ga.setMutationRate(mutation_rate)
-    ga.selector.set(GTournamentSelectorAlternative)
+    ga.selector.set(SelectorTournament)
     ga.setSortType(Consts.sortType["raw"])
     errors = []
     ga.stepCallback.set(lambda engine: errors.append(engine.bestIndividual().score))

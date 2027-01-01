@@ -73,7 +73,7 @@
 
     #### `CDefTournamentPoolSize`
 
-    The default pool size for the Tournament Selector (`Selectors.GTournamentSelector`).
+    The default pool size for the tournament selectors (`Selectors.SelectorTournament` and `Selectors.SelectorRouletteTournament`).
 
     #### `CDefLinearRankingPressure`
 

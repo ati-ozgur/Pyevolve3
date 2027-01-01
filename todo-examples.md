@@ -324,6 +324,10 @@ The lessons are suggested from the titles and the owner's remarks, the articles 
       The owner does this check.
   - [ ] For each article: the version or commit that it used, and the operators, selectors and settings that it describes.
   - [ ] What is different now, and whether it changes the results: start with the entries "Changes results" and "backward incompatible" in `whatsnew.md`, e.g. the default selector (0.8) and the roulette wheel (0.8).
+  - [ ] Which tournament each article used: `SelectorTournament` is the one of the books, and `SelectorRouletteTournament` (until 0.9 `GTournamentSelector`) draws its pool with the roulette wheel.
+        `"TS"` in `pyevolve/planning/selector_helper.py` is the roulette version; decide whether to change it.
+  - [ ] `SelectorFitnessProportional` (`"FPS"` in the same file) uses the ranks and not the fitness: in books, fitness proportional selection is the roulette wheel.
+        Compare it with the paper that its docstring cites, then rename it.
   - [ ] How each article describes its mutation rate: `setMutationRate` is a chance per gene only while the rate times the number of genes is below 1 (docs page `mutation_rate.md`).
   - [ ] `Dalkilic2026Parameter` first, because the hybrid selection code contains the selector of 4.3.
   - [ ] Correct the code where it is wrong, and explain the differences to each article in the docs, e.g. on the page `publications.qmd`.

@@ -38,13 +38,13 @@ from pyevolve.planning import run_parallel
 from pyevolve.planning.benchmark import TSPLIB_OPTIMA, tour_cost, tsplib_distances
 from pyevolve.representations.G1DList import G1DList
 from pyevolve.selections.SelectionRank import SelectorLinearRanking
-from pyevolve.selections.Selectors import GTournamentSelectorAlternative
+from pyevolve.selections.Selectors import SelectorTournament
 
 PROBLEM = "berlin52"
 SEED = 1
 GENERATIONS = 1200  # the upper limit of every run
 POPULATION_SIZE = 100
-SELECTORS = {"ranking": SelectorLinearRanking, "tournament": GTournamentSelectorAlternative}
+SELECTORS = {"ranking": SelectorLinearRanking, "tournament": SelectorTournament}
 # Stop after this many generations without a shorter tour; as many as the limit: never stop early, the reference
 PATIENCES = (50, 100, 200, 300, GENERATIONS)
 

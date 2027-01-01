@@ -55,7 +55,7 @@ from pyevolve.initializations.InitializationG1DList import G1DListInitializatorR
 from pyevolve.perturbations import CrossoverG1DList, MutatorG1DList
 from pyevolve.planning.parallel import run_parallel
 from pyevolve.representations.G1DList import G1DList
-from pyevolve.selections.Selectors import GTournamentSelector
+from pyevolve.selections.Selectors import SelectorRouletteTournament
 from pyevolve.statistical_tests import format_pvalue, holm, mann_whitney_u
 
 MAP_SIZE = 100
@@ -284,7 +284,7 @@ def place_sensors(crossover=BLOCK_CROSSOVER, mutator=BLOCK_MUTATOR, greedy_start
             start.append(ga_engine.bestIndividual().getRawScore())
 
     ga = GSimpleGA.GSimpleGA(genome, seed=seed)
-    ga.selector.set(GTournamentSelector)
+    ga.selector.set(SelectorRouletteTournament)
     ga.stepCallback.set(remember_start)
     ga.setPopulationSize(POPULATION_SIZE)
     ga.setGenerations(generations)

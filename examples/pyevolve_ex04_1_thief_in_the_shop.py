@@ -31,7 +31,7 @@ from itertools import product
 
 from pyevolve import Consts, GSimpleGA
 from pyevolve.representations.G1DBinaryString import G1DBinaryString
-from pyevolve.selections.Selectors import GTournamentSelectorAlternative
+from pyevolve.selections.Selectors import SelectorTournament
 
 LIMIT = 20  # kg
 ITEMS = [  # name, weight in kg, value in euros
@@ -85,7 +85,7 @@ def run(seed, evaluator=score):
     ga.setPopulationSize(40)
     ga.setGenerations(50)
     ga.setMutationRate(0.05)
-    ga.selector.set(GTournamentSelectorAlternative)
+    ga.selector.set(SelectorTournament)
     ga.setSortType(Consts.sortType["raw"])
     ga.evolve(freq_stats=0)
     return ga.bestIndividual()

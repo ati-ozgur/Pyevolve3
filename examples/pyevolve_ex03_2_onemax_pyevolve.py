@@ -6,7 +6,7 @@ Every function of lesson 3.1 has its place in the library, and every number its 
 | By hand | Pyevolve |
 |---|---|
 | the list of bits | `G1DBinaryString(50)` |
-| `select` | `ga.selector.set(GTournamentSelectorAlternative)`, `tournamentPool` |
+| `select` | `ga.selector.set(SelectorTournament)`, `tournamentPool` |
 | `crossover`, `CROSSOVER_RATE` | `genome.crossover.set(G1DBinaryStringXSinglePoint)`, `ga.setCrossoverRate` |
 | `mutate`, `MUTATION_RATE` | `genome.mutator.set(G1DBinaryStringMutatorFlip)`, `ga.setMutationRate` |
 | elitism | on by default, for one individual |
@@ -34,7 +34,7 @@ from pyevolve import Consts, GSimpleGA
 from pyevolve.perturbations.CrossoverBinary import G1DBinaryStringXSinglePoint
 from pyevolve.perturbations.MutatorBinary import G1DBinaryStringMutatorFlip
 from pyevolve.representations.G1DBinaryString import G1DBinaryString
-from pyevolve.selections.Selectors import GTournamentSelectorAlternative
+from pyevolve.selections.Selectors import SelectorTournament
 
 SEEDS = range(1, 31)
 
@@ -56,7 +56,7 @@ def make_ga(seed):
     ga.setGenerations(by_hand.MAX_GENERATIONS)
     ga.setCrossoverRate(by_hand.CROSSOVER_RATE)
     ga.setMutationRate(by_hand.MUTATION_RATE)
-    ga.selector.set(GTournamentSelectorAlternative)
+    ga.selector.set(SelectorTournament)
     ga.getPopulation().setParams(tournamentPool=by_hand.TOURNAMENT_SIZE)
     ga.setSortType(Consts.sortType["raw"])  # the tournament compares the raw scores, without scaling
     ga.terminationCriteria.set(GSimpleGA.RawScoreCriteria)  # stop at bestrawscore

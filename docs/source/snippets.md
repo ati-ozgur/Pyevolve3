@@ -48,11 +48,11 @@ Here are some snippets to help you.
 >
 > > ```pycon
 > > >>> ga = GSimpleGA.GSimpleGA(genome)
-> > >>> ga.selector.set(Selectors.GTournamentSelector)
+> > >>> ga.selector.set(Selectors.SelectorTournament)
 > > ```
 >
 > In this example, we change the selection method to the
-> `Selectors.GTournamentSelector`, the Tournament Selector.
+> `Selectors.SelectorTournament`, the Tournament Selector.
 
 ## Repeating an evolution with a specific seed
 

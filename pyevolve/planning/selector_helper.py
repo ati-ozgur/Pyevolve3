@@ -26,7 +26,7 @@ from pyevolve.selections.SelectionRank import (
     SelectorNewTournament,
     SelectorSplitRanking,
 )
-from pyevolve.selections.Selectors import GTournamentSelector
+from pyevolve.selections.Selectors import SelectorRouletteTournament
 
 
 dict_selector_operators = {
@@ -36,7 +36,7 @@ dict_selector_operators = {
     "EEBS": SelectorExplorationExploitationBalance,
     "SRS": SelectorSplitRanking,
     "NTS": SelectorNewTournament,
-    "TS": GTournamentSelector,
+    "TS": SelectorRouletteTournament,
 }
 
 

@@ -22,6 +22,16 @@ What's new on the release 0.10:
 > The steel examples (`pyevolve_ex_tsp_09` to `pyevolve_ex_tsp_15`) keep their names, genetic programming is `pyevolve_ex_gp_*`, and the examples that new lessons will replace are `pyevolve_ex_old_*`.
 > Older entries of this page use the old names and numbers: example 16 is now `pyevolve_ex10_3_crossover_benchmark.py`.
 
+**Backward incompatible: the two tournament selectors have new names**
+
+> | Old name | New name | The pool is drawn |
+> |---|---|---|
+> | `GTournamentSelectorAlternative` | `SelectorTournament` | at random: the tournament selection of the books |
+> | `GTournamentSelector` | `SelectorRouletteTournament` | with the roulette wheel, so good individuals have an advantage twice |
+>
+> Only the names changed: the results are the same.
+> The old names raise an error that says the new name.
+
 **New mutation settings: `setGeneMutationRate` and `setGenomeMutationCount`**
 
 > `GSimpleGA.setGeneMutationRate(rate)` mutates every gene with this probability, as in most books, and `GSimpleGA.setGenomeMutationCount(count)` gives every child the same number of mutations.

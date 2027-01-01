@@ -145,14 +145,14 @@ def test_roulette_wheel_scores_of_both_signs_minimize():
 
 def test_tournament_with_negative_scores_prefers_the_best():
     population = _population([-1, -2, -3, -4])
-    picks = _picks(Selectors.GTournamentSelector, population)
+    picks = _picks(Selectors.SelectorRouletteTournament, population)
     assert picks[-1.0] > picks[-2.0] > picks[-3.0] > picks[-4.0]
 
 
-# GTournamentSelector (pool drawn with the roulette wheel) and GTournamentSelectorAlternative (drawn uniformly)
+# SelectorRouletteTournament (pool drawn with the roulette wheel) and SelectorTournament (drawn uniformly)
 
 
-TOURNAMENTS = [Selectors.GTournamentSelector, Selectors.GTournamentSelectorAlternative]
+TOURNAMENTS = [Selectors.SelectorRouletteTournament, Selectors.SelectorTournament]
 
 
 @pytest.mark.parametrize("selector", TOURNAMENTS, ids=lambda selector: selector.__name__)
@@ -165,19 +165,19 @@ def test_tournament_with_a_large_pool_picks_the_best(selector, minimax, sort_typ
     assert set(_picks(selector, population, draws=50, popID=minimax + sort_type)) == {best}
 
 
-def test_alternative_tournament_with_a_pool_of_one_is_uniform():
+def test_tournament_with_a_pool_of_one_is_uniform():
     population = _population([1, 2, 3, 4])
     population.setParams(tournamentPool=1)
-    _assert_frequencies(_picks(Selectors.GTournamentSelectorAlternative, population),
+    _assert_frequencies(_picks(Selectors.SelectorTournament, population),
                         {score: 0.25 for score in (1, 2, 3, 4)})
 
 
 @pytest.mark.parametrize("minimax", ["maximize", "minimize"])
-def test_alternative_tournament_of_two(minimax):
+def test_tournament_of_two(minimax):
     # the default pool of 2: the k-th best of 4 wins with probability ((4 - k + 1) ** 2 - (4 - k) ** 2) / 16
     population = _population([1, 2, 3, 4], minimax=minimax)
     ranked = [4.0, 3.0, 2.0, 1.0] if minimax == "maximize" else [1.0, 2.0, 3.0, 4.0]
-    _assert_frequencies(_picks(Selectors.GTournamentSelectorAlternative, population),
+    _assert_frequencies(_picks(Selectors.SelectorTournament, population),
                         dict(zip(ranked, [7 / 16, 5 / 16, 3 / 16, 1 / 16])))
 
 
@@ -185,5 +185,15 @@ def test_tournament_of_two_with_the_roulette_wheel():
     # pool members drawn with probability score / 10; the better of two wins
     population = _population([1, 2, 3, 4])
     below = {1: 0.0, 2: 0.1, 3: 0.3, 4: 0.6}
-    _assert_frequencies(_picks(Selectors.GTournamentSelector, population),
+    _assert_frequencies(_picks(Selectors.SelectorRouletteTournament, population),
                         {score: (below[score] + score / 10) ** 2 - below[score] ** 2 for score in (1, 2, 3, 4)})
+
+
+def test_old_names_say_the_new_name():
+    for old, new in (("GTournamentSelector", "SelectorRouletteTournament"),
+                     ("GTournamentSelectorAlternative", "SelectorTournament")):
+        with pytest.raises(ImportError, match=f"{old} was renamed in version 0.10 to {new}"):
+            getattr(Selectors, old)
+        with pytest.raises(ImportError, match=new):
+            exec(f"from pyevolve.selections.Selectors import {old}")
+    assert not hasattr(Selectors, "NoSuchSelector")

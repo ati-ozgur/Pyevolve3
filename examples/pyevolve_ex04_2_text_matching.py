@@ -30,7 +30,7 @@ from pyevolve import Consts, GSimpleGA
 from pyevolve.initializations.InitializationG1DList import G1DListInitializatorInteger
 from pyevolve.perturbations.MutatorG1DList import G1DListMutatorIntegerGaussian
 from pyevolve.representations.G1DList import G1DList
-from pyevolve.selections.Selectors import GTournamentSelectorAlternative
+from pyevolve.selections.Selectors import SelectorTournament
 
 SENTENCE = "Just living is not enough, said the butterfly"
 TARGET = [ord(letter) for letter in SENTENCE]
@@ -67,7 +67,7 @@ def run(seed, evaluator=distance, mutator=G1DListMutatorIntegerGaussian, callbac
     ga.setPopulationSize(80)
     ga.setGenerations(1000)
     ga.setMutationRate(0.02)
-    ga.selector.set(GTournamentSelectorAlternative)
+    ga.selector.set(SelectorTournament)
     ga.setSortType(Consts.sortType["raw"])
     ga.terminationCriteria.set(GSimpleGA.RawScoreCriteria)
     if callback:

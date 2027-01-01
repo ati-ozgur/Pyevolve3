@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from pyevolve.selections.Selectors import GRankBestSelector, GTournamentSelector
+from pyevolve.selections.Selectors import GRankBestSelector, SelectorRouletteTournament
 
 EXAMPLES = str(Path(__file__).resolve().parents[1] / "examples")
 with patch.object(sys, "path", [EXAMPLES] + sys.path):
@@ -35,7 +35,7 @@ class WhoGetsChosenTestCase(unittest.TestCase):
 
     def test_the_selectors_of_the_solutions(self):
         self.assertEqual(choice.count_choices(GRankBestSelector, draws=100)[0], 100)
-        self.assertGreater(choice.count_choices(GTournamentSelector, tournamentPool=2)[0], 60)
+        self.assertGreater(choice.count_choices(SelectorRouletteTournament, tournamentPool=2)[0], 60)
 
 
 class TakeoverTimeTestCase(unittest.TestCase):

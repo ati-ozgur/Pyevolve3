@@ -16,9 +16,9 @@ Crossover of two equal parents gives the same child again, so only mutation can 
 This is hill climbing with a population, and lesson 6.3 shows how it does.
 
 **6.1, exercise 4: the other tournament.**
-`GTournamentSelector` fills its pool with the roulette wheel, so good individuals have an advantage twice.
+`SelectorRouletteTournament` fills its pool with the roulette wheel, so good individuals have an advantage twice.
 With a pool of 2, the best one is chosen 63.6% of the time instead of 19.0%.
-Books mean the other one, `GTournamentSelectorAlternative`, which fills the pool at random.
+Books mean the other one, `SelectorTournament`, which fills the pool at random.
 Write in your article which one you used.
 
 **6.2, exercise 1: the estimate.**
@@ -61,7 +61,7 @@ import pyevolve_ex06_2_takeover_time as takeover
 import pyevolve_ex06_3_selectors_compared as berlin
 
 from pyevolve.planning import run_parallel
-from pyevolve.selections.Selectors import GRankBestSelector, GTournamentSelector, GTournamentSelectorAlternative
+from pyevolve.selections.Selectors import GRankBestSelector, SelectorRouletteTournament, SelectorTournament
 
 
 def who_gets_chosen():
@@ -70,13 +70,13 @@ def who_gets_chosen():
         print("6.1, 1 best score %6.1f: %s" % (best, ", ".join(
             "%s %.1f%%" % (name, counted[0]) for name, (counted, _) in results.items())))
     computed = choice.tournament_chances(choice.SCORES, 3)
-    counted = choice.count_choices(GTournamentSelectorAlternative, tournamentPool=3)
+    counted = choice.count_choices(SelectorTournament, tournamentPool=3)
     print("6.1, 2 tournament of 3, best one: computed %.1f%%, counted %.1f%%; worst one: computed %.1f%%" % (
         computed[0], counted[0], computed[-1]))
     print("6.1, 3 always the best: %.0f%%" % choice.count_choices(GRankBestSelector)[0])
     for pool in (2, 5):
-        print("6.1, 4 GTournamentSelector, pool of %d, best one: %.1f%%" % (
-            pool, choice.count_choices(GTournamentSelector, tournamentPool=pool)[0]))
+        print("6.1, 4 SelectorRouletteTournament, pool of %d, best one: %.1f%%" % (
+            pool, choice.count_choices(SelectorRouletteTournament, tournamentPool=pool)[0]))
 
 
 def estimate(pool, size):

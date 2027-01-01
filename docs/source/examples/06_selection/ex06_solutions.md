@@ -21,9 +21,9 @@ Crossover of two equal parents gives the same child again, so only mutation can 
 This is hill climbing with a population, and lesson 6.3 shows how it does.
 
 **6.1, exercise 4: the other tournament.**
-`GTournamentSelector` fills its pool with the roulette wheel, so good individuals have an advantage twice.
+`SelectorRouletteTournament` fills its pool with the roulette wheel, so good individuals have an advantage twice.
 With a pool of 2, the best one is chosen 63.6% of the time instead of 19.0%.
-Books mean the other one, `GTournamentSelectorAlternative`, which fills the pool at random.
+Books mean the other one, `SelectorTournament`, which fills the pool at random.
 Write in your article which one you used.
 
 **6.2, exercise 1: the estimate.**

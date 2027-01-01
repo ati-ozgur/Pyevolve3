@@ -28,7 +28,7 @@ from pyevolve import Consts, GSimpleGA
 from pyevolve.perturbations.CrossoverBinary import G2DBinaryStringXUniform
 from pyevolve.perturbations.MutatorBinary import G2DBinaryStringMutatorFlip
 from pyevolve.representations.G2DBinaryString import G2DBinaryString
-from pyevolve.selections.Selectors import GTournamentSelectorAlternative
+from pyevolve.selections.Selectors import SelectorTournament
 
 PICTURE = """
 ....####....
@@ -69,7 +69,7 @@ def run(seed, evaluator=right_pixels, best=PIXELS, crossover=G2DBinaryStringXUni
     ga.setPopulationSize(80)
     ga.setGenerations(300)
     ga.setMutationRate(0.005)
-    ga.selector.set(GTournamentSelectorAlternative)
+    ga.selector.set(SelectorTournament)
     ga.setSortType(Consts.sortType["raw"])
     ga.terminationCriteria.set(GSimpleGA.RawScoreCriteria)
     if callback:

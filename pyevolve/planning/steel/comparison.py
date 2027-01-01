@@ -62,7 +62,7 @@ from pyevolve.planning.steel import (
 )
 from pyevolve.planning.tsp_helper import PERMUTATION_CROSSOVERS as LIBRARY_CROSSOVERS, DISTANCE_AWARE_CROSSOVERS
 from pyevolve.representations import G1DList
-from pyevolve.selections.Selectors import GTournamentSelectorAlternative
+from pyevolve.selections.Selectors import SelectorTournament
 
 #: ``--plant-rules`` keys and defaults (the problem: campaigns, heats, warm-up)
 PLANT_RULE_DEFAULTS = {"max_weight": 2000, "heat_size": 200, "warmup_length": 5}
@@ -120,7 +120,7 @@ def make_setup(name, ga, sorted_share=V4_SORTED_SHARE):
     """Return the GA setup ``name`` (initial population, selection, crossover rate) for the ``--ga`` settings.
 
     ``name`` is ``"random start"`` or a sorted start (``"sorted start"``, ``"sorted start 50%"``), whose share of sorted individuals is ``sorted_share``.
-    ``selection=tournament`` (the default) gives every setup tournament selection (``GTournamentSelectorAlternative``, ``tournament_pool``, raw scores), ``ranking`` the GA's default linear ranking; ``split`` gives the sorted start linear ranking and the random start the tournament, as in the v4 and article-2026-12-14 runs.
+    ``selection=tournament`` (the default) gives every setup tournament selection (``SelectorTournament``, ``tournament_pool``, raw scores), ``ranking`` the GA's default linear ranking; ``split`` gives the sorted start linear ranking and the random start the tournament, as in the v4 and article-2026-12-14 runs.
     The crossover rate is ``crossover_rate``, for a sorted start ``sorted_crossover_rate`` unless that is None.
     """  # noqa: E501
     sorted_start = name.startswith("sorted start")
@@ -133,7 +133,7 @@ def make_setup(name, ga, sorted_share=V4_SORTED_SHARE):
     tournament = selection == "tournament"
     # selector None: the GA default (linear ranking)
     return {"sorted_share": sorted_share if sorted_start else 0.0,
-            "selector": GTournamentSelectorAlternative if tournament else None,
+            "selector": SelectorTournament if tournament else None,
             "tournament_pool": ga["tournament_pool"] if tournament else None, "crossover_rate": rate}
 
 

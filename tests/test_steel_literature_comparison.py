@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase, mock
 
 from pyevolve.planning.steel import SlabOrders, comparison, comparison_report, torres_to_slabs
-from pyevolve.selections.Selectors import GTournamentSelectorAlternative
+from pyevolve.selections.Selectors import SelectorTournament
 
 from .test_steel_comparison_resume import fake_rows
 from .test_steel_external import FIXTURE
@@ -77,7 +77,7 @@ class GASettingsTestCase(TestCase):
             setup = setups[name]
             self.assertEqual(setup["sorted_share"], share)
             self.assertEqual((setup["selector"], setup["tournament_pool"], setup["crossover_rate"]),
-                             (GTournamentSelectorAlternative, 3, 0.9), name)
+                             (SelectorTournament, 3, 0.9), name)
 
     def test_ranking_for_every_setup(self):
         for setup in self.setups("selection=ranking crossover_rate=0.8").values():
@@ -89,7 +89,7 @@ class GASettingsTestCase(TestCase):
             self.assertEqual((setups[name]["selector"], setups[name]["tournament_pool"],
                               setups[name]["crossover_rate"]), (None, None, 0.5))
         self.assertEqual((setups["random start"]["selector"], setups["random start"]["tournament_pool"],
-                          setups["random start"]["crossover_rate"]), (GTournamentSelectorAlternative, 3, 0.9))
+                          setups["random start"]["crossover_rate"]), (SelectorTournament, 3, 0.9))
 
     def test_bad_and_removed_keys(self):
         with self.assertRaisesRegex(SystemExit, "is not one of"):

@@ -20,7 +20,7 @@ from pyevolve.planning import (
 from pyevolve.score_loaders import load_scores_csv
 from pyevolve.planning.tsp_helper import RESULTS_CSV_COLUMNS, _problem_distances
 from pyevolve.representations import G1DList
-from pyevolve.selections.Selectors import GTournamentSelector
+from pyevolve.selections.Selectors import SelectorRouletteTournament
 
 
 class PlanningDatasetsTestCase(TestCase):
@@ -144,7 +144,7 @@ class PlanningRunTspTestCase(TestCase):
                 os.chdir(old_cwd)
 
     def test_run_tsp_log_content(self):
-        logs = self._run_in_tmp(mutation_rate=0.05, selection_method=GTournamentSelector)
+        logs = self._run_in_tmp(mutation_rate=0.05, selection_method=SelectorRouletteTournament)
         self.assertEqual(len(logs), 1)
         entries = next(iter(logs.values()))
 
@@ -160,7 +160,7 @@ class PlanningRunTspTestCase(TestCase):
         # Operators are logged by name, defaults included (no slot dumps or memory addresses)
         self.assertEqual(entries["crossover_method"], "G1DListCrossoverEdge")
         self.assertEqual(entries["mutation_method"], "G1DListMutatorExchange")
-        self.assertEqual(entries["selection_method"], "GTournamentSelector")
+        self.assertEqual(entries["selection_method"], "SelectorRouletteTournament")
         self.assertEqual(entries["initialization_method"], "G1DListTSPInitializatorRandom")
         self.assertGreater(float(entries["raw_score"]), 0)
         self.assertEqual(sorted(ast.literal_eval(entries["tour"])), list(range(17)))

@@ -105,7 +105,7 @@ figure = example.make_figure(genes)
 
 ## The operators compared
 
-Every setup runs `{python} len(quick["seeds"])` times, with a population of `{python} example.POPULATION_SIZE`, `{python} quick["generations"]` generations, crossover rate 0.9 and tournament selection.
+Every setup runs `{python} len(quick["seeds"])` times, with a population of `{python} example.POPULATION_SIZE`, `{python} quick["generations"]` generations, crossover rate 0.9 and tournament selection with a pool drawn by the roulette wheel (`SelectorRouletteTournament`).
 "p" is the Mann-Whitney test against the operator in bold, corrected for the number of tests in the table (Holm): below 0.05, the difference is unlikely to be chance.
 
 "`{python} example.GREEDY`" is a baseline without a GA.

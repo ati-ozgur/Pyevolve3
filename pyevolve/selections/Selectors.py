@@ -7,6 +7,18 @@
 import random
 from .. import Consts
 
+_RENAMED = {
+    "GTournamentSelector": "SelectorRouletteTournament (the tournament selection of the books is SelectorTournament)",
+    "GTournamentSelectorAlternative": "SelectorTournament",
+}
+
+
+def __getattr__(name):
+    """Say the new name of a renamed selector; an ImportError, so that its text also reaches `from ... import ...`"""
+    if name in _RENAMED:
+        raise ImportError(f"{name} was renamed in version 0.10 to {_RENAMED[name]}")
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
 
 def GRankBestSelector(population, **args):
     """ The Best Selector - picks the best individual of the population every time (one of them at random when several share the best score).
@@ -52,22 +64,25 @@ def GUniformSelector(population, **args):
     return population[random.randint(0, len(population) - 1)]
 
 
-def GTournamentSelector(population, **args):
+def SelectorRouletteTournament(population, **args):
     """
-        The Tournament Selector
+        The Roulette Tournament Selector: a tournament whose pool is drawn with the roulette wheel
 
-        It accepts the *tournamentPool* population parameter.
+        This is **not** the tournament selection of the books, which draws the pool at random: for that, use `SelectorTournament`.
+        Here good individuals have an advantage twice, in the draw and in the tournament, so the selection pressure is higher.
+        With the scores 30, 9, 8, ..., 1 and a pool of 2, it chooses the best individual in 64% of the cases, and `SelectorTournament` in 19%.
 
-        ::: {.callout-note}
-        the Tournament Selector uses the Roulette Wheel to
-        pick individuals for the pool
-        :::
+        It accepts the *tournamentPool* population parameter, the size of the pool.
 
         ::: {.callout-note title="Changed in version 0.6"}
         Changed the parameter `poolSize` to the `tournamentPool`, now the selector
         gets the pool size from the population.
         :::
-    """
+
+        ::: {.callout-warning title="Changed in version 0.10 (backward incompatible)"}
+        Renamed from `GTournamentSelector`.
+        :::
+    """  # noqa: E501
 
     choosen = None
     should_minimize = population.minimax == Consts.minimaxType["minimize"]
@@ -84,18 +99,21 @@ def GTournamentSelector(population, **args):
     return choosen
 
 
-def GTournamentSelectorAlternative(population, **args):
-    """ The alternative Tournament Selector
-
-    This Tournament Selector don't uses the Roulette Wheel
-
-    It accepts the *tournamentPool* population parameter.
-
-    .. versionadded: 0.6
-       Added the GTournamentAlternative function.
-
+def SelectorTournament(population, **args):
     """
+        The Tournament Selector, as in the books: draw a pool of individuals at random, and the best of them wins
 
+        An individual can be drawn twice (drawing with replacement).
+        It accepts the *tournamentPool* population parameter, the size of the pool (default `Consts.CDefTournamentPoolSize`, 2): a larger pool gives a higher selection pressure.
+
+        ::: {.callout-note title="Added in version 0.6"}
+        The selector, as `GTournamentSelectorAlternative`.
+        :::
+
+        ::: {.callout-warning title="Changed in version 0.10 (backward incompatible)"}
+        Renamed from `GTournamentSelectorAlternative`.
+        :::
+    """  # noqa: E501
     pool_size = population.getParam("tournamentPool", Consts.CDefTournamentPoolSize)
     len_pop = len(population)
     should_minimize = population.minimax == Consts.minimaxType["minimize"]

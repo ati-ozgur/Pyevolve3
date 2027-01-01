@@ -42,7 +42,7 @@ from statistics import mean
 from pyevolve import Consts, GSimpleGA
 from pyevolve.representations.G1DList import G1DList
 from pyevolve.selections.SelectionRank import SelectorLinearRanking
-from pyevolve.selections.Selectors import GRouletteWheel, GTournamentSelectorAlternative
+from pyevolve.selections.Selectors import GRouletteWheel, SelectorTournament
 
 POPULATION = 100
 GENERATIONS = 150
@@ -50,9 +50,9 @@ SEEDS = range(1, 31)
 SELECTORS = {  # name: selector, its parameters
     "roulette": (GRouletteWheel, {}),
     "linear ranking": (SelectorLinearRanking, {}),
-    "tournament of 2": (GTournamentSelectorAlternative, {"tournamentPool": 2}),
-    "tournament of 3": (GTournamentSelectorAlternative, {"tournamentPool": 3}),
-    "tournament of 5": (GTournamentSelectorAlternative, {"tournamentPool": 5}),
+    "tournament of 2": (SelectorTournament, {"tournamentPool": 2}),
+    "tournament of 3": (SelectorTournament, {"tournamentPool": 3}),
+    "tournament of 5": (SelectorTournament, {"tournamentPool": 5}),
 }
 
 

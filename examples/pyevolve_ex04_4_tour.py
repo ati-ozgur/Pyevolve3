@@ -33,7 +33,7 @@ from pyevolve import Consts, GSimpleGA
 from pyevolve.initializations.InitializationPermutations import G1DListTSPInitializatorRandom
 from pyevolve.perturbations.permutation import G1DListCrossoverOX, G1DListMutatorSimpleInversion
 from pyevolve.representations.G1DList import G1DList
-from pyevolve.selections.Selectors import GTournamentSelectorAlternative
+from pyevolve.selections.Selectors import SelectorTournament
 
 CITIES = [  # name, latitude, longitude
     ("Adana", 37.00, 35.32),
@@ -88,7 +88,7 @@ def run(seed, evaluator=length):
     ga.setPopulationSize(40)
     ga.setGenerations(50)
     ga.setMutationRate(0.2)
-    ga.selector.set(GTournamentSelectorAlternative)
+    ga.selector.set(SelectorTournament)
     ga.setSortType(Consts.sortType["raw"])
     ga.evolve(freq_stats=0)
     return ga.bestIndividual()

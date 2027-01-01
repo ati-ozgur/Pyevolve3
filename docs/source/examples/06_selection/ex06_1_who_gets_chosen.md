@@ -38,7 +38,7 @@ The size of the tournament is the simplest way to set the pressure.
    Then count it.
 3. `GRankBestSelector` always chooses the best one.
    What does crossover do then?
-4. Pyevolve has a second tournament, `GTournamentSelector`.
+4. Pyevolve has a second tournament, `SelectorRouletteTournament`.
    Count its choices with a pool of 2: what is different?
 
 Filename: `examples/pyevolve_ex06_1_who_gets_chosen.py`

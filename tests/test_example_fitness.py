@@ -6,7 +6,7 @@ from itertools import permutations
 from pathlib import Path
 from unittest.mock import patch
 
-from pyevolve.selections.Selectors import GTournamentSelectorAlternative
+from pyevolve.selections.Selectors import SelectorTournament
 
 EXAMPLES = str(Path(__file__).resolve().parents[1] / "examples")
 with patch.object(sys, "path", [EXAMPLES] + sys.path):
@@ -75,5 +75,5 @@ class WhyScalingTestCase(unittest.TestCase):
         self.assertGreater(ends["rank"], 45)
 
     def test_a_tournament_does_not_see_the_extra_points(self):
-        curves = [wheel.run(1, None, extra=extra, selector=GTournamentSelectorAlternative) for extra in (0, 1000)]
+        curves = [wheel.run(1, None, extra=extra, selector=SelectorTournament) for extra in (0, 1000)]
         self.assertEqual(curves[0], curves[1])

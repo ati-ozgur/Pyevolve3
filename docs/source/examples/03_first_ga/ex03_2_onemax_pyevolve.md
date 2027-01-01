@@ -11,7 +11,7 @@ Every function of lesson 3.1 has its place in the library, and every number its 
 | By hand | Pyevolve |
 |---|---|
 | the list of bits | `G1DBinaryString(50)` |
-| `select` | `ga.selector.set(GTournamentSelectorAlternative)`, `tournamentPool` |
+| `select` | `ga.selector.set(SelectorTournament)`, `tournamentPool` |
 | `crossover`, `CROSSOVER_RATE` | `genome.crossover.set(G1DBinaryStringXSinglePoint)`, `ga.setCrossoverRate` |
 | `mutate`, `MUTATION_RATE` | `genome.mutator.set(G1DBinaryStringMutatorFlip)`, `ga.setMutationRate` |
 | elitism | on by default, for one individual |

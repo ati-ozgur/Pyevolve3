@@ -41,7 +41,7 @@ from pyevolve import Consts, GSimpleGA
 from pyevolve.perturbations.CrossoverG1DList import G1DListCrossoverSinglePoint
 from pyevolve.perturbations.MutatorG1DList import G1DListMutatorIntegerRange
 from pyevolve.representations.G1DList import G1DList
-from pyevolve.selections.Selectors import GTournamentSelectorAlternative
+from pyevolve.selections.Selectors import SelectorTournament
 
 QUEENS = 8
 PAIRS = QUEENS * (QUEENS - 1) // 2
@@ -84,7 +84,7 @@ def run(seed, score, make_genome=queens_genome, set_mutation=lambda ga: ga.setGe
     ga.setPopulationSize(POPULATION)
     ga.setGenerations(GENERATIONS)
     set_mutation(ga)
-    ga.selector.set(GTournamentSelectorAlternative)
+    ga.selector.set(SelectorTournament)
     ga.setSortType(Consts.sortType["raw"])
     history = []
     ga.stepCallback.set(lambda engine: history.append(attacks(engine.bestIndividual())))

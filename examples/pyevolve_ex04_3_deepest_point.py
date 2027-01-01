@@ -31,7 +31,7 @@ from pyevolve import Consts, GSimpleGA
 from pyevolve.initializations.InitializationG1DList import G1DListInitializatorReal
 from pyevolve.perturbations.MutatorG1DList import G1DListMutatorRealGaussian
 from pyevolve.representations.G1DList import G1DList
-from pyevolve.selections.Selectors import GTournamentSelectorAlternative
+from pyevolve.selections.Selectors import SelectorTournament
 
 SIZE = 10  # the lake is a square of 10 km x 10 km
 SEEDS = range(1, 31)
@@ -65,7 +65,7 @@ def make_ga(seed, population=40, mutation=0.3, step=0.5):
     ga.setPopulationSize(population)
     ga.setGenerations(40)
     ga.setMutationRate(mutation)
-    ga.selector.set(GTournamentSelectorAlternative)
+    ga.selector.set(SelectorTournament)
     ga.setSortType(Consts.sortType["raw"])
     return ga
 
