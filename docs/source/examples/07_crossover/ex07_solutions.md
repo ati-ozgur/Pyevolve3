@@ -1,6 +1,6 @@
 ---
 title: "Solutions of chapter 7"
-order: 2
+order: 3
 ---
 
 Solutions of the exercises of chapter 7, crossover.
@@ -25,6 +25,22 @@ The difference is small, but write in your article which version you used.
 Now 1.2 genes of a child come from dad on average, and 28.3% of the children are copies of mom.
 The chance that no coin says "dad" is 0.9 to the power of 12, which is 28.2%.
 A small chance makes small changes, like a mutation that takes its new genes from another individual.
+
+**7.2, exercise 1: why it is a trap.**
+With a 0 in front, the other 3 bits give 1.500 points on average, and with a 1 in front only 1.125.
+So for every single bit 0 looks better, although the best group has only ones.
+Selection looks at the whole score, and it pushes the population towards 0000.
+Such a problem is called *deceptive*.
+
+**7.2, exercise 2: bits that do not depend on each other.**
+Now uniform crossover is the fastest: it has 7.5 solved groups after 7 generations, and one-point and two-point crossover after 9.
+Without crossover it takes 27 generations.
+Nothing can be broken here, so mixing more is better.
+
+**7.2, exercise 3: the population size.**
+One-point crossover solves 5.0, 6.2 and 8.0 groups with 50, 100 and 400 individuals.
+A large first population contains more solved groups, and the crossover only has to collect them.
+Uniform crossover solves 2.8, 2.8 and 2.0 groups: more individuals do not help an operator that breaks what they have found.
 
 Filename: `examples/pyevolve_ex07_solutions.py`
 

@@ -20,12 +20,30 @@ The difference is small, but write in your article which version you used.
 Now 1.2 genes of a child come from dad on average, and 28.3% of the children are copies of mom.
 The chance that no coin says "dad" is 0.9 to the power of 12, which is 28.2%.
 A small chance makes small changes, like a mutation that takes its new genes from another individual.
+
+**7.2, exercise 1: why it is a trap.**
+With a 0 in front, the other 3 bits give 1.500 points on average, and with a 1 in front only 1.125.
+So for every single bit 0 looks better, although the best group has only ones.
+Selection looks at the whole score, and it pushes the population towards 0000.
+Such a problem is called *deceptive*.
+
+**7.2, exercise 2: bits that do not depend on each other.**
+Now uniform crossover is the fastest: it has 7.5 solved groups after 7 generations, and one-point and two-point crossover after 9.
+Without crossover it takes 27 generations.
+Nothing can be broken here, so mixing more is better.
+
+**7.2, exercise 3: the population size.**
+One-point crossover solves 5.0, 6.2 and 8.0 groups with 50, 100 and 400 individuals.
+A large first population contains more solved groups, and the crossover only has to collect them.
+Uniform crossover solves 2.8, 2.8 and 2.0 groups: more individuals do not help an operator that breaks what they have found.
 """  # noqa: E501
 import random
+from itertools import product
 from statistics import mean
 from unittest.mock import patch
 
 import pyevolve_ex07_1_cut_and_mix as mix
+import pyevolve_ex07_2_does_the_cut_matter as cut
 
 from pyevolve import Consts
 
@@ -55,5 +73,24 @@ def solve_cut_and_mix():
         describe_children("uniform, chance 0.1", mix.CROSSOVERS["uniform"])
 
 
+def average_points(first_bit):
+    """The average points of all groups with this first bit"""
+    return mean(cut.trap(first_bit + sum(others)) for others in product((0, 1), repeat=cut.SIZE - 1))
+
+
+def solve_does_the_cut_matter():
+    print("7.2, average points with a 0 in front %.3f, with a 1 in front %.3f" % (average_points(0), average_points(1)))
+    neighbours = cut.PLACES["neighbours"]
+    for name, crossover in cut.CROSSOVERS.items():
+        solved = cut.average_run(crossover, neighbours, points=lambda ones: ones)
+        print("7.2, OneMax, %-12s 7.5 solved groups after %d generations" % (
+            name, next(generation for generation, groups in enumerate(solved) if groups >= 7.5)))
+    for population in (50, 100, 400):
+        print("7.2, %3d individuals: one-point %.1f, uniform %.1f solved groups" % (population, *(
+            cut.average_run(cut.CROSSOVERS[name], neighbours, population=population)[-1]
+            for name in ("one-point", "uniform"))))
+
+
 if __name__ == "__main__":
     solve_cut_and_mix()
+    solve_does_the_cut_matter()

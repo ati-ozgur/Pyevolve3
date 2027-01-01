@@ -74,7 +74,7 @@ Chapter 1, "What can a GA solve?" (decision 1.10), is one docs page with the pro
 | 4. Representation | `ex04_1_thief_in_the_shop` to `ex04_7_three_codings` | none, the chapter is finished (section 2.1) |
 | 5. Fitness and scaling | `ex05_1_problem_to_score`, `ex05_2_why_scaling` | none, the chapter is finished (section 2.2) |
 | 6. Selection | `ex06_1_who_gets_chosen`, `ex06_2_takeover_time`, `ex06_3_selectors_compared` | none, the chapter is finished (section 2.3) |
-| 7. Crossover | `ex07_1_cut_and_mix` | section 2.4 |
+| 7. Crossover | `ex07_1_cut_and_mix`, `ex07_2_does_the_cut_matter` | section 2.4 |
 | 8. Mutation | `ex_old_gauss_int` | section 2.4 |
 | 9. Population and stopping | `ex09_1_initial_population`, `ex09_5_no_improvement` | 3.11, 3.12, 3.13 |
 | 10. Fair experiments | `ex10_2_db_adapters`, `ex10_3_crossover_benchmark` | 3.17 |
@@ -150,7 +150,7 @@ Decided: three lessons for each chapter.
 | Lesson | Topic | What students see |
 |---|---|---|
 | Crossover 1 | Cut and mix (3.7, done, `ex07_1_cut_and_mix`) | two parents, all A and all B: which genes come from whom with one-point, two-point and uniform crossover |
-| Crossover 2 | Does the cut matter? (3.24) | the same GA with the three crossovers on the trap problem, whose groups of 4 or 5 bits only pay off together |
+| Crossover 2 | Does the cut matter? (3.24, done, `ex07_2_does_the_cut_matter`) | the same GA with the three crossovers on the trap problem, whose groups of 4 or 5 bits only pay off together |
 | Crossover 3 | Crossover for real numbers (3.8) | a plot of two parents and 1,000 children: arithmetic stays between the parents, SBX also goes outside |
 | Mutation 1 | Small and large steps (3.25) | Gaussian mutation with a small and a large step, as a plot; it replaces `ex_old_gauss_int` |
 | Mutation 2 | The mutation rate (3.9) | one curve over many rates: too low gets stuck, too high becomes a random search |
@@ -195,7 +195,7 @@ Decided: three lessons for each chapter.
 - [x] **3.21 From problem to score** (`ex05_1_problem_to_score`): the same N queens problem with a good and a bad fitness function, everything else equal.
 - [x] **3.22 Who gets chosen?** (`ex06_1_who_gets_chosen`): how often each selector picks each individual of one small population, without a GA.
 - [ ] **3.23 From random search to hill climbing**: one setting, the step size or the time between restarts, moves the search from one extreme to the other.
-- [ ] **3.24 Does the cut matter?**: the trap problem, decided (Luke's book gives the trap problems as classic deceptive functions); the picture of the representation chapter becomes an exercise.
+- [x] **3.24 Does the cut matter?** (`ex07_2_does_the_cut_matter`): the trap problem, decided (Luke's book gives the trap problems as classic deceptive functions); the picture of the representation chapter becomes an exercise.
 - [ ] **3.25 Small and large steps**: Gaussian mutation with two step sizes.
 
 ## 4. Fixes

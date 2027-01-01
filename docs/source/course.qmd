@@ -116,6 +116,7 @@ The articles show that GAs and their relatives solve real problems.
 ### Week 7
 
 - **Examples:** [cut and mix](examples/07_crossover/ex07_1_cut_and_mix.md) shows which genes of a child come from which parent.
+  [Does the cut matter?](examples/07_crossover/ex07_2_does_the_cut_matter.md) shows that crossover can break groups of genes that depend on each other.
   The [solutions of the exercises](examples/07_crossover/ex07_solutions.md) are there too.
 - **Article:** @Dalkilic2024Comparison compare crossover operators on steel problems.
 - **Your project:** write [Related Works](https://ati-ozgur.github.io/article-template/en/genetic-algorithm/sections/related-works.html) and the [Introduction](https://ati-ozgur.github.io/article-template/en/genetic-algorithm/index.html#sec-introduction) with the CARS model.

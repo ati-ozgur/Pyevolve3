@@ -37,6 +37,7 @@ All the examples can be downloaded from the [download sec](intro.md#download_sec
 ## 7. Crossover
 
 - [7.1: Cut and mix](examples/07_crossover/ex07_1_cut_and_mix.md)
+- [7.2: Does the cut matter?](examples/07_crossover/ex07_2_does_the_cut_matter.md)
 - [Solutions of chapter 7](examples/07_crossover/ex07_solutions.md)
 
 ## 9. Population and stopping

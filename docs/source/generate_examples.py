@@ -47,6 +47,7 @@ GROUPS = {
     }),
     "07_crossover": ("7. Crossover", {
         "ex07_1_cut_and_mix": "7.1: Cut and mix",
+        "ex07_2_does_the_cut_matter": "7.2: Does the cut matter?",
         "ex07_solutions": "Solutions of chapter 7",
     }),
     "09_population": ("9. Population and stopping", {
