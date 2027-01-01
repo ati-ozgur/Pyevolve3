@@ -9,6 +9,7 @@ EXAMPLES = str(Path(__file__).resolve().parents[1] / "examples")
 with patch.object(sys, "path", [EXAMPLES] + sys.path):
     landscapes = importlib.import_module("pyevolve_ex02_1_four_landscapes")
     setting = importlib.import_module("pyevolve_ex02_2_one_setting")
+    annealing = importlib.import_module("pyevolve_ex02_3_simulated_annealing")
     solutions = importlib.import_module("pyevolve_ex02_solutions")
 
 
@@ -54,3 +55,28 @@ class OneSettingTestCase(unittest.TestCase):
             table = setting.compare("step", (1, 100), workers=1)
             self.assertEqual(list(table), list(landscapes.LANDSCAPES))
             self.assertEqual(table["needle"][1], setting.share_of_tops("step", 100, "needle"))
+
+
+class SimulatedAnnealingTestCase(unittest.TestCase):
+    def test_temperature(self):
+        self.assertEqual(annealing.temperature(0), annealing.HOT)
+        self.assertAlmostEqual(annealing.temperature(1), annealing.COLD)
+        self.assertAlmostEqual(annealing.temperature(0.5), 30)
+
+    def test_neighbour_is_a_tour(self):
+        annealing.random.seed(1)
+        tour = list(annealing.CITIES)
+        for _ in range(100):
+            self.assertEqual(sorted(annealing.neighbour(tour)), tour)
+
+    def test_hill_climbing_never_goes_back(self):
+        now = [current for _, current in annealing.search(1, hot=0, evaluations=2000)]
+        self.assertEqual(now, sorted(now, reverse=True))
+
+    def test_annealing_goes_back_and_keeps_the_best(self):
+        history = annealing.search(1, evaluations=2000)
+        now = [current for _, current in history]
+        self.assertNotEqual(now, sorted(now, reverse=True))
+        best = [length for length, _ in history]
+        self.assertEqual(best, sorted(best, reverse=True))
+        self.assertTrue(all(length <= current for length, current in history))

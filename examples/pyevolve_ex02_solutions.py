@@ -37,11 +37,33 @@ It would look at the same place 200 times, and learn nothing.
 It is better on all landscapes but the needle, where only exploration counts.
 The small steps climb, and the large ones jump to another hill.
 A GA does something similar: mutation makes the small steps, and crossover can make the large ones.
-"""
+
+**2.3, exercise 1: constant temperatures.**
+
+| Temperature | Average tour |
+|---|---|
+| from 300 to 3 | 7896 |
+| always 300 | 15124 |
+| always 30 | 7821 |
+| always 3 | 8184 |
+| from 100 to 10 | 7772 |
+
+If it is always hot, the search never settles down, and if it is always cold, it is nearly hill climbing.
+A constant temperature of 30 is as good as our cooling.
+But we had to find this number first, and a wrong one is very bad.
+With cooling, the search comes through the good temperatures in any case, and with a better start and end it wins.
+
+**2.3, exercise 2: ten short climbs.**
+No: the best of ten short climbs is 8362 on average, and one long climb gives 8298.
+Good tours are hard to find from a random start, so here it is better to leave a local optimum slowly than to forget everything.
+"""  # noqa: E501
 import random
 from statistics import mean
 
 import pyevolve_ex02_1_four_landscapes as landscapes
+import pyevolve_ex02_3_simulated_annealing as annealing
+
+from pyevolve.planning import run_parallel
 
 
 def solve_four_landscapes():
@@ -73,6 +95,16 @@ def solve_one_setting():
         print("2.2, 2 two step sizes, %-11s %3.0f%%" % (name, 100 * share))
 
 
+def solve_simulated_annealing():
+    for hot, cold in ((300, 3), (300, 300), (30, 30), (3, 3), (100, 10)):
+        runs = run_parallel(annealing.search, [(seed, hot, cold) for seed in annealing.SEEDS])
+        print("2.3, 1 from %3d to %3d: %.0f" % (hot, cold, mean(history[-1][0] for history in runs)))
+    tasks = [(100 * seed + part, 0, 0, annealing.EVALUATIONS // 10) for seed in annealing.SEEDS for part in range(10)]
+    ends = [history[-1][0] for history in run_parallel(annealing.search, tasks)]
+    print("2.3, 2 ten short climbs: %.0f" % mean(min(ends[start:start + 10]) for start in range(0, len(ends), 10)))
+
+
 if __name__ == "__main__":
     solve_four_landscapes()
     solve_one_setting()
+    solve_simulated_annealing()

@@ -20,6 +20,7 @@ GROUPS = {
     "02_before_the_ga": ("2. Before the GA", {
         "ex02_1_four_landscapes": "2.1: Four landscapes",
         "ex02_2_one_setting": "2.2: From random search to hill climbing",
+        "ex02_3_simulated_annealing": "2.3: Simulated annealing",
         "ex02_solutions": "Solutions of chapter 2",
     }),
     "03_first_ga": ("3. First GA", {

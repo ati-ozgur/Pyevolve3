@@ -69,7 +69,7 @@ Chapter 1, "What can a GA solve?" (decision 1.10), is one docs page with the pro
 | Chapter | Existing examples | New lessons |
 |---|---|---|
 | 1. What can a GA solve? | links to all problems above | the articles (section 9) |
-| 2. Random search and hill climbing | none | 3.14, 3.23 |
+| 2. Before the GA | `ex02_1_four_landscapes` to `ex02_3_simulated_annealing` | none, the chapter is finished |
 | 3. First GA | `ex03_1_onemax_by_hand`, `ex03_2_onemax_pyevolve`, `ex03_3_minimize`, `ex03_4_step_callback` | 3.1, 3.2 |
 | 4. Representation | `ex04_1_thief_in_the_shop` to `ex04_7_three_codings` | none, the chapter is finished (section 2.1) |
 | 5. Fitness and scaling | `ex05_1_problem_to_score`, `ex05_2_why_scaling` | none, the chapter is finished (section 2.2) |
@@ -340,7 +340,7 @@ Decided, compared with the usual topics of an introduction (Luke; Eiben and Smit
       Multi-objective optimization (Pareto front, NSGA-II) is only mentioned, not covered.
 - [x] **10.2 Hybrid GA** (`ex13_11_hybrid_ga`): a GA with local search (memetic algorithm), e.g. 2-opt on a TSP, week 13.
 - [x] **10.3 Choosing parameters** (`ex10_4_choosing_parameters`): tuning before the run and control during the run, week 10.
-- [ ] **10.4 Simulated annealing** as an alternative to a GA, week 2.
+- [x] **10.4 Simulated annealing** (`ex02_3_simulated_annealing`) as an alternative to a GA, week 2.
 - [x] **10.5 Baselines** (`ex10_1_fair_comparison`, `ex12_2_thief_in_the_warehouse`): greedy and exact solutions to compare the GA with, e.g. dynamic programming for the knapsack, weeks 10 and 12.
 - [x] **10.6 Theory** (`ex09_6_why_a_ga_works`), a short lesson without proofs: building blocks, the schema theorem with its criticism, "no free lunch".
 - [ ] **10.7 The relatives**, a short lesson: evolution strategies, differential evolution, particle swarm and ant colony.
