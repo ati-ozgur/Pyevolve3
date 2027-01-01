@@ -38,7 +38,7 @@ python examples/pyevolve_ex_tsp_01.py
 for f in examples/pyevolve_ex_tsp_*; do python "$f"; done
 
 # Docs (Quarto + quartodoc, published to GitHub Pages from docs/source)
-python docs/source/generate_examples.py        # regenerates docs/source/examples.md from example docstrings
+python docs/source/generate_examples.py        # regenerates docs/source/examples.md and one page per example in docs/source/examples/
 docs/build_docs.sh                             # quartodoc build && quarto render
 # docs/source/eight_queens.qmd runs examples/pyevolve_ex21_8queens.py in {python} cells at render time (no freeze, no stored results):
 # docs/source/sensor_coverage.qmd does the same with examples/pyevolve_ex25_sensor_coverage.py, but only its short runs (QUICK) to keep the build short.
@@ -122,7 +122,8 @@ Operators receive data through parameter dicts, not globals:
 
 ### Examples
 
-- `examples/pyevolve_ex*.py` are the demos; their module docstrings are rendered into the docs by `docs/source/generate_examples.py`.
+- `examples/pyevolve_ex*.py` are the demos; their module docstrings are rendered into the docs by `docs/source/generate_examples.py`, one page per example in `docs/source/examples/<group>/` (generated and committed, never edit them by hand).
+  A new example needs its title in `GROUPS` there (the generator refuses an example without one); the left menu picks the page up by itself.
   TSP/CVRP examples import from `pyevolve.planning`.
 
 ### Other

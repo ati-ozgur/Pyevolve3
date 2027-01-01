@@ -6,6 +6,7 @@ project:
     - "*.qmd"
     - "crossovers/*.md"
     - "crossovers/*.qmd"
+    - "examples/*/*.md"
     - "reference/**/*.qmd"
 
 website:
@@ -58,6 +59,19 @@ website:
           - module_genomebase.md
           - module_gtree.md
           - reference/index.qmd
+      # The pages are written by generate_examples.py, which also sets their titles and order
+      - section: Examples
+        href: examples.md
+        contents:
+          - section: General examples
+            contents: "examples/general/*.md"
+          - section: Genetic programming
+            contents: "examples/gp/*.md"
+          - section: TSP and CVRP
+            contents: "examples/tsp/*.md"
+          - section: Steel slab sequencing
+            contents: "examples/steel/*.md"
+          - sensor_coverage.qmd
       - section: Guides
         contents:
           - section: Permutation crossovers
@@ -95,10 +109,6 @@ website:
           - permutation_mutations.qmd
           - external_steel_datasets.md
           - graphs.md
-          - section: Examples
-            href: examples.md
-            contents:
-              - sensor_coverage.qmd
           - testing.md
           - faq.md
           - contributors.md
