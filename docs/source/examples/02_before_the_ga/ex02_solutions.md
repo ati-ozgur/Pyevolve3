@@ -1,6 +1,6 @@
 ---
 title: "Solutions of chapter 2"
-order: 2
+order: 3
 ---
 
 Solutions of the exercises of chapter 2, random search, hill climbing and simulated annealing.
@@ -25,6 +25,23 @@ So the chance to find it is 34%, as in the table.
 **2.1, exercise 3: your own problem.**
 For a shopping bag, a place is a bag, and a neighbour is the bag with one thing more or less.
 Most real problems have many hills, and a few of them have parts that are deceptive.
+
+**2.2, exercise 1: no step at all.**
+It would look at the same place 200 times, and learn nothing.
+`neighbour` draws again until the place is another one, so with a step size of 0 it would never end.
+
+**2.2, exercise 2: two step sizes.**
+
+| Landscape | Step 100 | Step 1,000 | Two step sizes |
+|---|---|---|---|
+| One hill | 98% | 70% | 100% |
+| Many hills | 24% | 63% | 95% |
+| Needle | 15% | 36% | 27% |
+| Deceptive | 15% | 6% | 20% |
+
+It is better on all landscapes but the needle, where only exploration counts.
+The small steps climb, and the large ones jump to another hill.
+A GA does something similar: mutation makes the small steps, and crossover can make the large ones.
 
 Filename: `examples/pyevolve_ex02_solutions.py`
 

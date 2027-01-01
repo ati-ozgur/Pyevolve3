@@ -30,7 +30,7 @@ How many of 1,000 runs reach the top (a height of at least 99.9)?
 - *One hill:* every step up is a step to the top, so hill climbing is nearly perfect.
 - *Many hills:* hill climbing stops on the first small hill, a *local optimum*.
   Restarts give it more chances.
-- *Needle:* the flat land gives no information, so nothing is better than random search.
+- *Needle:* the flat land gives no information, so nothing is clearly better than random search.
 - *Deceptive:* most of the land leads up to the wrong end.
   Hill climbing finds the top only if it starts on the right side.
 

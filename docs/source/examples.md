@@ -5,6 +5,7 @@ All the examples can be downloaded from the [download sec](intro.md#download_sec
 ## 2. Before the GA
 
 - [2.1: Four landscapes](examples/02_before_the_ga/ex02_1_four_landscapes.md)
+- [2.2: From random search to hill climbing](examples/02_before_the_ga/ex02_2_one_setting.md)
 - [Solutions of chapter 2](examples/02_before_the_ga/ex02_solutions.md)
 
 ## 3. First GA

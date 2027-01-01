@@ -67,7 +67,7 @@ The articles show that GAs and their relatives solve real problems.
 
 ### Week 2
 
-- **Examples:** random search and hill climbing on [four landscapes](examples/02_before_the_ga/ex02_1_four_landscapes.md), with the [solutions of the exercises](examples/02_before_the_ga/ex02_solutions.md).
+- **Examples:** random search and hill climbing on [four landscapes](examples/02_before_the_ga/ex02_1_four_landscapes.md), and [everything between them](examples/02_before_the_ga/ex02_2_one_setting.md), with the [solutions of the exercises](examples/02_before_the_ga/ex02_solutions.md).
 - **Article:** @Oezguer2009Stochastic plan the duty roster of pharmacies with simulated annealing, an alternative to a GA.
 - **Your project:** form a group, choose a topic, and create your private repository from the [template](https://github.com/ati-ozgur/article-template).
   Invite your teacher, and look through the [article with advice](https://ati-ozgur.github.io/article-template/en/genetic-algorithm/index.html).

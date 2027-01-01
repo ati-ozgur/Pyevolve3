@@ -20,6 +20,23 @@ So the chance to find it is 34%, as in the table.
 **2.1, exercise 3: your own problem.**
 For a shopping bag, a place is a bag, and a neighbour is the bag with one thing more or less.
 Most real problems have many hills, and a few of them have parts that are deceptive.
+
+**2.2, exercise 1: no step at all.**
+It would look at the same place 200 times, and learn nothing.
+`neighbour` draws again until the place is another one, so with a step size of 0 it would never end.
+
+**2.2, exercise 2: two step sizes.**
+
+| Landscape | Step 100 | Step 1,000 | Two step sizes |
+|---|---|---|---|
+| One hill | 98% | 70% | 100% |
+| Many hills | 24% | 63% | 95% |
+| Needle | 15% | 36% | 27% |
+| Deceptive | 15% | 6% | 20% |
+
+It is better on all landscapes but the needle, where only exploration counts.
+The small steps climb, and the large ones jump to another hill.
+A GA does something similar: mutation makes the small steps, and crossover can make the large ones.
 """
 import random
 from statistics import mean
@@ -38,5 +55,24 @@ def solve_four_landscapes():
                 evaluations, name, *shares))
 
 
+def mixed_steps(height):
+    """Hill climbing with a small step in 9 of 10 cases, and a very large one in the last case"""
+    place = random.randrange(landscapes.PLACES)
+    best = height(place)
+    for _ in range(landscapes.EVALUATIONS - 1):
+        new = landscapes.neighbour(place, 3000 if random.random() < 0.1 else 100)
+        if height(new) >= best:
+            place, best = new, height(new)
+    return best
+
+
+def solve_one_setting():
+    for name, height in landscapes.LANDSCAPES.items():
+        random.seed(1)
+        share = mean(mixed_steps(height) >= landscapes.TOP for _ in range(landscapes.RUNS))
+        print("2.2, 2 two step sizes, %-11s %3.0f%%" % (name, 100 * share))
+
+
 if __name__ == "__main__":
     solve_four_landscapes()
+    solve_one_setting()

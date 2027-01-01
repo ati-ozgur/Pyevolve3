@@ -194,7 +194,7 @@ Decided: three lessons for each chapter.
 - [ ] **3.20 Feature selection**: a link to machine learning (suggested, not decided).
 - [x] **3.21 From problem to score** (`ex05_1_problem_to_score`): the same N queens problem with a good and a bad fitness function, everything else equal.
 - [x] **3.22 Who gets chosen?** (`ex06_1_who_gets_chosen`): how often each selector picks each individual of one small population, without a GA.
-- [ ] **3.23 From random search to hill climbing**: one setting, the step size or the time between restarts, moves the search from one extreme to the other.
+- [x] **3.23 From random search to hill climbing** (`ex02_2_one_setting`): one setting, the step size or the time between restarts, moves the search from one extreme to the other.
 - [x] **3.24 Does the cut matter?** (`ex07_2_does_the_cut_matter`): the trap problem, decided (Luke's book gives the trap problems as classic deceptive functions); the picture of the representation chapter becomes an exercise.
 - [x] **3.25 Small and large steps** (`ex08_1_step_size`): Gaussian mutation with two step sizes.
 
