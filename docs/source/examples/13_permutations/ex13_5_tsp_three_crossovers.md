@@ -1,6 +1,6 @@
 ---
 title: "13.5: TSP, PMX, IGX and Greedy crossover"
-order: 4
+order: 5
 ---
 
 Solve the same random cities with three permutation crossovers: PMX, IGX and Greedy (GX).

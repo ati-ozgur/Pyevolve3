@@ -91,6 +91,7 @@ GROUPS = {
         "ex12_solutions": "Solutions of chapter 12",
     }),
     "13_permutations": ("13. Permutations and TSP", {
+        "ex13_1_why_tours_break": "13.1: Why do tours break?",
         "ex13_2_eight_queens": "13.2: Eight queens",
         "ex13_3_tsp": "13.3: Travelling salesman problem",
         "ex13_4_tsp_linear_ranking": "13.4: TSP, linear ranking selector",
@@ -100,6 +101,8 @@ GROUPS = {
         "ex13_8_tsp_hybrid_selection_images": "13.8: TSP, hybrid selection, coordinates",
         "ex13_9_tsp_hybrid_selection": "13.9: TSP, hybrid selection, distances",
         "ex13_10_cvrp_hybrid_selection": "13.10: CVRP, hybrid selection",
+        "ex13_11_hybrid_ga": "13.11: Hybrid GA with local search",
+        "ex13_solutions": "Solutions of chapter 13",
     }),
     "steel": ("Steel slab sequencing", {
         "ex_tsp_09_steel_slabs": "TSP 9: Steel slabs as a TSP",

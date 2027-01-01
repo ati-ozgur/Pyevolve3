@@ -1,6 +1,6 @@
 ---
 title: "13.2: Eight queens"
-order: 1
+order: 2
 ---
 
 The eight-queens problem solved with every permutation crossover

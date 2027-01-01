@@ -167,7 +167,10 @@ Makaleler, GA ve benzeri yöntemlerin gerçek problemleri çözdüğünü göste
 
 ### Hafta 13
 
-- **Örnekler:** [sekiz vezir](examples/13_permutations/ex13_2_eight_queens.md), [gezgin satıcı problemi](examples/13_permutations/ex13_3_tsp.md), [araç rotalama](examples/13_permutations/ex13_10_cvrp_hybrid_selection.md) ve [çelik örnekleri](examples/steel/ex_tsp_09_steel_slabs.md).
+- **Örnekler:** [turlar neden bozulur?](examples/13_permutations/ex13_1_why_tours_break.md), [sekiz vezir](examples/13_permutations/ex13_2_eight_queens.md), [gezgin satıcı problemi](examples/13_permutations/ex13_3_tsp.md), [araç rotalama](examples/13_permutations/ex13_10_cvrp_hybrid_selection.md) ve [çelik örnekleri](examples/steel/ex_tsp_09_steel_slabs.md).
+  [Alıştırmaların çözümleri](examples/13_permutations/ex13_solutions.md) de orada.
+  [Melez genetik algoritma](examples/13_permutations/ex13_11_hybrid_ga.md), her çocuğu yerel aramayla iyileştirir.
+  [Alıştırmaların çözümleri](examples/13_permutations/ex13_solutions.md) de orada.
 - **Projeniz:** [özeti](https://ati-ozgur.github.io/article-template/tr/genetic-algorithm/index.html) yazın ve kısa bir sunum yapın.
   Dergiye gönderecekseniz [ön yazıyı](https://github.com/ati-ozgur/article-template/blob/main/submissions/cover-letter.md) da yazın.
 - **Öğretmeninize gösterin:** son [yapay zeka bildirimi](https://github.com/ati-ozgur/article-template/blob/main/article/sections/_back-matter.qmd).

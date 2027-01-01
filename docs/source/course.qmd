@@ -166,7 +166,10 @@ The articles show that GAs and their relatives solve real problems.
 
 ### Week 13
 
-- **Examples:** [eight queens](examples/13_permutations/ex13_2_eight_queens.md), the [travelling salesman problem](examples/13_permutations/ex13_3_tsp.md), [vehicle routing](examples/13_permutations/ex13_10_cvrp_hybrid_selection.md) and the [steel examples](examples/steel/ex_tsp_09_steel_slabs.md).
+- **Examples:** [why do tours break?](examples/13_permutations/ex13_1_why_tours_break.md), [eight queens](examples/13_permutations/ex13_2_eight_queens.md), the [travelling salesman problem](examples/13_permutations/ex13_3_tsp.md), [vehicle routing](examples/13_permutations/ex13_10_cvrp_hybrid_selection.md) and the [steel examples](examples/steel/ex_tsp_09_steel_slabs.md).
+  The [solutions of the exercises](examples/13_permutations/ex13_solutions.md) are there too.
+  A [hybrid GA](examples/13_permutations/ex13_11_hybrid_ga.md) improves every child with a local search.
+  The [solutions of the exercises](examples/13_permutations/ex13_solutions.md) are there too.
 - **Your project:** write the [abstract](https://ati-ozgur.github.io/article-template/en/genetic-algorithm/index.html), and give a short talk.
   If you submit to the journal, write the [cover letter](https://github.com/ati-ozgur/article-template/blob/main/submissions/cover-letter.md) too.
 - **Show your teacher:** the final [AI declaration](https://github.com/ati-ozgur/article-template/blob/main/article/sections/_back-matter.qmd).

@@ -80,7 +80,7 @@ Chapter 1, "What can a GA solve?" (decision 1.10), is one docs page with the pro
 | 10. Fair experiments | `ex10_1_fair_comparison` to `ex10_4_choosing_parameters` | none, the chapter is finished |
 | 11. Function optimization | `ex11_1_sphere`, `ex11_2_rosenbrock`, `ex11_3_rastrigin`, `ex11_4_ackley`, `ex11_5_schaffer`, `ex11_6_putnam_b1` | none |
 | 12. Constraints | `ex12_1_n_queens` to `ex12_6_several_objectives` | none, the chapter is finished |
-| 13. Permutations and TSP | `ex13_2_eight_queens`, `ex13_3_tsp` to `ex13_9_tsp_hybrid_selection`, `ex13_10_cvrp_hybrid_selection` | 3.16 |
+| 13. Permutations and TSP | `ex13_1_why_tours_break` to `ex13_11_hybrid_ga` | none, the chapter is finished |
 | Applications | `ex_tsp_09` to `ex_tsp_15` (steel) | 3.20 |
 
 Fair experiments (chapter 10) come before the last three chapters, so that students know them before they run their own projects.
@@ -184,7 +184,7 @@ Decided: three lessons for each chapter.
         Show that random loot is nearly always too heavy with a tight limit, so score 0 gives the GA no direction, and that the penalty weight matters.
   - Say honestly that dynamic programming solves this plain knapsack exactly: we use it because the result can be checked.
     A GA becomes interesting with extra rules, e.g. several limits at once or items whose values depend on each other.
-- [ ] **3.16 Why one-point crossover breaks tours**: the invalid children, and the permutation crossovers as the answer.
+- [x] **3.16 Why one-point crossover breaks tours** (`ex13_1_why_tours_break`): the invalid children, and the permutation crossovers as the answer.
 - [x] **3.17 A fair comparison** (`ex10_1_fair_comparison`): many seeds, box plots and a statistical test (`pyevolve.statistical_tests`) instead of one lucky run.
 - [x] **3.18 Symbolic regression with bloat**: dropped, no genetic programming (1.11).
 - [x] **3.19 Staff rostering** (`ex12_3_staff_rostering` for a month, `ex12_5_a_year_of_rosters` for a year): assign people to duties, from a students' project about guard duties; it also covers timetabling.
@@ -338,7 +338,7 @@ Decided, compared with the usual topics of an introduction (Luke; Eiben and Smit
 
 - [x] **10.1 Several objectives** (`ex12_6_several_objectives`) as a weighted sum, week 12.
       Multi-objective optimization (Pareto front, NSGA-II) is only mentioned, not covered.
-- [ ] **10.2 Hybrid GA**: a GA with local search (memetic algorithm), e.g. 2-opt on a TSP, week 13.
+- [x] **10.2 Hybrid GA** (`ex13_11_hybrid_ga`): a GA with local search (memetic algorithm), e.g. 2-opt on a TSP, week 13.
 - [x] **10.3 Choosing parameters** (`ex10_4_choosing_parameters`): tuning before the run and control during the run, week 10.
 - [ ] **10.4 Simulated annealing** as an alternative to a GA, week 2.
 - [x] **10.5 Baselines** (`ex10_1_fair_comparison`, `ex12_2_thief_in_the_warehouse`): greedy and exact solutions to compare the GA with, e.g. dynamic programming for the knapsack, weeks 10 and 12.

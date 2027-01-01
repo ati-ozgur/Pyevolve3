@@ -1,26 +1,29 @@
 ---
 title: "13.3: Travelling salesman problem"
-order: 2
+order: 3
 ---
 
-The Travelling Salesman Problem (TSP)
+The travelling salesman problem (TSP): visit every city once, return home, and keep the tour short.
 
+**One gene means:** the city that comes next.
 
-This example shows the use of Pyevolve to solve the [TSP](http://en.wikipedia.org/wiki/Traveling_salesman_problem):
+**The idea.**
+`run_tsp` of `pyevolve.planning` is a ready GA for this problem, so one call is enough to try another crossover, mutation or selection.
+It knows the instances of TSPLIB, a collection with published optimal lengths.
+Here it solves berlin52: 52 places in Berlin, and the shortest tour is 7542 long.
 
-This example will plot a file called `tsp_result.png` in the same current working directory.
-The generated image will be the best result of the TSP, it looks like:
+![The tour that the GA finds](/imgs/ex13_3_tsp.png)
 
-> ![](/imgs/ex_12_tsp_result.png){fig-align="center"}
+**What to look for.**
 
-To plot this image, you will need the Python Imaging Library (PIL).
+- The GA starts with a tour of the length 24729, and after 300 generations it is at 9707.
+- The tour still crosses itself at some places.
+  In a map, a tour with a crossing is never the shortest one: take out the two steps that cross, connect the cities the other way, and the tour is shorter.
+  Lesson 13.11 gives the GA a local search that does exactly this.
+- `run_tsp` uses linear ranking, the default selection of Pyevolve.
+  With tournament selection, ERX reaches 8280 on average in lesson 13.1.
 
-::: {.callout-tip}
-[Python Imaging Library (PIL)](http://www.pythonware.com/products/pil/)
-
-: The Python Imaging Library (PIL) adds image processing capabilities to your Python interpreter.
-  This library supports many file formats, and provides powerful image processing and graphics capabilities.
-:::
+The program writes the picture into the folder `tsp_img` (this needs the package Pillow), and a log and one line of `results.csv` into the folder `experiments`.
 
 Filename: `examples/pyevolve_ex13_3_tsp.py`
 

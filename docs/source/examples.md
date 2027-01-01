@@ -87,6 +87,7 @@ All the examples can be downloaded from the [download sec](intro.md#download_sec
 
 ## 13. Permutations and TSP
 
+- [13.1: Why do tours break?](examples/13_permutations/ex13_1_why_tours_break.md)
 - [13.2: Eight queens](examples/13_permutations/ex13_2_eight_queens.md)
 - [13.3: Travelling salesman problem](examples/13_permutations/ex13_3_tsp.md)
 - [13.4: TSP, linear ranking selector](examples/13_permutations/ex13_4_tsp_linear_ranking.md)
@@ -96,6 +97,8 @@ All the examples can be downloaded from the [download sec](intro.md#download_sec
 - [13.8: TSP, hybrid selection, coordinates](examples/13_permutations/ex13_8_tsp_hybrid_selection_images.md)
 - [13.9: TSP, hybrid selection, distances](examples/13_permutations/ex13_9_tsp_hybrid_selection.md)
 - [13.10: CVRP, hybrid selection](examples/13_permutations/ex13_10_cvrp_hybrid_selection.md)
+- [13.11: Hybrid GA with local search](examples/13_permutations/ex13_11_hybrid_ga.md)
+- [Solutions of chapter 13](examples/13_permutations/ex13_solutions.md)
 
 ## Steel slab sequencing
 

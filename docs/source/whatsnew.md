@@ -100,6 +100,10 @@ What's new on the release 0.10:
 > `pyevolve_ex12_6_several_objectives.py` looks for a valuable and quiet bag with a weighted sum, and compares the result with the whole Pareto front.
 > `pyevolve_ex12_5_a_year_of_rosters.py` plans the guard duties of a year with leaves and holidays, and compares the GA with a greedy rule and hill climbing; from the same project.
 > `pyevolve_ex12_1_n_queens.py` now compares three genomes for 16 queens, which can break fewer and fewer rules (before, it placed 64 queens without an explanation).
+> `pyevolve_ex13_1_why_tours_break.py` counts the tours that one-point crossover breaks, and compares a simple repair with four permutation crossovers.
+> `pyevolve_ex13_11_hybrid_ga.py` adds 2-opt to a GA, and compares it with the GA alone and with 2-opt alone on the same budget.
+> `pyevolve_ex13_1_why_tours_break.py` counts the tours that one-point crossover breaks, and compares a simple repair with four permutation crossovers.
+> `pyevolve_ex13_11_hybrid_ga.py` adds 2-opt to a GA, and compares it with the GA alone and with 2-opt alone on the same budget.
 > The old first example is now `pyevolve_ex_old_simple.py`, because it is nearly the same problem.
 > The lessons of chapter 3 now explain the idea and have exercises, with the solutions in `pyevolve_ex03_solutions.py`.
 

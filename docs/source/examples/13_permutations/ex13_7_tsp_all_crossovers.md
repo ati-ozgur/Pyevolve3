@@ -1,6 +1,6 @@
 ---
 title: "13.7: TSP, all crossovers, many seeds"
-order: 6
+order: 7
 ---
 
 Run every permutation crossover on one TSPLIB instance, with one or many seeds.
