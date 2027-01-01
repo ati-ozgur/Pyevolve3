@@ -34,14 +34,14 @@ python tools/reflow_md.py --check $(git ls-files '*.md' '*.py')   # what CI runs
 python tools/reflow_md.py FILE.md pyevolve/Util.py   # reflow in place (.py: its docstrings)
 
 # Examples (CI runs these via manual workflow_dispatch only)
-python examples/pyevolve_ex_tsp_01.py
-for f in examples/pyevolve_ex_tsp_*; do python "$f"; done
+python examples/pyevolve_ex13_3_tsp.py
+for f in examples/pyevolve_ex13_*.py; do python "$f"; done
 
 # Docs (Quarto + quartodoc, published to GitHub Pages from docs/source)
 python docs/source/generate_examples.py        # regenerates docs/source/examples.md and one page per example in docs/source/examples/
 docs/build_docs.sh                             # quartodoc build && quarto render
-# docs/source/eight_queens.qmd runs examples/pyevolve_ex21_8queens.py in {python} cells at render time (no freeze, no stored results):
-# docs/source/sensor_coverage.qmd does the same with examples/pyevolve_ex25_sensor_coverage.py, but only its short runs (QUICK) to keep the build short.
+# docs/source/eight_queens.qmd runs examples/pyevolve_ex13_2_eight_queens.py in {python} cells at render time (no freeze, no stored results):
+# docs/source/sensor_coverage.qmd does the same with examples/pyevolve_ex12_4_sensor_coverage.py, but only its short runs (QUICK) to keep the build short.
 # rendering needs jupyter (docs/requirements.txt) and the examples extra.
 ```
 
@@ -100,7 +100,7 @@ Operators receive data through parameter dicts, not globals:
 - `planning/datasets.py` loads the bundled instances via `importlib.resources`: `data/tsp/*.tsp` (`load_tsp_problem`), `data/vrp/{small,big}/*.vrp` (`load_vrp_problem`).
   Non-standard CVRP files (Golden_*, Li_*: depot given as coordinates, `EDGE_WEIGHT_TYPE: FUNCTION`) are normalized while parsing (depot → node 0, exact Euclidean distances).
 - `planning/tsplib.py` is the in-house TSPLIB/CVRPLIB parser (`parse_tsplib` → `TsplibProblem` with `get_nodes()`, `get_weight(i, j)`, `node_coords`, `demands`, `depots`, `capacity`, `vehicles`, …); it replaced the `tsplib95` dependency and must keep giving the same weights (EUC_2D/ATT/GEO/XRAY rounding per the TSPLIB spec).
-- `planning/tsp_helper.py` → `run_tsp(problem_name, crossover_method, mutation_method, selection_method, ...)` is the shared driver for the `pyevolve_ex_tsp_*` experiments: it loads a bundled TSPLIB instance (or generates random cities when `problem_name` contains "random"), sets distance matrices on the genome, minimizes tour length, logs results to `./experiments` and (with Pillow) writes tour images to `./tsp_img` — both relative to the current working directory.
+- `planning/tsp_helper.py` → `run_tsp(problem_name, crossover_method, mutation_method, selection_method, ...)` is the shared driver for the TSP experiments (`pyevolve_ex13_*`): it loads a bundled TSPLIB instance (or generates random cities when `problem_name` contains "random"), sets distance matrices on the genome, minimizes tour length, logs results to `./experiments` and (with Pillow) writes tour images to `./tsp_img` — both relative to the current working directory.
   `crossover_method` may be a string key into `PERMUTATION_CROSSOVERS` (all 31 permutation crossovers; the benchmark's `BENCHMARK_CROSSOVERS` is the same dict) or a function, `mutation_method` a key into `PERMUTATION_MUTATORS` (`"EM"`, `"ISM"`, `"DM"`, `"SIM"`, `"IVM"`, `"SM"`; default EM) or a function.
 - `planning/steel/` is the steel slab sequencing package (data in `data/steel/*.csv`, one slab per row, orders by `piece_id` prefix): `slabs.py` (CSV reading, bundled datasets, `SlabOrders`), `generator.py` (synthetic backlog per the paper's Table 1: `generate_slabs`, `write_slabs_csv`, the `pyevolve_steel_generate` console script in `pyproject.toml`; the bundled `slab_data_synthetic_{1,2,7}day_seed{1,2}.csv` are 1/2/7 days of production at 25 heats x 200 t, regenerated with `--synthetic-datasets pyevolve/planning/data/steel`; the 38 article datasets `ARTICLE_DATASETS`, `slab_data_synthetic_<days>day_c<5|10|cont>_o<50-400|250-350>_seed<n>.csv`, with `--article-datasets`; both checked by tests, so a generator change must keep the existing files identical), `costs.py` (transition costs `cost(from_slab, to_slab)` incl. the Kosiba et al. 1992 width/thickness/hardness penalty tables, registry `TRANSITION_COSTS`; the penalty constants and the one definition of the full sequence cost, `cost_components` / `campaign_cost`: the campaign models only measure a `CostBreakdown`), `tsp.py` (TSPLIB conversion, `python -m pyevolve.planning.steel`), `sequencing.py` (GA evaluators, rolling campaign/coffin models, order-preserving operators; `campaign_profiles` lists every campaign slab by slab with the model's own warm-up/body phases, violations and heats — a test keeps it in step with `SlabCampaignModel`/`OrderCampaignModel`), `plot.py` (coffin-shape figures `draw_campaign` / `draw_schedule` / `draw_comparison`, colored by carbon etc.; matplotlib imported inside the functions; example 14 keeps each run's best slab order in the CSV `sequence` column and draws them with `--coffin-dir`).
   Examples 14 and 15 are thin command lines over `comparison.py` (settings, crossovers, GA setups, datasets, `run_task` / `evolve`, the resumable results CSV with `upgrade_row` for older files), `comparison_report.py` (tables, CD, comparisons with a control, crossover times, pairwise tests, coffin figures; needs only the CSV) and `comparison_cli.py` (`build_parser`, `prepare_args`, `run_or_report`); tests patch names such as `load_external_orders` in `pyevolve.planning.steel.comparison`.
@@ -113,7 +113,7 @@ Operators receive data through parameter dicts, not globals:
   Their slabs have a `grade` label and no `carbon_content`: the campaign models then take `grade=grade_of` (default `carbon_content_of`, which must keep the v4 runs bit for bit; `tests/test_steel_external.py` replays them) and no hardness penalty, and the operators take `model.grade`.
   WRoKS-SMC (Wu et al. 2026, `wroks2026`, Excel files: the `external` extra) is read by `read_wroks`, which replaces the customer names at once by their MD5 hash (plain names must never reach any file, plot or log), and has a `hardness_class` scored by `wroks_hardness_cost` (points read from the downloaded `penalty_func.xls`, never stored in the repository).
   Example 14 runs them with `--dataset torres2024` / `--dataset wroks` (with `--hardness wroks|none`) into their own CSVs; the `data_source` column keeps them apart from bundled runs, and the report adds the WRoKS plant sequence as a reference.
-- `planning/benchmark.py` is the reproducible TSP crossover benchmark (example 16): a `Protocol` (instances with known optima in `TSPLIB_OPTIMA`, crossovers from `BENCHMARK_CROSSOVERS`, seeds, GA budget), a resumable `runs.csv` (long format, also read by `pyevolve_graph --cd`) and `write_report` (`report.md`, booktabs `table.tex`, CD diagram).
+- `planning/benchmark.py` is the reproducible TSP crossover benchmark (example 10.3): a `Protocol` (instances with known optima in `TSPLIB_OPTIMA`, crossovers from `BENCHMARK_CROSSOVERS`, seeds, GA budget), a resumable `runs.csv` (long format, also read by `pyevolve_graph --cd`) and `write_report` (`report.md`, booktabs `table.tex`, CD diagram).
   Like `run_tsp` (since 0.8), it scores tours with TSPLIB distances (EUC_2D rounded; only random cities use exact Euclidean distances), and it uses tournament selection.
   The `GSimpleGA` default selector is linear ranking (`SelectionRank.SelectorLinearRanking`, `Consts.CDefGASelector`); up to version 0.7 it was `Selectors.GRankSelector`, renamed in 0.8 to `GRankBestSelector` (the old name is gone, a backward incompatible change), which always returns the best individual, so both parents are the same and crossover barely matters.
 - `planning/selector_helper.py` is the analogous harness for adaptive-selector experiments (`run_selector_ga`, `run_experiment_series`); `planning/cvrp.py` has `load_cvrp_instance` / `make_cvrp_fitness`.
@@ -122,7 +122,7 @@ Operators receive data through parameter dicts, not globals:
 
 ### Examples
 
-- `examples/pyevolve_ex*.py` are the demos; their module docstrings are rendered into the docs by `docs/source/generate_examples.py`, one page per example in `docs/source/examples/<group>/` (generated and committed, never edit them by hand).
+- `examples/pyevolve_ex<chapter>_<lesson>_<topic>.py` are the demos, numbered like the chapters of the course planned in `todo-examples.md` (the steel examples keep `pyevolve_ex_tsp_09` to `15`, `pyevolve_ex_old_*` wait for a replacement); their module docstrings are rendered into the docs by `docs/source/generate_examples.py`, one page per example in `docs/source/examples/<group>/` (generated and committed, never edit them by hand).
   A new example needs its title in `GROUPS` there (the generator refuses an example without one); the left menu picks the page up by itself.
   TSP/CVRP examples import from `pyevolve.planning`.
 

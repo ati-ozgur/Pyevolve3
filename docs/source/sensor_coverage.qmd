@@ -4,7 +4,7 @@ execute:
   echo: false
 ---
 
-The example `examples/pyevolve_ex25_sensor_coverage.py` places sensors of two types on a map and compares the block operators for `G1DList`, three [crossovers](reference/perturbations.CrossoverG1DList.qmd) and four [mutators](reference/perturbations.MutatorG1DList.qmd), with the similar operators for lists of real genes.
+The example `examples/pyevolve_ex12_4_sensor_coverage.py` places sensors of two types on a map and compares the block operators for `G1DList`, three [crossovers](reference/perturbations.CrossoverG1DList.qmd) and four [mutators](reference/perturbations.MutatorG1DList.qmd), with the similar operators for lists of real genes.
 This page runs it while the docs are built, so the tables, the map, the diagram and the numbers below are computed afresh by every build.
 
 ```{python}
@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path("../../examples").resolve()))
-import pyevolve_ex25_sensor_coverage as example  # noqa: E402
+import pyevolve_ex12_4_sensor_coverage as example  # noqa: E402
 from pyevolve.cd_diagram import format_cd_report  # noqa: E402
 from pyevolve.planning.parallel import default_workers  # noqa: E402
 from pyevolve.planning.steel.comparison import cpu_model  # noqa: E402
@@ -227,7 +227,7 @@ In the names, "virtual forces" is the Gaussian block mutator with the virtual fo
 ## Running it
 
 ```bash
-python examples/pyevolve_ex25_sensor_coverage.py
+python examples/pyevolve_ex12_4_sensor_coverage.py
 ```
 
 It makes the full comparison, prints the tables and writes the map to `sensor_coverage.png` and the diagram to `sensor_coverage_cd.png` in the current directory.

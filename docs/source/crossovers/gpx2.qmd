@@ -104,7 +104,7 @@ It cannot make new edges, so it explores nothing beyond its parents.
 The paper's own use shows its strength: recombining the tours of 20 runs of a local search one after another (the "incremental approach" of its Figure 9).
 On eil101 with 20 2-opt local optima from random tours, the best of the 20 was 3.7 % to 7.0 % above the optimum 629 in five tries (seeds 1 to 5); recombined by GPX2, they gave tours 2.2 % to 4.0 % above it, in 8 ms for the 19 calls.
 
-In Pyevolve3's plain GA without local search it is weak: in the run of the benchmark GA of example 16 that the [EAX](eax.qmd) page reports (eil101, 1000 generations of 100 tours, tournament selection, swap mutation with rate 0.02, seed 1), GPX2 ended at 1184, 88 % above the optimum, against 630 for EAX and 951 for [OX](ox.qmd).
+In Pyevolve3's plain GA without local search it is weak: in the run of the benchmark GA of example 10.3 that the [EAX](eax.qmd) page reports (eil101, 1000 generations of 100 tours, tournament selection, swap mutation with rate 0.02, seed 1), GPX2 ended at 1184, 88 % above the optimum, against 630 for EAX and 951 for [OX](ox.qmd).
 Its random parents share few edges, so the children are mostly copies of the parents, and the GA advances only by mutation.
 Use it with parents that are local optima (a GA that improves every child by local search, or a population of tours from a local search).
 

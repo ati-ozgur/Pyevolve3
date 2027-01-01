@@ -1,7 +1,7 @@
 # Genetic Programming Tutorial
 
 In the release 0.6 of Pyevolve, the new Genetic Programming core was added to the framework.
-In the [example 18](examples/gp/ex18_gp.md) you'll see how simple and easy the Pyevolve GP core is when compared with other statically-typed languages.
+In the [formula example](examples/gp/ex_gp_2_formula.md) you'll see how simple and easy the Pyevolve GP core is when compared with other statically-typed languages.
 
 Here is a simple example:
 

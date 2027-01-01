@@ -41,7 +41,7 @@ Each item has a suggestion, and the decision is filled in after we talk about it
 
 - [x] **1.11 Genetic programming.**
       Decision: not part of the course.
-      `ex17_gtree`, `ex18_gp`, `ex19_gp` and `ex20_gp_dotwrite` stay in the repository, in their own docs group after the course: GP is a feature of the library, and the GP tutorial links to `ex18_gp`.
+      `ex_gp_1_tree`, `ex_gp_2_formula`, `ex_gp_3_lists` and `ex_gp_4_dot_files` stay in the repository, in their own docs group after the course: GP is a feature of the library, and the GP tutorial links to `ex_gp_2_formula`.
 - [x] **1.12 Toy problems.**
       Decision: the representation examples no longer count zeros: each genome gets a problem that needs it (section 2.1).
 - [x] **1.13 Exploration and exploitation.**
@@ -56,13 +56,13 @@ Chapter 1, "What can a GA solve?" (decision 1.10), is one docs page with the pro
 
 | Problem | Examples |
 |---|---|
-| Function minimization | `ex13_sphere`, `ex15_rosenbrock`, `ex07_rastrigin`, `ex14_ackley`, `ex03_schaffer`, `ex24_real_minimum_Putnam_B1` |
-| N queens | `ex21_8queens`, `ex21_nqueens` |
-| Travelling salesman (TSP) | `ex_tsp_01` to `ex_tsp_07`, `ex_tsp_16`, `ex_tsp_17` |
-| Vehicle routing (CVRP) | `ex_cvrp_ga_hybrid_selection` |
+| Function minimization | `ex11_1_sphere`, `ex11_2_rosenbrock`, `ex11_3_rastrigin`, `ex11_4_ackley`, `ex11_5_schaffer`, `ex11_6_putnam_b1` |
+| N queens | `ex13_2_eight_queens`, `ex12_1_n_queens` |
+| Travelling salesman (TSP) | `ex13_3_tsp` to `ex13_9_tsp_hybrid_selection`, `ex10_3_crossover_benchmark`, `ex09_5_no_improvement` |
+| Vehicle routing (CVRP) | `ex13_10_cvrp_hybrid_selection` |
 | Steel production sequencing | `ex_tsp_09` to `ex_tsp_15` |
-| Sensor placement | `ex25_sensor_coverage` |
-| Text matching | `ex22_monkey` |
+| Sensor placement | `ex12_4_sensor_coverage` |
+| Text matching | `ex04_2_text_matching` |
 | Staff rostering | to be added, 3.19 |
 | Knapsack (binary genes) | to be added, 3.15 |
 
@@ -70,17 +70,17 @@ Chapter 1, "What can a GA solve?" (decision 1.10), is one docs page with the pro
 |---|---|---|
 | 1. What can a GA solve? | links to all problems above | the articles (section 9) |
 | 2. Random search and hill climbing | none | 3.14, 3.23 |
-| 3. First GA | `ex01_simple`, `ex01_simple_minimize`, `ex05_callback` | 3.1, 3.2 |
-| 4. Representation | `ex10_g1dbinstr`, `ex02_realgauss`, `ex16_g2dbinstr`, `ex11_allele` (all replaced), `ex22_monkey` | section 2.1 |
-| 5. Fitness and scaling | `ex04_sigmatrunc` | section 2.2 |
+| 3. First GA | `ex03_1_simple`, `ex03_2_minimize`, `ex03_3_step_callback` | 3.1, 3.2 |
+| 4. Representation | `ex_old_g1dbinstr`, `ex_old_realgauss`, `ex_old_g2dbinstr`, `ex_old_allele` (all replaced), `ex04_2_text_matching` | section 2.1 |
+| 5. Fitness and scaling | `ex_old_sigmatrunc` | section 2.2 |
 | 6. Selection | none | section 2.3 |
 | 7. Crossover | none | section 2.4 |
-| 8. Mutation | `ex08_gauss_int` | section 2.4 |
-| 9. Population and stopping | `ex23_initial_population`, `ex_tsp_17_no_improvement_criteria` | 3.11, 3.12, 3.13 |
-| 10. Fair experiments | `ex06_dbadapter`, `ex_tsp_16_crossover_benchmark` | 3.17 |
-| 11. Function optimization | `ex13_sphere`, `ex15_rosenbrock`, `ex07_rastrigin`, `ex14_ackley`, `ex03_schaffer`, `ex24_real_minimum_Putnam_B1` | none |
-| 12. Constraints | `ex21_nqueens`, `ex25_sensor_coverage` | 3.15b, 3.19 |
-| 13. Permutations and TSP | `ex21_8queens`, `ex_tsp_01` to `ex_tsp_07`, `ex_cvrp_ga_hybrid_selection` | 3.16 |
+| 8. Mutation | `ex_old_gauss_int` | section 2.4 |
+| 9. Population and stopping | `ex09_1_initial_population`, `ex09_5_no_improvement` | 3.11, 3.12, 3.13 |
+| 10. Fair experiments | `ex10_2_db_adapters`, `ex10_3_crossover_benchmark` | 3.17 |
+| 11. Function optimization | `ex11_1_sphere`, `ex11_2_rosenbrock`, `ex11_3_rastrigin`, `ex11_4_ackley`, `ex11_5_schaffer`, `ex11_6_putnam_b1` | none |
+| 12. Constraints | `ex12_1_n_queens`, `ex12_4_sensor_coverage` | 3.15b, 3.19 |
+| 13. Permutations and TSP | `ex13_2_eight_queens`, `ex13_3_tsp` to `ex13_9_tsp_hybrid_selection`, `ex13_10_cvrp_hybrid_selection` | 3.16 |
 | Applications | `ex_tsp_09` to `ex_tsp_15` (steel) | 3.20 |
 
 Fair experiments (chapter 10) come before the last three chapters, so that students know them before they run their own projects.
@@ -109,18 +109,18 @@ Every lesson asks the same question: what does one gene mean?
 
 | Lesson | Genome | Problem | One gene means | Replaces |
 |---|---|---|---|---|
-| 1 | Binary string | The thief in the shop (3.15a) | take this item or not | `ex10_g1dbinstr` |
-| 2 | Integer list | Text matching | one letter | nothing, `ex22_monkey` moves here |
-| 3 | Real list | The lowest point of a simple 2D function, drawn as a landscape | one coordinate | `ex02_realgauss` |
+| 1 | Binary string | The thief in the shop (3.15a) | take this item or not | `ex_old_g1dbinstr` |
+| 2 | Integer list | Text matching | one letter | nothing, `ex04_2_text_matching` moves here |
+| 3 | Real list | The lowest point of a simple 2D function, drawn as a landscape | one coordinate | `ex_old_realgauss` |
 | 4 | Permutation | TSP with about 10 cities | the next city to visit | nothing, new |
-| 5 | 2D binary grid | Evolve a small picture, e.g. a smiley | one pixel, black or white | `ex16_g2dbinstr` |
-| 6 | Alleles | Build a PC within a budget: processor, memory, disk, ... | the chosen part | `ex11_allele` |
+| 5 | 2D binary grid | Evolve a small picture, e.g. a smiley | one pixel, black or white | `ex_old_g2dbinstr` |
+| 6 | Alleles | Build a PC within a budget: processor, memory, disk, ... | the chosen part | `ex_old_allele` |
 | 7 | One function, three codings (3.3) | The same function with binary, Gray and real genes | depends on the coding | nothing, new |
 
 - Core: lessons 1 to 4 and 7; lessons 5 and 6 are extra material.
 - Lesson 4 only introduces permutations: why one-point crossover breaks tours comes in the TSP chapter (3.16).
 - Lesson 7 closes the chapter: the same problem can be easy or hard depending on the coding, e.g. from 7 to 8 four bits change in binary (0111, 1000) and one in Gray code.
-- `ex09_g2dlist` (2D list) has no lesson here: staff rostering (3.19) replaces it.
+- `ex_old_g2dlist` (2D list) has no lesson here: staff rostering (3.19) replaces it.
 
 ### 2.2 The fitness chapter
 
@@ -129,7 +129,7 @@ Every lesson asks the same question: what does one gene mean?
 | 1 | From problem to score (3.21) | N queens with two fitness functions | "solved or not" gives the GA no direction, counting the conflicts does |
 | 2 | Why scaling (3.4) | scores that are close together, e.g. 1001 and 1005 | roulette hardly prefers the better one, and scaling brings the difference back |
 
-- Lesson 2 takes the place of `ex04_sigmatrunc`, whose function is artificial; sigma truncation becomes one of the scaling methods that it compares.
+- Lesson 2 takes the place of `ex_old_sigmatrunc`, whose function is artificial; sigma truncation becomes one of the scaling methods that it compares.
 - Pyevolve scales by default (`Consts.CDefPopScale = LinearScaling`), so lesson 2 compares it with a run without scaling: `ga.setSortType(Consts.sortType["raw"])`, with which the roulette uses the raw scores.
 
 ### 2.3 The selection chapter
@@ -152,7 +152,7 @@ Decided: three lessons for each chapter.
 | Crossover 1 | Cut and mix (3.7) | two parents, all A and all B: which genes come from whom with one-point, two-point and uniform crossover |
 | Crossover 2 | Does the cut matter? (3.24) | the same GA with the three crossovers on the trap problem, whose groups of 4 or 5 bits only pay off together |
 | Crossover 3 | Crossover for real numbers (3.8) | a plot of two parents and 1,000 children: arithmetic stays between the parents, SBX also goes outside |
-| Mutation 1 | Small and large steps (3.25) | Gaussian mutation with a small and a large step, as a plot; it replaces `ex08_gauss_int` |
+| Mutation 1 | Small and large steps (3.25) | Gaussian mutation with a small and a large step, as a plot; it replaces `ex_old_gauss_int` |
 | Mutation 2 | The mutation rate (3.9) | one curve over many rates: too low gets stuck, too high becomes a random search |
 | Mutation 3 | What does each operator do? (3.10) | the same GA without crossover, without mutation and with both |
 
@@ -213,9 +213,9 @@ Decided: three lessons for each chapter.
 
 ## 6. Renames
 
-Names by the decisions 1.4 and 1.8:
+Done, names by the decisions 1.4 and 1.8:
 
-| Now | New name |
+| Old name | New name |
 |---|---|
 | `ex01_simple` | `ex03_1_simple` |
 | `ex01_simple_minimize` | `ex03_2_minimize` |
@@ -248,10 +248,10 @@ Names by the decisions 1.4 and 1.8:
 - `ex02_realgauss`, `ex04_sigmatrunc`, `ex08_gauss_int`, `ex09_g2dlist`, `ex10_g1dbinstr`, `ex11_allele` and `ex16_g2dbinstr` get no new name: new lessons replace them.
   Until then they move to `ex_old_*`, so their numbers are not taken for chapters.
 
-- [ ] **6.1** No number for two different examples: now `ex01` and `ex21` stand for two files each.
-- [ ] **6.2** No abbreviations in the names: `realgauss`, `gauss_int`, `sigmatrunc`, `g1dbinstr` and `g2dbinstr`.
-- [ ] **6.3** One style, lower case with underscores: `ex_tsp_04_SelectorExplorationExploitationBalance` and `ex24_real_minimum_Putnam_B1` differ.
-- [ ] **6.4** Update what uses the names: `docs/source/eight_queens.qmd`, `sensor_coverage.qmd`, `permutation_crossovers.qmd`, `GROUPS` in `generate_examples.py`, the tests of `ex25` and `ex_tsp_17`, the workflows (they skip `ex_tsp_14` to `ex_tsp_16` by name) and `CLAUDE.md`.
+- [x] **6.1** No number for two different examples: now `ex01` and `ex21` stand for two files each.
+- [x] **6.2** No abbreviations in the names: `realgauss`, `gauss_int`, `sigmatrunc`, `g1dbinstr` and `g2dbinstr`.
+- [x] **6.3** One style, lower case with underscores: `ex_tsp_04_SelectorExplorationExploitationBalance` and `ex24_real_minimum_Putnam_B1` differ.
+- [x] **6.4** Update what uses the names: `docs/source/eight_queens.qmd`, `sensor_coverage.qmd`, `permutation_crossovers.qmd`, `GROUPS` in `generate_examples.py`, the tests of `ex25` and `ex_tsp_17`, the workflows (they skip `ex_tsp_14` to `ex_tsp_16` by name) and `CLAUDE.md`.
 
 ## 7. Every lesson
 

@@ -37,14 +37,14 @@ jobs:
       run: |
         python --version
         # stop the build if there are Python syntax errors or undefined names
-        for file in examples/pyevolve_ex_tsp_*; do
+        for file in examples/pyevolve_ex09_5_*.py examples/pyevolve_ex10_3_*.py examples/pyevolve_ex13_*.py examples/pyevolve_ex_tsp_*.py; do
             case "$file" in
                 # hours long; runs in its own workflow (steel-crossover-comparison.yml)
                 *pyevolve_ex_tsp_14_steel_crossover_comparison.py) echo "skipped $file"; continue ;;
                 # days long, downloads the external datasets; runs in steel-literature-comparison.yml
                 *pyevolve_ex_tsp_15_steel_literature_crossover_comparison.py) echo "skipped $file"; continue ;;
                 # the full protocol takes hours on a CI runner; --quick checks the whole pipeline
-                *pyevolve_ex_tsp_16_crossover_benchmark.py) python3 "$file" --quick --results-dir "$RUNNER_TEMP/benchmark"; continue ;;
+                *pyevolve_ex10_3_crossover_benchmark.py) python3 "$file" --quick --results-dir "$RUNNER_TEMP/benchmark"; continue ;;
             esac
             printf '\033[1;36mstarted %s\033[0m\n' "$file"         
             python3 "$file"

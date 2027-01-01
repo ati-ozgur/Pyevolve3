@@ -96,7 +96,7 @@ The brother keeps only dad's 8-2 and the edge 3-4 both parents share; the rest a
 EAX with its GA is regarded as one of the strongest heuristics for the symmetric TSP [@gaeax; @nagata2013].
 The GA of the C++ code starts from tours improved by 2-opt, pairs every tour with the next one in a random order, makes 30 children per pair and replaces A by the best of them, and preserves the diversity of the population by its edge entropy.
 
-Even in Pyevolve3's plain GA, without local search, EAX is strong: in one run of the benchmark GA of example 16 (eil101, 1000 generations of 100 tours, tournament selection, swap mutation with rate 0.02, seed 1), EAX ended at 630, 0.16 % above the optimum 629, against 771 (22.6 %) for [DPX](dpx.qmd) and 951 (51.2 %) for [OX](ox.qmd); the runs took 26, 41 and 1.9 seconds.
+Even in Pyevolve3's plain GA, without local search, EAX is strong: in one run of the benchmark GA of example 10.3 (eil101, 1000 generations of 100 tours, tournament selection, swap mutation with rate 0.02, seed 1), EAX ended at 630, 0.16 % above the optimum 629, against 771 (22.6 %) for [DPX](dpx.qmd) and 951 (51.2 %) for [OX](ox.qmd); the runs took 26, 41 and 1.9 seconds.
 As a child is never longer than its parent A, the population improves steadily, but a converged population makes copies of its parents.
 
 EAX is slower than most crossovers on random parents, whose AB-cycles are long and leave many subtours; parents that share most of their edges, as in a GA after the first generations, have short AB-cycles and are much faster.

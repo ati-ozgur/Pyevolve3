@@ -1,12 +1,12 @@
-"""Example 25: the coverage of the map and a short seeded run."""
+"""Example 12.4: the coverage of the map and a short seeded run."""
 import importlib.util
 import random
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-PATH = Path(__file__).resolve().parents[1] / "examples" / "pyevolve_ex25_sensor_coverage.py"
-spec = importlib.util.spec_from_file_location("pyevolve_ex25_sensor_coverage", PATH)
+PATH = Path(__file__).resolve().parents[1] / "examples" / "pyevolve_ex12_4_sensor_coverage.py"
+spec = importlib.util.spec_from_file_location("pyevolve_ex12_4_sensor_coverage", PATH)
 example = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(example)
 SENSORS = sum(count for count, _ in example.SENSOR_TYPES)

@@ -63,14 +63,26 @@ website:
       - section: Examples
         href: examples.md
         contents:
-          - section: General examples
-            contents: "examples/general/*.md"
-          - section: Genetic programming
-            contents: "examples/gp/*.md"
-          - section: TSP and CVRP
-            contents: "examples/tsp/*.md"
-          - section: Steel slab sequencing
+          - section: "3. First GA"
+            contents: "examples/03_first_ga/*.md"
+          - section: "4. Representation"
+            contents: "examples/04_representation/*.md"
+          - section: "9. Population and stopping"
+            contents: "examples/09_population/*.md"
+          - section: "10. Fair experiments"
+            contents: "examples/10_experiments/*.md"
+          - section: "11. Function optimization"
+            contents: "examples/11_functions/*.md"
+          - section: "12. Constraints"
+            contents: "examples/12_constraints/*.md"
+          - section: "13. Permutations and TSP"
+            contents: "examples/13_permutations/*.md"
+          - section: "Steel slab sequencing"
             contents: "examples/steel/*.md"
+          - section: "Genetic programming"
+            contents: "examples/gp/*.md"
+          - section: "Older examples"
+            contents: "examples/old/*.md"
           - sensor_coverage.qmd
       - section: Guides
         contents:

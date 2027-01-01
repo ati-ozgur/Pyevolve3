@@ -2,50 +2,51 @@
 
 All the examples can be downloaded from the [download sec](intro.md#download_sec) section, **they are not** included in the installation package.
 
-## General examples
+## 3. First GA
 
-- [1: Simple GA](examples/general/ex01_simple.md)
-- [1: Simple GA, minimizing](examples/general/ex01_simple_minimize.md)
-- [2: Real genes, Gaussian mutator](examples/general/ex02_realgauss.md)
-- [3: Schaffer F6 function](examples/general/ex03_schaffer.md)
-- [4: Sigma truncation scaling](examples/general/ex04_sigmatrunc.md)
-- [5: Step callback](examples/general/ex05_callback.md)
-- [6: Store statistics with DB adapters](examples/general/ex06_dbadapter.md)
-- [7: Rastrigin function](examples/general/ex07_rastrigin.md)
-- [8: Integer Gaussian mutator](examples/general/ex08_gauss_int.md)
-- [9: 2D list genome](examples/general/ex09_g2dlist.md)
-- [10: 1D binary string genome](examples/general/ex10_g1dbinstr.md)
-- [11: Alleles](examples/general/ex11_allele.md)
-- [13: Sphere function](examples/general/ex13_sphere.md)
-- [14: Ackley function](examples/general/ex14_ackley.md)
-- [15: Rosenbrock function](examples/general/ex15_rosenbrock.md)
-- [16: 2D binary string genome](examples/general/ex16_g2dbinstr.md)
-- [17: Tree genome](examples/general/ex17_gtree.md)
-- [21: Eight queens](examples/general/ex21_8queens.md)
-- [21: N queens](examples/general/ex21_nqueens.md)
-- [22: Infinite monkey theorem](examples/general/ex22_monkey.md)
-- [23: Initial population](examples/general/ex23_initial_population.md)
-- [24: Minimum of a real function (Putnam B1)](examples/general/ex24_real_minimum_Putnam_B1.md)
-- [25: Sensor coverage](examples/general/ex25_sensor_coverage.md)
+- [3.1: Simple GA](examples/03_first_ga/ex03_1_simple.md)
+- [3.2: Minimizing](examples/03_first_ga/ex03_2_minimize.md)
+- [3.3: Step callback](examples/03_first_ga/ex03_3_step_callback.md)
 
-## Genetic programming
+## 4. Representation
 
-- [18: Genetic programming](examples/gp/ex18_gp.md)
-- [19: Genetic programming on lists](examples/gp/ex19_gp.md)
-- [20: Write GP trees as dot files](examples/gp/ex20_gp_dotwrite.md)
+- [4.2: Text matching](examples/04_representation/ex04_2_text_matching.md)
 
-## TSP and CVRP
+## 9. Population and stopping
 
-- [TSP 1: Travelling salesman problem](examples/tsp/ex_tsp_01.md)
-- [TSP 2: Linear ranking selector](examples/tsp/ex_tsp_02_selector.md)
-- [TSP 3: PMX, IGX and Greedy crossover](examples/tsp/ex_tsp_03_crossovers.md)
-- [TSP 4: Exploration/exploitation selector](examples/tsp/ex_tsp_04_SelectorExplorationExploitationBalance.md)
-- [TSP 5: All crossovers, many seeds](examples/tsp/ex_tsp_05_crossovers_many_seeds.md)
-- [TSP 6: Hybrid selection, coordinates](examples/tsp/ex_tsp_06_ga_hybrid_selection_coordinate.md)
-- [TSP 7: Hybrid selection, distances](examples/tsp/ex_tsp_07_ga_hybrid_selection_distance.md)
-- [TSP 16: Crossover benchmark](examples/tsp/ex_tsp_16_crossover_benchmark.md)
-- [TSP 17: Stop without improvement](examples/tsp/ex_tsp_17_no_improvement_criteria.md)
-- [CVRP: Hybrid selection](examples/tsp/ex_cvrp_ga_hybrid_selection.md)
+- [9.1: Initial population](examples/09_population/ex09_1_initial_population.md)
+- [9.5: Stop without improvement](examples/09_population/ex09_5_no_improvement.md)
+
+## 10. Fair experiments
+
+- [10.2: Store statistics with DB adapters](examples/10_experiments/ex10_2_db_adapters.md)
+- [10.3: Crossover benchmark](examples/10_experiments/ex10_3_crossover_benchmark.md)
+
+## 11. Function optimization
+
+- [11.1: Sphere function](examples/11_functions/ex11_1_sphere.md)
+- [11.2: Rosenbrock function](examples/11_functions/ex11_2_rosenbrock.md)
+- [11.3: Rastrigin function](examples/11_functions/ex11_3_rastrigin.md)
+- [11.4: Ackley function](examples/11_functions/ex11_4_ackley.md)
+- [11.5: Schaffer F6 function](examples/11_functions/ex11_5_schaffer.md)
+- [11.6: Putnam B1 problem](examples/11_functions/ex11_6_putnam_b1.md)
+
+## 12. Constraints
+
+- [12.1: N queens](examples/12_constraints/ex12_1_n_queens.md)
+- [12.4: Sensor coverage](examples/12_constraints/ex12_4_sensor_coverage.md)
+
+## 13. Permutations and TSP
+
+- [13.2: Eight queens](examples/13_permutations/ex13_2_eight_queens.md)
+- [13.3: Travelling salesman problem](examples/13_permutations/ex13_3_tsp.md)
+- [13.4: TSP, linear ranking selector](examples/13_permutations/ex13_4_tsp_linear_ranking.md)
+- [13.5: TSP, PMX, IGX and Greedy crossover](examples/13_permutations/ex13_5_tsp_three_crossovers.md)
+- [13.6: TSP, exploration/exploitation selector](examples/13_permutations/ex13_6_tsp_balance_selector.md)
+- [13.7: TSP, all crossovers, many seeds](examples/13_permutations/ex13_7_tsp_all_crossovers.md)
+- [13.8: TSP, hybrid selection, coordinates](examples/13_permutations/ex13_8_tsp_hybrid_selection_images.md)
+- [13.9: TSP, hybrid selection, distances](examples/13_permutations/ex13_9_tsp_hybrid_selection.md)
+- [13.10: CVRP, hybrid selection](examples/13_permutations/ex13_10_cvrp_hybrid_selection.md)
 
 ## Steel slab sequencing
 
@@ -56,3 +57,20 @@ All the examples can be downloaded from the [download sec](intro.md#download_sec
 - [TSP 13: Slab campaigns, coffin shape](examples/steel/ex_tsp_13_steel_slab_campaigns.md)
 - [TSP 14: Crossover comparison](examples/steel/ex_tsp_14_steel_crossover_comparison.md)
 - [TSP 15: Literature crossover comparison](examples/steel/ex_tsp_15_steel_literature_crossover_comparison.md)
+
+## Genetic programming
+
+- [GP 1: Tree genome](examples/gp/ex_gp_1_tree.md)
+- [GP 2: Find a formula](examples/gp/ex_gp_2_formula.md)
+- [GP 3: Genetic programming on lists](examples/gp/ex_gp_3_lists.md)
+- [GP 4: Write trees as dot files](examples/gp/ex_gp_4_dot_files.md)
+
+## Older examples
+
+- [Real genes, Gaussian mutator](examples/old/ex_old_realgauss.md)
+- [Sigma truncation scaling](examples/old/ex_old_sigmatrunc.md)
+- [Integer Gaussian mutator](examples/old/ex_old_gauss_int.md)
+- [2D list genome](examples/old/ex_old_g2dlist.md)
+- [1D binary string genome](examples/old/ex_old_g1dbinstr.md)
+- [Alleles](examples/old/ex_old_allele.md)
+- [2D binary string genome](examples/old/ex_old_g2dbinstr.md)

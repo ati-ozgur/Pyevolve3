@@ -13,20 +13,27 @@ What's new on the release 0.10:
 > `MutatorG1DList.G1DListMutatorRealRangeBlock` moves one block to a random place, with the probability *block_range_rate* per genome (default: *pmut*), so it can be chained with the Gaussian mutator at its own rate.
 > `MutatorG1DList.G1DListMutatorSwapBlock` exchanges two blocks, with the probability *block_swap_rate* per genome (default: *pmut*); with *block_groups*, the number of blocks of each kind, the two blocks are always of different kinds.
 > `MutatorG1DList.G1DListMutatorVirtualForceBlock` is a local search for discs on a map, e.g. sensors with a range: overlapping discs push each other apart and the borders push them inwards (virtual forces, Yoon and Kim 2013), without calling the evaluator.
-> The new example 25 (`pyevolve_ex25_sensor_coverage.py`) places 37 sensors of two types on a 2D map and compares the block operators with the other operators for real genes; the docs page [Sensor placement on a 2D map](sensor_coverage.qmd) shows the map, the tables and a critical difference diagram over ten maps, with a greedy placement as the baseline and as a start of the GA, from a quick version of the comparison.
+> The new example 12.4 (`pyevolve_ex12_4_sensor_coverage.py`) places 37 sensors of two types on a 2D map and compares the block operators with the other operators for real genes; the docs page [Sensor placement on a 2D map](sensor_coverage.qmd) shows the map, the tables and a critical difference diagram over ten maps, with a greedy placement as the baseline and as a start of the GA, from a quick version of the comparison.
+
+**Examples: new names, in the order of a genetic algorithm course**
+
+> The examples are now called `pyevolve_ex<chapter>_<lesson>_<topic>.py`, e.g. `pyevolve_ex03_1_simple.py` (before: `pyevolve_ex01_simple.py`) and `pyevolve_ex11_3_rastrigin.py` (before: `pyevolve_ex07_rastrigin.py`), and the docs menu lists them by chapter.
+> The gaps in the numbers are for lessons that are still to come.
+> The steel examples (`pyevolve_ex_tsp_09` to `pyevolve_ex_tsp_15`) keep their names, genetic programming is `pyevolve_ex_gp_*`, and the examples that new lessons will replace are `pyevolve_ex_old_*`.
+> Older entries of this page use the old names and numbers: example 16 is now `pyevolve_ex10_3_crossover_benchmark.py`.
 
 **Examples: merged duplicates and two fixes**
 
-> `pyevolve_ex_tsp_03_crossovers.py` replaces the three examples for the PMX, IGX and Greedy crossovers, and `pyevolve_ex_tsp_05_crossovers_many_seeds.py` the two examples that run every crossover (`--problem`, `--seeds`).
-> `pyevolve_ex06_dbadapter.py` now really writes the SQLite database and the CSV file, and replaces `pyevolve_ex01_simple_dbadapter.py`.
-> `pyevolve_ex_tsp_08_ga_hybrid_selection_distance.py` is removed, because it was the same as example 7.
-> The TSP example 4 repeated one run with the default crossover 31 times; now it uses every permutation crossover.
+> `pyevolve_ex13_5_tsp_three_crossovers.py` replaces the three examples for the PMX, IGX and Greedy crossovers, and `pyevolve_ex13_7_tsp_all_crossovers.py` the two examples that run every crossover (`--problem`, `--seeds`).
+> `pyevolve_ex10_2_db_adapters.py` now really writes the SQLite database and the CSV file, and replaces `pyevolve_ex01_simple_dbadapter.py`.
+> `pyevolve_ex_tsp_08_ga_hybrid_selection_distance.py` is removed, because it was the same as `pyevolve_ex13_9_tsp_hybrid_selection.py`.
+> `pyevolve_ex13_6_tsp_balance_selector.py` (before: TSP example 4) repeated one run with the default crossover 31 times; now it uses every permutation crossover.
 
 **New termination criterion: stop when the best score no longer improves**
 
 > `GSimpleGA.NoImprovementCriteria` stops the evolution when the best raw score of the run has not improved for *noimprovement_generations* generations, a parameter of the GA engine (`ga.setParams(noimprovement_generations=100)`, default `Consts.CDefGANoImprovementGenerations = 50`).
 > Unlike `ConvergenceCriteria`, it does not need the individuals to become equal, so it also stops runs in which mutation keeps the population diverse, e.g. on permutations.
-> The new example `pyevolve_ex_tsp_17_no_improvement_criteria.py` uses it on berlin52 with several numbers of generations and shows what a full run still finds after the stop.
+> The new example `pyevolve_ex09_5_no_improvement.py` uses it on berlin52 with several numbers of generations and shows what a full run still finds after the stop.
 
 **Changes results: `GPopulation.setInitialPopulation` keeps the given individuals**
 

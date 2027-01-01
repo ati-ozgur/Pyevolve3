@@ -4,7 +4,7 @@ execute:
   echo: false
 ---
 
-The example `examples/pyevolve_ex21_8queens.py` solves the eight-queens problem with every [permutation crossover](permutation_crossovers.qmd).
+The example `examples/pyevolve_ex13_2_eight_queens.py` solves the eight-queens problem with every [permutation crossover](permutation_crossovers.qmd).
 This page runs it while the docs are built, so the table, the figure and the numbers below are computed afresh by every build.
 
 ```{python}
@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path("../../examples").resolve()))
-import pyevolve_ex21_8queens as queens  # noqa: E402
+import pyevolve_ex13_2_eight_queens as queens  # noqa: E402
 
 rows = queens.run_all()
 by_name = {row["algorithm"]: row for row in rows}
@@ -74,7 +74,7 @@ figure = queens.make_figure(rows)
 ## Running it
 
 ```bash
-python examples/pyevolve_ex21_8queens.py
+python examples/pyevolve_ex13_2_eight_queens.py
 ```
 
 It prints the table and writes `eight_queens_crossovers.png` to the current directory (the figure needs matplotlib, the `graph` extra); it takes a few seconds.

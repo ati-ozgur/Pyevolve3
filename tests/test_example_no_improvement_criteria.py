@@ -1,10 +1,10 @@
-"""Example 17 of the TSP: short seeded runs."""
+"""Example 9.5: short seeded runs."""
 import importlib.util
 import unittest
 from pathlib import Path
 
-PATH = Path(__file__).resolve().parents[1] / "examples" / "pyevolve_ex_tsp_17_no_improvement_criteria.py"
-spec = importlib.util.spec_from_file_location("pyevolve_ex_tsp_17_no_improvement_criteria", PATH)
+PATH = Path(__file__).resolve().parents[1] / "examples" / "pyevolve_ex09_5_no_improvement.py"
+spec = importlib.util.spec_from_file_location("pyevolve_ex09_5_no_improvement", PATH)
 example = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(example)
 
