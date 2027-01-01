@@ -22,6 +22,13 @@ What's new on the release 0.10:
 > The steel examples (`pyevolve_ex_tsp_09` to `pyevolve_ex_tsp_15`) keep their names, genetic programming is `pyevolve_ex_gp_*`, and the examples that new lessons will replace are `pyevolve_ex_old_*`.
 > Older entries of this page use the old names and numbers: example 16 is now `pyevolve_ex10_3_crossover_benchmark.py`.
 
+**New mutation settings: `setGeneMutationRate` and `setGenomeMutationCount`**
+
+> `GSimpleGA.setGeneMutationRate(rate)` mutates every gene with this probability, as in most books, and `GSimpleGA.setGenomeMutationCount(count)` gives every child the same number of mutations.
+> `setMutationRate` is still the default and keeps its results: it is a mix of the two, which changes its meaning when the rate times the number of genes reaches 1.
+> The new page [What does the mutation rate mean?](mutation_rate.md) explains the difference, and how to describe it in an article.
+> A mutator that does not fit the new setting, e.g. a permutation mutator, raises a `ValueError`.
+
 **Bug fix: `G2DBinaryStringMutatorFlip`**
 
 > The default mutator of `G2DBinaryString` stopped with an `UnboundLocalError` when the mutation rate times the number of bits was 1 or more.

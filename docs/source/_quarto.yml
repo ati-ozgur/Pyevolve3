@@ -132,6 +132,7 @@ website:
               - crossovers/scx.qmd
               - crossovers/dpx.qmd
               - eight_queens.qmd
+          - mutation_rate.md
           - permutation_mutations.qmd
           - external_steel_datasets.md
           - graphs.md

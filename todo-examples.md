@@ -167,6 +167,7 @@ Decided: three lessons for each chapter.
 - [ ] **3.7 One-point, two-point and uniform crossover** on a binary problem.
 - [ ] **3.8 Crossover for real genes**: SBX and arithmetic crossover, and where the children lie.
 - [ ] **3.9 The mutation rate**: too low, good and too high.
+      Compare also `setMutationRate`, `setGeneMutationRate` and `setGenomeMutationCount` at 1 divided by the number of genes (docs page `mutation_rate.md`).
 - [ ] **3.10 What each operator does**: a GA without crossover, a GA without mutation, and both together.
 - [ ] **3.11 Elitism on and off**: the best score of every generation with and without elitism.
 - [ ] **3.12 Population size against generations** with the same number of evaluations.
@@ -206,7 +207,8 @@ Decided: three lessons for each chapter.
   - [ ] Its two weights are global variables of the module, so they are shared by all runs of a program: in `ex13_6_tsp_balance_selector` each of the 31 crossover runs starts with the weights that the run before it left, so the comparison is not fair.
         They should belong to one GA run.
   - [ ] `pyevolve/planning/selector_helper.py` offers the same selector as `"EEBS"`: check whether an article used it as a comparison, and whether its results change.
-- [ ] **4.4** `pyevolve/planning/parallel.py` can hang: once, a test run never ended, because a worker process waited for a lock.
+- [ ] **4.4** `pyevolve/planning/parallel.py` can hang: twice, a run of the whole test suite never ended at the same place; the first time, a worker process waited for a lock.
+      `tests/test_parallel.py` alone ran 24 times without a hang, so it is rare and needs the other tests before it.
       Python warns about it in `tests/test_parallel.py`: "This process is multi-threaded, use of fork() may lead to deadlocks in the child".
       The usual remedy is another start method, `forkserver` or `spawn`; check that the results, the examples and the steel runs stay the same.
 
@@ -324,6 +326,7 @@ The lessons are suggested from the titles and the owner's remarks, the articles 
       The owner does this check.
   - [ ] For each article: the version or commit that it used, and the operators, selectors and settings that it describes.
   - [ ] What is different now, and whether it changes the results: start with the entries "Changes results" and "backward incompatible" in `whatsnew.md`, e.g. the default selector (0.8) and the roulette wheel (0.8).
+  - [ ] How each article describes its mutation rate: `setMutationRate` is a chance per gene only while the rate times the number of genes is below 1 (docs page `mutation_rate.md`).
   - [ ] `Dalkilic2026Parameter` first, because the hybrid selection code contains the selector of 4.3.
   - [ ] Correct the code where it is wrong, and explain the differences to each article in the docs, e.g. on the page `publications.qmd`.
 

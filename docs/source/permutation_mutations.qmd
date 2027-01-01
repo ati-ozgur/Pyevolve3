@@ -24,6 +24,7 @@ ga.setMutationRate(0.2)
 `GSimpleGA` calls it on every child, after the crossover, as `mutator(genome, pmut=..., ga_engine=...)`, where `pmut` is the GA's mutation rate (`setMutationRate`, default 0.02).
 The mutator flips one coin with probability `pmut` for the whole genome; if it comes up, it makes **one** move in place and returns 1, otherwise it changes nothing and returns 0.
 So `pmut` is the share of children that are mutated, not a rate per city: with the default 0.02, 98% of the children are not mutated at all.
+This is different from the other mutators, and `setGeneMutationRate` and `setGenomeMutationCount` raise an error here (see [what the mutation rate means](mutation_rate.md)).
 Every mutated genome is still a permutation of the same cities.
 
 None of the six uses distances; they only move cities around.

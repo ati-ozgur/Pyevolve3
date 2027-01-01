@@ -83,6 +83,9 @@ The package version comes from `pyevolve.__version__`.
   `docs/source/permutation_mutations.qmd` does the same for the mutators on one page (worked examples, the share of calls that change nothing, timings); update it when a mutator changes or is added.
   `tests/test_crossovers_G1DListTsp_golden.py` replays recorded outputs (`tests/data/tsp_crossover_golden.json`): a speed-up of a crossover must keep its children and its random draws identical.
   Add every new permutation crossover to `PERMUTATION_CROSSOVERS` in `planning/tsp_helper.py` (and to `DISTANCE_AWARE_CROSSOVERS` if it needs distances) and to the golden file, and every new permutation mutator to `PERMUTATION_MUTATORS` there (`tests/test_permutation_invariants.py` checks both registries against the package's exports and sweeps every registered operator, seeded: valid tours, parents unchanged, `count=1` works; GSimpleGA uses `count=1` for the last child of an odd-sized population).
+- `perturbations/MutationRate.py` — what *pmut* means: `GSimpleGA.setMutationRate` is the old mix (a chance per gene while `pmut * genes < 1`, else a fixed rounded number), `setGeneMutationRate` passes `per_gene=True`, `setGenomeMutationCount` passes `mutation_count`.
+  A new mutator gets its number from `expected_mutations(args, genes)` and declares its unit with `@mutation_unit("gene"|"part"|"genome")`, so the engine can refuse a setting that does not fit.
+  `tests/test_mutators_golden.py` replays the results of the mix (`tests/data/mutator_golden.json`): they must not change.
 - `selections/` — `Selectors.py` (roulette, tournament, rank, uniform, …) and `SelectionRank.py`.
 - `initializations/` — per-genome initializers; `InitializationPermutations.py` for TSP random tours.
 
