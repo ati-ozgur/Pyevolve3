@@ -1,6 +1,6 @@
 ---
 title: "16: 2D binary string genome"
-order: 17
+order: 16
 ---
 
 Filename: `examples/pyevolve_ex16_g2dbinstr.py`

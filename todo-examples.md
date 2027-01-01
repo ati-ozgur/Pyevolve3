@@ -58,7 +58,7 @@ Chapter 1, "What can a GA solve?" (decision 1.10), is one docs page with the pro
 |---|---|
 | Function minimization | `ex13_sphere`, `ex15_rosenbrock`, `ex07_rastrigin`, `ex14_ackley`, `ex03_schaffer`, `ex24_real_minimum_Putnam_B1` |
 | N queens | `ex21_8queens`, `ex21_nqueens` |
-| Travelling salesman (TSP) | `ex_tsp_01` to `ex_tsp_08`, `ex_tsp_16`, `ex_tsp_17` |
+| Travelling salesman (TSP) | `ex_tsp_01` to `ex_tsp_07`, `ex_tsp_16`, `ex_tsp_17` |
 | Vehicle routing (CVRP) | `ex_cvrp_ga_hybrid_selection` |
 | Steel production sequencing | `ex_tsp_09` to `ex_tsp_15` |
 | Sensor placement | `ex25_sensor_coverage` |
@@ -77,10 +77,10 @@ Chapter 1, "What can a GA solve?" (decision 1.10), is one docs page with the pro
 | 7. Crossover | none | section 2.4 |
 | 8. Mutation | `ex08_gauss_int` | section 2.4 |
 | 9. Population and stopping | `ex23_initial_population`, `ex_tsp_17_no_improvement_criteria` | 3.11, 3.12, 3.13 |
-| 10. Fair experiments | `ex01_simple_dbadapter`, `ex06_dbadapter`, `ex_tsp_16_crossover_benchmark` | 3.17 |
+| 10. Fair experiments | `ex06_dbadapter`, `ex_tsp_16_crossover_benchmark` | 3.17 |
 | 11. Function optimization | `ex13_sphere`, `ex15_rosenbrock`, `ex07_rastrigin`, `ex14_ackley`, `ex03_schaffer`, `ex24_real_minimum_Putnam_B1` | none |
 | 12. Constraints | `ex21_nqueens`, `ex25_sensor_coverage` | 3.15b, 3.19 |
-| 13. Permutations and TSP | `ex21_8queens`, `ex_tsp_01` to `ex_tsp_08`, `ex_cvrp_ga_hybrid_selection` | 3.16 |
+| 13. Permutations and TSP | `ex21_8queens`, `ex_tsp_01` to `ex_tsp_07`, `ex_cvrp_ga_hybrid_selection` | 3.16 |
 | Applications | `ex_tsp_09` to `ex_tsp_15` (steel) | 3.20 |
 
 Fair experiments (chapter 10) come before the last three chapters, so that students know them before they run their own projects.
@@ -199,23 +199,23 @@ Decided: three lessons for each chapter.
 
 ## 4. Fixes
 
-- [ ] **4.1** `ex_tsp_04_SelectorExplorationExploitationBalance` loops over all permutation crossovers but never passes the crossover to `run_tsp`, so it repeats the same run with the default crossover.
-- [ ] **4.2** `ex06_dbadapter` has all its adapters commented out, so it shows nothing.
+- [x] **4.1** `ex_tsp_04_SelectorExplorationExploitationBalance` loops over all permutation crossovers but never passes the crossover to `run_tsp`, so it repeats the same run with the default crossover.
+- [x] **4.2** `ex06_dbadapter` has all its adapters commented out, so it shows nothing.
 - [ ] **4.3** `SelectorExplorationExploitationBalance` seems to have its two names swapped: the population is sorted best first, and `exploration_candidates` are its first individuals.
       Compare it with the paper (<https://link.springer.com/article/10.1007/s12065-025-01028-8>) before it is used in the course.
 
 ## 5. Merges
 
-- [ ] **5.1** The three `ex_tsp_03_ga_crossover_*` files into one: they differ only in the crossover.
-- [ ] **5.2** `ex_tsp_05_ga_crossover_distance` and `ex_tsp_05_ga_crossover_distance_loop` into one, with the instance and the number of seeds as options.
-- [ ] **5.3** `ex_tsp_07_*` and `ex_tsp_08_*` into one: the same algorithm, only the formatting and the name of the log file differ.
-- [ ] **5.4** `ex01_simple_dbadapter` and `ex06_dbadapter` into one that really uses the SQLite and CSV adapters.
+- [x] **5.1** The three `ex_tsp_03_ga_crossover_*` files into one: they differ only in the crossover.
+- [x] **5.2** `ex_tsp_05_ga_crossover_distance` and `ex_tsp_05_ga_crossover_distance_loop` into one, with the instance and the number of seeds as options.
+- [x] **5.3** `ex_tsp_07_*` and `ex_tsp_08_*` into one: the same algorithm, only the formatting and the name of the log file differ.
+- [x] **5.4** `ex01_simple_dbadapter` and `ex06_dbadapter` into one that really uses the SQLite and CSV adapters.
 
 ## 6. Renames
 
 The new names depend on decision 1.4, so the table of old and new names comes after it.
 
-- [ ] **6.1** No number for two different examples: now `ex01` stands for three files, `ex21` for two.
+- [ ] **6.1** No number for two different examples: now `ex01` and `ex21` stand for two files each.
 - [ ] **6.2** No abbreviations in the names: `realgauss`, `gauss_int`, `sigmatrunc`, `g1dbinstr` and `g2dbinstr`.
 - [ ] **6.3** One style, lower case with underscores: `ex_tsp_04_SelectorExplorationExploitationBalance` and `ex24_real_minimum_Putnam_B1` differ.
 - [ ] **6.4** Update what uses the names: `docs/source/eight_queens.qmd`, `sensor_coverage.qmd`, `permutation_crossovers.qmd`, `GROUPS` in `generate_examples.py`, the tests of `ex25` and `ex_tsp_17`, the workflows (they skip `ex_tsp_14` to `ex_tsp_16` by name) and `CLAUDE.md`.

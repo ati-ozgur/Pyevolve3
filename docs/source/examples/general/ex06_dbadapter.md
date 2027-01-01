@@ -1,11 +1,16 @@
 ---
-title: "6: DB adapters"
-order: 8
+title: "6: Store statistics with DB adapters"
+order: 7
 ---
 
-This example shows the use of the DB Adapters (`DBAdapters`) : You can use the DB Adapters to store the evolution data in
-    - a database,
-    - CSV file.
+Store the statistics of a run with the DB adapters (`DBAdapters`), to plot or analyse them later.
+
+The same GA runs twice, because an engine has one adapter:
+
+- `DBSQLite` writes the database `pyevolve.db`, which `pyevolve_graph` plots, e.g. `pyevolve_graph -i ex1 --stats-raw`
+- `DBFileCSV` writes the text file `pyevolve.csv`, for a spreadsheet or your own script
+
+Both are written to the current directory, and a new run replaces the old data of the same name (*identify*).
 
 Filename: `examples/pyevolve_ex06_dbadapter.py`
 

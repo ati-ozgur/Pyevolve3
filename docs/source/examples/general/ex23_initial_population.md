@@ -1,6 +1,6 @@
 ---
 title: "23: Initial population"
-order: 22
+order: 21
 ---
 
 Filename: `examples/pyevolve_ex23_initial_population.py`

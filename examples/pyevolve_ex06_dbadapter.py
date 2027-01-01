@@ -1,52 +1,46 @@
+"""Store the statistics of a run with the DB adapters (`DBAdapters`), to plot or analyse them later.
+
+The same GA runs twice, because an engine has one adapter:
+
+- `DBSQLite` writes the database `pyevolve.db`, which `pyevolve_graph` plots, e.g. `pyevolve_graph -i ex1 --stats-raw`
+- `DBFileCSV` writes the text file `pyevolve.csv`, for a spreadsheet or your own script
+
+Both are written to the current directory, and a new run replaces the old data of the same name (*identify*).
 """
-This example shows the use of the DB Adapters (`DBAdapters`) : You can use the DB Adapters to store the evolution data in
-    - a database,
-    - CSV file.
-"""  # noqa: E501
-from pyevolve.representations import G1DList
-from pyevolve import GSimpleGA
-# from pyevolve import Selectors
-# from pyevolve import DBAdapters
-# from pyevolve import Statistics
+from pyevolve import DBAdapters, GSimpleGA
+from pyevolve.representations.G1DList import G1DList
+from pyevolve.selections import Selectors
+
+SEED = 1
 
 
-# This function is the evaluation function, we want to give high score to more zero'ed chromosomes
-def eval_func(chromosome):
-    score = 0.0
-
-    # iterate over the chromosome
-    for value in chromosome:
-        if value == 0:
-            score += 0.5
-    return score
+# The score is the number of zeros in the list
+def eval_func(genome):
+    return float(sum(1 for value in genome if value == 0))
 
 
-# Genome instance
-genome = G1DList.G1DList(100)
-genome.setParams(rangemin=0, rangemax=10)
+def run(adapter):
+    genome = G1DList(50)
+    genome.setParams(rangemin=0, rangemax=10)
+    genome.evaluator.set(eval_func)
 
-# The evaluator function (objective function)
-genome.evaluator.set(eval_func)
+    ga = GSimpleGA.GSimpleGA(genome, seed=SEED)
+    ga.selector.set(Selectors.GRouletteWheel)
+    ga.setGenerations(500)
+    ga.terminationCriteria.set(GSimpleGA.ConvergenceCriteria)
 
-# Genetic Algorithm Instance
-ga = GSimpleGA.GSimpleGA(genome, 666)
-ga.setGenerations(80)
-ga.setMutationRate(0.2)
+    # From now on the engine gives the statistics of every generation to the adapter
+    ga.setDBAdapter(adapter)
+    ga.evolve(freq_stats=50)
+    return ga.bestIndividual()
 
-# Create DB Adapter and set as adapter
-# sqlite_adapter = DBAdapters.DBSQLite(identify="ex6", resetDB=True)  # noqa
-# ga.setDBAdapter(sqlite_adapter)  # noqa
 
-# Using CSV Adapter
-# csvfile_adapter = DBAdapters.DBFileCSV()  # noqa
-# ga.setDBAdapter(csvfile_adapter)  # noqa
+def run_main():
+    for adapter in (DBAdapters.DBSQLite(identify="ex1", frequency=1),
+                    DBAdapters.DBFileCSV(filename="pyevolve.csv", identify="ex1", frequency=1)):
+        best = run(adapter)
+        print("%s: best score %d\n" % (type(adapter).__name__, best.score))
 
-# Using the URL Post Adapter
-# urlpost_adapter = DBAdapters.DBURLPost(url="http://whatismyip.oceanus.ro/server_variables.php", post=False)
-# ga.setDBAdapter(urlpost_adapter)
 
-# Do the evolution, with stats dump frequency of 10 generations
-ga.evolve(freq_stats=10)
-
-# Best individual
-# print ga.bestIndividual()  # noqa
+if __name__ == "__main__":
+    run_main()

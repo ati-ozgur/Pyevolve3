@@ -1,6 +1,6 @@
 ---
 title: "22: Infinite monkey theorem"
-order: 21
+order: 20
 ---
 
 This example was kindly contributed by Jelle Feringa, it shows the [Infinite Monkey Theorem](http://en.wikipedia.org/wiki/Infinite_monkey_theorem):

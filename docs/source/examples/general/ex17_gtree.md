@@ -1,6 +1,6 @@
 ---
 title: "17: Tree genome"
-order: 18
+order: 17
 ---
 
 Filename: `examples/pyevolve_ex17_gtree.py`

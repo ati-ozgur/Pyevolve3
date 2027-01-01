@@ -15,6 +15,13 @@ What's new on the release 0.10:
 > `MutatorG1DList.G1DListMutatorVirtualForceBlock` is a local search for discs on a map, e.g. sensors with a range: overlapping discs push each other apart and the borders push them inwards (virtual forces, Yoon and Kim 2013), without calling the evaluator.
 > The new example 25 (`pyevolve_ex25_sensor_coverage.py`) places 37 sensors of two types on a 2D map and compares the block operators with the other operators for real genes; the docs page [Sensor placement on a 2D map](sensor_coverage.qmd) shows the map, the tables and a critical difference diagram over ten maps, with a greedy placement as the baseline and as a start of the GA, from a quick version of the comparison.
 
+**Examples: merged duplicates and two fixes**
+
+> `pyevolve_ex_tsp_03_crossovers.py` replaces the three examples for the PMX, IGX and Greedy crossovers, and `pyevolve_ex_tsp_05_crossovers_many_seeds.py` the two examples that run every crossover (`--problem`, `--seeds`).
+> `pyevolve_ex06_dbadapter.py` now really writes the SQLite database and the CSV file, and replaces `pyevolve_ex01_simple_dbadapter.py`.
+> `pyevolve_ex_tsp_08_ga_hybrid_selection_distance.py` is removed, because it was the same as example 7.
+> The TSP example 4 repeated one run with the default crossover 31 times; now it uses every permutation crossover.
+
 **New termination criterion: stop when the best score no longer improves**
 
 > `GSimpleGA.NoImprovementCriteria` stops the evolution when the best raw score of the run has not improved for *noimprovement_generations* generations, a parameter of the GA engine (`ga.setParams(noimprovement_generations=100)`, default `Consts.CDefGANoImprovementGenerations = 50`).

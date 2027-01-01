@@ -1,6 +1,6 @@
 ---
 title: "TSP 16: Crossover benchmark"
-order: 12
+order: 8
 ---
 
 TSP crossover benchmark with a fixed protocol, for results that can go into a paper.

@@ -1,6 +1,6 @@
 ---
 title: "1: Simple GA, minimizing"
-order: 3
+order: 2
 ---
 
 Filename: `examples/pyevolve_ex01_simple_minimize.py`

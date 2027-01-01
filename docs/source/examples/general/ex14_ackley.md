@@ -1,6 +1,6 @@
 ---
 title: "14: Ackley function"
-order: 15
+order: 14
 ---
 
 This example minimizes the Ackley F1 function, a deceptive function:

@@ -1,6 +1,6 @@
 ---
 title: "7: Rastrigin function"
-order: 9
+order: 8
 ---
 
 This example minimizes the deceptive function Rastrigin with 20 variables:

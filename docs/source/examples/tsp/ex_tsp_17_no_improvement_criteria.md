@@ -1,6 +1,6 @@
 ---
 title: "TSP 17: Stop without improvement"
-order: 13
+order: 9
 ---
 
 Stop the GA when the best tour no longer improves: `GSimpleGA.NoImprovementCriteria` on berlin52.

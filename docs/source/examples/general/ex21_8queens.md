@@ -1,6 +1,6 @@
 ---
 title: "21: Eight queens"
-order: 19
+order: 18
 ---
 
 The eight-queens problem solved with every permutation crossover

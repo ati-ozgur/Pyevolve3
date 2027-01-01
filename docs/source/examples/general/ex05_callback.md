@@ -1,6 +1,6 @@
 ---
 title: "5: Step callback"
-order: 7
+order: 6
 ---
 
 This example shows the use of the `step callback function`:

@@ -1,6 +1,6 @@
 ---
 title: "11: Alleles"
-order: 13
+order: 12
 ---
 
 Filename: `examples/pyevolve_ex11_allele.py`

@@ -1,6 +1,6 @@
 ---
 title: "3: Schaffer F6 function"
-order: 5
+order: 4
 ---
 
 Minimize the Schaffer F6 function with a real-valued genetic algorithm.

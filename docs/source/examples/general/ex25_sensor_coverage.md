@@ -1,6 +1,6 @@
 ---
 title: "25: Sensor coverage"
-order: 24
+order: 23
 ---
 
 Sensor placement: cover a 2D map with 37 sensors of two types, and compare the operators for lists of real genes

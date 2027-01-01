@@ -28,6 +28,7 @@ build/
 *.sublime-workspace
 *.wpu
 *.db
+pyevolve.csv
 
 *tspimg*
 benchmark/

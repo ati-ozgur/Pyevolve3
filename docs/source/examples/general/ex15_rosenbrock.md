@@ -1,6 +1,6 @@
 ---
 title: "15: Rosenbrock function"
-order: 16
+order: 15
 ---
 
 This example minimizes the Rosenbrock function, another deceptive function:
