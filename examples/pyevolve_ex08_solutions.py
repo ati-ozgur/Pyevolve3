@@ -33,6 +33,21 @@ The difference is small here, but write in an article which setting you used.
 High rates suffer most: with crossover, 0.1 falls from 77.2% to 70.2% and 0.5 from 67.0% to 61.1%.
 Low rates lose only about half a point, because many children are still good copies of their parents.
 Elitism keeps one good individual safe from mutation, so it hides a rate that is too high.
+
+**8.3, exercise 1: the population size without mutation.**
+With 20 individuals the search stops at 82.8 ones, with 50 at 97.7, and with 200 it reaches 100.0.
+Without mutation, all genes must come from the first population, and small populations lose more of them by chance.
+So mutation is also an insurance for small populations.
+
+**8.3, exercise 2: more time for mutation.**
+Nearly: it has 99.9 ones after 400 generations.
+Mutation alone can reach every solution, it only needs more time.
+Crossover alone cannot, however long it runs.
+
+**8.3, exercise 3: the default mutator.**
+With the default mutator (swap), a gene is 36.7 away from its goal on average, and with `G1DListMutatorIntegerRange` only 12.2.
+Swap brings 0.0 new numbers, and the other one 7.1 of 20.
+So always choose a mutator that fits your genes.
 """  # noqa: E501
 import random
 from math import cos, pi
@@ -40,11 +55,16 @@ from statistics import mean
 
 import pyevolve_ex08_1_step_size as steps
 import pyevolve_ex08_2_mutation_rate as rates
+import pyevolve_ex08_3_what_each_operator_does as operators
 
+from pyevolve import Consts, GSimpleGA
 from pyevolve.perturbations.MutatorBinary import G1DBinaryStringMutatorFlip
-from pyevolve.perturbations.MutatorG1DList import G1DListMutatorIntegerGaussian
+from pyevolve.perturbations.MutatorG1DList import G1DListMutatorIntegerGaussian, G1DListMutatorIntegerRange
 from pyevolve.representations.G1DBinaryString import G1DBinaryString
 from pyevolve.representations.G1DList import G1DList
+from pyevolve.selections.Selectors import SelectorTournament
+
+OWN_GOALS = range(0, 1000, 50)
 
 
 def valleys(genes):
@@ -105,6 +125,45 @@ def solve_mutation_rate():
                   "without crossover": rates.try_rates(elitism=False, crossover=False)})
 
 
+def run_own_goals(seed, mutator=None):
+    """Returns the average error of a gene, and how many numbers were not in the first population"""
+    genome = G1DList(len(OWN_GOALS))
+    genome.setParams(rangemin=0, rangemax=999)
+    genome.evaluator.set(lambda genes: mean(abs(gene - goal) for gene, goal in zip(genes, OWN_GOALS)))
+    if mutator is not None:
+        genome.mutator.set(mutator)
+
+    ga = GSimpleGA.GSimpleGA(genome, seed=seed)
+    ga.setMinimax(Consts.minimaxType["minimize"])
+    ga.setPopulationSize(50)
+    ga.setGenerations(300)
+    ga.setGeneMutationRate(1 / len(OWN_GOALS))
+    ga.selector.set(SelectorTournament)
+    ga.setSortType(Consts.sortType["raw"])
+    first = set()
+
+    def remember_first(engine):
+        if engine.getCurrentGeneration() == 0:
+            first.update(gene for individual in engine.getPopulation() for gene in individual)
+
+    ga.stepCallback.set(remember_first)
+    ga.evolve(freq_stats=0)
+    best = ga.bestIndividual()
+    return best.score, sum(gene not in first for gene in best)
+
+
+def solve_each_operator():
+    for population in (20, 50, 200):
+        print("8.3, 1 only crossover, %3d individuals: %.1f ones" % (
+            population, operators.average_run(True, False, population=population)[0][-1]))
+    print("8.3, 2 only mutation, 400 generations: %.1f ones" % (
+        operators.average_run(False, True, generations=400)[0][-1]))
+    for name, mutator in (("default (swap)", None), ("integer range", G1DListMutatorIntegerRange)):
+        errors, new = zip(*(run_own_goals(seed, mutator) for seed in operators.SEEDS))
+        print("8.3, 3 %-14s error per gene %.1f, new numbers %.1f" % (name, mean(errors), mean(new)))
+
+
 if __name__ == "__main__":
     solve_step_size()
     solve_mutation_rate()
+    solve_each_operator()

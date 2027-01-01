@@ -121,6 +121,7 @@ The articles show that GAs and their relatives solve real problems.
   The [solutions of the exercises](examples/07_crossover/ex07_solutions.md) are there too.
 - **Examples:** [small and large steps](examples/08_mutation/ex08_1_step_size.md) shows why a mutation should explore first and exploit later.
   [The mutation rate](examples/08_mutation/ex08_2_mutation_rate.md) looks for the best number of mutations.
+  [What does each operator do?](examples/08_mutation/ex08_3_what_each_operator_does.md) takes the operators away one by one.
   The [solutions of the exercises](examples/08_mutation/ex08_solutions.md) are there too.
 - **Article:** @Dalkilic2024Comparison compare crossover operators on steel problems.
 - **Your project:** write [Related Works](https://ati-ozgur.github.io/article-template/en/genetic-algorithm/sections/related-works.html) and the [Introduction](https://ati-ozgur.github.io/article-template/en/genetic-algorithm/index.html#sec-introduction) with the CARS model.

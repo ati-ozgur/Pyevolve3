@@ -1,6 +1,6 @@
 ---
 title: "Solutions of chapter 8"
-order: 3
+order: 4
 ---
 
 Solutions of the exercises of chapter 8, mutation.
@@ -38,6 +38,21 @@ The difference is small here, but write in an article which setting you used.
 High rates suffer most: with crossover, 0.1 falls from 77.2% to 70.2% and 0.5 from 67.0% to 61.1%.
 Low rates lose only about half a point, because many children are still good copies of their parents.
 Elitism keeps one good individual safe from mutation, so it hides a rate that is too high.
+
+**8.3, exercise 1: the population size without mutation.**
+With 20 individuals the search stops at 82.8 ones, with 50 at 97.7, and with 200 it reaches 100.0.
+Without mutation, all genes must come from the first population, and small populations lose more of them by chance.
+So mutation is also an insurance for small populations.
+
+**8.3, exercise 2: more time for mutation.**
+Nearly: it has 99.9 ones after 400 generations.
+Mutation alone can reach every solution, it only needs more time.
+Crossover alone cannot, however long it runs.
+
+**8.3, exercise 3: the default mutator.**
+With the default mutator (swap), a gene is 36.7 away from its goal on average, and with `G1DListMutatorIntegerRange` only 12.2.
+Swap brings 0.0 new numbers, and the other one 7.1 of 20.
+So always choose a mutator that fits your genes.
 
 Filename: `examples/pyevolve_ex08_solutions.py`
 

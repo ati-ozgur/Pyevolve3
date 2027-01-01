@@ -122,6 +122,7 @@ Makaleler, GA ve benzeri yöntemlerin gerçek problemleri çözdüğünü göste
   [Alıştırmaların çözümleri](examples/07_crossover/ex07_solutions.md) de orada.
 - **Örnekler:** [küçük ve büyük adımlar](examples/08_mutation/ex08_1_step_size.md), mutasyonun neden önce keşfetmesi, sonra iyileştirmesi gerektiğini gösterir.
   [Mutasyon oranı](examples/08_mutation/ex08_2_mutation_rate.md), en uygun mutasyon sayısını arar.
+  [Her operatör ne işe yarar?](examples/08_mutation/ex08_3_what_each_operator_does.md) örneği, operatörleri tek tek çıkararak görevlerini gösterir.
   [Alıştırmaların çözümleri](examples/08_mutation/ex08_solutions.md) de orada.
 - **Makale:** Çelik problemlerinde çaprazlama operatörlerinin karşılaştırılması [@Dalkilic2024Comparison].
 - **Projeniz:** [ilgili çalışmaları](https://ati-ozgur.github.io/article-template/tr/genetic-algorithm/sections/related-works.html) ve CARS modeliyle [girişi](https://ati-ozgur.github.io/article-template/tr/genetic-algorithm/index.html#sec-introduction) yazın.

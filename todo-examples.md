@@ -75,7 +75,7 @@ Chapter 1, "What can a GA solve?" (decision 1.10), is one docs page with the pro
 | 5. Fitness and scaling | `ex05_1_problem_to_score`, `ex05_2_why_scaling` | none, the chapter is finished (section 2.2) |
 | 6. Selection | `ex06_1_who_gets_chosen`, `ex06_2_takeover_time`, `ex06_3_selectors_compared` | none, the chapter is finished (section 2.3) |
 | 7. Crossover | `ex07_1_cut_and_mix`, `ex07_2_does_the_cut_matter`, `ex07_3_real_crossover` | none, the chapter is finished (section 2.4) |
-| 8. Mutation | `ex08_1_step_size`, `ex08_2_mutation_rate`, `ex_old_gauss_int` | section 2.4 |
+| 8. Mutation | `ex08_1_step_size`, `ex08_2_mutation_rate`, `ex08_3_what_each_operator_does`, `ex_old_gauss_int` | the chapter is finished (section 2.4); delete `ex_old_gauss_int`, which 8.1 replaces |
 | 9. Population and stopping | `ex09_1_initial_population`, `ex09_5_no_improvement` | 3.11, 3.12, 3.13 |
 | 10. Fair experiments | `ex10_2_db_adapters`, `ex10_3_crossover_benchmark` | 3.17 |
 | 11. Function optimization | `ex11_1_sphere`, `ex11_2_rosenbrock`, `ex11_3_rastrigin`, `ex11_4_ackley`, `ex11_5_schaffer`, `ex11_6_putnam_b1` | none |
@@ -154,7 +154,7 @@ Decided: three lessons for each chapter.
 | Crossover 3 | Crossover for real numbers (3.8, done, `ex07_3_real_crossover`) | a plot of two parents and 1,000 children: arithmetic stays between the parents, SBX also goes outside |
 | Mutation 1 | Small and large steps (3.25, done, `ex08_1_step_size`) | Gaussian mutation with a small and a large step, as a plot; it replaces `ex_old_gauss_int` |
 | Mutation 2 | The mutation rate (3.9, done, `ex08_2_mutation_rate`) | one curve over many rates: too low gets stuck, too high becomes a random search |
-| Mutation 3 | What does each operator do? (3.10) | the same GA without crossover, without mutation and with both |
+| Mutation 3 | What does each operator do? (3.10, done, `ex08_3_what_each_operator_does`) | the same GA without crossover, without mutation and with both |
 
 ## 3. New examples
 
@@ -168,7 +168,7 @@ Decided: three lessons for each chapter.
 - [x] **3.8 Crossover for real genes** (`ex07_3_real_crossover`): SBX and arithmetic crossover, and where the children lie.
 - [x] **3.9 The mutation rate** (`ex08_2_mutation_rate`): too low, good and too high.
       Compare also `setMutationRate`, `setGeneMutationRate` and `setGenomeMutationCount` at 1 divided by the number of genes (docs page `mutation_rate.md`).
-- [ ] **3.10 What each operator does**: a GA without crossover, a GA without mutation, and both together.
+- [x] **3.10 What each operator does** (`ex08_3_what_each_operator_does`): a GA without crossover, a GA without mutation, and both together.
 - [ ] **3.11 Elitism on and off**: the best score of every generation with and without elitism.
 - [ ] **3.12 Population size against generations** with the same number of evaluations.
 - [ ] **3.13 Premature convergence**: the diversity of the population over time, and what helps.

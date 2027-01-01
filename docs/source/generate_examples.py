@@ -54,6 +54,7 @@ GROUPS = {
     "08_mutation": ("8. Mutation", {
         "ex08_1_step_size": "8.1: Small and large steps",
         "ex08_2_mutation_rate": "8.2: The mutation rate",
+        "ex08_3_what_each_operator_does": "8.3: What does each operator do?",
         "ex08_solutions": "Solutions of chapter 8",
     }),
     "09_population": ("9. Population and stopping", {

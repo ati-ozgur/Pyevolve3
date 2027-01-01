@@ -6,10 +6,13 @@ from pathlib import Path
 from statistics import mean
 from unittest.mock import patch
 
+from pyevolve.perturbations.MutatorG1DList import G1DListMutatorIntegerRange
+
 EXAMPLES = str(Path(__file__).resolve().parents[1] / "examples")
 with patch.object(sys, "path", [EXAMPLES] + sys.path):
     steps = importlib.import_module("pyevolve_ex08_1_step_size")
     rates = importlib.import_module("pyevolve_ex08_2_mutation_rate")
+    operators = importlib.import_module("pyevolve_ex08_3_what_each_operator_does")
     solutions = importlib.import_module("pyevolve_ex08_solutions")
 
 
@@ -53,3 +56,25 @@ class MutationRateTestCase(unittest.TestCase):
 
     def test_children_without_a_mutation(self):
         self.assertAlmostEqual(solutions.unchanged_children(5000), 100 * 0.99 ** 100, delta=2.8)
+
+
+class WhatEachOperatorDoesTestCase(unittest.TestCase):
+    def test_every_operator_has_its_job(self):
+        with patch.object(operators, "SEEDS", range(1, 6)):
+            results = {name: operators.average_run(*setup) for name, setup in operators.SETUPS.items()}
+        ends = {name: ones[-1] for name, (ones, _) in results.items()}
+        different = {name: counts[-1] for name, (_, counts) in results.items()}
+        self.assertEqual(ends["both"], 100)
+        self.assertEqual(ends["only selection"], results["only selection"][0][0])  # nothing new
+        self.assertLess(ends["only crossover"], 100)
+        self.assertLess(ends["only mutation"], ends["only crossover"])
+        self.assertEqual(different["only crossover"], 1)
+        self.assertGreater(different["only mutation"], 35)
+
+    def test_the_default_mutator_makes_no_new_number(self):
+        for seed in (1, 2):
+            swap_error, swap_new = solutions.run_own_goals(seed)
+            range_error, range_new = solutions.run_own_goals(seed, G1DListMutatorIntegerRange)
+            self.assertEqual(swap_new, 0)
+            self.assertGreater(range_new, 0)
+            self.assertGreater(swap_error, range_error)
