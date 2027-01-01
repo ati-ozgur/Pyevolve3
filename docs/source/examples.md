@@ -52,6 +52,7 @@ All the examples can be downloaded from the [download sec](intro.md#download_sec
 
 - [9.1: Initial population](examples/09_population/ex09_1_initial_population.md)
 - [9.5: Stop without improvement](examples/09_population/ex09_5_no_improvement.md)
+- [Solutions of chapter 9](examples/09_population/ex09_solutions.md)
 
 ## 10. Fair experiments
 

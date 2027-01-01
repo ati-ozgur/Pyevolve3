@@ -60,6 +60,7 @@ GROUPS = {
     "09_population": ("9. Population and stopping", {
         "ex09_1_initial_population": "9.1: Initial population",
         "ex09_5_no_improvement": "9.5: Stop without improvement",
+        "ex09_solutions": "Solutions of chapter 9",
     }),
     "10_experiments": ("10. Fair experiments", {
         "ex10_2_db_adapters": "10.2: Store statistics with DB adapters",

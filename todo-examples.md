@@ -76,7 +76,7 @@ Chapter 1, "What can a GA solve?" (decision 1.10), is one docs page with the pro
 | 6. Selection | `ex06_1_who_gets_chosen`, `ex06_2_takeover_time`, `ex06_3_selectors_compared` | none, the chapter is finished (section 2.3) |
 | 7. Crossover | `ex07_1_cut_and_mix`, `ex07_2_does_the_cut_matter`, `ex07_3_real_crossover` | none, the chapter is finished (section 2.4) |
 | 8. Mutation | `ex08_1_step_size`, `ex08_2_mutation_rate`, `ex08_3_what_each_operator_does`, `ex_old_gauss_int` | the chapter is finished (section 2.4); delete `ex_old_gauss_int`, which 8.1 replaces |
-| 9. Population and stopping | `ex09_1_initial_population`, `ex09_5_no_improvement` | 3.11, 3.12, 3.13 |
+| 9. Population and stopping | `ex09_1_initial_population` to `ex09_6_why_a_ga_works` | none, the chapter is finished |
 | 10. Fair experiments | `ex10_2_db_adapters`, `ex10_3_crossover_benchmark` | 3.17 |
 | 11. Function optimization | `ex11_1_sphere`, `ex11_2_rosenbrock`, `ex11_3_rastrigin`, `ex11_4_ackley`, `ex11_5_schaffer`, `ex11_6_putnam_b1` | none |
 | 12. Constraints | `ex12_1_n_queens`, `ex12_4_sensor_coverage` | 3.15b, 3.19 |
