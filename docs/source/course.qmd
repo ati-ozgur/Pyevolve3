@@ -159,6 +159,7 @@ The articles show that GAs and their relatives solve real problems.
 - **Examples:** [N queens](examples/12_constraints/ex12_1_n_queens.md) and [sensor coverage](examples/12_constraints/ex12_4_sensor_coverage.md).
   [The thief in the warehouse](examples/12_constraints/ex12_2_thief_in_the_warehouse.md) compares four ways to treat solutions that break a rule.
   [Staff rostering](examples/12_constraints/ex12_3_staff_rostering.md) plans guard duties with two different genomes.
+  [Several objectives](examples/12_constraints/ex12_6_several_objectives.md) become one score with a weighted sum.
   The [solutions of the exercises](examples/12_constraints/ex12_solutions.md) are there too.
 - **Your project:** write the [Experimental Results](https://ati-ozgur.github.io/article-template/en/genetic-algorithm/sections/experimental-results.html), the [Discussion](https://ati-ozgur.github.io/article-template/en/genetic-algorithm/sections/discussion.html) and the [Conclusion](https://ati-ozgur.github.io/article-template/en/genetic-algorithm/sections/conclusion.html).
   Then [check the numbers in the text against your data](https://github.com/ati-ozgur/article-template/blob/main/article/README.md#checking-numbers-against-the-data).

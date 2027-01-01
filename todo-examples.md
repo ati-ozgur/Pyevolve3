@@ -336,7 +336,7 @@ The lessons are suggested from the titles and the owner's remarks, the articles 
 
 Decided, compared with the usual topics of an introduction (Luke; Eiben and Smith).
 
-- [ ] **10.1 Several objectives** as a weighted sum, week 12.
+- [x] **10.1 Several objectives** (`ex12_6_several_objectives`) as a weighted sum, week 12.
       Multi-objective optimization (Pareto front, NSGA-II) is only mentioned, not covered.
 - [ ] **10.2 Hybrid GA**: a GA with local search (memetic algorithm), e.g. 2-opt on a TSP, week 13.
 - [x] **10.3 Choosing parameters** (`ex10_4_choosing_parameters`): tuning before the run and control during the run, week 10.

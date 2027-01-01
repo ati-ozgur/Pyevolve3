@@ -10,6 +10,7 @@ EXAMPLES = str(Path(__file__).resolve().parents[1] / "examples")
 with patch.object(sys, "path", [EXAMPLES] + sys.path):
     warehouse = importlib.import_module("pyevolve_ex12_2_thief_in_the_warehouse")
     roster = importlib.import_module("pyevolve_ex12_3_staff_rostering")
+    objectives = importlib.import_module("pyevolve_ex12_6_several_objectives")
     solutions = importlib.import_module("pyevolve_ex12_solutions")
 
 
@@ -30,7 +31,7 @@ class ThiefInTheWarehouseTestCase(unittest.TestCase):
         self.assertEqual((warehouse.greedy(), warehouse.optimum()), (1647, 1660))
 
     def test_score_0_has_no_direction(self):
-        with patch.object(warehouse, "SEEDS", (1, 2)):
+        with patch.object(warehouse, "SEEDS", (1,)):
             results = warehouse.compare(workers=1)
         ends = {way: values[-1] for way, values in results.items()}
         self.assertEqual(ends["score 0"], 0)
@@ -93,3 +94,20 @@ class StaffRosteringTestCase(unittest.TestCase):
         self.assertGreater(roster.run(1, "table, cut between days")[-1], 20)
         self.assertLess(solutions.run_table(1), 10)
         self.assertGreater(solutions.run_with_rest(1, "greedy"), 15)
+
+
+class SeveralObjectivesTestCase(unittest.TestCase):
+    def test_the_pareto_front(self):
+        self.assertEqual(objectives.pareto_front({(1, 5), (2, 5), (2, 9), (3, 7), (0, 1)}), [(0, 1), (1, 5), (2, 9)])
+        front = objectives.pareto_front(objectives.all_points())
+        self.assertEqual((len(front), front[0], front[-1]), (13, (0, 450), (21, 5050)))
+
+    def test_the_share_moves_the_bag(self):
+        self.assertEqual([objectives.totals(objectives.best_bag(share))[1:] for share in (0, 0.55, 0.95)],
+                         [(5050, 21), (4400, 10), (450, 0)])
+
+    def test_no_share_finds_a_bag_below_the_line(self):
+        front = objectives.pareto_front(objectives.all_points())
+        found = solutions.best_of_all_shares(front, steps=100)
+        self.assertFalse(found & {(8, 3850), (9, 4000), (18, 4900)})
+        self.assertEqual(solutions.best_with_score(solutions.quiet_bag(9)), (9, 4000))

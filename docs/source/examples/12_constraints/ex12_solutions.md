@@ -1,6 +1,6 @@
 ---
 title: "Solutions of chapter 12"
-order: 5
+order: 6
 ---
 
 Solutions of the exercises of chapter 12, constraints.
@@ -42,6 +42,23 @@ The greedy rule does not know the new rule, and its cost is now 32.47.
 The GA reaches 7.29, and it finds the old optimum 7.27, without breaking the new rule, in 29 of 30 runs.
 We changed only the cost, and no operator.
 This is a strong side of a GA: the rules of real problems change often, and a special rule must be written again every time.
+
+**12.6, exercise 1: plain numbers.**
+We get the most valuable bag, with 5050 euros and the noise 21.
+One euro counts as much as one point of noise, and the values are in the thousands, so the noise does not matter.
+Before you add two objectives, bring them to the same scale.
+
+**12.6, exercise 2: more shares.**
+No, it finds the same 8 bags.
+The bags with the noise 8, 9 and 18 lie below the line: for every share, one of their neighbours on the line has a higher score.
+The bags with the noise 2 and 3 lie exactly on the line.
+For one single share (0.8633...) they are as good as their neighbours, but for no share they are better.
+
+**12.6, exercise 3: the noise as a constraint.**
+It finds 12 of the 13 bags, also those below the line.
+With the limit 3, the GA misses the best bag (2500 euros) in all five runs and ends with 2350 euros: this is a mistake of the GA and not of the method.
+This is the *epsilon-constraint method*: one objective stays, and the others become limits.
+It is often easier to explain too: "at most 10 points of noise" means more to people than "a share of 0.55".
 
 Filename: `examples/pyevolve_ex12_solutions.py`
 
