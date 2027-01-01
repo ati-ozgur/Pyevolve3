@@ -29,6 +29,7 @@ build/
 *.wpu
 *.db
 pyevolve.csv
+onemax_history.png
 
 *tspimg*
 benchmark/

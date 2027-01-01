@@ -7,6 +7,9 @@ All the examples can be downloaded from the [download sec](intro.md#download_sec
 - [3.1: Simple GA](examples/03_first_ga/ex03_1_simple.md)
 - [3.2: Minimizing](examples/03_first_ga/ex03_2_minimize.md)
 - [3.3: Step callback](examples/03_first_ga/ex03_3_step_callback.md)
+- [3.4: OneMax, a GA by hand](examples/03_first_ga/ex03_4_onemax_by_hand.md)
+- [3.5: OneMax with Pyevolve](examples/03_first_ga/ex03_5_onemax_pyevolve.md)
+- [Solutions of chapter 3](examples/03_first_ga/ex03_solutions.md)
 
 ## 4. Representation
 

@@ -22,6 +22,11 @@ What's new on the release 0.10:
 > The steel examples (`pyevolve_ex_tsp_09` to `pyevolve_ex_tsp_15`) keep their names, genetic programming is `pyevolve_ex_gp_*`, and the examples that new lessons will replace are `pyevolve_ex_old_*`.
 > Older entries of this page use the old names and numbers: example 16 is now `pyevolve_ex10_3_crossover_benchmark.py`.
 
+**Examples: the first chapter of the course**
+
+> `pyevolve_ex03_4_onemax_by_hand.py` is a whole GA in plain Python for the OneMax problem, and `pyevolve_ex03_5_onemax_pyevolve.py` is the same GA with Pyevolve: both need about 28 generations.
+> The lessons of chapter 3 now explain the idea and have exercises, with the solutions in `pyevolve_ex03_solutions.py`.
+
 **Examples: merged duplicates and two fixes**
 
 > `pyevolve_ex13_5_tsp_three_crossovers.py` replaces the three examples for the PMX, IGX and Greedy crossovers, and `pyevolve_ex13_7_tsp_all_crossovers.py` the two examples that run every crossover (`--problem`, `--seeds`).

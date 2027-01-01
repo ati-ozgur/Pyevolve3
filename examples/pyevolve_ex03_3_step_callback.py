@@ -1,6 +1,18 @@
-"""
-This example shows the use of the `step callback function`:
-"""
+"""Look into a running GA: the engine calls your own function, the step callback, in every generation.
+
+**The idea.**
+The callback gets the engine, and so the population, the best individual and the statistics.
+Use it to print, to store or to plot what happens.
+When it returns `True`, the evolution stops.
+
+**What to look for.**
+Every 100 generations the callback prints the statistics: the scores (`raw...`), and the values after scaling (`fit...`), which the selection uses.
+
+**Exercises** ([solutions](/examples/03_first_ga/ex03_solutions.md)):
+
+1. Stop the run from the callback as soon as all genes are 0.
+2. Store the best and the average score of every generation, and plot both as curves.
+"""  # noqa: E501
 from pyevolve.representations import G1DList
 from pyevolve import GSimpleGA
 from pyevolve.selections import Selectors
@@ -33,8 +45,8 @@ def run_main():
     # The evaluator function (objective function)
     genome.evaluator.set(eval_func)
 
-    # Genetic Algorithm Instance
-    ga = GSimpleGA.GSimpleGA(genome)
+    # Genetic Algorithm Instance; the same seed gives the same run
+    ga = GSimpleGA.GSimpleGA(genome, seed=1)
     ga.selector.set(Selectors.GRouletteWheel)
     ga.setGenerations(800)
     ga.stepCallback.set(evolve_callback)

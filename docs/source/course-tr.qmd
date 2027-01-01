@@ -65,6 +65,7 @@ Nöbetçi eczane çizelgesinin, GA'ya bir alternatif olan benzetimli tavlama ile
 
 **3. hafta.**
 [Basit GA](examples/03_first_ga/ex03_1_simple.md), [en küçükleme](examples/03_first_ga/ex03_2_minimize.md) ve [adım fonksiyonu (step callback)](examples/03_first_ga/ex03_3_step_callback.md).
+Sonra iki kez OneMax: [elle yazılmış bir GA](examples/03_first_ga/ex03_4_onemax_by_hand.md) ve [aynı GA Pyevolve3 ile](examples/03_first_ga/ex03_5_onemax_pyevolve.md); [alıştırmaların çözümleri](examples/03_first_ga/ex03_solutions.md).
 
 **4. hafta.**
 [Metin eşleştirme](examples/04_representation/ex04_2_text_matching.md): bir gen bir harftir.

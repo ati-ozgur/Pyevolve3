@@ -63,7 +63,8 @@ The articles show that GAs and their relatives solve real problems.
 @Oezguer2009Stochastic plan the duty roster of pharmacies with simulated annealing, an alternative to a GA.
 
 **Week 3.**
-[Simple GA](examples/03_first_ga/ex03_1_simple.md), [minimizing](examples/03_first_ga/ex03_2_minimize.md) and [step callback](examples/03_first_ga/ex03_3_step_callback.md).
+[Simple GA](examples/03_first_ga/ex03_1_simple.md), [minimizing](examples/03_first_ga/ex03_2_minimize.md) and the [step callback](examples/03_first_ga/ex03_3_step_callback.md).
+Then OneMax twice: [a GA by hand](examples/03_first_ga/ex03_4_onemax_by_hand.md) and [the same GA with Pyevolve3](examples/03_first_ga/ex03_5_onemax_pyevolve.md), with the [solutions of the exercises](examples/03_first_ga/ex03_solutions.md).
 
 **Week 4.**
 [Text matching](examples/04_representation/ex04_2_text_matching.md), where one gene is one letter.

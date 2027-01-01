@@ -21,6 +21,9 @@ GROUPS = {
         "ex03_1_simple": "3.1: Simple GA",
         "ex03_2_minimize": "3.2: Minimizing",
         "ex03_3_step_callback": "3.3: Step callback",
+        "ex03_4_onemax_by_hand": "3.4: OneMax, a GA by hand",
+        "ex03_5_onemax_pyevolve": "3.5: OneMax with Pyevolve",
+        "ex03_solutions": "Solutions of chapter 3",
     }),
     "04_representation": ("4. Representation", {
         "ex04_2_text_matching": "4.2: Text matching",

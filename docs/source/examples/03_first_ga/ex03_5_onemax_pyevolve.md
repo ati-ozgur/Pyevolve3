@@ -1,0 +1,38 @@
+---
+title: "3.5: OneMax with Pyevolve"
+order: 5
+---
+
+The same GA as in lesson 3.4, now with Pyevolve: OneMax with 50 bits.
+
+**The idea.**
+Every function of lesson 3.4 has its place in the library, and every number its setting:
+
+| By hand | Pyevolve |
+|---|---|
+| the list of bits | `G1DBinaryString(50)` |
+| `select` | `ga.selector.set(GTournamentSelectorAlternative)`, `tournamentPool` |
+| `crossover`, `CROSSOVER_RATE` | `genome.crossover.set(G1DBinaryStringXSinglePoint)`, `ga.setCrossoverRate` |
+| `mutate`, `MUTATION_RATE` | `genome.mutator.set(G1DBinaryStringMutatorFlip)`, `ga.setMutationRate` |
+| elitism | on by default, for one individual |
+| stop at 50 ones | `RawScoreCriteria` with `bestrawscore` |
+
+**What to look for.**
+Both programs are the same algorithm, so over 30 seeds they need about the same number of generations:
+
+    by hand   average 28.6, standard deviation 3.9, from 22 to 37
+    Pyevolve  average 27.9, standard deviation 4.0, from 21 to 35
+
+Single runs differ, because the two programs draw their random numbers in a different order.
+So never compare two algorithms by one run each.
+
+**Exercise** ([solution](/examples/03_first_ga/ex03_solutions.md)):
+
+1. Try the mutation rates 0.001, 0.01 and 0.1.
+   Which one is best, and what happens with 0.1?
+
+Filename: `examples/pyevolve_ex03_5_onemax_pyevolve.py`
+
+```python
+{{< include ../../../../examples/pyevolve_ex03_5_onemax_pyevolve.py >}}
+```

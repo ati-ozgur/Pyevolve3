@@ -158,8 +158,8 @@ Decided: three lessons for each chapter.
 
 ## 3. New examples
 
-- [ ] **3.1 OneMax on a binary string**: the standard first problem of most courses.
-- [ ] **3.2 A GA by hand**: a whole GA in about 40 lines of plain Python, then the same GA in Pyevolve.
+- [x] **3.1 OneMax on a binary string** (`ex03_5_onemax_pyevolve`): the standard first problem of most courses.
+- [x] **3.2 A GA by hand** (`ex03_4_onemax_by_hand`): a whole GA in about 40 lines of plain Python, then the same GA in Pyevolve.
 - [ ] **3.3 One function, three codings**: the same function with binary, Gray and real coding.
 - [ ] **3.4 Why scaling**, decided: how roulette selection loses its pressure when all scores are close, and how scaling brings it back.
 - [ ] **3.5 Selectors compared**, decided: roulette, ranking and tournament on berlin52, over several seeds.
