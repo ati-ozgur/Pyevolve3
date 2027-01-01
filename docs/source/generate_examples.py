@@ -39,6 +39,10 @@ GROUPS = {
         "ex05_2_why_scaling": "5.2: Why scaling",
         "ex05_solutions": "Solutions of chapter 5",
     }),
+    "06_selection": ("6. Selection", {
+        "ex06_1_who_gets_chosen": "6.1: Who gets chosen?",
+        "ex06_solutions": "Solutions of chapter 6",
+    }),
     "09_population": ("9. Population and stopping", {
         "ex09_1_initial_population": "9.1: Initial population",
         "ex09_5_no_improvement": "9.5: Stop without improvement",

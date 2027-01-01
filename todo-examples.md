@@ -136,7 +136,7 @@ Every lesson asks the same question: what does one gene mean?
 
 | Lesson | Topic | What students see |
 |---|---|---|
-| 1 | Who gets chosen? (3.22) | one population of 10 individuals, each selector asked 10,000 times: a bar chart of how often each individual is picked, next to the theoretical chance |
+| 1 | Who gets chosen? (3.22, done, `ex06_1_who_gets_chosen`) | one population of 10 individuals, each selector asked 10,000 times: a bar chart of how often each individual is picked, next to the theoretical chance |
 | 2 | Takeover time (3.6) | selection only, without crossover and mutation: a curve of how fast copies of the best fill the population, for tournament sizes 2, 3 and 5, roulette and ranking |
 | 3 | Selectors in a real GA (3.5) | berlin52 (optimum 7542) with each selector, over several seeds: too little pressure is slow, too much gets stuck early |
 
@@ -193,7 +193,7 @@ Decided: three lessons for each chapter.
       Waiting for the answers in `handoff-staff-rostering.md`, which an agent fills in inside that project.
 - [ ] **3.20 Feature selection**: a link to machine learning (suggested, not decided).
 - [x] **3.21 From problem to score** (`ex05_1_problem_to_score`): the same N queens problem with a good and a bad fitness function, everything else equal.
-- [ ] **3.22 Who gets chosen?**, decided: how often each selector picks each individual of one small population, without a GA.
+- [x] **3.22 Who gets chosen?** (`ex06_1_who_gets_chosen`): how often each selector picks each individual of one small population, without a GA.
 - [ ] **3.23 From random search to hill climbing**: one setting, the step size or the time between restarts, moves the search from one extreme to the other.
 - [ ] **3.24 Does the cut matter?**: the trap problem, decided (Luke's book gives the trap problems as classic deceptive functions); the picture of the representation chapter becomes an exercise.
 - [ ] **3.25 Small and large steps**: Gaussian mutation with two step sizes.

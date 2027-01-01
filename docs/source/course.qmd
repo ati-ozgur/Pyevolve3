@@ -106,6 +106,8 @@ The articles show that GAs and their relatives solve real problems.
 
 ### Week 6
 
+- **Examples:** [who gets chosen?](examples/06_selection/ex06_1_who_gets_chosen.md) counts the choices of the roulette wheel, linear ranking and tournaments.
+  The [solutions of the exercises](examples/06_selection/ex06_solutions.md) are there too.
 - **Your project:** search the literature as explained in [Related Works](https://ati-ozgur.github.io/article-template/en/genetic-algorithm/sections/related-works.html).
   Write every search (date, database, search words, number of results) into the comment at the top of [`related-works.qmd`](https://github.com/ati-ozgur/article-template/blob/main/article/sections/related-works.qmd).
 

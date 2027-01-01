@@ -27,6 +27,11 @@ All the examples can be downloaded from the [download sec](intro.md#download_sec
 - [5.2: Why scaling](examples/05_fitness/ex05_2_why_scaling.md)
 - [Solutions of chapter 5](examples/05_fitness/ex05_solutions.md)
 
+## 6. Selection
+
+- [6.1: Who gets chosen?](examples/06_selection/ex06_1_who_gets_chosen.md)
+- [Solutions of chapter 6](examples/06_selection/ex06_solutions.md)
+
 ## 9. Population and stopping
 
 - [9.1: Initial population](examples/09_population/ex09_1_initial_population.md)

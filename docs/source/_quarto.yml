@@ -83,6 +83,8 @@ website:
             contents: "examples/04_representation/*.md"
           - section: "5. Fitness"
             contents: "examples/05_fitness/*.md"
+          - section: "6. Selection"
+            contents: "examples/06_selection/*.md"
           - section: "9. Population and stopping"
             contents: "examples/09_population/*.md"
           - section: "10. Fair experiments"
