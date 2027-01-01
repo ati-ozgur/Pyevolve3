@@ -1,6 +1,6 @@
 ---
 title: "Solutions of chapter 5"
-order: 2
+order: 3
 ---
 
 Solutions of the exercises of chapter 5, fitness.
@@ -27,6 +27,24 @@ So a good genome makes the problem smaller, and a good score shows the way.
 **5.1, exercise 4: your own project.**
 A good score gives partial credit: count the broken rules, the missing pieces or the distance to the goal.
 Try it with two bad solutions by hand: if you can say which one is better, the score should say it too.
+
+**5.2, exercise 1: fewer extra points.**
+Only "no scaling" changes: it ends with 34.3 ones without extra points, with 27.3 for 100 and with 25.1 for 1000.
+Linear scaling ends with 35.5 each time, because it looks at the distance to the average, which stays the same.
+
+**5.2, exercise 2: tournament selection.**
+They do not hurt at all: the GA ends with 49.1 ones with and without the extra points.
+A tournament only asks which one is better, not how much better.
+This is one reason why tournaments are so popular, and why the other lessons use them.
+
+**5.2, exercise 3: more pressure.**
+The GA ends with 35.5, 45.5 and 48.1 ones for 1.2, 1.5 and 2.
+With 2, the best one gets 40% of the wheel and the worst one nothing: more exploitation and less exploration.
+OneMax has no traps, so more pressure only helps here; chapter 6 shows when it does not.
+
+**5.2, exercise 4: a fixed cost.**
+It is the same as the extra points: the slices become equal, and the selection gets weaker.
+Leave the fixed cost out of the score, or use scaling, ranking or a tournament.
 
 Filename: `examples/pyevolve_ex05_solutions.py`
 

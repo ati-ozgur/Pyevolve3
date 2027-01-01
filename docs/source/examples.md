@@ -24,6 +24,7 @@ All the examples can be downloaded from the [download sec](intro.md#download_sec
 ## 5. Fitness
 
 - [5.1: From problem to score](examples/05_fitness/ex05_1_problem_to_score.md)
+- [5.2: Why scaling](examples/05_fitness/ex05_2_why_scaling.md)
 - [Solutions of chapter 5](examples/05_fitness/ex05_solutions.md)
 
 ## 9. Population and stopping

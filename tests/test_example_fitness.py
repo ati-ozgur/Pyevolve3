@@ -6,9 +6,12 @@ from itertools import permutations
 from pathlib import Path
 from unittest.mock import patch
 
+from pyevolve.selections.Selectors import GTournamentSelectorAlternative
+
 EXAMPLES = str(Path(__file__).resolve().parents[1] / "examples")
 with patch.object(sys, "path", [EXAMPLES] + sys.path):
     queens = importlib.import_module("pyevolve_ex05_1_problem_to_score")
+    wheel = importlib.import_module("pyevolve_ex05_2_why_scaling")
     solutions = importlib.import_module("pyevolve_ex05_solutions")
 
 SOLUTION = [4, 6, 1, 3, 7, 0, 2, 5]
@@ -47,3 +50,30 @@ class ProblemToScoreTestCase(unittest.TestCase):
 
     def test_random_boards(self):
         self.assertIn(solutions.best_random_board(seed=1), (0, 1, 2, 3))
+
+
+class WhyScalingTestCase(unittest.TestCase):
+    def assert_chances(self, scores, name, expected):
+        for chance, value in zip(wheel.chances(scores, wheel.SCALINGS[name]), expected):
+            self.assertAlmostEqual(chance, value, delta=0.06)
+
+    def test_the_table_of_chances(self):
+        close, far = [1001, 1002, 1003, 1004, 1005], [1, 2, 3, 4, 5]
+        self.assert_chances(far, "no scaling", [33.3, 26.7, 20.0, 13.3, 6.7])
+        self.assert_chances(close, "no scaling", [20.0] * 5)
+        for name, expected in (("linear", [24.0, 22.0, 20.0, 18.0, 16.0]),
+                               ("sigma truncation", [32.6, 26.3, 20.0, 13.7, 7.4]),
+                               ("rank", [30.9, 21.9, 17.9, 15.5, 13.8])):
+            with self.subTest(scaling=name):
+                self.assert_chances(close, name, expected)
+                self.assert_chances(far, name, expected)
+
+    def test_only_scaling_makes_progress(self):
+        ends = {name: wheel.run(1, scaling)[-1] for name, scaling in wheel.SCALINGS.items()}
+        self.assertLess(ends["no scaling"], 30)
+        self.assertGreater(ends["sigma truncation"], 45)
+        self.assertGreater(ends["rank"], 45)
+
+    def test_a_tournament_does_not_see_the_extra_points(self):
+        curves = [wheel.run(1, None, extra=extra, selector=GTournamentSelectorAlternative) for extra in (0, 1000)]
+        self.assertEqual(curves[0], curves[1])

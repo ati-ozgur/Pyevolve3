@@ -22,15 +22,36 @@ So a good genome makes the problem smaller, and a good score shows the way.
 **5.1, exercise 4: your own project.**
 A good score gives partial credit: count the broken rules, the missing pieces or the distance to the goal.
 Try it with two bad solutions by hand: if you can say which one is better, the score should say it too.
+
+**5.2, exercise 1: fewer extra points.**
+Only "no scaling" changes: it ends with 34.3 ones without extra points, with 27.3 for 100 and with 25.1 for 1000.
+Linear scaling ends with 35.5 each time, because it looks at the distance to the average, which stays the same.
+
+**5.2, exercise 2: tournament selection.**
+They do not hurt at all: the GA ends with 49.1 ones with and without the extra points.
+A tournament only asks which one is better, not how much better.
+This is one reason why tournaments are so popular, and why the other lessons use them.
+
+**5.2, exercise 3: more pressure.**
+The GA ends with 35.5, 45.5 and 48.1 ones for 1.2, 1.5 and 2.
+With 2, the best one gets 40% of the wheel and the worst one nothing: more exploitation and less exploration.
+OneMax has no traps, so more pressure only helps here; chapter 6 shows when it does not.
+
+**5.2, exercise 4: a fixed cost.**
+It is the same as the extra points: the slices become equal, and the selection gets weaker.
+Leave the fixed cost out of the score, or use scaling, ranking or a tournament.
 """  # noqa: E501
 import random
 from statistics import mean
 from unittest.mock import patch
 
 import pyevolve_ex05_1_problem_to_score as queens
+import pyevolve_ex05_2_why_scaling as wheel
 
+from pyevolve import Consts, Scaling
 from pyevolve.perturbations.permutation import G1DListCrossoverOX, G1DListMutatorExchange
 from pyevolve.representations.G1DList import G1DList
+from pyevolve.selections.Selectors import GTournamentSelectorAlternative
 
 
 def best_random_board(seed, boards=queens.POPULATION * (queens.GENERATIONS + 1)):
@@ -80,8 +101,24 @@ def problem_to_score():
         queens.report(compare_permutations())
 
 
+def why_scaling():
+    for extra in (0, 100, 1000):
+        for name in ("no scaling", "linear"):
+            print("5.2, 1 %4d extra points, %-10s %.1f ones at the end" % (
+                extra, name, wheel.average_run(wheel.SCALINGS[name], extra=extra)[-1]))
+    for extra in (0, 1000):
+        ones = wheel.average_run(None, extra=extra, selector=GTournamentSelectorAlternative)
+        print("5.2, 2 %4d extra points, tournament %.1f ones at the end" % (extra, ones[-1]))
+    for multiplier in (1.2, 1.5, 2.0):
+        with patch.object(Consts, "CDefScaleLinearMultiplier", multiplier):
+            chances = wheel.chances([1001, 1002, 1003, 1004, 1005], Scaling.LinearScaling)
+            print("5.2, 3 multiplier %.1f: %.1f ones at the end, best one %.0f%%, worst one %.0f%%" % (
+                multiplier, wheel.average_run(Scaling.LinearScaling)[-1], chances[0], chances[-1]))
+
+
 def run_main():
     problem_to_score()
+    why_scaling()
 
 
 if __name__ == "__main__":

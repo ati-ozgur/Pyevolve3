@@ -127,7 +127,7 @@ Every lesson asks the same question: what does one gene mean?
 | Lesson | Topic | Problem | Message |
 |---|---|---|---|
 | 1 | From problem to score (3.21, done, `ex05_1_problem_to_score`) | N queens with two fitness functions | "solved or not" gives the GA no direction, counting the conflicts does |
-| 2 | Why scaling (3.4) | scores that are close together, e.g. 1001 and 1005 | roulette hardly prefers the better one, and scaling brings the difference back |
+| 2 | Why scaling (3.4, done, `ex05_2_why_scaling`) | scores that are close together, e.g. 1001 and 1005 | roulette hardly prefers the better one, and scaling brings the difference back |
 
 - Lesson 2 takes the place of `ex_old_sigmatrunc`, whose function is artificial; sigma truncation becomes one of the scaling methods that it compares.
 - Pyevolve scales by default (`Consts.CDefPopScale = LinearScaling`), so lesson 2 compares it with a run without scaling: `ga.setSortType(Consts.sortType["raw"])`, with which the roulette uses the raw scores.
@@ -161,7 +161,7 @@ Decided: three lessons for each chapter.
 - [x] **3.1 OneMax on a binary string** (`ex03_2_onemax_pyevolve`): the standard first problem of most courses.
 - [x] **3.2 A GA by hand** (`ex03_1_onemax_by_hand`): a whole GA in about 40 lines of plain Python, then the same GA in Pyevolve.
 - [x] **3.3 One function, three codings** (`ex04_7_three_codings`): the same function with binary, Gray and real coding.
-- [ ] **3.4 Why scaling**, decided: how roulette selection loses its pressure when all scores are close, and how scaling brings it back.
+- [x] **3.4 Why scaling** (`ex05_2_why_scaling`): how roulette selection loses its pressure when all scores are close, and how scaling brings it back.
 - [ ] **3.5 Selectors compared**, decided: roulette, ranking and tournament on berlin52, over several seeds.
 - [ ] **3.6 Takeover time**, decided: how fast the best individual fills the population without crossover and mutation, per selector and tournament size.
 - [ ] **3.7 One-point, two-point and uniform crossover** on a binary problem.

@@ -99,6 +99,7 @@ Makaleler, GA ve benzeri yöntemlerin gerçek problemleri çözdüğünü göste
 ### Hafta 5
 
 - **Örnekler:** [problemden puana](examples/05_fitness/ex05_1_problem_to_score.md); aynı GA sekiz vezir problemini ya çözer ya da hiçbir şey öğrenmez, tek fark puandır.
+  [Neden ölçekleme](examples/05_fitness/ex05_2_why_scaling.md), puanlar birbirine çok yakın olduğunda rulet tekerleğinin iyileri neden ayırt edemediğini gösterir.
   [Alıştırmaların çözümleri](examples/05_fitness/ex05_solutions.md) de orada.
 - **Makale:** Sentetik veri üreteci, kendi projenizin verisi için bir örnek [@Merten2024Novel].
 - **Projeniz:** [problem tanımını](https://ati-ozgur.github.io/article-template/tr/genetic-algorithm/sections/problem-definition.html) denklemlerle amaç fonksiyonu ve kısıtlar, varsayımlar ve zorluk ile tamamlayın.

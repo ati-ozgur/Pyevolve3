@@ -98,6 +98,7 @@ The articles show that GAs and their relatives solve real problems.
 ### Week 5
 
 - **Examples:** [from problem to score](examples/05_fitness/ex05_1_problem_to_score.md), where the same GA solves the eight queens problem or learns nothing, and only the score is different.
+  [Why scaling](examples/05_fitness/ex05_2_why_scaling.md) shows how the roulette wheel loses its sight when all scores are close together.
   The [solutions of the exercises](examples/05_fitness/ex05_solutions.md) are there too.
 - **Article:** @Merten2024Novel describe a generator for synthetic data, a model for the data of your own project.
 - **Your project:** finish the [problem definition](https://ati-ozgur.github.io/article-template/en/genetic-algorithm/sections/problem-definition.html) with the objective function and the constraints as equations, the assumptions and the difficulty.

@@ -36,6 +36,7 @@ GROUPS = {
     }),
     "05_fitness": ("5. Fitness", {
         "ex05_1_problem_to_score": "5.1: From problem to score",
+        "ex05_2_why_scaling": "5.2: Why scaling",
         "ex05_solutions": "Solutions of chapter 5",
     }),
     "09_population": ("9. Population and stopping", {
