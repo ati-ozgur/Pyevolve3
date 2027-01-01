@@ -1,6 +1,6 @@
 ---
 title: "2D list genome"
-order: 4
+order: 3
 ---
 
 This example shows the use of the 2D list genome (`G2DList.G2DList`):

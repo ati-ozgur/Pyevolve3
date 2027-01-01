@@ -52,6 +52,7 @@ What's new on the release 0.10:
 > `pyevolve_ex04_6_pc.py` chooses the parts of a PC with alleles: every gene has its own list of possible values.
 > `pyevolve_ex04_7_three_codings.py` compares binary numbers, Gray code and real genes on the same problem.
 > The lessons of chapter 4 replace the examples `pyevolve_ex_old_g1dbinstr.py`, `pyevolve_ex_old_realgauss.py`, `pyevolve_ex_old_g2dbinstr.py` and `pyevolve_ex_old_allele.py`, which are gone.
+> `pyevolve_ex05_2_why_scaling.py` replaces `pyevolve_ex_old_sigmatrunc.py`.
 > `pyevolve_ex05_1_problem_to_score.py` starts chapter 5: the eight queens with the score "solved or not" and with the number of pairs that do not attack each other.
 > `pyevolve_ex05_2_why_scaling.py` shows that roulette selection learns nothing when all scores are close together, and how linear, sigma truncation and rank scaling help.
 > The old first example is now `pyevolve_ex_old_simple.py`, because it is nearly the same problem.

@@ -72,7 +72,7 @@ Chapter 1, "What can a GA solve?" (decision 1.10), is one docs page with the pro
 | 2. Random search and hill climbing | none | 3.14, 3.23 |
 | 3. First GA | `ex03_1_onemax_by_hand`, `ex03_2_onemax_pyevolve`, `ex03_3_minimize`, `ex03_4_step_callback` | 3.1, 3.2 |
 | 4. Representation | `ex04_1_thief_in_the_shop` to `ex04_7_three_codings` | none, the chapter is finished (section 2.1) |
-| 5. Fitness and scaling | `ex_old_sigmatrunc` | section 2.2 |
+| 5. Fitness and scaling | `ex05_1_problem_to_score`, `ex05_2_why_scaling` | none, the chapter is finished (section 2.2) |
 | 6. Selection | none | section 2.3 |
 | 7. Crossover | none | section 2.4 |
 | 8. Mutation | `ex_old_gauss_int` | section 2.4 |
@@ -129,7 +129,7 @@ Every lesson asks the same question: what does one gene mean?
 | 1 | From problem to score (3.21, done, `ex05_1_problem_to_score`) | N queens with two fitness functions | "solved or not" gives the GA no direction, counting the conflicts does |
 | 2 | Why scaling (3.4, done, `ex05_2_why_scaling`) | scores that are close together, e.g. 1001 and 1005 | roulette hardly prefers the better one, and scaling brings the difference back |
 
-- Lesson 2 takes the place of `ex_old_sigmatrunc`, whose function is artificial; sigma truncation becomes one of the scaling methods that it compares.
+- Lesson 2 replaced `ex_old_sigmatrunc` (now deleted), whose function was artificial; sigma truncation becomes one of the scaling methods that it compares.
 - Pyevolve scales by default (`Consts.CDefPopScale = LinearScaling`), so lesson 2 compares it with a run without scaling: `ga.setSortType(Consts.sortType["raw"])`, with which the roulette uses the raw scores.
 
 ### 2.3 The selection chapter

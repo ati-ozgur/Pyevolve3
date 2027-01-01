@@ -87,7 +87,6 @@ GROUPS = {
     }),
     "old": ("Older examples", {
         "ex_old_simple": "Simple GA: 50 integers become 0",
-        "ex_old_sigmatrunc": "Sigma truncation scaling",
         "ex_old_gauss_int": "Integer Gaussian mutator",
         "ex_old_g2dlist": "2D list genome",
     }),
