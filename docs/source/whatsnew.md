@@ -57,6 +57,7 @@ What's new on the release 0.10:
 > `pyevolve_ex05_2_why_scaling.py` shows that roulette selection learns nothing when all scores are close together, and how linear, sigma truncation and rank scaling help.
 > `pyevolve_ex06_1_who_gets_chosen.py` starts chapter 6: it counts how often each selector chooses each individual, and compares it with the theory.
 > `pyevolve_ex06_2_takeover_time.py` runs selection alone, and shows how fast the best individual fills the population and the diversity disappears.
+> `pyevolve_ex06_3_selectors_compared.py` runs the same GA with seven selectors on berlin52: the middle beats both too little and too much selection pressure.
 > The old first example is now `pyevolve_ex_old_simple.py`, because it is nearly the same problem.
 > The lessons of chapter 3 now explain the idea and have exercises, with the solutions in `pyevolve_ex03_solutions.py`.
 

@@ -73,7 +73,7 @@ Chapter 1, "What can a GA solve?" (decision 1.10), is one docs page with the pro
 | 3. First GA | `ex03_1_onemax_by_hand`, `ex03_2_onemax_pyevolve`, `ex03_3_minimize`, `ex03_4_step_callback` | 3.1, 3.2 |
 | 4. Representation | `ex04_1_thief_in_the_shop` to `ex04_7_three_codings` | none, the chapter is finished (section 2.1) |
 | 5. Fitness and scaling | `ex05_1_problem_to_score`, `ex05_2_why_scaling` | none, the chapter is finished (section 2.2) |
-| 6. Selection | none | section 2.3 |
+| 6. Selection | `ex06_1_who_gets_chosen`, `ex06_2_takeover_time`, `ex06_3_selectors_compared` | none, the chapter is finished (section 2.3) |
 | 7. Crossover | none | section 2.4 |
 | 8. Mutation | `ex_old_gauss_int` | section 2.4 |
 | 9. Population and stopping | `ex09_1_initial_population`, `ex09_5_no_improvement` | 3.11, 3.12, 3.13 |
@@ -138,7 +138,7 @@ Every lesson asks the same question: what does one gene mean?
 |---|---|---|
 | 1 | Who gets chosen? (3.22, done, `ex06_1_who_gets_chosen`) | one population of 10 individuals, each selector asked 10,000 times: a bar chart of how often each individual is picked, next to the theoretical chance |
 | 2 | Takeover time (3.6, done, `ex06_2_takeover_time`) | selection only, without crossover and mutation: a curve of how fast copies of the best fill the population, for tournament sizes 2, 3 and 5, roulette and ranking |
-| 3 | Selectors in a real GA (3.5) | berlin52 (optimum 7542) with each selector, over several seeds: too little pressure is slow, too much gets stuck early |
+| 3 | Selectors in a real GA (3.5, done, `ex06_3_selectors_compared`) | berlin52 (optimum 7542) with each selector, over several seeds: too little pressure is slow, too much gets stuck early |
 
 - Lesson 3 takes the permutation crossover as given, it is explained in the TSP chapter.
 - Exercise "what goes wrong?": `GRankBestSelector` always returns the best individual, so both parents are the same and crossover hardly matters.
@@ -162,7 +162,7 @@ Decided: three lessons for each chapter.
 - [x] **3.2 A GA by hand** (`ex03_1_onemax_by_hand`): a whole GA in about 40 lines of plain Python, then the same GA in Pyevolve.
 - [x] **3.3 One function, three codings** (`ex04_7_three_codings`): the same function with binary, Gray and real coding.
 - [x] **3.4 Why scaling** (`ex05_2_why_scaling`): how roulette selection loses its pressure when all scores are close, and how scaling brings it back.
-- [ ] **3.5 Selectors compared**, decided: roulette, ranking and tournament on berlin52, over several seeds.
+- [x] **3.5 Selectors compared** (`ex06_3_selectors_compared`): roulette, ranking and tournament on berlin52, over several seeds.
 - [x] **3.6 Takeover time** (`ex06_2_takeover_time`): how fast the best individual fills the population without crossover and mutation, per selector and tournament size.
 - [ ] **3.7 One-point, two-point and uniform crossover** on a binary problem.
 - [ ] **3.8 Crossover for real genes**: SBX and arithmetic crossover, and where the children lie.

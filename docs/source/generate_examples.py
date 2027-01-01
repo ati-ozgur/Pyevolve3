@@ -42,6 +42,7 @@ GROUPS = {
     "06_selection": ("6. Selection", {
         "ex06_1_who_gets_chosen": "6.1: Who gets chosen?",
         "ex06_2_takeover_time": "6.2: Takeover time",
+        "ex06_3_selectors_compared": "6.3: Selectors compared",
         "ex06_solutions": "Solutions of chapter 6",
     }),
     "09_population": ("9. Population and stopping", {

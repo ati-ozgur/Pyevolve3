@@ -11,6 +11,7 @@ EXAMPLES = str(Path(__file__).resolve().parents[1] / "examples")
 with patch.object(sys, "path", [EXAMPLES] + sys.path):
     choice = importlib.import_module("pyevolve_ex06_1_who_gets_chosen")
     takeover = importlib.import_module("pyevolve_ex06_2_takeover_time")
+    berlin = importlib.import_module("pyevolve_ex06_3_selectors_compared")
     solutions = importlib.import_module("pyevolve_ex06_solutions")
 
 
@@ -57,3 +58,20 @@ class TakeoverTimeTestCase(unittest.TestCase):
 
     def test_the_estimate(self):
         self.assertAlmostEqual(solutions.estimate(2, 100), 8.85, places=2)
+
+
+class SelectorsComparedTestCase(unittest.TestCase):
+    def test_the_middle_beats_both_extremes(self):
+        with patch.object(berlin, "GENERATIONS", 200):
+            results = berlin.compare(("roulette", "tournament of 3", "always the best"), seeds=(1, 2), workers=1)
+        ends = {name: lengths[-1] for name, (lengths, _) in results.items()}
+        self.assertLess(ends["tournament of 3"], ends["always the best"])
+        self.assertLess(ends["always the best"], ends["roulette"])
+        self.assertGreater(ends["tournament of 3"], berlin.OPTIMUM)
+        diversity = {name: different[-1] for name, (_, different) in results.items()}
+        self.assertGreater(diversity["roulette"], 70)
+        self.assertLess(diversity["always the best"], 10)
+
+    def test_the_problem(self):
+        self.assertEqual(len(berlin.CITIES), 52)
+        self.assertEqual(berlin.DISTANCES[0][1], berlin.DISTANCES[1][0])

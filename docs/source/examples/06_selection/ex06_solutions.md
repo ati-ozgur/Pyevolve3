@@ -1,6 +1,6 @@
 ---
 title: "Solutions of chapter 6"
-order: 3
+order: 4
 ---
 
 Solutions of the exercises of chapter 6, selection.
@@ -39,6 +39,24 @@ A larger population therefore does not protect you for long against too much pre
 In the first generations there are only a few copies of the best one, and sometimes nobody chooses them.
 Linear ranking loses the best one in 12 of 30 runs, a tournament of 2 in 3, a tournament of 3 in 1 and a tournament of 5 in none.
 Weak selection needs elitism more than strong selection does.
+
+**6.3, exercise 1: a short run.**
+For 50 generations, the tournament of 5 is the best one (12969, and 14098 for a tournament of 3).
+After 500 generations the tournament of 3 is a little better (9050 and 9235).
+Little time needs more exploitation, and much time allows more exploration.
+
+**6.3, exercise 2: more mutation.**
+Now strong selection is no problem any more: a tournament of 20 ends with 8252, as good as a tournament of 3 with 8274, and it is the fastest one.
+Even "always the best" ends with 8450 instead of 11652.
+Weak selection does not improve: linear ranking ends with 15034, and with 14738 before.
+Mutation explores and selection exploits, so the best pressure depends on the mutation rate.
+Never tune one of them alone.
+
+**6.3, exercise 3: one run each.**
+A single run can be lucky.
+The 30 runs of the tournament of 3 end between 8504 and 9723, and those of the tournament of 5 between 8337 and 10514.
+So one run each can show any of the two as the better one.
+Use many seeds and a statistical test (chapter 10).
 
 Filename: `examples/pyevolve_ex06_solutions.py`
 

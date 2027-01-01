@@ -31,6 +31,7 @@ All the examples can be downloaded from the [download sec](intro.md#download_sec
 
 - [6.1: Who gets chosen?](examples/06_selection/ex06_1_who_gets_chosen.md)
 - [6.2: Takeover time](examples/06_selection/ex06_2_takeover_time.md)
+- [6.3: Selectors compared](examples/06_selection/ex06_3_selectors_compared.md)
 - [Solutions of chapter 6](examples/06_selection/ex06_solutions.md)
 
 ## 9. Population and stopping

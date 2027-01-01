@@ -108,6 +108,7 @@ The articles show that GAs and their relatives solve real problems.
 
 - **Examples:** [who gets chosen?](examples/06_selection/ex06_1_who_gets_chosen.md) counts the choices of the roulette wheel, linear ranking and tournaments.
   [Takeover time](examples/06_selection/ex06_2_takeover_time.md) shows how fast each of them fills the population with copies of the best individual.
+  [Selectors compared](examples/06_selection/ex06_3_selectors_compared.md) finds the balance on a tour of 52 places: too little pressure is slow, and too much gets stuck.
   The [solutions of the exercises](examples/06_selection/ex06_solutions.md) are there too.
 - **Your project:** search the literature as explained in [Related Works](https://ati-ozgur.github.io/article-template/en/genetic-algorithm/sections/related-works.html).
   Write every search (date, database, search words, number of results) into the comment at the top of [`related-works.qmd`](https://github.com/ati-ozgur/article-template/blob/main/article/sections/related-works.qmd).
