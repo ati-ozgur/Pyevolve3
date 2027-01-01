@@ -17,6 +17,10 @@ PREFIX = "pyevolve_"
 
 # folder: (heading, {example file without "pyevolve_" and ".py": title})
 GROUPS = {
+    "02_before_the_ga": ("2. Before the GA", {
+        "ex02_1_four_landscapes": "2.1: Four landscapes",
+        "ex02_solutions": "Solutions of chapter 2",
+    }),
     "03_first_ga": ("3. First GA", {
         "ex03_1_onemax_by_hand": "3.1: OneMax, a GA by hand",
         "ex03_2_onemax_pyevolve": "3.2: OneMax with Pyevolve",

@@ -2,6 +2,11 @@
 
 All the examples can be downloaded from the [download sec](intro.md#download_sec) section, **they are not** included in the installation package.
 
+## 2. Before the GA
+
+- [2.1: Four landscapes](examples/02_before_the_ga/ex02_1_four_landscapes.md)
+- [Solutions of chapter 2](examples/02_before_the_ga/ex02_solutions.md)
+
 ## 3. First GA
 
 - [3.1: OneMax, a GA by hand](examples/03_first_ga/ex03_1_onemax_by_hand.md)

@@ -104,6 +104,7 @@ What's new on the release 0.10:
 > `pyevolve_ex13_11_hybrid_ga.py` adds 2-opt to a GA, and compares it with the GA alone and with 2-opt alone on the same budget.
 > `pyevolve_ex13_1_why_tours_break.py` counts the tours that one-point crossover breaks, and compares a simple repair with four permutation crossovers.
 > `pyevolve_ex13_11_hybrid_ga.py` adds 2-opt to a GA, and compares it with the GA alone and with 2-opt alone on the same budget.
+> `pyevolve_ex02_1_four_landscapes.py` compares random search, hill climbing and restarts on four landscapes, before the first GA.
 > The old first example is now `pyevolve_ex_old_simple.py`, because it is nearly the same problem.
 > The lessons of chapter 3 now explain the idea and have exercises, with the solutions in `pyevolve_ex03_solutions.py`.
 

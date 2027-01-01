@@ -77,6 +77,8 @@ website:
       - section: Examples
         href: examples.md
         contents:
+          - section: "2. Before the GA"
+            contents: "examples/02_before_the_ga/*.md"
           - section: "3. First GA"
             contents: "examples/03_first_ga/*.md"
           - section: "4. Representation"
