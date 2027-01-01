@@ -1,6 +1,6 @@
 ---
 title: "Sigma truncation scaling"
-order: 3
+order: 2
 ---
 
 This example shows the use of the sigma truncation scale method.

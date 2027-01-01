@@ -77,10 +77,6 @@ All the examples can be downloaded from the [download sec](intro.md#download_sec
 ## Older examples
 
 - [Simple GA: 50 integers become 0](examples/old/ex_old_simple.md)
-- [Real genes, Gaussian mutator](examples/old/ex_old_realgauss.md)
 - [Sigma truncation scaling](examples/old/ex_old_sigmatrunc.md)
 - [Integer Gaussian mutator](examples/old/ex_old_gauss_int.md)
 - [2D list genome](examples/old/ex_old_g2dlist.md)
-- [1D binary string genome](examples/old/ex_old_g1dbinstr.md)
-- [Alleles](examples/old/ex_old_allele.md)
-- [2D binary string genome](examples/old/ex_old_g2dbinstr.md)

@@ -82,13 +82,9 @@ GROUPS = {
     }),
     "old": ("Older examples", {
         "ex_old_simple": "Simple GA: 50 integers become 0",
-        "ex_old_realgauss": "Real genes, Gaussian mutator",
         "ex_old_sigmatrunc": "Sigma truncation scaling",
         "ex_old_gauss_int": "Integer Gaussian mutator",
         "ex_old_g2dlist": "2D list genome",
-        "ex_old_g1dbinstr": "1D binary string genome",
-        "ex_old_allele": "Alleles",
-        "ex_old_g2dbinstr": "2D binary string genome",
     }),
 }
 

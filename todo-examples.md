@@ -71,7 +71,7 @@ Chapter 1, "What can a GA solve?" (decision 1.10), is one docs page with the pro
 | 1. What can a GA solve? | links to all problems above | the articles (section 9) |
 | 2. Random search and hill climbing | none | 3.14, 3.23 |
 | 3. First GA | `ex03_1_onemax_by_hand`, `ex03_2_onemax_pyevolve`, `ex03_3_minimize`, `ex03_4_step_callback` | 3.1, 3.2 |
-| 4. Representation | `ex_old_g1dbinstr`, `ex_old_realgauss`, `ex_old_g2dbinstr`, `ex_old_allele` (all replaced), `ex04_1_thief_in_the_shop`, `ex04_2_text_matching` | section 2.1 |
+| 4. Representation | `ex04_1_thief_in_the_shop` to `ex04_7_three_codings` | none, the chapter is finished (section 2.1) |
 | 5. Fitness and scaling | `ex_old_sigmatrunc` | section 2.2 |
 | 6. Selection | none | section 2.3 |
 | 7. Crossover | none | section 2.4 |
@@ -107,7 +107,7 @@ Every lesson from chapter 6 on asks: which way does this setting push the GA?
 
 Every lesson asks the same question: what does one gene mean?
 
-| Lesson | Genome | Problem | One gene means | Replaces |
+| Lesson | Genome | Problem | One gene means | Replaced, now deleted |
 |---|---|---|---|---|
 | 1 | Binary string | The thief in the shop (3.15a, done) | take this item or not | `ex_old_g1dbinstr` |
 | 2 | Integer list | Text matching (done, `ex04_2_text_matching`): a gene as a number or as a symbol | one letter | nothing |

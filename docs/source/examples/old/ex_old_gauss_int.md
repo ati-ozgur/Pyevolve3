@@ -1,6 +1,6 @@
 ---
 title: "Integer Gaussian mutator"
-order: 4
+order: 3
 ---
 
 This example shows the use of the Gaussian Integer Mutator: (`Mutators.G1DListMutatorIntegerGaussian`):

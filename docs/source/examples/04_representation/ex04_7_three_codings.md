@@ -35,7 +35,7 @@ Over 30 seeds:
     Gray    solved in 20 of 30 runs, average error  0.6
     real    solved in 28 of 30 runs, average error  0.1
 
-All three come close quickly, but the binary code stays at 511, one step before the answer.
+All three come close quickly, but with the binary code nearly half of the dials stay at 511, one step before the answer.
 So the same problem can be easy or hard, and the coding decides.
 
 **Exercises** ([solutions](/examples/04_representation/ex04_solutions.md)):
