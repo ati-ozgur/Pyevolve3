@@ -1,3 +1,17 @@
+"""Genetic programming with lists: the variables can be more than numbers.
+
+**One gene means:** one part of a formula, a list or an operation on lists.
+
+**The problem.**
+Find a formula for 2 · a · b, where `a` and `b` are lists with five numbers, and the operations work on every position of the lists.
+
+**What to look for.**
+
+- The GA finds a short formula for it, with the score 1.00.
+- The lists are new random ones in every evaluation, so the same formula can get another score the next time.
+  Only a formula that is always right keeps the score 1.00.
+- With pydot-ng and Graphviz, the program also draws the best tree into `tree.png`.
+"""  # noqa: E501
 from pyevolve import GSimpleGA
 from pyevolve import Consts
 from pyevolve.representations import GTree
@@ -15,23 +29,6 @@ def gp_add(a, b):
     assert len(a) == len(b)
     new_list = [x + y for x, y in zip(a, b)]
     return new_list
-
-# def gp_sub(a, b):
-#   assert len(a)==len(b)
-#   new_list = [x-y for x,y in zip(a,b)]
-#   return new_list
-
-
-def prot_div(a, b):
-    if b == 0:
-        return b
-    else:
-        return a / b
-
-# def gp_div(a,b):
-#   assert len(a)==len(b)
-#   new_list = [prot_div(x,float(y)) for x,y in zip(a,b)]
-#   return new_list
 
 
 def gp_mul(a, b):
@@ -72,7 +69,7 @@ def main_run():
     genome.evaluator += eval_func
     genome.mutator.set(Mutators.GTreeGPMutatorSubtree)
 
-    ga = GSimpleGA.GSimpleGA(genome)
+    ga = GSimpleGA.GSimpleGA(genome, seed=1)
     ga.setParams(gp_terminals=['a', 'b'], gp_function_set={"gp_add": 2, "gp_mul": 2})
 
     ga.setMinimax(Consts.minimaxType["maximize"])
@@ -97,11 +94,3 @@ def main_run():
 
 if __name__ == "__main__":
     main_run()
-    # import hotshot, hotshot.stats
-    # prof = hotshot.Profile("ev.prof")
-    # prof.runcall(main_run)
-    # prof.close()
-    # stats = hotshot.stats.load("ev.prof")
-    # stats.strip_dirs()
-    # stats.sort_stats('time', 'calls')
-    # stats.print_stats(20)

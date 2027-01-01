@@ -261,10 +261,10 @@ Done, names by the decisions 1.4 and 1.8:
 
 ## 7. Every lesson
 
-- [ ] **7.1** The same parts in every docstring: the idea, what to look for in the output, and two or three exercises ("what to change").
-- [ ] **7.2** Write descriptions for the existing examples without one: about half of their docs pages show only code.
-- [ ] **7.3** Short runs with a fixed seed, so that students get the output that the page shows.
-- [ ] **7.4** A test for each new example, with a short seeded run.
+- [x] **7.1** The same parts in every docstring: the idea, what to look for in the output, and two or three exercises ("what to change").
+- [x] **7.2** Write descriptions for the existing examples without one: about half of their docs pages show only code.
+- [x] **7.3** Short runs with a fixed seed, so that students get the output that the page shows.
+- [x] **7.4** A test for each new example, with a short seeded run.
 
 ## 8. Weekly plan
 

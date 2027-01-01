@@ -55,7 +55,7 @@ The package version comes from `pyevolve.__version__`.
 ### Engine / population / genome, wired together by FunctionSlots
 
 - `pyevolve/GSimpleGA.py` — `GSimpleGA` engine.
-  `evolve()` loops `step()`; each step clones the population, selects pairs, applies crossover (always if `pCrossover >= 1.0`, else by coin flip), mutates, evaluates, applies elitism (respecting `minimax`), and sorts.
+  `evolve()` loops `step()`; each step clones the population, selects pairs, applies crossover (always if `pCrossover >= 1.0`, else by coin flip), mutates, evaluates, applies elitism (respecting `minimax`; the elites are not evaluated again, `setElitismReevaluation(True)` switches that on for noisy evaluators), and sorts.
   Termination is via `nGenerations`, `setMaxTime`, or the `terminationCriteria` slot (e.g. `RawScoreCriteria`, `ConvergenceCriteria`, `NoImprovementCriteria`).
   `stepCallback` slot runs every generation.
 - `pyevolve/GPopulation.py` — holds individuals, evaluation (optional multiprocessing), scaling, sorting, statistics.
@@ -126,6 +126,10 @@ Operators receive data through parameter dicts, not globals:
 ### Examples
 
 - `examples/pyevolve_ex<chapter>_<lesson>_<topic>.py` are the demos, numbered like the chapters of the course planned in `todo-examples.md` (the steel examples keep `pyevolve_ex_tsp_09` to `15`, `pyevolve_ex_old_*` wait for a replacement); their module docstrings are rendered into the docs by `docs/source/generate_examples.py`, one page per example in `docs/source/examples/<group>/` (generated and committed, never edit them by hand).
+  A chapter has its exercises in the lesson docstrings, the solutions in `pyevolve_ex<chapter>_solutions.py` and its tests in `tests/test_example_<topic>.py`.
+  Every number in a lesson must be printed by its program (or by the solutions program), so run them after a change that can alter results.
+  A lesson that uses `run_parallel` passes its settings to the worker as arguments, because patched module values do not reach workers that are started with `spawn` (Windows, macOS).
+  The course pages are `docs/source/course*.qmd`, each in English and Turkish (`-tr`); a new lesson goes into the week of both.
   A new example needs its title in `GROUPS` there (the generator refuses an example without one); the left menu picks the page up by itself.
   TSP/CVRP examples import from `pyevolve.planning`.
 
