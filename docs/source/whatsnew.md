@@ -80,6 +80,7 @@ What's new on the release 0.10:
 > `pyevolve_ex07_2_does_the_cut_matter.py` runs the same GA with three crossovers on a trap problem: crossover helps only if genes that depend on each other are neighbours.
 > `pyevolve_ex07_3_real_crossover.py` draws 1,000 children of two parents with uniform, arithmetic and simulated binary crossover, and shows which of them can leave the region of the first population.
 > `pyevolve_ex08_1_step_size.py` starts chapter 8: Gaussian mutation with small, medium, large and shrinking steps.
+> `pyevolve_ex08_2_mutation_rate.py` runs the same GA with eight mutation rates: too low is slow, too high is a random search, and the best rates are near 1 / number of genes.
 > The old first example is now `pyevolve_ex_old_simple.py`, because it is nearly the same problem.
 > The lessons of chapter 3 now explain the idea and have exercises, with the solutions in `pyevolve_ex03_solutions.py`.
 

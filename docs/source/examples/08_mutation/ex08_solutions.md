@@ -1,6 +1,6 @@
 ---
 title: "Solutions of chapter 8"
-order: 2
+order: 3
 ---
 
 Solutions of the exercises of chapter 8, mutation.
@@ -21,6 +21,23 @@ So the best step size depends on the landscape, and on this one it pays to go on
 With the default settings the average is 2.03 and not 0, so the mutation pushes every gene upwards.
 With an average of 0 and a step size of 1, nothing changes in 68.1% of the cases: the step is a real number, and its fraction is cut off.
 So set `gauss_mu=0`, and a step size clearly larger than 1.
+
+**8.2, exercise 1: fewer genes.**
+The best rates are 0.01 and 0.03 (100%), and 0.1 is nearly as good (99.0%), although it was far too high for 100 bits.
+The rule says 1 / 20 = 0.05, which lies between them.
+So the best rate goes up when the number of genes goes down: never copy a rate from an article without looking at the length.
+
+**8.2, exercise 2: three settings.**
+With the chance per gene, 36.8% of the children get no mutation, and others get two or more.
+With the other two settings every child gets exactly one.
+With crossover the results are 99.7, 99.0 and 99.0, and without crossover 84.3, 85.9 and 85.9.
+`setMutationRate(0.01)` gives the same results as one mutation per child, because 0.01 x 100 = 1.
+The difference is small here, but write in an article which setting you used.
+
+**8.2, exercise 3: without elitism.**
+High rates suffer most: with crossover, 0.1 falls from 77.2% to 70.2% and 0.5 from 67.0% to 61.1%.
+Low rates lose only about half a point, because many children are still good copies of their parents.
+Elitism keeps one good individual safe from mutation, so it hides a rate that is too high.
 
 Filename: `examples/pyevolve_ex08_solutions.py`
 

@@ -44,6 +44,7 @@ All the examples can be downloaded from the [download sec](intro.md#download_sec
 ## 8. Mutation
 
 - [8.1: Small and large steps](examples/08_mutation/ex08_1_step_size.md)
+- [8.2: The mutation rate](examples/08_mutation/ex08_2_mutation_rate.md)
 - [Solutions of chapter 8](examples/08_mutation/ex08_solutions.md)
 
 ## 9. Population and stopping
