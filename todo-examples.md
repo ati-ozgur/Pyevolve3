@@ -137,7 +137,7 @@ Every lesson asks the same question: what does one gene mean?
 | Lesson | Topic | What students see |
 |---|---|---|
 | 1 | Who gets chosen? (3.22, done, `ex06_1_who_gets_chosen`) | one population of 10 individuals, each selector asked 10,000 times: a bar chart of how often each individual is picked, next to the theoretical chance |
-| 2 | Takeover time (3.6) | selection only, without crossover and mutation: a curve of how fast copies of the best fill the population, for tournament sizes 2, 3 and 5, roulette and ranking |
+| 2 | Takeover time (3.6, done, `ex06_2_takeover_time`) | selection only, without crossover and mutation: a curve of how fast copies of the best fill the population, for tournament sizes 2, 3 and 5, roulette and ranking |
 | 3 | Selectors in a real GA (3.5) | berlin52 (optimum 7542) with each selector, over several seeds: too little pressure is slow, too much gets stuck early |
 
 - Lesson 3 takes the permutation crossover as given, it is explained in the TSP chapter.
@@ -163,7 +163,7 @@ Decided: three lessons for each chapter.
 - [x] **3.3 One function, three codings** (`ex04_7_three_codings`): the same function with binary, Gray and real coding.
 - [x] **3.4 Why scaling** (`ex05_2_why_scaling`): how roulette selection loses its pressure when all scores are close, and how scaling brings it back.
 - [ ] **3.5 Selectors compared**, decided: roulette, ranking and tournament on berlin52, over several seeds.
-- [ ] **3.6 Takeover time**, decided: how fast the best individual fills the population without crossover and mutation, per selector and tournament size.
+- [x] **3.6 Takeover time** (`ex06_2_takeover_time`): how fast the best individual fills the population without crossover and mutation, per selector and tournament size.
 - [ ] **3.7 One-point, two-point and uniform crossover** on a binary problem.
 - [ ] **3.8 Crossover for real genes**: SBX and arithmetic crossover, and where the children lie.
 - [ ] **3.9 The mutation rate**: too low, good and too high.

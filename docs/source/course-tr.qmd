@@ -108,6 +108,7 @@ Makaleler, GA ve benzeri yöntemlerin gerçek problemleri çözdüğünü göste
 ### Hafta 6
 
 - **Örnekler:** [kim seçilir?](examples/06_selection/ex06_1_who_gets_chosen.md) örneği rulet tekerleği, doğrusal sıralama ve turnuva seçimlerinin kimi ne kadar sık seçtiğini sayar.
+  [Ele geçirme süresi](examples/06_selection/ex06_2_takeover_time.md), en iyi bireyin kopyalarının popülasyonu ne kadar hızlı doldurduğunu gösterir.
   [Alıştırmaların çözümleri](examples/06_selection/ex06_solutions.md) de orada.
 - **Projeniz:** literatürü [Related Works](https://ati-ozgur.github.io/article-template/tr/genetic-algorithm/sections/related-works.html) sayfasında anlatıldığı gibi tarayın.
   Her aramayı (tarih, veri tabanı, arama sözcükleri, sonuç sayısı) [`related-works.qmd`](https://github.com/ati-ozgur/article-template/blob/main/article/sections/related-works.qmd) dosyasının başındaki yoruma yazın.

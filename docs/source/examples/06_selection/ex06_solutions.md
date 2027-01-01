@@ -1,6 +1,6 @@
 ---
 title: "Solutions of chapter 6"
-order: 2
+order: 3
 ---
 
 Solutions of the exercises of chapter 6, selection.
@@ -25,6 +25,20 @@ This is hill climbing with a population, and lesson 6.3 shows how it does.
 With a pool of 2, the best one is chosen 63.6% of the time instead of 19.0%.
 Books mean the other one, `GTournamentSelectorAlternative`, which fills the pool at random.
 Write in your article which one you used.
+
+**6.2, exercise 1: the estimate.**
+It gives 8.8, 5.6 and 3.8 generations for tournaments of 2, 3 and 5, and we count 10.0, 6.4 and 4.6.
+It is about one generation too short, but it shows the right trend: twice the pressure is not half the time.
+
+**6.2, exercise 2: a large population.**
+No: a tournament of 2 needs 13.5 generations instead of 10.0, and a tournament of 5 needs 6.1 instead of 4.6.
+The copies multiply in every generation, so the time grows only with the logarithm of the population size.
+A larger population therefore does not protect you for long against too much pressure.
+
+**6.2, exercise 3: without elitism.**
+In the first generations there are only a few copies of the best one, and sometimes nobody chooses them.
+Linear ranking loses the best one in 12 of 30 runs, a tournament of 2 in 3, a tournament of 3 in 1 and a tournament of 5 in none.
+Weak selection needs elitism more than strong selection does.
 
 Filename: `examples/pyevolve_ex06_solutions.py`
 
