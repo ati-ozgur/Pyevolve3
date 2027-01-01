@@ -291,7 +291,7 @@ Each week has a GA part and a small writing step, so the article grows with the 
 
 Decision: the first lesson introduces them, as real problems solved with a GA, and each is explained in the lesson whose topic is similar.
 
-Two lists: `docs/source/uses-pyevolve.bib` (articles that use Pyevolve3) and `docs/source/course-examples.bib` (other articles for the course).
+Two lists: `docs/source/uses-pyevolve.bib` (articles that use Pyevolve3) and `docs/source/course-examples.bib` (other articles for the course, which do not use Pyevolve3).
 The lessons are suggested from the titles and the owner's remarks, the articles are not read yet.
 
 | Article | Topic | Explained in |
@@ -300,8 +300,8 @@ The lessons are suggested from the titles and the owner's remarks, the articles 
 | `Oezguer2018Feature`, feature selection and classifier fusion for intrusion detection | one yes or no per feature, a link to machine learning | chapter 4, binary genes, and example 3.20 |
 | `Oezguer2020review`, planning and scheduling of hot rolling mills (course list) | a review that shows how widely GAs are used in steel scheduling | week 1: GAs are used for real problems; again in week 6 as a model for the literature search |
 | `Dalkilic2024Comparison`, crossover operators for the steel domain | comparing crossovers | chapter 7 or 13, and chapter 10 (fair experiments) |
-| `Merten2024Novel`, two steel production lines | scheduling, synthetic data (the generator follows its Table 1) | chapter 13, and week 5 for the data |
-| `Merten2024Comparative`, two GAs under different order backlogs | comparing two GAs | chapter 10, fair experiments |
+| `Merten2024Novel`, two steel production lines (course list) | scheduling, synthetic data (the generator follows its Table 1) | chapter 13, and week 5 for the data |
+| `Merten2024Comparative`, two GAs under different order backlogs (course list) | comparing two GAs | chapter 10, fair experiments |
 | `Dalkilic2026Parameter`, parameter control with a hybrid selection operator | parameter control, exploration and exploitation | chapter 6 and lesson 10.3, choosing parameters |
 
 - [x] **9.1** The full list of the articles, in the two BibTeX files.
