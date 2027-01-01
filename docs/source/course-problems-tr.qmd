@@ -1,0 +1,116 @@
+---
+title: "GA hangi problemleri çözer?"
+lang: tr
+bibliography: [uses-pyevolve.bib, course-examples.bib]
+link-citations: true
+---
+
+[English](course-problems.qmd) | [Ders](course-tr.qmd)
+
+Genetik algoritma (GA), iyi bir çözüm arama yöntemidir.
+Bu sayfa, derslerin ne işe yarayacağını bilmeniz için kuramdan önce dersin problemlerini gösterir.
+
+## Üç soru
+
+GA'nın probleminiz hakkında çok şey bilmesi gerekmez.
+Ona üç cevap yeter:
+
+1. **Bir çözüm neye benzer?**
+   Onu bir değer listesi olarak yazın: bu *genomdur*.
+   Her değer bir *gendir*.
+2. **Çözüm ne kadar iyi?**
+   Bir fonksiyon genomu alır ve bir sayı verir: bu *uygunluk fonksiyonudur* (fitness function).
+3. **Küçük bir değişiklik nedir ve iki çözüm nasıl karıştırılır?**
+   Bunlar *mutasyon* ve *çaprazlamadır*.
+
+GA rastgele çözümlerle başlar, daha iyilerini seçer, onları karıştırır, değiştirir ve bunu birçok kez tekrarlar.
+
+## Dersin problemleri
+
+### Yanıma ne alayım?
+
+Hırsız yalnızca 20 kg taşıyabiliyor; hangi eşyalar en değerlisidir?
+
+- **Bir genin anlamı:** bu eşyayı al, evet ya da hayır.
+- **Aynı problem:** hangi projeler para alacak, bir makine öğrenmesi modeli hangi öznitelikleri kullanacak?
+- **Dersler:** [dükkandaki hırsız](examples/04_representation/ex04_1_thief_in_the_shop.md), [depodaki hırsız](examples/12_constraints/ex12_2_thief_in_the_warehouse.md)
+
+### Kim ne zaman çalışacak?
+
+![Bir ayın nöbetleri (sağda) ve GA'nın onları iyileştirmesi (solda)](imgs/ex12_3_staff_rostering.png)
+
+Her gün nöbetçi gerekir, herkes hafta sonu boş olmak ister ve kimse diğerlerinden fazla çalışmamalıdır.
+
+- **Bir genin anlamı:** bu nöbeti tutan kişi.
+- **Aynı problem:** okulların ders programları, hastanelerdeki vardiyalar.
+- **Dersler:** [nöbet çizelgesi](examples/12_constraints/ex12_3_staff_rostering.md), [bir yılın nöbetleri](examples/12_constraints/ex12_5_a_year_of_rosters.md)
+
+### Hangi sırayla?
+
+![Berlin'de 52 yerden geçen bir tur](imgs/ex13_3_tsp.png){width=70%}
+
+Her şehre bir kez uğrayın ve turu kısa tutun: gezgin satıcı problemi (TSP).
+
+- **Bir genin anlamı:** sıradaki şehir; genom bir *permütasyondur*.
+- **Aynı problem:** delik delme, birkaç araçla paket dağıtma, işlerin bir makinedeki sırası.
+- **Dersler:** [gezgin satıcı](examples/13_permutations/ex13_3_tsp.md), [araç rotalama](examples/13_permutations/ex13_10_cvrp_hybrid_selection.md), [çelik slablar](examples/steel/ex_tsp_09_steel_slabs.md)
+
+### Nereye koyayım?
+
+![Birbirini tehdit eden vezir çiftleri](imgs/ex05_1_pairs_of_queens.png)
+
+Vezirleri, hiçbiri diğerini tehdit etmeyecek şekilde satranç tahtasına ya da sensörleri, olabildiğince çok yer görecek şekilde bir haritaya yerleştirin.
+
+- **Bir genin anlamı:** bir vezirin satırı ya da bir sensörün bir koordinatı.
+- **Aynı problem:** cep telefonu direkleri, bir şehirdeki mağazalar.
+- **Dersler:** [N vezir](examples/12_constraints/ex12_1_n_queens.md), [sekiz vezir](examples/13_permutations/ex13_2_eight_queens.md), [sensör yerleştirme](examples/12_constraints/ex12_4_sensor_coverage.md)
+
+### En iyi sayılar hangileri?
+
+![Algoritmaları denemek için kullanılan dört fonksiyon](imgs/ex11_7_relatives.png)
+
+Bir fonksiyonun en küçük değerini veren sayıları bulun.
+
+- **Bir genin anlamı:** bir sayı.
+- **Aynı problem:** bir makinenin ayarları, bir kanadın biçimi.
+- **Dersler:** [en derin nokta](examples/04_representation/ex04_3_deepest_point.md), [fonksiyon en iyileme](examples/11_functions/ex11_1_sphere.md)
+
+### GA'yı açıklayan oyuncaklar
+
+Bazı problemler o kadar kolaydır ki onlar için GA gerekmez: [OneMax](examples/03_first_ga/ex03_1_onemax_by_hand.md) birlerden oluşan bir listeyi, [metin eşleştirme](examples/04_representation/ex04_2_text_matching.md) ise zaten bildiğimiz bir cümleyi arar.
+Cevabı bildiğimiz için yararlıdırlar: GA'nın ne yaptığını görebiliriz.
+
+## Gerçek problemli makaleler
+
+Öğretmeniniz GA'ları ve akrabalarını araştırmalarında kullandı:
+
+- Ağ saldırılarını algılayan bir sistemde özniteliklerin seçilmesi ve sınıflandırıcıların birleştirilmesi [@Oezguer2018Feature].
+- Eczane nöbetlerinin benzetimli tavlama ile planlanması [@Oezguer2009Stochastic].
+- Sıcak haddehanelerde planlama ve çizelgeleme yöntemlerinin derlemesi [@Oezguer2020review].
+- İki çelik üretim hattının aynı anda çizelgelenmesi [@Merten2024Novel] ve çelik üretimi için iki GA'nın karşılaştırılması [@Merten2024Comparative].
+- Çelik problemleri için çaprazlama operatörlerinin karşılaştırılması [@Dalkilic2024Comparison].
+- GA parametrelerinin melez bir seçilim operatörüyle kontrolü [@Dalkilic2026Parameter].
+
+## GA ne zaman yanlış seçimdir?
+
+- **Problem küçükse.**
+  O zaman bütün çözümleri deneyin: 10 eşya yalnızca 1.024 çanta demektir.
+- **Kesin bir yöntem varsa.**
+  Dinamik programlama 12.2 dersindeki çantayı kesin olarak çözer; sıralama için de GA gerekmez.
+- **Basit bir kural yetiyorsa.**
+  Her zaman basit bir kuralla karşılaştırın, örneğin "en yakın şehre git".
+- **Bir değerlendirme saatler sürüyorsa.**
+  GA binlerce değerlendirme ister.
+- **Kanıt gerekiyorsa.**
+  GA iyi bir çözüm bulur, ama onun en iyisi olup olmadığını bilmez.
+
+Problem büyükse, kurallar karmaşıksa ve iyi bir çözüm yetiyorsa GA iyi bir seçimdir.
+
+## Projeniz için
+
+Kendi probleminiz için baştaki üç sorunun cevabını yazın ve bir sonraki derse getirin.
+
+## Kaynakça
+
+::: {#refs}
+:::

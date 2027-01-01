@@ -68,7 +68,7 @@ Chapter 1, "What can a GA solve?" (decision 1.10), is one docs page with the pro
 
 | Chapter | Existing examples | New lessons |
 |---|---|---|
-| 1. What can a GA solve? | links to all problems above | the articles (section 9) |
+| 1. What can a GA solve? | the page `docs/source/course-problems.qmd`, also in Turkish | none, the chapter is finished |
 | 2. Before the GA | `ex02_1_four_landscapes` to `ex02_3_simulated_annealing` | none, the chapter is finished |
 | 3. First GA | `ex03_1_onemax_by_hand`, `ex03_2_onemax_pyevolve`, `ex03_3_minimize`, `ex03_4_step_callback` | 3.1, 3.2 |
 | 4. Representation | `ex04_1_thief_in_the_shop` to `ex04_7_three_codings` | none, the chapter is finished (section 2.1) |
@@ -316,7 +316,8 @@ The lessons are suggested from the titles and the owner's remarks, the articles 
 
 - [x] **9.1** The full list of the articles, in the two BibTeX files.
 - [ ] **9.2** For each article: the problem, the genome, the fitness function, the operators and the lesson that it fits.
-- [ ] **9.3** Link the articles from the page "What can a GA solve?" and from their lessons.
+- [x] **9.3** Link the articles from the page "What can a GA solve?" and from their lessons.
+      They are on that page and in the weeks of the course page.
 - [ ] **9.4** Where the data allows it, a small example that solves a simple version of the article's problem.
 - [x] **9.5** "Scientific articles that use Pyevolve3" in `README.md` and on the docs page `publications.qmd`, which lists all entries of `uses-pyevolve.bib` by itself.
       A new article needs a line in `README.md` too.

@@ -14,7 +14,6 @@ Her grup kendi problemini bir GA ile çözer ve her hafta küçük bir adımla b
 - **Kitap:** Sean Luke, [*Essentials of Metaheuristics*](https://people.cs.gmu.edu/~sean/book/metaheuristics/), 2. baskı, internette ücretsiz.
 - **Ders notları:** [course-genetic-algorithm](https://github.com/ati-ozgur/course-genetic-algorithm).
 - **Örnekler:** [tüm örnekler](examples.md) (İngilizce), dersin bölümlerine göre numaralıdır.
-  Numaralardaki boşluklar daha sonra eklenecek derslere aittir.
 - **Makale şablonu:** [article-template](https://ati-ozgur.github.io/article-template/), makalenizin her bölümü için önerilerle.
 - **Araçlar:** [Git ve GitHub](course-git-tr.qmd), [Quarto](course-quarto-tr.qmd) ve [yapay zeka araçları](course-ai-tr.qmd) için kısa girişler.
 
@@ -61,6 +60,7 @@ Makaleler, GA ve benzeri yöntemlerin gerçek problemleri çözdüğünü göste
 
 ### Hafta 1
 
+- **Ders:** [GA hangi problemleri çözer?](course-problems-tr.qmd), dersin problemleri.
 - **Makale:** Sıcak haddehanelerde planlama ve çizelgeleme yöntemlerinin derlemesi; GA bu alanda yaygın kullanılır [@Oezguer2020review].
 - **Projeniz:** [Bilimsel makale nedir?](https://ati-ozgur.github.io/article-template/tr/scientific-article.html), [IMRaD](https://ati-ozgur.github.io/article-template/tr/imrad.html), [İntihal](https://ati-ozgur.github.io/article-template/tr/plagiarism.html) sayfalarını ve [yapay zeka araçları](course-ai-tr.qmd) kuralını okuyun.
   Probleminiz için fikir toplayın.

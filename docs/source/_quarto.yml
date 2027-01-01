@@ -64,12 +64,14 @@ website:
       - section: Course
         contents:
           - course.qmd
+          - course-problems.qmd
           - course-git.qmd
           - course-quarto.qmd
           - course-ai.qmd
           - section: "Türkçe"
             contents:
               - course-tr.qmd
+              - course-problems-tr.qmd
               - course-git-tr.qmd
               - course-quarto-tr.qmd
               - course-ai-tr.qmd

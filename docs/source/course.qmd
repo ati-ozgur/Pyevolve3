@@ -13,7 +13,6 @@ Every student group solves its own problem with a GA and writes an article about
 - **Book:** Sean Luke, [*Essentials of Metaheuristics*](https://people.cs.gmu.edu/~sean/book/metaheuristics/), 2nd edition, free online.
 - **Lesson notes:** [course-genetic-algorithm](https://github.com/ati-ozgur/course-genetic-algorithm) (in Turkish).
 - **Examples:** [all examples](examples.md), numbered by the chapters of the course.
-  The gaps in the numbers are lessons that are still to come.
 - **Article template:** [article-template](https://ati-ozgur.github.io/article-template/), with advice for every section of your article.
 - **Tools:** short introductions to [Git and GitHub](course-git.qmd), [Quarto](course-quarto.qmd) and [AI tools](course-ai.qmd).
 
@@ -60,6 +59,7 @@ The articles show that GAs and their relatives solve real problems.
 
 ### Week 1
 
+- **Lesson:** [What can a GA solve?](course-problems.qmd), the problems of the course.
 - **Article:** @Oezguer2020review review the planning and scheduling methods for hot rolling mills, where GAs are widely used.
 - **Your project:** read [What is a scientific article?](https://ati-ozgur.github.io/article-template/en/scientific-article.html), [IMRaD](https://ati-ozgur.github.io/article-template/en/imrad.html), [Plagiarism](https://ati-ozgur.github.io/article-template/en/plagiarism.html) and the rule about [AI tools](course-ai.qmd).
   Collect ideas for your problem.
