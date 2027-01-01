@@ -262,26 +262,28 @@ Done, names by the decisions 1.4 and 1.8:
 
 ## 8. Weekly plan
 
+The public version is on the docs pages `course.qmd` (English) and `course-tr.qmd` (Turkish): change all three together.
+
 Draft for the next course, 13 weeks as in autumn 2026, with the exam in week 8 and project meetings in week 11.
 Each week has a GA part and a small writing step, so the article grows with the project.
 
 | Week | GA part | Chapters | Luke's book | Writing step and project |
 |---|---|---|---|---|
 | 1 | What can a GA solve? The articles of section 9, calculus examples, local optima | 1 | 1 | what a research article is; ideas for projects |
-| 2 | Random search, hill climbing, restarts: exploration and exploitation measured | 2 | 2.1, 2.2 | groups and topics |
+| 2 | Random search, hill climbing, restarts, simulated annealing: exploration and exploitation measured | 2 | 2.1, 2.2, 2.4 | groups and topics |
 | 3 | First GA, by hand and in Pyevolve (Google Colab) | 3 | 3.2 | one page: the problem description |
 | 4 | Representation: what does one gene mean? | 4 | 4.1 | the genome of the own project |
 | 5 | Fitness and scaling | 5 | 3.2.3 | the fitness function as an equation; synthetic data |
 | 6 | Selection and takeover time | 6 | 3.2.3 | literature search, BibTeX with JabRef |
 | 7 | Crossover and mutation | 7, 8 | 3.2.1, 3.2.2 | related work and introduction (CARS) |
 | 8 | Exam week: no lesson | | | hand in: problem, literature, first prototype with a greedy or random baseline |
-| 9 | Population, elitism, stopping, premature convergence | 9 | 3.3.1 | the methods section, IMRaD |
-| 10 | Fair experiments: seeds, baselines, tests, figures | 10 | | the plan of the experiments |
+| 9 | Population, elitism, stopping, premature convergence; short: why a GA works (10.6) | 9 | 3.3.1 | the methods section, IMRaD |
+| 10 | Fair experiments: seeds, baselines, tests, figures, choosing parameters | 10 | | the plan of the experiments |
 | 11 | Project meetings: no lesson | | | the experiments run |
-| 12 | Constraints: the thief in the warehouse, staff rostering | 12 | | results and figures; careful wording (hedging) |
-| 13 | Permutations and TSP, the steel articles; short talks | 13 | | choosing a journal, its rules for AI tools, the final article |
+| 12 | Constraints: the thief in the warehouse, staff rostering; several objectives as a weighted sum | 12 | | results and figures; careful wording (hedging) |
+| 13 | Permutations and TSP, hybrid GA, the steel articles; short talks | 13 | | choosing a journal, its rules for AI tools, the final article |
 
-- Chapter 11 (function optimization) is homework or a reserve lesson.
+- Chapter 11 (function optimization) and the relatives of the GA (10.7) are homework or a reserve lesson.
 - The notes of 2026 have about five weeks on algorithms, then mostly writing; Pyevolve appears in week 5.
   This plan uses Pyevolve from week 3.
 - [ ] **8.1** Agree on the plan, and on the number of weeks (1.3).

@@ -17,6 +17,8 @@ website:
         text: Home
       - href: modules.md
         text: API
+      - href: course.qmd
+        text: Course
       - href: examples.md
         text: Examples
       - href: https://github.com/ati-ozgur/Pyevolve3
@@ -59,6 +61,10 @@ website:
           - module_genomebase.md
           - module_gtree.md
           - reference/index.qmd
+      - section: Course
+        contents:
+          - course.qmd
+          - course-tr.qmd
       # The pages are written by generate_examples.py, which also sets their titles and order
       - section: Examples
         href: examples.md

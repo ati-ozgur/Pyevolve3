@@ -1,0 +1,98 @@
+---
+title: "Genetik algoritmalar dersi"
+lang: tr
+bibliography: [uses-pyevolve.bib, course-examples.bib]
+link-citations: true
+---
+
+[English](course.qmd)
+
+Bu ders, genetik algoritmaları (GA) Pyevolve3 örnekleriyle anlatır.
+Ders, bilgisayar mühendisliği mezunu yüksek lisans öğrencileri içindir; bu yüzden Python anlatılmaz.
+Her grup kendi problemini bir GA ile çözer ve her hafta küçük bir adımla bunun makalesini yazar.
+
+- **Kitap:** Sean Luke, [*Essentials of Metaheuristics*](https://people.cs.gmu.edu/~sean/book/metaheuristics/), 2. baskı, internette ücretsiz.
+- **Ders notları:** [course-genetic-algorithm](https://github.com/ati-ozgur/course-genetic-algorithm).
+- **Örnekler:** [tüm örnekler](examples.md) (İngilizce), dersin bölümlerine göre numaralıdır.
+  Numaralardaki boşluklar daha sonra eklenecek derslere aittir.
+
+## Dersleri birbirine bağlayan fikir
+
+Her arama iki şeyi dengeler.
+**Keşfetme** (exploration) yeni bölgeler arar, **sömürü** (exploitation) ise bulunanı iyileştirir.
+Rastgele arama yalnızca keşfeder, dikkatli tepe tırmanma yalnızca sömürür; GA ikisinin arasındadır ve ayarları onu bir tarafa çeker:
+
+| Ayar | Daha çok keşfetme | Daha çok sömürü |
+|---|---|---|
+| Seçilim | küçük turnuva | büyük turnuva |
+| Mutasyon | büyük veya sık değişiklikler | küçük veya seyrek değişiklikler |
+| Popülasyon | büyük | küçük |
+| Elitizm | kapalı | açık |
+
+## Haftalık plan
+
+Bu plan bir taslaktır ve dönem içinde değişebilir.
+
+| Hafta | Genetik algoritmalar | Kitap | Proje ve makale |
+|---|---|---|---|
+| 1 | GA ile neler çözülebilir? Gerçek problemler, yerel en iyiler | 1 | Araştırma makalesi nedir, proje fikirleri |
+| 2 | Rastgele arama, tepe tırmanma ve benzetimli tavlama: keşfetme ve sömürü | 2.1, 2.2, 2.4 | Gruplar ve konular |
+| 3 | İlk GA: önce elle, sonra Pyevolve3 ile | 3.2 | Problem tanımı, bir sayfa |
+| 4 | Gösterim: bir gen ne anlama gelir? | 4.1 | Projenizin genom yapısı |
+| 5 | Uygunluk ve ölçekleme | 3.2.3 | Uygunluk fonksiyonunun denklemi, sentetik veri |
+| 6 | Seçilim ve ele geçirme süresi (takeover time) | 3.2.3 | Literatür taraması, JabRef ile BibTeX |
+| 7 | Çaprazlama ve mutasyon | 3.2.1, 3.2.2 | İlgili çalışmalar ve giriş (CARS modeli) |
+| 8 | *Sınav haftası, ders yok* | | Problem, literatür ve basit bir karşılaştırma yöntemi içeren ilk prototip teslimi |
+| 9 | Popülasyon, elitizm, durdurma ve erken yakınsama; GA neden çalışır? | 3.3.1 | Yöntem bölümü (IMRaD) |
+| 10 | Adil deneyler: rastgele tohumlar, karşılaştırma yöntemleri, istatistiksel testler, parametre seçimi | | Deney planı |
+| 11 | *Proje toplantıları, ders yok* | | Deneylerin çalıştırılması |
+| 12 | Kısıtlar ve ağırlıklı toplam ile birden çok amaç | | Sonuçlar ve şekiller, dikkatli ifade |
+| 13 | Permütasyonlar, gezgin satıcı problemi ve melez GA | | Dergi seçimi, derginin yapay zekâ kuralları, kısa sunumlar |
+
+: {tbl-colwidths="[8,46,14,32]"}
+
+Fonksiyon en iyileme ve ilgili yöntemlere genel bakış (evrim stratejileri, diferansiyel evrim, parçacık sürüsü ve karınca kolonisi) ödevdir.
+
+## Haftalara göre örnekler ve makaleler
+
+Makaleler, GA ve benzeri yöntemlerin gerçek problemleri çözdüğünü gösterir.
+
+**1. hafta.**
+Sıcak haddehanelerde planlama ve çizelgeleme yöntemlerinin derlemesi; GA bu alanda yaygın kullanılır [@Oezguer2020review].
+
+**2. hafta.**
+Nöbetçi eczane çizelgesinin, GA'ya bir alternatif olan benzetimli tavlama ile hazırlanması [@Oezguer2009Stochastic].
+
+**3. hafta.**
+[Basit GA](examples/03_first_ga/ex03_1_simple.md), [en küçükleme](examples/03_first_ga/ex03_2_minimize.md) ve [adım fonksiyonu (step callback)](examples/03_first_ga/ex03_3_step_callback.md).
+
+**4. hafta.**
+[Metin eşleştirme](examples/04_representation/ex04_2_text_matching.md): bir gen bir harftir.
+Saldırı tespiti için GA ile özellik seçimi [@Oezguer2018Feature].
+
+**5. hafta.**
+Sentetik veri üreteci, kendi projenizin verisi için bir örnek [@Merten2024Novel].
+
+**7. hafta.**
+Çelik problemlerinde çaprazlama operatörlerinin karşılaştırılması [@Dalkilic2024Comparison].
+
+**9. hafta.**
+[Başlangıç popülasyonu](examples/09_population/ex09_1_initial_population.md) ve [iyileşme olmayınca durdurma](examples/09_population/ex09_5_no_improvement.md).
+
+**10. hafta.**
+[İstatistikleri saklama](examples/10_experiments/ex10_2_db_adapters.md) ve [çaprazlama karşılaştırması](examples/10_experiments/ex10_3_crossover_benchmark.md).
+İki GA'nın karşılaştırılması [@Merten2024Comparative] ve GA parametrelerinin çalışma sırasında kontrolü [@Dalkilic2026Parameter].
+
+**12. hafta.**
+[N vezir](examples/12_constraints/ex12_1_n_queens.md) ve [algılayıcı yerleştirme](examples/12_constraints/ex12_4_sensor_coverage.md).
+
+**13. hafta.**
+[Sekiz vezir](examples/13_permutations/ex13_2_eight_queens.md), [gezgin satıcı problemi](examples/13_permutations/ex13_3_tsp.md), [araç rotalama](examples/13_permutations/ex13_10_cvrp_hybrid_selection.md) ve [çelik örnekleri](examples/steel/ex_tsp_09_steel_slabs.md).
+
+**Ödev.**
+Fonksiyon en iyileme: [küre fonksiyonundan](examples/11_functions/ex11_1_sphere.md) [Schaffer F6 fonksiyonuna](examples/11_functions/ex11_5_schaffer.md).
+
+## Kaynakça
+
+::: {#refs}
+:::

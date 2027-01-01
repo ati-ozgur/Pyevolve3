@@ -1,0 +1,97 @@
+---
+title: "Genetic algorithms course"
+bibliography: [uses-pyevolve.bib, course-examples.bib]
+link-citations: true
+---
+
+[Türkçe](course-tr.qmd)
+
+This course introduces genetic algorithms (GA) with the examples of Pyevolve3.
+It is for master students with a computer engineering background, so it does not explain Python.
+Every student group solves its own problem with a GA and writes an article about it, one small step every week.
+
+- **Book:** Sean Luke, [*Essentials of Metaheuristics*](https://people.cs.gmu.edu/~sean/book/metaheuristics/), 2nd edition, free online.
+- **Lesson notes:** [course-genetic-algorithm](https://github.com/ati-ozgur/course-genetic-algorithm) (in Turkish).
+- **Examples:** [all examples](examples.md), numbered by the chapters of the course.
+  The gaps in the numbers are lessons that are still to come.
+
+## The idea that connects the lessons
+
+Every search balances two things.
+**Exploration** looks for new regions, and **exploitation** improves what is already found.
+Random search only explores, and careful hill climbing only exploits; a GA lies between them, and its settings move it to one side or the other:
+
+| Setting | More exploration | More exploitation |
+|---|---|---|
+| Selection | small tournament | large tournament |
+| Mutation | large or frequent changes | small or rare changes |
+| Population | large | small |
+| Elitism | off | on |
+
+## Weekly plan
+
+This plan is a draft and can change during the semester.
+
+| Week | Genetic algorithms | Book | Project and article |
+|---|---|---|---|
+| 1 | What can a GA solve? Real problems, local optima | 1 | What a research article is, ideas for projects |
+| 2 | Random search, hill climbing and simulated annealing: exploration and exploitation | 2.1, 2.2, 2.4 | Groups and topics |
+| 3 | The first GA, by hand and with Pyevolve3 | 3.2 | Problem description, one page |
+| 4 | Representation: what does one gene mean? | 4.1 | The genome of your project |
+| 5 | Fitness and scaling | 3.2.3 | The fitness function as an equation, synthetic data |
+| 6 | Selection and takeover time | 3.2.3 | Literature search, BibTeX with JabRef |
+| 7 | Crossover and mutation | 3.2.1, 3.2.2 | Related work and introduction (CARS model) |
+| 8 | *Exam week, no lesson* | | Hand in the problem, the literature and a first prototype with a simple baseline |
+| 9 | Population, elitism, stopping and early convergence; why does a GA work? | 3.3.1 | Methods section (IMRaD) |
+| 10 | Fair experiments: seeds, baselines, statistical tests, choosing parameters | | Plan of the experiments |
+| 11 | *Project meetings, no lesson* | | Run the experiments |
+| 12 | Constraints, and several objectives as a weighted sum | | Results and figures, careful wording |
+| 13 | Permutations, the travelling salesman problem and hybrid GAs | | Choosing a journal, its rules for AI tools, short talks |
+
+: {tbl-colwidths="[8,46,14,32]"}
+
+Function optimization and an overview of related methods (evolution strategies, differential evolution, particle swarm and ant colony) are homework.
+
+## Examples and articles for the weeks
+
+The articles show that GAs and their relatives solve real problems.
+
+**Week 1.**
+@Oezguer2020review review the planning and scheduling methods for hot rolling mills, where GAs are widely used.
+
+**Week 2.**
+@Oezguer2009Stochastic plan the duty roster of pharmacies with simulated annealing, an alternative to a GA.
+
+**Week 3.**
+[Simple GA](examples/03_first_ga/ex03_1_simple.md), [minimizing](examples/03_first_ga/ex03_2_minimize.md) and [step callback](examples/03_first_ga/ex03_3_step_callback.md).
+
+**Week 4.**
+[Text matching](examples/04_representation/ex04_2_text_matching.md), where one gene is one letter.
+@Oezguer2018Feature choose the features for intrusion detection with a GA.
+
+**Week 5.**
+@Merten2024Novel describe a generator for synthetic data, a model for the data of your own project.
+
+**Week 7.**
+@Dalkilic2024Comparison compare crossover operators on steel problems.
+
+**Week 9.**
+[Initial population](examples/09_population/ex09_1_initial_population.md) and [stopping without improvement](examples/09_population/ex09_5_no_improvement.md).
+
+**Week 10.**
+[Storing statistics](examples/10_experiments/ex10_2_db_adapters.md) and the [crossover benchmark](examples/10_experiments/ex10_3_crossover_benchmark.md).
+@Merten2024Comparative compare two GAs, and @Dalkilic2026Parameter control the parameters of a GA while it runs.
+
+**Week 12.**
+[N queens](examples/12_constraints/ex12_1_n_queens.md) and [sensor coverage](examples/12_constraints/ex12_4_sensor_coverage.md).
+
+**Week 13.**
+[Eight queens](examples/13_permutations/ex13_2_eight_queens.md), the [travelling salesman problem](examples/13_permutations/ex13_3_tsp.md), [vehicle routing](examples/13_permutations/ex13_10_cvrp_hybrid_selection.md) and the [steel examples](examples/steel/ex_tsp_09_steel_slabs.md).
+
+**Homework.**
+Function optimization, from the [sphere](examples/11_functions/ex11_1_sphere.md) to [Schaffer F6](examples/11_functions/ex11_5_schaffer.md).
+
+## References
+
+::: {#refs}
+:::
