@@ -29,6 +29,7 @@ GROUPS = {
         "ex04_2_text_matching": "4.2: Text matching",
         "ex04_3_deepest_point": "4.3: The deepest point of the lake",
         "ex04_4_tour": "4.4: A tour of ten cities",
+        "ex04_5_smiley": "4.5: The smiley",
         "ex04_solutions": "Solutions of chapter 4",
     }),
     "09_population": ("9. Population and stopping", {

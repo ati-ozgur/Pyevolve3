@@ -67,6 +67,21 @@ So try every first city, and use the best result as the baseline for your GA.
 **4.4, exercise 4: a normal crossover.**
 Only 3% of the children are valid; the others visit one city twice and miss another.
 Chapter 13 shows crossovers that always give valid tours.
+
+**4.5, exercise 1: one dimension.**
+It makes no difference, about 48 generations in both cases: every pixel counts for itself, and the uniform crossover does not care about neighbours.
+The 2D genome is easier to read, and it allows crossovers that cut along rows or columns.
+
+**4.5, exercise 2: one cut.**
+The GA needs about 99 instead of 47 generations.
+One cut gives only 11 ways to combine two pictures, while the uniform crossover mixes all pixels freely.
+This is good here because no pixel depends on another one; chapter 7 shows a problem where it is not.
+
+**4.5, exercise 3: symmetry.**
+Every run draws another symmetric pattern, because very many pictures have the best score.
+Nobody gave the GA a picture to copy: the score only says what is good, not what the answer is.
+Real problems are like this.
+
 """  # noqa: E501
 import random
 from math import factorial
@@ -77,8 +92,13 @@ import pyevolve_ex04_1_thief_in_the_shop as thief
 import pyevolve_ex04_2_text_matching as matching
 import pyevolve_ex04_3_deepest_point as lake
 import pyevolve_ex04_4_tour as trip
+import pyevolve_ex04_5_smiley as smiley
 
+from pyevolve import Consts, GSimpleGA
+from pyevolve.perturbations.CrossoverBinary import G1DBinaryStringXUniform, G2DBinaryStringXSingleHPoint
 from pyevolve.perturbations.MutatorG1DList import G1DListMutatorIntegerGaussian, G1DListMutatorIntegerRange
+from pyevolve.representations.G1DBinaryString import G1DBinaryString
+from pyevolve.selections.Selectors import GTournamentSelectorAlternative
 
 SEEDS = range(1, 31)
 
@@ -188,6 +208,40 @@ def tour():
     print("4.4, 4 valid children of a one-point crossover: %.0f%%" % (100 * share_of_valid_children()))
 
 
+def mirror_pixels(genome):
+    """Counts the pixels of the left half that are the same as their mirror image"""
+    size = smiley.SIZE
+    return sum(genome[i][j] == genome[i][size - 1 - j] for i in range(size) for j in range(size // 2))
+
+
+def smiley_in_one_dimension(seed):
+    """Returns the generations that the GA needs with a 1D genome"""
+    target = sum(smiley.TARGET, [])
+    genome = G1DBinaryString(smiley.PIXELS)
+    genome.evaluator.set(lambda bits: sum(bit == pixel for bit, pixel in zip(bits, target)))
+    genome.crossover.set(G1DBinaryStringXUniform)
+    genome.setParams(bestrawscore=smiley.PIXELS)
+    ga = GSimpleGA.GSimpleGA(genome, seed=seed)
+    ga.setPopulationSize(80)
+    ga.setGenerations(300)
+    ga.setMutationRate(0.005)
+    ga.selector.set(GTournamentSelectorAlternative)
+    ga.setSortType(Consts.sortType["raw"])
+    ga.terminationCriteria.set(GSimpleGA.RawScoreCriteria)
+    ga.evolve(freq_stats=0)
+    return ga.getCurrentGeneration()
+
+
+def draw_smiley(seeds=range(1, 11)):
+    print("4.5    2D, uniform crossover: %3.0f generations" % mean(smiley.run(seed)[0] for seed in seeds))
+    print("4.5, 1 1D, uniform crossover: %3.0f generations" % mean(map(smiley_in_one_dimension, seeds)))
+    print("4.5, 2 2D, cut at one row:    %3.0f generations" % mean(
+        smiley.run(seed, crossover=G2DBinaryStringXSingleHPoint)[0] for seed in seeds))
+    for seed in (1, 2):
+        _, best = smiley.run(seed, evaluator=mirror_pixels, best=smiley.PIXELS // 2)
+        print("4.5, 3 symmetric, seed %d:\n%s" % (seed, smiley.text(best)))
+
+
 def run_main():
     print("4.1, 1 most valuable first:       %s" % thief.describe(most_valuable_first()))
     print("4.1, 1 most value per kilo first: %s" % thief.describe(most_value_per_kilo_first()))
@@ -201,6 +255,7 @@ def run_main():
     text_matching()
     deepest_point()
     tour()
+    draw_smiley()
 
 
 if __name__ == "__main__":

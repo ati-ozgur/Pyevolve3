@@ -11,6 +11,7 @@ with patch.object(sys, "path", [EXAMPLES] + sys.path):
     matching = importlib.import_module("pyevolve_ex04_2_text_matching")
     lake = importlib.import_module("pyevolve_ex04_3_deepest_point")
     trip = importlib.import_module("pyevolve_ex04_4_tour")
+    smiley = importlib.import_module("pyevolve_ex04_5_smiley")
     solutions = importlib.import_module("pyevolve_ex04_solutions")
 
 
@@ -97,3 +98,19 @@ class TourTestCase(unittest.TestCase):
         tours = [solutions.nearest_city_first(start) for start in range(10)]
         self.assertTrue(all(sorted(tour) == list(range(10)) for tour in tours))
         self.assertAlmostEqual(max(map(trip.length, tours)), 3775, delta=1)
+
+
+class SmileyTestCase(unittest.TestCase):
+    def test_the_target_is_a_symmetric_square(self):
+        self.assertTrue(all(len(row) == smiley.SIZE for row in smiley.TARGET))
+        self.assertEqual(smiley.right_pixels(smiley.TARGET), smiley.PIXELS)
+        self.assertEqual(solutions.mirror_pixels(smiley.TARGET), smiley.PIXELS // 2)
+
+    def test_the_ga_draws_the_smiley(self):
+        pictures = smiley.stages(seed=1, generations=[0])
+        self.assertLess(pictures[0][1], smiley.PIXELS)
+        self.assertEqual(smiley.text(pictures[-1][2]), smiley.PICTURE.strip())
+
+    def test_the_ga_draws_a_symmetric_picture(self):
+        _, best = smiley.run(seed=1, evaluator=solutions.mirror_pixels, best=smiley.PIXELS // 2)
+        self.assertTrue(all(list(row) == list(row)[::-1] for row in best))

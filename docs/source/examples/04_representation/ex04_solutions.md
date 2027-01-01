@@ -1,6 +1,6 @@
 ---
 title: "Solutions of chapter 4"
-order: 5
+order: 6
 ---
 
 Solutions of the exercises of chapter 4, representation.
@@ -72,6 +72,20 @@ So try every first city, and use the best result as the baseline for your GA.
 **4.4, exercise 4: a normal crossover.**
 Only 3% of the children are valid; the others visit one city twice and miss another.
 Chapter 13 shows crossovers that always give valid tours.
+
+**4.5, exercise 1: one dimension.**
+It makes no difference, about 48 generations in both cases: every pixel counts for itself, and the uniform crossover does not care about neighbours.
+The 2D genome is easier to read, and it allows crossovers that cut along rows or columns.
+
+**4.5, exercise 2: one cut.**
+The GA needs about 99 instead of 47 generations.
+One cut gives only 11 ways to combine two pictures, while the uniform crossover mixes all pixels freely.
+This is good here because no pixel depends on another one; chapter 7 shows a problem where it is not.
+
+**4.5, exercise 3: symmetry.**
+Every run draws another symmetric pattern, because very many pictures have the best score.
+Nobody gave the GA a picture to copy: the score only says what is good, not what the answer is.
+Real problems are like this.
 
 Filename: `examples/pyevolve_ex04_solutions.py`
 

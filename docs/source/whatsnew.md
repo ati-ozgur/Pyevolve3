@@ -34,6 +34,7 @@ What's new on the release 0.10:
 > `pyevolve_ex04_2_text_matching.py` now shows that the score and the mutation must treat a gene in the same way, as a number or as a symbol.
 > `pyevolve_ex04_3_deepest_point.py` looks for the deepest point of a lake with two real genes, and draws how the population moves.
 > `pyevolve_ex04_4_tour.py` introduces permutations with a round trip through ten Turkish cities.
+> `pyevolve_ex04_5_smiley.py` evolves a small picture on a 2D binary string.
 > The old first example is now `pyevolve_ex_old_simple.py`, because it is nearly the same problem.
 > The lessons of chapter 3 now explain the idea and have exercises, with the solutions in `pyevolve_ex03_solutions.py`.
 

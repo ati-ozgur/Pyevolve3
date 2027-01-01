@@ -113,7 +113,7 @@ Every lesson asks the same question: what does one gene mean?
 | 2 | Integer list | Text matching (done, `ex04_2_text_matching`): a gene as a number or as a symbol | one letter | nothing |
 | 3 | Real list | The deepest point of a lake, drawn as a landscape (done, `ex04_3_deepest_point`) | one coordinate | `ex_old_realgauss` |
 | 4 | Permutation | A round trip through ten Turkish cities (done, `ex04_4_tour`) | the next city to visit | nothing, new |
-| 5 | 2D binary grid | Evolve a small picture, e.g. a smiley | one pixel, black or white | `ex_old_g2dbinstr` |
+| 5 | 2D binary grid | Evolve a smiley (done, `ex04_5_smiley`) | one pixel, black or white | `ex_old_g2dbinstr` |
 | 6 | Alleles | Build a PC within a budget: processor, memory, disk, ... | the chosen part | `ex_old_allele` |
 | 7 | One function, three codings (3.3) | The same function with binary, Gray and real genes | depends on the coding | nothing, new |
 
@@ -206,6 +206,9 @@ Decided: three lessons for each chapter.
   - [ ] Its two weights are global variables of the module, so they are shared by all runs of a program: in `ex13_6_tsp_balance_selector` each of the 31 crossover runs starts with the weights that the run before it left, so the comparison is not fair.
         They should belong to one GA run.
   - [ ] `pyevolve/planning/selector_helper.py` offers the same selector as `"EEBS"`: check whether an article used it as a comparison, and whether its results change.
+- [ ] **4.4** `pyevolve/planning/parallel.py` can hang: once, a test run never ended, because a worker process waited for a lock.
+      Python warns about it in `tests/test_parallel.py`: "This process is multi-threaded, use of fork() may lead to deadlocks in the child".
+      The usual remedy is another start method, `forkserver` or `spawn`; check that the results, the examples and the steel runs stay the same.
 
 ## 5. Merges
 

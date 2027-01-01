@@ -88,6 +88,7 @@ Makaleler, GA ve benzeri yöntemlerin gerçek problemleri çözdüğünü göste
 - **Örnekler:** [dükkândaki hırsız](examples/04_representation/ex04_1_thief_in_the_shop.md); bir gen "bu eşyayı al" demektir, ve [metin eşleştirme](examples/04_representation/ex04_2_text_matching.md); bir gen bir harftir.
   [Gölün en derin noktası](examples/04_representation/ex04_3_deepest_point.md) örneğinde bir gen bir koordinattır.
   [On şehirlik tur](examples/04_representation/ex04_4_tour.md) örneğinde bir gen bir sonraki şehirdir.
+  [Gülen yüz](examples/04_representation/ex04_5_smiley.md) örneğinde bir gen bir pikseldir.
   [Alıştırmaların çözümleri](examples/04_representation/ex04_solutions.md) de orada.
 - **Makale:** Saldırı tespiti için GA ile özellik seçimi [@Oezguer2018Feature].
 - **Projeniz:** [problem tanımının](https://ati-ozgur.github.io/article-template/tr/genetic-algorithm/sections/problem-definition.html) ilk parçaları, yani sözcüklerle problem, küçük bir örnek ve gösterim (notasyon).
