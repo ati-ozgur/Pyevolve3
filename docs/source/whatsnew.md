@@ -93,6 +93,7 @@ What's new on the release 0.10:
 > `pyevolve_ex09_3_population_size.py` spends 6,000 evaluations on small and large populations: an easy problem needs few individuals, and a hard one the middle.
 > `pyevolve_ex09_4_early_convergence.py` shows a GA that converges too early, with the diversity of its population and four cures.
 > `pyevolve_ex09_6_why_a_ga_works.py` counts three schemata in a GA, compares them with the schema theorem, and shows "no free lunch" on 1024 small landscapes.
+> `pyevolve_ex10_1_fair_comparison.py` compares three crossovers, a greedy rule and random search with 30 runs, box plots, the Mann-Whitney U test and A12.
 > The old first example is now `pyevolve_ex_old_simple.py`, because it is nearly the same problem.
 > The lessons of chapter 3 now explain the idea and have exercises, with the solutions in `pyevolve_ex03_solutions.py`.
 

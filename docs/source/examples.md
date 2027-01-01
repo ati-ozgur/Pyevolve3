@@ -60,8 +60,10 @@ All the examples can be downloaded from the [download sec](intro.md#download_sec
 
 ## 10. Fair experiments
 
+- [10.1: A fair comparison](examples/10_experiments/ex10_1_fair_comparison.md)
 - [10.2: Store statistics with DB adapters](examples/10_experiments/ex10_2_db_adapters.md)
 - [10.3: Crossover benchmark](examples/10_experiments/ex10_3_crossover_benchmark.md)
+- [Solutions of chapter 10](examples/10_experiments/ex10_solutions.md)
 
 ## 11. Function optimization
 

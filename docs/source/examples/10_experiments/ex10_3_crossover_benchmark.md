@@ -1,6 +1,6 @@
 ---
 title: "10.3: Crossover benchmark"
-order: 2
+order: 3
 ---
 
 TSP crossover benchmark with a fixed protocol, for results that can go into a paper.

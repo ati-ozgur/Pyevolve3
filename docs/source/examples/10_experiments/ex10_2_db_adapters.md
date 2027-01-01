@@ -1,6 +1,6 @@
 ---
 title: "10.2: Store statistics with DB adapters"
-order: 1
+order: 2
 ---
 
 Store the statistics of a run with the DB adapters (`DBAdapters`), to plot or analyse them later.

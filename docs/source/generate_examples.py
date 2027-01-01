@@ -67,8 +67,10 @@ GROUPS = {
         "ex09_solutions": "Solutions of chapter 9",
     }),
     "10_experiments": ("10. Fair experiments", {
+        "ex10_1_fair_comparison": "10.1: A fair comparison",
         "ex10_2_db_adapters": "10.2: Store statistics with DB adapters",
         "ex10_3_crossover_benchmark": "10.3: Crossover benchmark",
+        "ex10_solutions": "Solutions of chapter 10",
     }),
     "11_functions": ("11. Function optimization", {
         "ex11_1_sphere": "11.1: Sphere function",

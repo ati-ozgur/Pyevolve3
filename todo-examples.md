@@ -185,7 +185,7 @@ Decided: three lessons for each chapter.
   - Say honestly that dynamic programming solves this plain knapsack exactly: we use it because the result can be checked.
     A GA becomes interesting with extra rules, e.g. several limits at once or items whose values depend on each other.
 - [ ] **3.16 Why one-point crossover breaks tours**: the invalid children, and the permutation crossovers as the answer.
-- [ ] **3.17 A fair comparison**: many seeds, box plots and a statistical test (`pyevolve.statistical_tests`) instead of one lucky run.
+- [x] **3.17 A fair comparison** (`ex10_1_fair_comparison`): many seeds, box plots and a statistical test (`pyevolve.statistical_tests`) instead of one lucky run.
 - [x] **3.18 Symbolic regression with bloat**: dropped, no genetic programming (1.11).
 - [ ] **3.19 Staff rostering**: assign people to duties, from a students' project about guard duties; it also covers timetabling.
       Decision: solve the same instance in two ways and compare them: with the genome of the project, and with a 2D list (`G2DList`), people as rows and days as columns.
