@@ -9,6 +9,7 @@ EXAMPLES = str(Path(__file__).resolve().parents[1] / "examples")
 with patch.object(sys, "path", [EXAMPLES] + sys.path):
     thief = importlib.import_module("pyevolve_ex04_1_thief_in_the_shop")
     matching = importlib.import_module("pyevolve_ex04_2_text_matching")
+    lake = importlib.import_module("pyevolve_ex04_3_deepest_point")
     solutions = importlib.import_module("pyevolve_ex04_solutions")
 
 
@@ -51,3 +52,23 @@ class TextMatchingTestCase(unittest.TestCase):
             matching.distance, solutions.G1DListMutatorIntegerRange, seeds=[1])
         self.assertEqual(solved, 0)
         self.assertGreater(wrong, 10)
+
+
+class DeepestPointTestCase(unittest.TestCase):
+    def test_the_lake_has_a_basin_and_a_deeper_hole(self):
+        self.assertAlmostEqual(lake.depth(7, 3), 60, places=1)
+        self.assertGreater(lake.depth(2.5, 7.5), 90)
+        self.assertFalse(lake.in_the_hole([7, 3]))
+        self.assertTrue(lake.in_the_hole([2.5, 7.5]))
+
+    def test_one_run_finds_the_hole_and_one_does_not(self):
+        self.assertTrue(lake.in_the_hole(lake.run(seed=5)))
+        self.assertFalse(lake.in_the_hole(lake.run(seed=1)))
+
+    def test_without_mutation_only_the_first_coordinates_are_possible(self):
+        first = lake.snapshots(seed=5, generations=[0])[0]
+        ga = lake.make_ga(seed=5, mutation=0)
+        ga.evolve(freq_stats=0)
+        east, north = ga.bestIndividual()
+        self.assertIn(east, [point[0] for point in first])
+        self.assertIn(north, [point[1] for point in first])

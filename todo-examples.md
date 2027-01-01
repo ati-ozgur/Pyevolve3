@@ -111,7 +111,7 @@ Every lesson asks the same question: what does one gene mean?
 |---|---|---|---|---|
 | 1 | Binary string | The thief in the shop (3.15a, done) | take this item or not | `ex_old_g1dbinstr` |
 | 2 | Integer list | Text matching (done, `ex04_2_text_matching`): a gene as a number or as a symbol | one letter | nothing |
-| 3 | Real list | The lowest point of a simple 2D function, drawn as a landscape | one coordinate | `ex_old_realgauss` |
+| 3 | Real list | The deepest point of a lake, drawn as a landscape (done, `ex04_3_deepest_point`) | one coordinate | `ex_old_realgauss` |
 | 4 | Permutation | TSP with about 10 cities | the next city to visit | nothing, new |
 | 5 | 2D binary grid | Evolve a small picture, e.g. a smiley | one pixel, black or white | `ex_old_g2dbinstr` |
 | 6 | Alleles | Build a PC within a budget: processor, memory, disk, ... | the chosen part | `ex_old_allele` |

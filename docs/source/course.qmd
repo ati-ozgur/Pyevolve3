@@ -85,6 +85,7 @@ The articles show that GAs and their relatives solve real problems.
 ### Week 4
 
 - **Examples:** [the thief in the shop](examples/04_representation/ex04_1_thief_in_the_shop.md), where one gene means "take this item", and [text matching](examples/04_representation/ex04_2_text_matching.md), where one gene is one letter.
+  In [the deepest point of the lake](examples/04_representation/ex04_3_deepest_point.md), one gene is a coordinate.
   The [solutions of the exercises](examples/04_representation/ex04_solutions.md) are there too.
 - **Article:** @Oezguer2018Feature choose the features for intrusion detection with a GA.
 - **Your project:** the first parts of the [problem definition](https://ati-ozgur.github.io/article-template/en/genetic-algorithm/sections/problem-definition.html), i.e. the problem in words, a small example and the notation.

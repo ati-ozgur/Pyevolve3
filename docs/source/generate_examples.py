@@ -27,6 +27,7 @@ GROUPS = {
     "04_representation": ("4. Representation", {
         "ex04_1_thief_in_the_shop": "4.1: The thief in the shop",
         "ex04_2_text_matching": "4.2: Text matching",
+        "ex04_3_deepest_point": "4.3: The deepest point of the lake",
         "ex04_solutions": "Solutions of chapter 4",
     }),
     "09_population": ("9. Population and stopping", {

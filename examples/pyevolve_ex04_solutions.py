@@ -37,12 +37,26 @@ The first pair is faster because the distance also says how wrong a letter is.
 **4.2, exercise 3: number or symbol?**
 A temperature and the number of trucks are numbers: 21 is close to 22, so small steps make sense.
 A colour, a nurse and a city are symbols: nurse 3 is not "nearly" nurse 4, so use a random new value.
+
+**4.3, exercise 1: the population.**
+The GA finds the hole in 13 of 30 runs with 20 points, in 23 with 80 and in all 30 with 160.
+More points at the start mean that one of them is more likely to lie near the hole, but every generation also costs more measurements.
+
+**4.3, exercise 2: no mutation.**
+Crossover only combines the east of one point with the north of another.
+So the GA can reach only the crossings of the coordinates in the first population, and it stops near the deepest point: the average depth in the hole is 76 m instead of 88 m.
+
+**4.3, exercise 3: the step.**
+With steps of 0.05 km the GA finds the hole in 17 of 30 runs, and with 5 km in 24.
+Large steps can jump from the basin into the hole.
+
 """  # noqa: E501
 from statistics import mean
 from unittest.mock import patch
 
 import pyevolve_ex04_1_thief_in_the_shop as thief
 import pyevolve_ex04_2_text_matching as matching
+import pyevolve_ex04_3_deepest_point as lake
 
 from pyevolve.perturbations.MutatorG1DList import G1DListMutatorIntegerGaussian, G1DListMutatorIntegerRange
 
@@ -99,6 +113,23 @@ def text_matching(seeds=range(1, 6)):
                 score_name, mutator_name, generations, solved, len(seeds), wrong))
 
 
+def find_hole(**settings):
+    """Returns in how many runs the GA finds the hole, and the average depth of these runs"""
+    runs = [lake.run(seed, **settings) for seed in lake.SEEDS]
+    depths = [lake.score(best) for best in runs if lake.in_the_hole(best)]
+    return len(depths), mean(depths)
+
+
+def deepest_point():
+    for title, settings in (
+            ("   the lesson", {}), ("1 population 20", {"population": 20}), ("1 population 80", {"population": 80}),
+            ("1 population 160", {"population": 160}), ("2 no mutation", {"mutation": 0}),
+            ("3 step 0.05 km", {"step": 0.05}), ("3 step 5 km", {"step": 5})):
+        found, average = find_hole(**settings)
+        print("4.3, %-17s hole found in %2d of %d runs, average depth there %.0f m" % (
+            title, found, len(lake.SEEDS), average))
+
+
 def run_main():
     print("4.1, 1 most valuable first:       %s" % thief.describe(most_valuable_first()))
     print("4.1, 1 most value per kilo first: %s" % thief.describe(most_value_per_kilo_first()))
@@ -110,6 +141,7 @@ def run_main():
         print("4.1, 4 limit %2d kg: %.2f%% of the bags fit, best value %d, found in %d of %d runs" % (
             limit, 100 * fitting, best, found, len(SEEDS)))
     text_matching()
+    deepest_point()
 
 
 if __name__ == "__main__":

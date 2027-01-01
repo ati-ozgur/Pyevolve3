@@ -1,6 +1,6 @@
 ---
 title: "Solutions of chapter 4"
-order: 3
+order: 4
 ---
 
 Solutions of the exercises of chapter 4, representation.
@@ -42,6 +42,18 @@ The first pair is faster because the distance also says how wrong a letter is.
 **4.2, exercise 3: number or symbol?**
 A temperature and the number of trucks are numbers: 21 is close to 22, so small steps make sense.
 A colour, a nurse and a city are symbols: nurse 3 is not "nearly" nurse 4, so use a random new value.
+
+**4.3, exercise 1: the population.**
+The GA finds the hole in 13 of 30 runs with 20 points, in 23 with 80 and in all 30 with 160.
+More points at the start mean that one of them is more likely to lie near the hole, but every generation also costs more measurements.
+
+**4.3, exercise 2: no mutation.**
+Crossover only combines the east of one point with the north of another.
+So the GA can reach only the crossings of the coordinates in the first population, and it stops near the deepest point: the average depth in the hole is 76 m instead of 88 m.
+
+**4.3, exercise 3: the step.**
+With steps of 0.05 km the GA finds the hole in 17 of 30 runs, and with 5 km in 24.
+Large steps can jump from the basin into the hole.
 
 Filename: `examples/pyevolve_ex04_solutions.py`
 

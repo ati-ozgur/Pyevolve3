@@ -30,6 +30,7 @@ build/
 *.db
 pyevolve.csv
 onemax_history.png
+deepest_point.png
 
 *tspimg*
 benchmark/
