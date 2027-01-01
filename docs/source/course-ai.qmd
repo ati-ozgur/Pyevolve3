@@ -1,0 +1,72 @@
+---
+title: "AI tools"
+---
+
+[Türkçe](course-ai-tr.qmd) | [Course](course.qmd)
+
+::: {.callout-important title="The rule of this course"}
+You may use AI tools everywhere: for code, language and text.
+You must **say that you used them**, and you must be able to **explain every line**.
+:::
+
+The guide [Using AI tools](https://ati-ozgur.github.io/article-template/en/ai-usage.html) explains how to declare AI use in your article, what can go wrong, and which PDFs you may upload.
+Read it first; this page is about the tools and how to work with them.
+
+## Two kinds of tools
+
+| | Chat on a web page | Tool in your project folder |
+|---|---|---|
+| Examples | [Claude](https://claude.ai), [Gemini](https://gemini.google.com), [ChatGPT](https://chatgpt.com) | Antigravity CLI, Claude Code, Codex, GitHub Copilot |
+| What it sees | only what you paste or upload | your files |
+| What it can do | answer | change files and run programs |
+| The rules of the template (`AGENTS.md`) | paste them into your first message | read by the tool itself |
+| Good for | questions, ideas, explanations | code, tests, work on several files |
+
+**A free chat is enough for this course.**
+The plans change often; this was true in January 2027:
+
+| Tool in your folder | Without paying? |
+|---|---|
+| [Antigravity CLI](https://antigravity.google/product/antigravity-cli) (Google) | Yes, with limits. It replaced Gemini CLI for personal accounts in June 2026 |
+| [GitHub Copilot](https://docs.github.com/en/copilot/how-tos/copilot-on-github/set-up-copilot/enable-copilot/set-up-for-students) | Yes, for verified students |
+| [Codex](https://learn.chatgpt.com/docs/pricing) (OpenAI) | Limited, in the desktop app; the command line needs a paid plan |
+| [Claude Code](https://code.claude.com/docs/en/setup) (Anthropic) | No, it needs a paid plan or paid API credits |
+
+## How to work with them
+
+1. **Think first.**
+   Try an exercise yourself before you ask, or before you read the solution.
+   You learn from the attempt, not from the answer.
+2. **Give the facts**: your problem, a small example with its correct answer, and what you have tried.
+3. **Ask for a plan or for questions first**, and for the code later.
+4. **Take small steps**, and commit before each one: with [Git](course-git.qmd) you can see and undo every change.
+5. **Check the result** with an example that you can solve by hand.
+
+A weak question:
+
+> Write a genetic algorithm for my timetable.
+
+A better one:
+
+> I assign 3 nurses to 7 days, one nurse per day, and nobody works two days in a row.
+> My genome is a list of 7 numbers from 0 to 2.
+> Do not write code yet.
+> Which problems do you see in this genome, and what else do you need to know?
+
+## Typical mistakes in GA code
+
+AI tools write code that runs, but it can still be wrong.
+Look for these:
+
+- The GA maximizes, but your score is a cost, or the other way round.
+- Crossover of a permutation loses or repeats a city.
+- The fitness function forgets a constraint.
+- Functions or settings of Pyevolve that do not exist, or come from the old Python 2 version.
+- A claim such as "the GA is better" after a single run.
+
+## Before you hand in
+
+- [ ] The AI declaration names every tool and its purpose.
+- [ ] Every member can explain the code and the text.
+- [ ] You opened every reference yourself.
+- [ ] Every number comes from your own runs.

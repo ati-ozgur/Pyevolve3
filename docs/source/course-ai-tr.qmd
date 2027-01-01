@@ -1,0 +1,73 @@
+---
+title: "Yapay zeka araçları"
+lang: tr
+---
+
+[English](course-ai.qmd) | [Ders](course-tr.qmd)
+
+::: {.callout-important title="Bu dersin kuralı"}
+Yapay zeka araçlarını her yerde kullanabilirsiniz: kod, dil ve metin için.
+**Kullandığınızı belirtmeli** ve **her satırı açıklayabilmelisiniz**.
+:::
+
+[Yapay zeka araçlarını kullanma](https://ati-ozgur.github.io/article-template/tr/ai-usage.html) sayfası, makalede yapay zeka kullanımının nasıl bildirileceğini, nelerin ters gidebileceğini ve hangi PDF dosyalarını yükleyebileceğinizi anlatır.
+Önce onu okuyun; bu sayfa araçları ve onlarla nasıl çalışılacağını anlatır.
+
+## İki tür araç
+
+| | Web sayfasında sohbet | Proje klasörünüzde çalışan araç |
+|---|---|---|
+| Örnekler | [Claude](https://claude.ai), [Gemini](https://gemini.google.com), [ChatGPT](https://chatgpt.com) | Antigravity CLI, Claude Code, Codex, GitHub Copilot |
+| Ne görür? | yalnızca yapıştırdığınızı veya yüklediğinizi | dosyalarınızı |
+| Ne yapabilir? | yanıt verir | dosyaları değiştirir ve program çalıştırır |
+| Şablonun kuralları (`AGENTS.md`) | ilk mesajınıza yapıştırın | araç kendisi okur |
+| Ne için iyidir? | sorular, fikirler, açıklamalar | kod, testler, birden çok dosyada çalışma |
+
+**Bu ders için ücretsiz bir sohbet aracı yeterlidir.**
+Planlar sık değişir; Ocak 2027'de durum şöyleydi:
+
+| Klasörünüzde çalışan araç | Ücretsiz mi? |
+|---|---|
+| [Antigravity CLI](https://antigravity.google/product/antigravity-cli) (Google) | Evet, sınırlı. Haziran 2026'da kişisel hesaplar için Gemini CLI'nin yerini aldı |
+| [GitHub Copilot](https://docs.github.com/en/copilot/how-tos/copilot-on-github/set-up-copilot/enable-copilot/set-up-for-students) | Evet, öğrenciliği doğrulanmış hesaplar için |
+| [Codex](https://learn.chatgpt.com/docs/pricing) (OpenAI) | Masaüstü uygulamasında sınırlı; komut satırı ücretli plan ister |
+| [Claude Code](https://code.claude.com/docs/en/setup) (Anthropic) | Hayır, ücretli plan veya ücretli API kredisi ister |
+
+## Nasıl çalışmalı?
+
+1. **Önce düşünün.**
+   Sormadan veya çözümü okumadan önce alıştırmayı kendiniz deneyin.
+   Hazır yanıttan değil, denemekten öğrenirsiniz.
+2. **Bilgi verin**: probleminiz, doğru yanıtı bilinen küçük bir örnek ve şimdiye kadar denedikleriniz.
+3. **Önce bir plan veya soru isteyin**, kodu sonra isteyin.
+4. **Küçük adımlarla ilerleyin** ve her adımdan önce commit yapın: [Git](course-git-tr.qmd) ile her değişikliği görebilir ve geri alabilirsiniz.
+5. **Sonucu**, elle çözebildiğiniz bir örnekle **kontrol edin**.
+
+Zayıf bir soru:
+
+> Çizelgem için bir genetik algoritma yaz.
+
+Daha iyisi:
+
+> 3 hemşireyi 7 güne atıyorum, her gün bir hemşire çalışıyor ve kimse iki gün üst üste çalışmıyor.
+> Genomum, 0 ile 2 arasında 7 sayıdan oluşan bir liste.
+> Henüz kod yazma.
+> Bu genomda hangi sorunları görüyorsun ve başka neyi bilmen gerekiyor?
+
+## GA kodunda sık görülen hatalar
+
+Yapay zeka araçları çalışan kod yazar, ama bu kod yine de yanlış olabilir.
+Şunlara bakın:
+
+- GA en büyüğü arıyor ama puanınız bir maliyet, ya da tam tersi.
+- Permütasyon çaprazlamasında bir şehir kayboluyor veya tekrarlanıyor.
+- Uygunluk fonksiyonu bir kısıtı unutuyor.
+- Pyevolve'da olmayan veya eski Python 2 sürümünden kalan fonksiyonlar ve ayarlar.
+- Tek bir çalıştırmadan sonra "GA daha iyi" gibi bir iddia.
+
+## Teslim etmeden önce
+
+- [ ] Yapay zeka bildirimi her aracı ve kullanım amacını belirtiyor.
+- [ ] Her üye kodu ve metni açıklayabiliyor.
+- [ ] Her kaynağı kendiniz açıp gördünüz.
+- [ ] Her sayı kendi çalıştırmalarınızdan geliyor.

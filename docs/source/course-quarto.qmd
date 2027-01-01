@@ -1,0 +1,73 @@
+---
+title: "Quarto"
+---
+
+[Türkçe](course-quarto-tr.qmd) | [Course](course.qmd)
+
+With [Quarto](https://quarto.org/) you write your article once, as Markdown text, and get a PDF or a Word file in the format of a journal.
+Because the files are plain text, Git shows what changed, and AI tools can read them.
+
+## Once: install and try it
+
+You need your own copy of the template, see [Git and GitHub](course-git.qmd).
+
+1. Install [Quarto](https://quarto.org/docs/get-started/).
+2. Install LaTeX for PDF files, if you do not have it:
+
+   ```bash
+   quarto install tinytex
+   ```
+
+3. Render the article, before you change anything:
+
+   ```bash
+   cd article
+   quarto render
+   ```
+
+The web page, the PDF and the Word file are in `article/_output/default/`.
+If this works, your computer is ready.
+
+## Every time you write
+
+```bash
+cd article
+quarto preview                      # shows the article, and again after every save
+quarto render --profile elsevier    # the format of one publisher
+```
+
+The text is in `article/index.qmd` (the introduction) and `article/sections/`.
+The boxes with advice are for you: read them, write your text, then delete them.
+The [article with advice](https://ati-ozgur.github.io/article-template/en/genetic-algorithm/index.html) shows all sections on one website.
+
+## The Markdown that you need
+
+| You write | You get |
+|---|---|
+| `## Genome {#sec-genome}` | a heading with a label |
+| `@sec-genome` | a reference to that section |
+| `[@Swales2014Create]` | a citation from your `.bib` file |
+| `$x_i \in \{0, 1\}$` | a formula in the text |
+| `![Best score](/images/best.png){#fig-best}` | a figure with a caption and a label |
+| `@fig-best` | "Figure 1" |
+
+A numbered equation has its own lines and a label:
+
+```text
+$$
+f(x) = \sum_{i=1}^{n} v_i x_i
+$$ {#eq-fitness}
+```
+
+Refer to it with `@eq-fitness`.
+Never write numbers such as "Figure 3" by hand: Quarto counts for you.
+
+The guide [Tools](https://ati-ozgur.github.io/article-template/en/tools.html) explains references with JabRef, tables and diagrams.
+
+## More
+
+- [Markdown basics](https://quarto.org/docs/authoring/markdown-basics.html)
+- [Citations](https://quarto.org/docs/authoring/citations.html) and [cross references](https://quarto.org/docs/authoring/cross-references.html)
+- [Guide of the template](https://github.com/ati-ozgur/article-template/blob/main/article/README.md): all journal formats and settings
+
+**Next:** [AI tools](course-ai.qmd)

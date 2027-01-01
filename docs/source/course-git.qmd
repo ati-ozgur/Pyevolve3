@@ -1,0 +1,80 @@
+---
+title: "Git and GitHub"
+---
+
+[Türkçe](course-git-tr.qmd) | [Course](course.qmd)
+
+Git keeps every version of your files, and GitHub stores them online, so a group can work on the same article and code.
+This page has only what you need for your project.
+
+## Once: install Git
+
+1. Install [Git](https://git-scm.com/downloads) and create a [GitHub](https://github.com/signup) account.
+2. Tell Git who you are:
+
+   ```bash
+   git config --global user.name "Your Name"
+   git config --global user.email "you@example.com"
+   ```
+
+3. Install the [GitHub CLI](https://cli.github.com/) and sign in, because GitHub does not accept your account password in Git:
+
+   ```bash
+   gh auth login
+   ```
+
+## Once per group: create your repository
+
+One member does this:
+
+1. Open [article-template](https://github.com/ati-ozgur/article-template) and click *Use this template → Create a new repository*.
+2. Choose **Private**.
+3. Under *Settings → Collaborators*, invite the other members **and your teacher**.
+
+Then every member gets a copy:
+
+```bash
+git clone https://github.com/OWNER/REPOSITORY.git
+cd REPOSITORY
+```
+
+## Every time you work
+
+```bash
+git pull                                  # get the changes of the others
+# ... change your files ...
+git status                                # which files have changed?
+git diff                                  # what has changed in them?
+git add article/sections/methods.qmd      # choose the files for the next commit
+git commit -m "Describe the genome"       # save them as one step
+git push                                  # send your commits to GitHub
+```
+
+- Commit small steps, and say in the message what you did.
+- Pull before you start, and push when you stop.
+- Agree who works on which section: two people who change the same lines get a conflict.
+
+## When something goes wrong
+
+| Problem | What to do |
+|---|---|
+| I want to see the older steps | `git log --oneline` |
+| I want to throw away my changes in a file | `git restore FILE`: the changes are gone for good |
+| I added the wrong file with `git add` | `git restore --staged FILE` |
+| I want to undo a commit that is already on GitHub | `git revert COMMIT` |
+| `git push` is rejected | `git pull`, then `git push` again |
+| Git reports a conflict | Open the file, choose between the parts marked with `<<<<<<<` and `>>>>>>>`, delete the marks, then `git add` and `git commit` |
+
+Never commit passwords, API keys or personal data: they stay in the history, even after you delete the file.
+
+## With VS Code
+
+[VS Code](https://code.visualstudio.com/docs/sourcecontrol/overview) does the same steps with buttons, and it shows conflicts clearly.
+Learn the commands first, then use what you like.
+
+## More
+
+- [Pro Git](https://git-scm.com/book/en/v2), the free book: chapters 1 and 2 are enough for this course.
+- [GitHub documentation: get started](https://docs.github.com/en/get-started)
+
+**Next:** [Quarto](course-quarto.qmd)

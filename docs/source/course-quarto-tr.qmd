@@ -1,0 +1,74 @@
+---
+title: "Quarto"
+lang: tr
+---
+
+[English](course-quarto.qmd) | [Ders](course-tr.qmd)
+
+[Quarto](https://quarto.org/) ile makalenizi bir kez, Markdown metni olarak yazarsınız ve bir derginin biçiminde PDF veya Word dosyası alırsınız.
+Dosyalar düz metin olduğu için Git neyin değiştiğini gösterir, yapay zeka araçları da onları okuyabilir.
+
+## Bir kez: kurun ve deneyin
+
+Önce şablondan oluşturduğunuz kendi deponuz gerekir, bkz. [Git ve GitHub](course-git-tr.qmd).
+
+1. [Quarto](https://quarto.org/docs/get-started/) programını kurun.
+2. Bilgisayarınızda yoksa, PDF dosyaları için LaTeX kurun:
+
+   ```bash
+   quarto install tinytex
+   ```
+
+3. Hiçbir şeyi değiştirmeden makaleyi oluşturun:
+
+   ```bash
+   cd article
+   quarto render
+   ```
+
+Web sayfası, PDF ve Word dosyası `article/_output/default/` klasöründedir.
+Bu çalışıyorsa bilgisayarınız hazırdır.
+
+## Her yazışınızda
+
+```bash
+cd article
+quarto preview                      # makaleyi gösterir, her kaydettiğinizde yeniler
+quarto render --profile elsevier    # bir yayınevinin biçimi
+```
+
+Metin, `article/index.qmd` (giriş) ve `article/sections/` içindedir.
+Öneri kutuları sizin içindir: okuyun, kendi metninizi yazın, sonra kutuyu silin.
+[Önerili makale](https://ati-ozgur.github.io/article-template/tr/genetic-algorithm/index.html) bütün bölümleri tek bir sitede gösterir.
+
+## Gereken Markdown
+
+| Yazdığınız | Sonuç |
+|---|---|
+| `## Genome {#sec-genome}` | etiketli bir başlık |
+| `@sec-genome` | o bölüme gönderme |
+| `[@Swales2014Create]` | `.bib` dosyanızdan bir atıf |
+| `$x_i \in \{0, 1\}$` | metin içinde bir formül |
+| `![En iyi puan](/images/best.png){#fig-best}` | açıklaması ve etiketi olan bir şekil |
+| `@fig-best` | numaralı bir şekil göndermesi |
+
+Numaralı bir denklem kendi satırlarında durur ve bir etiketi vardır:
+
+```text
+$$
+f(x) = \sum_{i=1}^{n} v_i x_i
+$$ {#eq-fitness}
+```
+
+Ona `@eq-fitness` ile gönderme yapın.
+"Şekil 3" gibi numaraları asla elle yazmayın: Quarto sizin yerinize sayar.
+
+[Araçlar](https://ati-ozgur.github.io/article-template/tr/tools.html) sayfası JabRef ile kaynakları, tabloları ve diyagramları anlatır.
+
+## Daha fazlası (İngilizce)
+
+- [Markdown temelleri](https://quarto.org/docs/authoring/markdown-basics.html)
+- [Atıflar](https://quarto.org/docs/authoring/citations.html) ve [çapraz göndermeler](https://quarto.org/docs/authoring/cross-references.html)
+- [Şablonun kılavuzu](https://github.com/ati-ozgur/article-template/blob/main/article/README.md): bütün dergi biçimleri ve ayarlar
+
+**Sonraki:** [Yapay zeka araçları](course-ai-tr.qmd)

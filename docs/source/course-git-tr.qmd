@@ -1,0 +1,82 @@
+---
+title: "Git ve GitHub"
+lang: tr
+---
+
+[English](course-git.qmd) | [Ders](course-tr.qmd)
+
+Git, dosyalarınızın her sürümünü saklar; GitHub ise onları internette tutar.
+Böylece bir grup aynı makale ve kod üzerinde birlikte çalışabilir.
+Bu sayfada yalnızca projeniz için gerekenler var.
+
+## Bir kez: Git kurulumu
+
+1. [Git](https://git-scm.com/downloads) programını kurun ve bir [GitHub](https://github.com/signup) hesabı açın.
+2. Git'e kim olduğunuzu söyleyin:
+
+   ```bash
+   git config --global user.name "Adınız Soyadınız"
+   git config --global user.email "siz@example.com"
+   ```
+
+3. [GitHub CLI](https://cli.github.com/) programını kurun ve giriş yapın, çünkü GitHub, Git içinde hesap parolanızı kabul etmez:
+
+   ```bash
+   gh auth login
+   ```
+
+## Her grup için bir kez: deponuzu oluşturun
+
+Bunu gruptan bir kişi yapar:
+
+1. [article-template](https://github.com/ati-ozgur/article-template) sayfasını açın ve *Use this template → Create a new repository* seçeneğine tıklayın.
+2. **Private** (özel) seçin.
+3. *Settings → Collaborators* altında grubun diğer üyelerini **ve öğretmeninizi** davet edin.
+
+Sonra her üye kendi kopyasını alır:
+
+```bash
+git clone https://github.com/SAHIP/DEPO.git
+cd DEPO
+```
+
+## Her çalışmanızda
+
+```bash
+git pull                                  # diğerlerinin değişikliklerini al
+# ... dosyalarınızı değiştirin ...
+git status                                # hangi dosyalar değişti?
+git diff                                  # içlerinde ne değişti?
+git add article/sections/methods.qmd      # bir sonraki commit için dosyaları seç
+git commit -m "Genomu tanımla"            # onları tek bir adım olarak kaydet
+git push                                  # commit'lerinizi GitHub'a gönder
+```
+
+- Küçük adımlarla commit yapın ve mesajda ne yaptığınızı yazın.
+- Başlamadan önce `pull`, bitirince `push` yapın.
+- Kimin hangi bölümde çalışacağını kararlaştırın: aynı satırları değiştiren iki kişi çakışma (conflict) yaşar.
+
+## Bir şeyler ters giderse
+
+| Sorun | Ne yapmalı? |
+|---|---|
+| Eski adımları görmek istiyorum | `git log --oneline` |
+| Bir dosyadaki değişikliklerimden vazgeçmek istiyorum | `git restore DOSYA`: değişiklikler geri gelmez |
+| `git add` ile yanlış dosyayı ekledim | `git restore --staged DOSYA` |
+| GitHub'a gönderilmiş bir commit'i geri almak istiyorum | `git revert COMMIT` |
+| `git push` reddedildi | `git pull`, sonra yeniden `git push` |
+| Git çakışma bildiriyor | Dosyayı açın, `<<<<<<<` ve `>>>>>>>` ile işaretli parçalar arasında seçim yapın, işaretleri silin, sonra `git add` ve `git commit` |
+
+Parola, API anahtarı veya kişisel veri içeren dosyaları asla commit etmeyin: dosyayı silseniz bile geçmişte kalırlar.
+
+## VS Code ile
+
+[VS Code](https://code.visualstudio.com/docs/sourcecontrol/overview) aynı adımları düğmelerle yapar ve çakışmaları açıkça gösterir.
+Önce komutları öğrenin, sonra istediğinizi kullanın.
+
+## Daha fazlası
+
+- [Pro Git](https://git-scm.com/book/tr/v2), ücretsiz kitap: bu ders için 1. ve 2. bölümler yeterlidir.
+- [GitHub belgeleri: başlangıç](https://docs.github.com/en/get-started) (İngilizce)
+
+**Sonraki:** [Quarto](course-quarto-tr.qmd)

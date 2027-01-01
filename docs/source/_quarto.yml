@@ -64,7 +64,15 @@ website:
       - section: Course
         contents:
           - course.qmd
-          - course-tr.qmd
+          - course-git.qmd
+          - course-quarto.qmd
+          - course-ai.qmd
+          - section: "Türkçe"
+            contents:
+              - course-tr.qmd
+              - course-git-tr.qmd
+              - course-quarto-tr.qmd
+              - course-ai-tr.qmd
       # The pages are written by generate_examples.py, which also sets their titles and order
       - section: Examples
         href: examples.md
