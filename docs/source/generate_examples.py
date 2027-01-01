@@ -86,6 +86,7 @@ GROUPS = {
         "ex12_2_thief_in_the_warehouse": "12.2: The thief in the warehouse",
         "ex12_3_staff_rostering": "12.3: Staff rostering",
         "ex12_4_sensor_coverage": "12.4: Sensor coverage",
+        "ex12_5_a_year_of_rosters": "12.5: A year of rosters",
         "ex12_6_several_objectives": "12.6: Several objectives",
         "ex12_solutions": "Solutions of chapter 12",
     }),

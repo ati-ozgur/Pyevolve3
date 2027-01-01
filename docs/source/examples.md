@@ -81,6 +81,7 @@ All the examples can be downloaded from the [download sec](intro.md#download_sec
 - [12.2: The thief in the warehouse](examples/12_constraints/ex12_2_thief_in_the_warehouse.md)
 - [12.3: Staff rostering](examples/12_constraints/ex12_3_staff_rostering.md)
 - [12.4: Sensor coverage](examples/12_constraints/ex12_4_sensor_coverage.md)
+- [12.5: A year of rosters](examples/12_constraints/ex12_5_a_year_of_rosters.md)
 - [12.6: Several objectives](examples/12_constraints/ex12_6_several_objectives.md)
 - [Solutions of chapter 12](examples/12_constraints/ex12_solutions.md)
 

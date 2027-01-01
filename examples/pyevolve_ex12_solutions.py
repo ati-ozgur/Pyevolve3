@@ -38,36 +38,35 @@ The GA reaches 7.29, and it finds the old optimum 7.27, without breaking the new
 We changed only the cost, and no operator.
 This is a strong side of a GA: the rules of real problems change often, and a special rule must be written again every time.
 
-**12.6, exercise 1: plain numbers.**
-We get the most valuable bag, with 5050 euros and the noise 21.
-One euro counts as much as one point of noise, and the values are in the thousands, so the noise does not matter.
-Before you add two objectives, bring them to the same scale.
+**12.5, exercise 1: what the greedy rule forgets.**
 
-**12.6, exercise 2: more shares.**
-No, it finds the same 8 bags.
-The bags with the noise 8, 9 and 18 lie below the line: for every share, one of their neighbours on the line has a higher score.
-The bags with the noise 2 and 3 lie exactly on the line.
-For one single share (0.8633...) they are as good as their neighbours, but for no share they are better.
+| Part of the cost | Leading | Religious | Public | Weekend | Duties | Points |
+|---|---|---|---|---|---|---|
+| greedy | 9.81 | 3.13 | 2.63 | 4.90 | 2.40 | 2.66 |
+| best possible | 2.88 | 2.62 | 2.40 | 4.90 | 2.17 | 2.17 |
 
-**12.6, exercise 3: the noise as a constraint.**
-It finds 12 of the 13 bags, also those below the line.
-With the limit 3, the GA misses the best bag (2500 euros) in all five runs and ends with 2350 euros: this is a mistake of the GA and not of the method.
-This is the *epsilon-constraint method*: one objective stays, and the others become limits.
-It is often easier to explain too: "at most 10 points of noise" means more to people than "a share of 0.55".
+6.93 of the 8.41 points between both, that is 82%, come from the leading duties, which the rule does not see.
+The rest is nearly perfect.
+
+**12.5, exercise 2: without a greedy start.**
+The cost is 18.93 instead of 18.21, but the difference is not significant (p = 0.17).
+So the good start helps at most a little here: the moves are strong enough to repair random rosters.
+
+**12.5, exercise 3: a third move for the GA.**
+No: with *swap* the GA reaches 18.33, which is not better than without it (p = 0.67), and hill climbing is still better (p = 0.0003).
+Hill climbing spends all its 12,000 rosters on one solution, and the GA spreads them over 40.
+This landscape seems to have few bad traps, so exploitation wins.
 """  # noqa: E501
 import random
-from fractions import Fraction
-from statistics import mean
+from statistics import mean, pstdev
 from unittest.mock import patch
 
 import pyevolve_ex12_2_thief_in_the_warehouse as warehouse
 import pyevolve_ex12_3_staff_rostering as roster
-import pyevolve_ex12_6_several_objectives as objectives
+import pyevolve_ex12_5_a_year_of_rosters as year
 
-from pyevolve import Consts, GSimpleGA
 from pyevolve.planning import run_parallel
-from pyevolve.representations.G1DBinaryString import G1DBinaryString
-from pyevolve.selections.Selectors import SelectorTournament
+from pyevolve.statistical_tests import mann_whitney_u
 
 
 def result(seed, way, points=5, share=0.5, best_items_first=False):
@@ -137,58 +136,31 @@ def solve_staff_rostering():
             method, mean(costs), sum(cost < roster.OPTIMUM + 0.00001 for cost in costs)))
 
 
-def best_with_score(score):
-    """Returns (noise, value) of the best bag of a few runs"""
-    best = []
-    for seed in objectives.SEEDS:
-        genome = G1DBinaryString(len(objectives.ITEMS))
-        genome.evaluator.set(score)
-        ga = GSimpleGA.GSimpleGA(genome, seed=seed)
-        ga.setPopulationSize(60)
-        ga.setGenerations(50)
-        ga.setGeneMutationRate(1 / len(objectives.ITEMS))
-        ga.selector.set(SelectorTournament)
-        ga.setSortType(Consts.sortType["raw"])
-        ga.evolve(freq_stats=0)
-        best.append(list(ga.bestIndividual()))
-    _, value, noise = objectives.totals(max(best, key=score))
-    return noise, value
+def parts_of_the_cost(genes):
+    _, counts = year.measure(genes)
+    counts["lead"] = [counts["lead"][person] for person in year.SENIOR]
+    return {kind: weight * pstdev(counts[kind]) for kind, weight in year.WEIGHTS.items()}
 
 
-def plain_numbers(bag):
-    kilos, value, noise = objectives.totals(bag)
-    return max(0, value - noise) if kilos <= objectives.LIMIT else 0
+def solve_a_year_of_rosters():
+    """This one needs some minutes"""
+    greedy = []
+    for seed in year.SEEDS:
+        random.seed(seed)
+        greedy.append(parts_of_the_cost(year.greedy_roster()))
+    print("12.5, 1 parts of the greedy cost: %s" % ", ".join(
+        "%s %.2f" % (kind, mean(parts[kind] for parts in greedy)) for kind in year.WEIGHTS))
 
-
-def quiet_bag(limit):
-    def score(bag):
-        kilos, value, noise = objectives.totals(bag)
-        return value if kilos <= objectives.LIMIT and noise <= limit else 0
-    return score
-
-
-def best_of_all_shares(points, steps=1000):
-    """All points that have the best weighted sum for some share; fractions, so that equal scores are really equal"""
-    found = set()
-    for step in range(steps + 1):
-        share = Fraction(step, steps)
-        scores = {(noise, value): (1 - share) * Fraction(value, objectives.MOST_VALUE)
-                  + share * (1 - Fraction(noise, objectives.MOST_NOISE)) for noise, value in points}
-        best = max(scores.values())
-        found |= {point for point, score in scores.items() if score == best}
-    return found
-
-
-def solve_several_objectives():
-    print("12.6, 1 plain numbers: noise %d, value %d" % best_with_score(plain_numbers))
-    points = objectives.all_points()
-    front = objectives.pareto_front(points)
-    print("12.6, 2 all shares find: %s" % sorted(best_of_all_shares(front) & set(front)))
-    found = {best_with_score(quiet_bag(limit)) for limit in range(22)}
-    print("12.6, 3 limits for the noise find %d of %d bags" % (len(found & set(front)), len(front)))
+    usual = year.compare(("hill climbing", "GA"))
+    for name, share, moves in (("without a greedy start", 0, (year.replace, year.balance)),
+                               ("with swap", 0.2, (year.replace, year.swap, year.balance))):
+        costs = list(run_parallel(year.ga, [(seed, year.EVALUATIONS, share, moves) for seed in year.SEEDS]))
+        print("12.5, 2 and 3 GA %s: %.2f, against the usual GA p = %.2f, against hill climbing p = %.4f" % (
+            name, mean(costs), mann_whitney_u(costs, usual["GA"]).pvalue,
+            mann_whitney_u(costs, usual["hill climbing"]).pvalue))
 
 
 if __name__ == "__main__":
     solve_thief_in_the_warehouse()
     solve_staff_rostering()
-    solve_several_objectives()
+    solve_a_year_of_rosters()

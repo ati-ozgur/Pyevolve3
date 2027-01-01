@@ -10,7 +10,7 @@ EXAMPLES = str(Path(__file__).resolve().parents[1] / "examples")
 with patch.object(sys, "path", [EXAMPLES] + sys.path):
     warehouse = importlib.import_module("pyevolve_ex12_2_thief_in_the_warehouse")
     roster = importlib.import_module("pyevolve_ex12_3_staff_rostering")
-    objectives = importlib.import_module("pyevolve_ex12_6_several_objectives")
+    year = importlib.import_module("pyevolve_ex12_5_a_year_of_rosters")
     solutions = importlib.import_module("pyevolve_ex12_solutions")
 
 
@@ -96,18 +96,43 @@ class StaffRosteringTestCase(unittest.TestCase):
         self.assertGreater(solutions.run_with_rest(1, "greedy"), 15)
 
 
-class SeveralObjectivesTestCase(unittest.TestCase):
-    def test_the_pareto_front(self):
-        self.assertEqual(objectives.pareto_front({(1, 5), (2, 5), (2, 9), (3, 7), (0, 1)}), [(0, 1), (1, 5), (2, 9)])
-        front = objectives.pareto_front(objectives.all_points())
-        self.assertEqual((len(front), front[0], front[-1]), (13, (0, 450), (21, 5050)))
+class YearOfRostersTestCase(unittest.TestCase):
+    def small(self, genes):
+        """The cost of a small roster that the original project scored: 6 people, 2 buildings, 1 gate, 4 days"""
+        people = [("person", building, years)
+                  for building, years in ((0, 20), (0, 5), (0, 12), (1, 8), (1, 15), (1, 3))]
+        with patch.multiple(year, STAFF=people, BUILDING=[building for _, building, _ in people], DAYS=4, BUILDINGS=2,
+                            POSTS=3, SENIOR={0, 2, 4}, RANK={0: 0, 4: 1, 2: 2}, WEEKEND={1, 2}, PUBLIC={0},
+                            RELIGIOUS={3}, ABSENT_ON=[set(), set(), {5}, set()]):
+            return year.cost(genes)
 
-    def test_the_share_moves_the_bag(self):
-        self.assertEqual([objectives.totals(objectives.best_bag(share))[1:] for share in (0, 0.55, 0.95)],
-                         [(5050, 21), (4400, 10), (450, 0)])
+    def test_the_cost_of_the_original_project(self):
+        self.assertAlmostEqual(self.small([0, 3, 1, 2, 4, 5, 0, 3, 1, 2, 4, 5]), 19.571068, 6)
+        self.assertAlmostEqual(self.small([0, 3, 1, 2, 4, 0, 1, 3, 5, 2, 4, 0]), 3020.386751, 6)
 
-    def test_no_share_finds_a_bag_below_the_line(self):
-        front = objectives.pareto_front(objectives.all_points())
-        found = solutions.best_of_all_shares(front, steps=100)
-        self.assertFalse(found & {(8, 3850), (9, 4000), (18, 4900)})
-        self.assertEqual(solutions.best_with_score(solutions.quiet_bag(9)), (9, 4000))
+    def test_the_rosters_of_the_original_project(self):
+        self.assertAlmostEqual(year.random_cost(42), 124.999278, 6)
+        self.assertAlmostEqual(year.greedy_cost(42), 26.147463, 6)
+
+    def test_the_operators_keep_the_hard_rules(self):
+        random.seed(1)
+        genes = year.random_roster()
+        for move in (year.replace, year.swap, year.balance) * 30:
+            move(genes)
+            self.assertEqual(year.measure(genes)[0], 0)
+        mom, dad = (year.G1DList(year.DAYS * year.POSTS) for _ in range(2))
+        for _ in range(10):
+            mom.genomeList, dad.genomeList = year.random_roster(), year.random_roster()
+            for child in year.swap_days(None, mom=mom, dad=dad, count=2):
+                self.assertEqual(year.measure(child.genomeList)[0], 0)
+        self.assertIsNone(year.swap_days(None, mom=mom, dad=dad, count=1)[1])
+
+    def test_short_runs(self):
+        greedy = year.greedy_cost(1)
+        self.assertLess(year.hill_climbing(1, 400), greedy)
+        self.assertLess(year.ga(1, 400), 30)
+
+    def test_the_parts_of_the_cost(self):
+        random.seed(2)
+        genes = year.greedy_roster()
+        self.assertAlmostEqual(sum(solutions.parts_of_the_cost(genes).values()), year.cost(genes))

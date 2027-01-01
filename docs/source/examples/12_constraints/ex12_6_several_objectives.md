@@ -1,6 +1,6 @@
 ---
 title: "12.6: Several objectives"
-order: 5
+order: 6
 ---
 
 Several objectives: what if we want two things at the same time?

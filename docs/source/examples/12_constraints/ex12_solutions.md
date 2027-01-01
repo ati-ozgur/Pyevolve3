@@ -1,6 +1,6 @@
 ---
 title: "Solutions of chapter 12"
-order: 6
+order: 7
 ---
 
 Solutions of the exercises of chapter 12, constraints.
@@ -43,22 +43,24 @@ The GA reaches 7.29, and it finds the old optimum 7.27, without breaking the new
 We changed only the cost, and no operator.
 This is a strong side of a GA: the rules of real problems change often, and a special rule must be written again every time.
 
-**12.6, exercise 1: plain numbers.**
-We get the most valuable bag, with 5050 euros and the noise 21.
-One euro counts as much as one point of noise, and the values are in the thousands, so the noise does not matter.
-Before you add two objectives, bring them to the same scale.
+**12.5, exercise 1: what the greedy rule forgets.**
 
-**12.6, exercise 2: more shares.**
-No, it finds the same 8 bags.
-The bags with the noise 8, 9 and 18 lie below the line: for every share, one of their neighbours on the line has a higher score.
-The bags with the noise 2 and 3 lie exactly on the line.
-For one single share (0.8633...) they are as good as their neighbours, but for no share they are better.
+| Part of the cost | Leading | Religious | Public | Weekend | Duties | Points |
+|---|---|---|---|---|---|---|
+| greedy | 9.81 | 3.13 | 2.63 | 4.90 | 2.40 | 2.66 |
+| best possible | 2.88 | 2.62 | 2.40 | 4.90 | 2.17 | 2.17 |
 
-**12.6, exercise 3: the noise as a constraint.**
-It finds 12 of the 13 bags, also those below the line.
-With the limit 3, the GA misses the best bag (2500 euros) in all five runs and ends with 2350 euros: this is a mistake of the GA and not of the method.
-This is the *epsilon-constraint method*: one objective stays, and the others become limits.
-It is often easier to explain too: "at most 10 points of noise" means more to people than "a share of 0.55".
+6.93 of the 8.41 points between both, that is 82%, come from the leading duties, which the rule does not see.
+The rest is nearly perfect.
+
+**12.5, exercise 2: without a greedy start.**
+The cost is 18.93 instead of 18.21, but the difference is not significant (p = 0.17).
+So the good start helps at most a little here: the moves are strong enough to repair random rosters.
+
+**12.5, exercise 3: a third move for the GA.**
+No: with *swap* the GA reaches 18.33, which is not better than without it (p = 0.67), and hill climbing is still better (p = 0.0003).
+Hill climbing spends all its 12,000 rosters on one solution, and the GA spreads them over 40.
+This landscape seems to have few bad traps, so exploitation wins.
 
 Filename: `examples/pyevolve_ex12_solutions.py`
 

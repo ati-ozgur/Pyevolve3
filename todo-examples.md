@@ -79,7 +79,7 @@ Chapter 1, "What can a GA solve?" (decision 1.10), is one docs page with the pro
 | 9. Population and stopping | `ex09_1_initial_population` to `ex09_6_why_a_ga_works` | none, the chapter is finished |
 | 10. Fair experiments | `ex10_1_fair_comparison` to `ex10_4_choosing_parameters` | none, the chapter is finished |
 | 11. Function optimization | `ex11_1_sphere`, `ex11_2_rosenbrock`, `ex11_3_rastrigin`, `ex11_4_ackley`, `ex11_5_schaffer`, `ex11_6_putnam_b1` | none |
-| 12. Constraints | `ex12_1_n_queens`, `ex12_4_sensor_coverage` | 3.15b, 3.19 |
+| 12. Constraints | `ex12_1_n_queens` to `ex12_6_several_objectives` | none, the chapter is finished |
 | 13. Permutations and TSP | `ex13_2_eight_queens`, `ex13_3_tsp` to `ex13_9_tsp_hybrid_selection`, `ex13_10_cvrp_hybrid_selection` | 3.16 |
 | Applications | `ex_tsp_09` to `ex_tsp_15` (steel) | 3.20 |
 
