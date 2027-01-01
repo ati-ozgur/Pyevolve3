@@ -1,11 +1,13 @@
-"""The same kind of GA, but it looks for the lowest score: the sum of 50 integers from 0 to 10.
+"""A GA that looks for the lowest score: the sum of 50 integers from 0 to 10.
 
 **The idea.**
 Many real problems ask for a minimum, e.g. of costs or of a distance.
-`ga.setMinimax(Consts.minimaxType["minimize"])` is the only setting that changes; selection, elitism and the best individual then follow the lowest score.
+`ga.setMinimax(Consts.minimaxType["minimize"])` is the only setting for this; selection, elitism and the best individual then follow the lowest score.
+The genes are now integers in a `G1DList`, with a smallest and a largest value.
 
 **What to look for.**
 In the statistics, the best score is now the one called `Min`, and it goes down to 0.
+The run does not use all its 500 generations: `ConvergenceCriteria` stops it when the whole population has the same score.
 
 **Exercises** ([solutions](/examples/03_first_ga/ex03_solutions.md)):
 
@@ -13,6 +15,10 @@ In the statistics, the best score is now the one called `Min`, and it goes down 
 2. The default mutator swaps two genes, so it never changes the sum.
    Replace it by `G1DListMutatorIntegerRange`, which gives a gene a new random value.
    Is the result better?
+3. Switch the mutation off with `ga.setMutationRate(0)`.
+   Which sum does the GA reach now, and why?
+4. Let the genes go from 0 to 100.
+   Is the problem harder for the GA?
 """  # noqa: E501
 from pyevolve.representations import G1DList
 from pyevolve import GSimpleGA

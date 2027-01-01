@@ -1,12 +1,14 @@
 ---
-title: "3.4: OneMax, a GA by hand"
-order: 4
+title: "3.1: OneMax, a GA by hand"
+order: 1
 ---
 
 A whole genetic algorithm by hand, in plain Python and without Pyevolve.
 
 **The problem** is OneMax, the "hello world" of genetic algorithms: a string of 50 bits, and the score is the number of ones.
 We know the answer, all ones, so we can watch how the GA finds it.
+It is a standard test problem: see "Max Ones" in Section 11.2.1 of the course book, Sean Luke, *Essentials of Metaheuristics*, [page 221](https://people.cs.gmu.edu/~sean/book/metaheuristics/Essentials.pdf#page=223).
+The book credits it to David Ackley, *A Connectionist Machine for Genetic Hillclimbing*, 1987.
 
 **The idea.**
 One generation has four steps:
@@ -26,8 +28,8 @@ No step knows the answer, and still all bits are 1 after about 30 generations, i
 2. Use tournaments of 1 and of 5 individuals.
    What does a tournament of 1 mean?
 
-Filename: `examples/pyevolve_ex03_4_onemax_by_hand.py`
+Filename: `examples/pyevolve_ex03_1_onemax_by_hand.py`
 
 ```python
-{{< include ../../../../examples/pyevolve_ex03_4_onemax_by_hand.py >}}
+{{< include ../../../../examples/pyevolve_ex03_1_onemax_by_hand.py >}}
 ```

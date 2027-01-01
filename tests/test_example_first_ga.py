@@ -7,8 +7,8 @@ from unittest.mock import patch
 
 EXAMPLES = str(Path(__file__).resolve().parents[1] / "examples")
 with patch.object(sys, "path", [EXAMPLES] + sys.path):
-    by_hand = importlib.import_module("pyevolve_ex03_4_onemax_by_hand")
-    with_pyevolve = importlib.import_module("pyevolve_ex03_5_onemax_pyevolve")
+    by_hand = importlib.import_module("pyevolve_ex03_1_onemax_by_hand")
+    with_pyevolve = importlib.import_module("pyevolve_ex03_2_onemax_pyevolve")
     solutions = importlib.import_module("pyevolve_ex03_solutions")
 
 
@@ -41,15 +41,15 @@ class OneMaxTestCase(unittest.TestCase):
 
 
 class SolutionsTestCase(unittest.TestCase):
-    def test_without_mutation_the_simple_ga_gets_stuck(self):
+    def test_without_mutation_the_minimizing_ga_gets_stuck(self):
         ga = solutions.no_mutation(seed=1)
         ga.evolve(freq_stats=0)
-        self.assertLess(ga.bestIndividual().score, solutions.GENES)
+        self.assertGreater(ga.bestIndividual().score, 0)
 
     def test_the_callback_stops_at_the_optimum(self):
         ga = solutions.stop_from_callback(seed=1)
         ga.evolve(freq_stats=0)
-        self.assertEqual(ga.bestIndividual().score, solutions.GENES)
+        self.assertEqual(ga.bestIndividual().score, by_hand.BITS)
         self.assertLess(ga.getCurrentGeneration(), ga.getGenerations())
 
     def test_the_settings_are_put_back(self):

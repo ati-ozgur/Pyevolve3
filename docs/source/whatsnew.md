@@ -17,14 +17,15 @@ What's new on the release 0.10:
 
 **Examples: new names, in the order of a genetic algorithm course**
 
-> The examples are now called `pyevolve_ex<chapter>_<lesson>_<topic>.py`, e.g. `pyevolve_ex03_1_simple.py` (before: `pyevolve_ex01_simple.py`) and `pyevolve_ex11_3_rastrigin.py` (before: `pyevolve_ex07_rastrigin.py`), and the docs menu lists them by chapter.
+> The examples are now called `pyevolve_ex<chapter>_<lesson>_<topic>.py`, e.g. `pyevolve_ex03_3_minimize.py` (before: `pyevolve_ex01_simple_minimize.py`) and `pyevolve_ex11_3_rastrigin.py` (before: `pyevolve_ex07_rastrigin.py`), and the docs menu lists them by chapter.
 > The gaps in the numbers are for lessons that are still to come.
 > The steel examples (`pyevolve_ex_tsp_09` to `pyevolve_ex_tsp_15`) keep their names, genetic programming is `pyevolve_ex_gp_*`, and the examples that new lessons will replace are `pyevolve_ex_old_*`.
 > Older entries of this page use the old names and numbers: example 16 is now `pyevolve_ex10_3_crossover_benchmark.py`.
 
 **Examples: the first chapter of the course**
 
-> `pyevolve_ex03_4_onemax_by_hand.py` is a whole GA in plain Python for the OneMax problem, and `pyevolve_ex03_5_onemax_pyevolve.py` is the same GA with Pyevolve: both need about 28 generations.
+> `pyevolve_ex03_1_onemax_by_hand.py` is a whole GA in plain Python for the OneMax problem, and `pyevolve_ex03_2_onemax_pyevolve.py` is the same GA with Pyevolve: both need about 28 generations.
+> The old first example is now `pyevolve_ex_old_simple.py`, because it is nearly the same problem.
 > The lessons of chapter 3 now explain the idea and have exercises, with the solutions in `pyevolve_ex03_solutions.py`.
 
 **Examples: merged duplicates and two fixes**

@@ -70,7 +70,7 @@ Chapter 1, "What can a GA solve?" (decision 1.10), is one docs page with the pro
 |---|---|---|
 | 1. What can a GA solve? | links to all problems above | the articles (section 9) |
 | 2. Random search and hill climbing | none | 3.14, 3.23 |
-| 3. First GA | `ex03_1_simple`, `ex03_2_minimize`, `ex03_3_step_callback` | 3.1, 3.2 |
+| 3. First GA | `ex03_1_onemax_by_hand`, `ex03_2_onemax_pyevolve`, `ex03_3_minimize`, `ex03_4_step_callback` | 3.1, 3.2 |
 | 4. Representation | `ex_old_g1dbinstr`, `ex_old_realgauss`, `ex_old_g2dbinstr`, `ex_old_allele` (all replaced), `ex04_2_text_matching` | section 2.1 |
 | 5. Fitness and scaling | `ex_old_sigmatrunc` | section 2.2 |
 | 6. Selection | none | section 2.3 |
@@ -158,8 +158,8 @@ Decided: three lessons for each chapter.
 
 ## 3. New examples
 
-- [x] **3.1 OneMax on a binary string** (`ex03_5_onemax_pyevolve`): the standard first problem of most courses.
-- [x] **3.2 A GA by hand** (`ex03_4_onemax_by_hand`): a whole GA in about 40 lines of plain Python, then the same GA in Pyevolve.
+- [x] **3.1 OneMax on a binary string** (`ex03_2_onemax_pyevolve`): the standard first problem of most courses.
+- [x] **3.2 A GA by hand** (`ex03_1_onemax_by_hand`): a whole GA in about 40 lines of plain Python, then the same GA in Pyevolve.
 - [ ] **3.3 One function, three codings**: the same function with binary, Gray and real coding.
 - [ ] **3.4 Why scaling**, decided: how roulette selection loses its pressure when all scores are close, and how scaling brings it back.
 - [ ] **3.5 Selectors compared**, decided: roulette, ranking and tournament on berlin52, over several seeds.
@@ -220,9 +220,9 @@ Done, names by the decisions 1.4 and 1.8:
 
 | Old name | New name |
 |---|---|
-| `ex01_simple` | `ex03_1_simple` |
-| `ex01_simple_minimize` | `ex03_2_minimize` |
-| `ex05_callback` | `ex03_3_step_callback` |
+| `ex01_simple` | `ex_old_simple` (OneMax replaces it) |
+| `ex01_simple_minimize` | `ex03_3_minimize` |
+| `ex05_callback` | `ex03_4_step_callback` |
 | `ex22_monkey` | `ex04_2_text_matching` |
 | `ex23_initial_population` | `ex09_1_initial_population` |
 | `ex_tsp_17_no_improvement_criteria` | `ex09_5_no_improvement` |

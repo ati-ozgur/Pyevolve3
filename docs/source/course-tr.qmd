@@ -75,8 +75,9 @@ Makaleler, GA ve benzeri yöntemlerin gerçek problemleri çözdüğünü göste
 
 ### Hafta 3
 
-- **Örnekler:** [basit GA](examples/03_first_ga/ex03_1_simple.md), [en küçükleme](examples/03_first_ga/ex03_2_minimize.md) ve [adım fonksiyonu (step callback)](examples/03_first_ga/ex03_3_step_callback.md).
-  Sonra iki kez OneMax: [elle yazılmış bir GA](examples/03_first_ga/ex03_4_onemax_by_hand.md) ve [aynı GA Pyevolve3 ile](examples/03_first_ga/ex03_5_onemax_pyevolve.md); [alıştırmaların çözümleri](examples/03_first_ga/ex03_solutions.md).
+- **Örnekler:** iki kez OneMax, [elle yazılmış bir GA](examples/03_first_ga/ex03_1_onemax_by_hand.md) ve [aynı GA Pyevolve3 ile](examples/03_first_ga/ex03_2_onemax_pyevolve.md).
+  Sonra [en küçükleme](examples/03_first_ga/ex03_3_minimize.md) ve [adım fonksiyonu (step callback)](examples/03_first_ga/ex03_4_step_callback.md); [alıştırmaların çözümleri](examples/03_first_ga/ex03_solutions.md).
+- **Kitap:** OneMax ("Max Ones"), Bölüm 11.2.1, [sayfa 221](https://people.cs.gmu.edu/~sean/book/metaheuristics/Essentials.pdf#page=223).
 - **Projeniz:** [dergi bulma araçları](https://ati-ozgur.github.io/article-template/tr/journal-finder.html) ile 2-3 dergi bulun ve [dergi profili çıkararak](https://ati-ozgur.github.io/article-template/tr/journal-profiling.html) birini seçin.
   Dergideki benzer makaleleri JabRef ile [`target-journal.bib`](https://github.com/ati-ozgur/article-template/blob/main/article/references/target-journal.bib) dosyasına kaydedin ve derginin yapay zeka kurallarını not edin.
 - **Araçlar:** [yapay zeka araçları](course-ai-tr.qmd).

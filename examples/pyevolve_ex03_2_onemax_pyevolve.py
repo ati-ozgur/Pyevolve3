@@ -1,7 +1,7 @@
-"""The same GA as in lesson 3.4, now with Pyevolve: OneMax with 50 bits.
+"""The same GA as in lesson 3.1, now with Pyevolve: OneMax with 50 bits.
 
 **The idea.**
-Every function of lesson 3.4 has its place in the library, and every number its setting:
+Every function of lesson 3.1 has its place in the library, and every number its setting:
 
 | By hand | Pyevolve |
 |---|---|
@@ -28,7 +28,7 @@ So never compare two algorithms by one run each.
 """
 from statistics import mean, stdev
 
-import pyevolve_ex03_4_onemax_by_hand as by_hand
+import pyevolve_ex03_1_onemax_by_hand as by_hand
 
 from pyevolve import Consts, GSimpleGA
 from pyevolve.perturbations.CrossoverBinary import G1DBinaryStringXSinglePoint
@@ -43,8 +43,8 @@ def fitness(genome):
     return sum(genome)
 
 
-def run(seed, freq_stats=0):
-    """Returns (generations, best individual)"""
+def make_ga(seed):
+    """The GA, ready to run"""
     genome = G1DBinaryString(by_hand.BITS)
     genome.evaluator.set(fitness)
     genome.crossover.set(G1DBinaryStringXSinglePoint)
@@ -60,7 +60,12 @@ def run(seed, freq_stats=0):
     ga.getPopulation().setParams(tournamentPool=by_hand.TOURNAMENT_SIZE)
     ga.setSortType(Consts.sortType["raw"])  # the tournament compares the raw scores, without scaling
     ga.terminationCriteria.set(GSimpleGA.RawScoreCriteria)  # stop at bestrawscore
+    return ga
 
+
+def run(seed, freq_stats=0):
+    """Returns (generations, best individual)"""
+    ga = make_ga(seed)
     ga.evolve(freq_stats=freq_stats)
     return ga.getCurrentGeneration(), ga.bestIndividual()
 

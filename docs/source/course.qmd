@@ -74,8 +74,9 @@ The articles show that GAs and their relatives solve real problems.
 
 ### Week 3
 
-- **Examples:** [simple GA](examples/03_first_ga/ex03_1_simple.md), [minimizing](examples/03_first_ga/ex03_2_minimize.md) and the [step callback](examples/03_first_ga/ex03_3_step_callback.md).
-  Then OneMax twice: [a GA by hand](examples/03_first_ga/ex03_4_onemax_by_hand.md) and [the same GA with Pyevolve3](examples/03_first_ga/ex03_5_onemax_pyevolve.md), with the [solutions of the exercises](examples/03_first_ga/ex03_solutions.md).
+- **Examples:** OneMax twice, [a GA by hand](examples/03_first_ga/ex03_1_onemax_by_hand.md) and [the same GA with Pyevolve3](examples/03_first_ga/ex03_2_onemax_pyevolve.md).
+  Then [minimizing](examples/03_first_ga/ex03_3_minimize.md) and the [step callback](examples/03_first_ga/ex03_4_step_callback.md), with the [solutions of the exercises](examples/03_first_ga/ex03_solutions.md).
+- **Book:** OneMax ("Max Ones") is in Section 11.2.1, [page 221](https://people.cs.gmu.edu/~sean/book/metaheuristics/Essentials.pdf#page=223).
 - **Your project:** find 2-3 journals with the [journal finders](https://ati-ozgur.github.io/article-template/en/journal-finder.html), and choose one with [journal profiling](https://ati-ozgur.github.io/article-template/en/journal-profiling.html).
   Save its similar articles with JabRef in [`target-journal.bib`](https://github.com/ati-ozgur/article-template/blob/main/article/references/target-journal.bib), and note its rules for AI tools.
 - **Tools:** [AI tools](course-ai.qmd).

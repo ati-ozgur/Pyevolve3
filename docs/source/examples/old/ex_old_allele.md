@@ -1,6 +1,6 @@
 ---
 title: "Alleles"
-order: 6
+order: 7
 ---
 
 Filename: `examples/pyevolve_ex_old_allele.py`

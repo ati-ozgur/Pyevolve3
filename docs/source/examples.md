@@ -4,11 +4,10 @@ All the examples can be downloaded from the [download sec](intro.md#download_sec
 
 ## 3. First GA
 
-- [3.1: Simple GA](examples/03_first_ga/ex03_1_simple.md)
-- [3.2: Minimizing](examples/03_first_ga/ex03_2_minimize.md)
-- [3.3: Step callback](examples/03_first_ga/ex03_3_step_callback.md)
-- [3.4: OneMax, a GA by hand](examples/03_first_ga/ex03_4_onemax_by_hand.md)
-- [3.5: OneMax with Pyevolve](examples/03_first_ga/ex03_5_onemax_pyevolve.md)
+- [3.1: OneMax, a GA by hand](examples/03_first_ga/ex03_1_onemax_by_hand.md)
+- [3.2: OneMax with Pyevolve](examples/03_first_ga/ex03_2_onemax_pyevolve.md)
+- [3.3: Minimizing](examples/03_first_ga/ex03_3_minimize.md)
+- [3.4: Step callback](examples/03_first_ga/ex03_4_step_callback.md)
 - [Solutions of chapter 3](examples/03_first_ga/ex03_solutions.md)
 
 ## 4. Representation
@@ -70,6 +69,7 @@ All the examples can be downloaded from the [download sec](intro.md#download_sec
 
 ## Older examples
 
+- [Simple GA: 50 integers become 0](examples/old/ex_old_simple.md)
 - [Real genes, Gaussian mutator](examples/old/ex_old_realgauss.md)
 - [Sigma truncation scaling](examples/old/ex_old_sigmatrunc.md)
 - [Integer Gaussian mutator](examples/old/ex_old_gauss_int.md)

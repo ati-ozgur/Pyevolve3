@@ -1,6 +1,6 @@
 ---
 title: "Real genes, Gaussian mutator"
-order: 1
+order: 2
 ---
 
 Filename: `examples/pyevolve_ex_old_realgauss.py`

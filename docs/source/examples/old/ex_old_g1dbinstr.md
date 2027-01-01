@@ -1,6 +1,6 @@
 ---
 title: "1D binary string genome"
-order: 5
+order: 6
 ---
 
 This example shows the use of the 1D Binary String genome:

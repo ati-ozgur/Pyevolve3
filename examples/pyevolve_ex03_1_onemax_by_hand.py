@@ -2,6 +2,8 @@
 
 **The problem** is OneMax, the "hello world" of genetic algorithms: a string of 50 bits, and the score is the number of ones.
 We know the answer, all ones, so we can watch how the GA finds it.
+It is a standard test problem: see "Max Ones" in Section 11.2.1 of the course book, Sean Luke, *Essentials of Metaheuristics*, [page 221](https://people.cs.gmu.edu/~sean/book/metaheuristics/Essentials.pdf#page=223).
+The book credits it to David Ackley, *A Connectionist Machine for Genetic Hillclimbing*, 1987.
 
 **The idea.**
 One generation has four steps:

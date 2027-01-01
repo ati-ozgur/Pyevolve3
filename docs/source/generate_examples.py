@@ -18,11 +18,10 @@ PREFIX = "pyevolve_"
 # folder: (heading, {example file without "pyevolve_" and ".py": title})
 GROUPS = {
     "03_first_ga": ("3. First GA", {
-        "ex03_1_simple": "3.1: Simple GA",
-        "ex03_2_minimize": "3.2: Minimizing",
-        "ex03_3_step_callback": "3.3: Step callback",
-        "ex03_4_onemax_by_hand": "3.4: OneMax, a GA by hand",
-        "ex03_5_onemax_pyevolve": "3.5: OneMax with Pyevolve",
+        "ex03_1_onemax_by_hand": "3.1: OneMax, a GA by hand",
+        "ex03_2_onemax_pyevolve": "3.2: OneMax with Pyevolve",
+        "ex03_3_minimize": "3.3: Minimizing",
+        "ex03_4_step_callback": "3.4: Step callback",
         "ex03_solutions": "Solutions of chapter 3",
     }),
     "04_representation": ("4. Representation", {
@@ -75,6 +74,7 @@ GROUPS = {
         "ex_gp_4_dot_files": "GP 4: Write trees as dot files",
     }),
     "old": ("Older examples", {
+        "ex_old_simple": "Simple GA: 50 integers become 0",
         "ex_old_realgauss": "Real genes, Gaussian mutator",
         "ex_old_sigmatrunc": "Sigma truncation scaling",
         "ex_old_gauss_int": "Integer Gaussian mutator",

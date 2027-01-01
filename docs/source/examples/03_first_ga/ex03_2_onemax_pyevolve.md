@@ -1,12 +1,12 @@
 ---
-title: "3.5: OneMax with Pyevolve"
-order: 5
+title: "3.2: OneMax with Pyevolve"
+order: 2
 ---
 
-The same GA as in lesson 3.4, now with Pyevolve: OneMax with 50 bits.
+The same GA as in lesson 3.1, now with Pyevolve: OneMax with 50 bits.
 
 **The idea.**
-Every function of lesson 3.4 has its place in the library, and every number its setting:
+Every function of lesson 3.1 has its place in the library, and every number its setting:
 
 | By hand | Pyevolve |
 |---|---|
@@ -31,8 +31,8 @@ So never compare two algorithms by one run each.
 1. Try the mutation rates 0.001, 0.01 and 0.1.
    Which one is best, and what happens with 0.1?
 
-Filename: `examples/pyevolve_ex03_5_onemax_pyevolve.py`
+Filename: `examples/pyevolve_ex03_2_onemax_pyevolve.py`
 
 ```python
-{{< include ../../../../examples/pyevolve_ex03_5_onemax_pyevolve.py >}}
+{{< include ../../../../examples/pyevolve_ex03_2_onemax_pyevolve.py >}}
 ```
