@@ -3,6 +3,7 @@ import unittest
 from unittest.mock import patch
 
 from pyevolve.representations.G1DBinaryString import G1DBinaryString
+from pyevolve.representations.G2DBinaryString import G2DBinaryString
 from pyevolve.perturbations import MutatorBinary, MutatorG1DList
 from pyevolve import Consts, GSimpleGA
 from pyevolve.representations.G1DList import G1DList
@@ -43,6 +44,24 @@ class G1DBinaryStringMutatorsTestCase(unittest.TestCase):
         expected_result = [1, 0, 0]
         MutatorBinary.G1DBinaryStringMutatorFlip(self.genome, pmut=0.5)
         self.assertEqual(self.genome.genomeList, expected_result)
+
+
+class G2DBinaryStringMutatorsTestCase(unittest.TestCase):
+    def setUp(self):
+        self.genome = G2DBinaryString(2, 3)
+        self.genome.genomeString = [[1, 0, 0], [0, 1, 0]]
+
+    @patch('pyevolve.Util.randomFlipCoin')
+    def test_flip_mutator_small_pmut(self, coin_flip_mock):
+        coin_flip_mock.side_effect = [1, 0, 0, 0, 0, 1]
+        self.assertEqual(MutatorBinary.G2DBinaryStringMutatorFlip(self.genome, pmut=0.1), 2)
+        self.assertEqual(self.genome.genomeString, [[0, 0, 0], [0, 1, 1]])
+
+    @patch('pyevolve.perturbations.MutatorBinary.rand_randint')
+    def test_flip_mutator_large_pmut(self, rand_mock):
+        rand_mock.side_effect = [2, 0, 1, 1]  # column 2 of row 0, then column 1 of row 1
+        self.assertEqual(MutatorBinary.G2DBinaryStringMutatorFlip(self.genome, pmut=0.34), 2)
+        self.assertEqual(self.genome.genomeString, [[1, 0, 1], [0, 0, 0]])
 
 
 class G1DListMutatorsTestCase(unittest.TestCase):

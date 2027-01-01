@@ -120,13 +120,12 @@ def G2DBinaryStringMutatorFlip(genome, **args):
                     else:
                         genome.setItem(i, j, 0)
                     mutations += 1
-    else:  # TODO very suspicious branch
-
+    else:
         for it in range(int(round(mutations))):
             which_x = rand_randint(0, genome.getWidth() - 1)
             which_y = rand_randint(0, genome.getHeight() - 1)
 
-            if genome[i][j] == 0:
+            if genome[which_y][which_x] == 0:
                 genome.setItem(which_y, which_x, 1)
             else:
                 genome.setItem(which_y, which_x, 0)

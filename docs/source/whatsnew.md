@@ -22,6 +22,11 @@ What's new on the release 0.10:
 > The steel examples (`pyevolve_ex_tsp_09` to `pyevolve_ex_tsp_15`) keep their names, genetic programming is `pyevolve_ex_gp_*`, and the examples that new lessons will replace are `pyevolve_ex_old_*`.
 > Older entries of this page use the old names and numbers: example 16 is now `pyevolve_ex10_3_crossover_benchmark.py`.
 
+**Bug fix: `G2DBinaryStringMutatorFlip`**
+
+> The default mutator of `G2DBinaryString` stopped with an `UnboundLocalError` when the mutation rate times the number of bits was 1 or more.
+> It now flips that many random bits, like `G1DBinaryStringMutatorFlip`.
+
 **Examples: the first chapter of the course**
 
 > `pyevolve_ex03_1_onemax_by_hand.py` is a whole GA in plain Python for the OneMax problem, and `pyevolve_ex03_2_onemax_pyevolve.py` is the same GA with Pyevolve: both need about 28 generations.
