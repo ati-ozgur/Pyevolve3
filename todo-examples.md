@@ -291,25 +291,25 @@ Each week has a GA part and a small writing step, so the article grows with the 
 
 Decision: the first lesson introduces them, as real problems solved with a GA, and each is explained in the lesson whose topic is similar.
 
-The list is in `docs/source/uses-pyevolve.bib`.
-The lessons are suggested from the titles only, the articles are not read yet.
+Two lists: `docs/source/uses-pyevolve.bib` (articles that use Pyevolve3) and `docs/source/course-examples.bib` (other articles for the course).
+The lessons are suggested from the titles and the owner's remarks, the articles are not read yet.
 
 | Article | Topic | Explained in |
 |---|---|---|
-| `Oezguer2009Stochastic`, pharmacies on duty | a duty roster, close to the staff rostering example | chapter 12, constraints |
+| `Oezguer2009Stochastic`, pharmacies on duty (course list) | a duty roster solved with simulated annealing | week 2, simulated annealing as an alternative (10.4); again in chapter 12, next to staff rostering |
 | `Oezguer2018Feature`, feature selection and classifier fusion for intrusion detection | one yes or no per feature, a link to machine learning | chapter 4, binary genes, and example 3.20 |
-| `Oezguer2020review`, planning and scheduling of hot rolling mills | a review of methods | chapter 1, and as a model for the literature search |
+| `Oezguer2020review`, planning and scheduling of hot rolling mills (course list) | a review that shows how widely GAs are used in steel scheduling | week 1: GAs are used for real problems; again in week 6 as a model for the literature search |
 | `Dalkilic2024Comparison`, crossover operators for the steel domain | comparing crossovers | chapter 7 or 13, and chapter 10 (fair experiments) |
 | `Merten2024Novel`, two steel production lines | scheduling, synthetic data (the generator follows its Table 1) | chapter 13, and week 5 for the data |
 | `Merten2024Comparative`, two GAs under different order backlogs | comparing two GAs | chapter 10, fair experiments |
 | `Dalkilic2026Parameter`, parameter control with a hybrid selection operator | parameter control, exploration and exploitation | chapter 6 and lesson 10.3, choosing parameters |
 
-- [x] **9.1** The full list of the articles: `docs/source/uses-pyevolve.bib`.
+- [x] **9.1** The full list of the articles, in the two BibTeX files.
 - [ ] **9.2** For each article: the problem, the genome, the fitness function, the operators and the lesson that it fits.
 - [ ] **9.3** Link the articles from the page "What can a GA solve?" and from their lessons.
 - [ ] **9.4** Where the data allows it, a small example that solves a simple version of the article's problem.
-- [ ] **9.5** Most of the articles use Pyevolve: list these as "Scientific articles that use Pyevolve3" in `README.md` and on a docs page, generated from the same BibTeX file if possible.
-      Note for each article whether it used Pyevolve3 or the original Pyevolve, so that the list is correct.
+- [x] **9.5** "Scientific articles that use Pyevolve3" in `README.md` and on the docs page `publications.qmd`, which lists all entries of `uses-pyevolve.bib` by itself.
+      A new article needs a line in `README.md` too.
 
 ## 10. Added after the comparison with a standard GA course
 

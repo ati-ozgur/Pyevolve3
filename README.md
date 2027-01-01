@@ -34,6 +34,16 @@ For development, from a clone of the repository:
 
 	python -m pip install -e ".[test,examples]"
 
+## Scientific articles that use Pyevolve3
+
+- Dalkılıç, Özgür and Erdem (2026), [Parameter control in genetic algorithm optimization: A hybrid selection operator](https://doi.org/10.1016/j.swevo.2026.102439), *Swarm and Evolutionary Computation* 107
+- Dalkılıç, Özgür and Erdem (2024), [A Comparison of Crossover Operators in Genetic Algorithms for Steel Domain](https://doi.org/10.1007/978-3-031-57468-9_6), in *Steel 4.0*
+- Merten, Hütt, Uygun, Özgür and Klein (2024), [Comparative Study of Two Genetic Algorithms for Steel Production Planning Under Different Order Backlog Circumstances](https://doi.org/10.1007/978-3-031-57468-9_7), in *Steel 4.0*
+- Merten, Hütt, Uygun, Özgür and Klein (2024), [Novel Genetic Algorithm for Simultaneous Scheduling of Two Distinct Steel Production Lines](https://doi.org/10.1007/978-3-031-57468-9_9), in *Steel 4.0*
+- Özgür and Erdem (2018), [Feature selection and multiple classifier fusion using genetic algorithms in intrusion detection systems](https://doi.org/10.17341/gazimmfd.406781), *Journal of the Faculty of Engineering and Architecture of Gazi University* 33
+
+The BibTeX entries are in [`docs/source/uses-pyevolve.bib`](docs/source/uses-pyevolve.bib).
+
 ## Python support
 
 The minimum supported Python version is 3.9.

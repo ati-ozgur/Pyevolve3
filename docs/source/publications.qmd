@@ -1,0 +1,13 @@
+---
+title: "Scientific articles that use Pyevolve3"
+bibliography: uses-pyevolve.bib
+nocite: |
+  @*
+---
+
+These articles ran their genetic algorithms with Pyevolve3.
+
+If you used Pyevolve3 in an article, please open an [issue](https://github.com/ati-ozgur/Pyevolve3/issues) so that we can add it.
+
+::: {#refs}
+:::

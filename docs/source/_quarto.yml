@@ -109,6 +109,7 @@ website:
           - permutation_mutations.qmd
           - external_steel_datasets.md
           - graphs.md
+          - publications.qmd
           - testing.md
           - faq.md
           - contributors.md
