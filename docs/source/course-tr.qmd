@@ -15,6 +15,8 @@ Her grup kendi problemini bir GA ile çözer ve her hafta küçük bir adımla b
 - **Ders notları:** [course-genetic-algorithm](https://github.com/ati-ozgur/course-genetic-algorithm).
 - **Örnekler:** [tüm örnekler](examples.md) (İngilizce), dersin bölümlerine göre numaralıdır.
   Numaralardaki boşluklar daha sonra eklenecek derslere aittir.
+- **Makale şablonu:** [article-template](https://ati-ozgur.github.io/article-template/), makalenizin her bölümü için önerilerle.
+- **Araçlar:** [Git ve GitHub](course-git-tr.qmd), [Quarto](course-quarto-tr.qmd) ve [yapay zeka araçları](course-ai-tr.qmd) için kısa girişler.
 
 ## Dersleri birbirine bağlayan fikir
 
@@ -35,62 +37,109 @@ Bu plan bir taslaktır ve dönem içinde değişebilir.
 
 | Hafta | Genetik algoritmalar | Kitap | Proje ve makale |
 |---|---|---|---|
-| 1 | GA ile neler çözülebilir? Gerçek problemler, yerel en iyiler | 1 | Araştırma makalesi nedir, proje fikirleri |
-| 2 | Rastgele arama, tepe tırmanma ve benzetimli tavlama: keşfetme ve sömürü | 2.1, 2.2, 2.4 | Gruplar ve konular |
-| 3 | İlk GA: önce elle, sonra Pyevolve3 ile | 3.2 | Problem tanımı, bir sayfa |
-| 4 | Gösterim: bir gen ne anlama gelir? | 4.1 | Projenizin genom yapısı |
-| 5 | Uygunluk ve ölçekleme | 3.2.3 | Uygunluk fonksiyonunun denklemi, sentetik veri |
-| 6 | Seçilim ve ele geçirme süresi (takeover time) | 3.2.3 | Literatür taraması, JabRef ile BibTeX |
-| 7 | Çaprazlama ve mutasyon | 3.2.1, 3.2.2 | İlgili çalışmalar ve giriş (CARS modeli) |
-| 8 | *Sınav haftası, ders yok* | | Problem, literatür ve basit bir karşılaştırma yöntemi içeren ilk prototip teslimi |
-| 9 | Popülasyon, elitizm, durdurma ve erken yakınsama; GA neden çalışır? | 3.3.1 | Yöntem bölümü (IMRaD) |
-| 10 | Adil deneyler: rastgele tohumlar, karşılaştırma yöntemleri, istatistiksel testler, parametre seçimi | | Deney planı |
-| 11 | *Proje toplantıları, ders yok* | | Deneylerin çalıştırılması |
-| 12 | Kısıtlar ve ağırlıklı toplam ile birden çok amaç | | Sonuçlar ve şekiller, dikkatli ifade |
-| 13 | Permütasyonlar, gezgin satıcı problemi ve melez GA | | Dergi seçimi, derginin yapay zekâ kuralları, kısa sunumlar |
+| [1](#hafta-1) | GA ile neler çözülebilir? Gerçek problemler, yerel en iyiler | 1 | Bilimsel makale nedir, proje fikirleri, yapay zeka kuralı, Git |
+| [2](#hafta-2) | Rastgele arama, tepe tırmanma ve benzetimli tavlama: keşfetme ve sömürü | 2.1, 2.2, 2.4 | Gruplar ve konular, deponuz, Quarto ve JabRef |
+| [3](#hafta-3) | İlk GA: elle ve Pyevolve3 ile | 3.2 | Dergi seçimi ve derginin yapay zeka kuralları, yapay zeka araçları |
+| [4](#hafta-4) | Gösterim: bir gen ne anlama gelir? | 4.1 | Sözcüklerle problem, küçük bir örnek, genom |
+| [5](#hafta-5) | Uygunluk ve ölçekleme | 3.2.3 | Denklemlerle amaç, kısıtlar ve uygunluk; sentetik veri |
+| [6](#hafta-6) | Seçilim ve ele geçirme süresi (takeover time) | 3.2.3 | Literatür taraması |
+| [7](#hafta-7) | Çaprazlama ve mutasyon | 3.2.1, 3.2.2 | İlgili çalışmalar ve giriş (CARS modeli) |
+| [8](#hafta-8) | *Sınav haftası, ders yok* | | Problem, literatür ve basit bir karşılaştırma yöntemi içeren ilk prototip teslimi |
+| [9](#hafta-9) | Popülasyon, elitizm, durdurma ve erken yakınsama; GA neden çalışır? | 3.3.1 | Yöntem bölümü |
+| [10](#hafta-10) | Adil deneyler: rastgele tohumlar, karşılaştırma yöntemleri, istatistiksel testler, parametre seçimi | | Deney planı |
+| [11](#hafta-11) | *Proje toplantıları, ders yok* | | Deneylerin çalıştırılması |
+| [12](#hafta-12) | Kısıtlar ve ağırlıklı toplam ile birden çok amaç | | Sonuçlar, tartışma ve sonuç bölümü |
+| [13](#hafta-13) | Permütasyonlar, gezgin satıcı problemi ve melez GA | | Özet, yapay zeka bildirimi, ön yazı, kısa sunumlar |
 
 : {tbl-colwidths="[8,46,14,32]"}
 
 Fonksiyon en iyileme ve ilgili yöntemlere genel bakış (evrim stratejileri, diferansiyel evrim, parçacık sürüsü ve karınca kolonisi) ödevdir.
 
-## Haftalara göre örnekler ve makaleler
+## Hafta hafta
 
 Makaleler, GA ve benzeri yöntemlerin gerçek problemleri çözdüğünü gösterir.
 
-**1. hafta.**
-Sıcak haddehanelerde planlama ve çizelgeleme yöntemlerinin derlemesi; GA bu alanda yaygın kullanılır [@Oezguer2020review].
+### Hafta 1
 
-**2. hafta.**
-Nöbetçi eczane çizelgesinin, GA'ya bir alternatif olan benzetimli tavlama ile hazırlanması [@Oezguer2009Stochastic].
+- **Makale:** Sıcak haddehanelerde planlama ve çizelgeleme yöntemlerinin derlemesi; GA bu alanda yaygın kullanılır [@Oezguer2020review].
+- **Projeniz:** [Bilimsel makale nedir?](https://ati-ozgur.github.io/article-template/tr/scientific-article.html), [IMRaD](https://ati-ozgur.github.io/article-template/tr/imrad.html), [İntihal](https://ati-ozgur.github.io/article-template/tr/plagiarism.html) sayfalarını ve [yapay zeka araçları](course-ai-tr.qmd) kuralını okuyun.
+  Probleminiz için fikir toplayın.
+- **Araçlar:** [Git ve GitHub](course-git-tr.qmd).
 
-**3. hafta.**
-[Basit GA](examples/03_first_ga/ex03_1_simple.md), [en küçükleme](examples/03_first_ga/ex03_2_minimize.md) ve [adım fonksiyonu (step callback)](examples/03_first_ga/ex03_3_step_callback.md).
-Sonra iki kez OneMax: [elle yazılmış bir GA](examples/03_first_ga/ex03_4_onemax_by_hand.md) ve [aynı GA Pyevolve3 ile](examples/03_first_ga/ex03_5_onemax_pyevolve.md); [alıştırmaların çözümleri](examples/03_first_ga/ex03_solutions.md).
+### Hafta 2
 
-**4. hafta.**
-[Metin eşleştirme](examples/04_representation/ex04_2_text_matching.md): bir gen bir harftir.
-Saldırı tespiti için GA ile özellik seçimi [@Oezguer2018Feature].
+- **Makale:** Nöbetçi eczane çizelgesinin, GA'ya bir alternatif olan benzetimli tavlama ile hazırlanması [@Oezguer2009Stochastic].
+- **Projeniz:** grubunuzu kurun, bir konu seçin ve [şablondan](https://github.com/ati-ozgur/article-template) özel (private) deponuzu oluşturun.
+  Öğretmeninizi davet edin ve [önerili makaleye](https://ati-ozgur.github.io/article-template/tr/genetic-algorithm/index.html) göz atın.
+- **Araçlar:** [Quarto](course-quarto-tr.qmd) ve kaynaklar için [JabRef](https://ati-ozgur.github.io/article-template/tr/tools.html#jabref-kaynaklar).
 
-**5. hafta.**
-Sentetik veri üreteci, kendi projenizin verisi için bir örnek [@Merten2024Novel].
+### Hafta 3
 
-**7. hafta.**
-Çelik problemlerinde çaprazlama operatörlerinin karşılaştırılması [@Dalkilic2024Comparison].
+- **Örnekler:** [basit GA](examples/03_first_ga/ex03_1_simple.md), [en küçükleme](examples/03_first_ga/ex03_2_minimize.md) ve [adım fonksiyonu (step callback)](examples/03_first_ga/ex03_3_step_callback.md).
+  Sonra iki kez OneMax: [elle yazılmış bir GA](examples/03_first_ga/ex03_4_onemax_by_hand.md) ve [aynı GA Pyevolve3 ile](examples/03_first_ga/ex03_5_onemax_pyevolve.md); [alıştırmaların çözümleri](examples/03_first_ga/ex03_solutions.md).
+- **Projeniz:** [dergi bulma araçları](https://ati-ozgur.github.io/article-template/tr/journal-finder.html) ile 2-3 dergi bulun ve [dergi profili çıkararak](https://ati-ozgur.github.io/article-template/tr/journal-profiling.html) birini seçin.
+  Dergideki benzer makaleleri JabRef ile [`target-journal.bib`](https://github.com/ati-ozgur/article-template/blob/main/article/references/target-journal.bib) dosyasına kaydedin ve derginin yapay zeka kurallarını not edin.
+- **Araçlar:** [yapay zeka araçları](course-ai-tr.qmd).
+- **Öğretmeninize gösterin:** [yapay zeka bildiriminin](https://github.com/ati-ozgur/article-template/blob/main/article/sections/_back-matter.qmd) şimdiki hâli.
 
-**9. hafta.**
-[Başlangıç popülasyonu](examples/09_population/ex09_1_initial_population.md) ve [iyileşme olmayınca durdurma](examples/09_population/ex09_5_no_improvement.md).
+### Hafta 4
 
-**10. hafta.**
-[İstatistikleri saklama](examples/10_experiments/ex10_2_db_adapters.md) ve [çaprazlama karşılaştırması](examples/10_experiments/ex10_3_crossover_benchmark.md).
-İki GA'nın karşılaştırılması [@Merten2024Comparative] ve GA parametrelerinin çalışma sırasında kontrolü [@Dalkilic2026Parameter].
+- **Örnek:** [metin eşleştirme](examples/04_representation/ex04_2_text_matching.md); bir gen bir harftir.
+- **Makale:** Saldırı tespiti için GA ile özellik seçimi [@Oezguer2018Feature].
+- **Projeniz:** [problem tanımının](https://ati-ozgur.github.io/article-template/tr/genetic-algorithm/sections/problem-definition.html) ilk parçaları, yani sözcüklerle problem, küçük bir örnek ve gösterim (notasyon).
+  Sonra [genomunuzu](https://ati-ozgur.github.io/article-template/tr/genetic-algorithm/sections/methods.html#sec-genome) tanımlayın.
 
-**12. hafta.**
-[N vezir](examples/12_constraints/ex12_1_n_queens.md) ve [algılayıcı yerleştirme](examples/12_constraints/ex12_4_sensor_coverage.md).
+### Hafta 5
 
-**13. hafta.**
-[Sekiz vezir](examples/13_permutations/ex13_2_eight_queens.md), [gezgin satıcı problemi](examples/13_permutations/ex13_3_tsp.md), [araç rotalama](examples/13_permutations/ex13_10_cvrp_hybrid_selection.md) ve [çelik örnekleri](examples/steel/ex_tsp_09_steel_slabs.md).
+- **Makale:** Sentetik veri üreteci, kendi projenizin verisi için bir örnek [@Merten2024Novel].
+- **Projeniz:** [problem tanımını](https://ati-ozgur.github.io/article-template/tr/genetic-algorithm/sections/problem-definition.html) denklemlerle amaç fonksiyonu ve kısıtlar, varsayımlar ve zorluk ile tamamlayın.
+  Sonra [uygunluk fonksiyonunu](https://ati-ozgur.github.io/article-template/tr/genetic-algorithm/sections/methods.html#sec-fitness) yazın ve [sentetik veri](https://ati-ozgur.github.io/article-template/tr/genetic-algorithm/sections/methods.html#sec-data-synthetic) oluşturun.
 
-**Ödev.**
+### Hafta 6
+
+- **Projeniz:** literatürü [Related Works](https://ati-ozgur.github.io/article-template/tr/genetic-algorithm/sections/related-works.html) sayfasında anlatıldığı gibi tarayın.
+  Her aramayı (tarih, veri tabanı, arama sözcükleri, sonuç sayısı) [`related-works.qmd`](https://github.com/ati-ozgur/article-template/blob/main/article/sections/related-works.qmd) dosyasının başındaki yoruma yazın.
+
+### Hafta 7
+
+- **Makale:** Çelik problemlerinde çaprazlama operatörlerinin karşılaştırılması [@Dalkilic2024Comparison].
+- **Projeniz:** [ilgili çalışmaları](https://ati-ozgur.github.io/article-template/tr/genetic-algorithm/sections/related-works.html) ve CARS modeliyle [girişi](https://ati-ozgur.github.io/article-template/tr/genetic-algorithm/index.html#sec-introduction) yazın.
+
+### Hafta 8
+
+- **Teslim:** problem tanımı, literatür ve basit bir [karşılaştırma yöntemiyle](https://ati-ozgur.github.io/article-template/tr/genetic-algorithm/sections/methods.html#sec-baseline-algorithm) karşılaştırılan ilk prototip.
+- **Öğretmeninize gösterin:** [yapay zeka bildiriminin](https://github.com/ati-ozgur/article-template/blob/main/article/sections/_back-matter.qmd) şimdiki hâli.
+
+### Hafta 9
+
+- **Örnekler:** [başlangıç popülasyonu](examples/09_population/ex09_1_initial_population.md) ve [iyileşme olmayınca durdurma](examples/09_population/ex09_5_no_improvement.md).
+- **Projeniz:** [genetik operatörlerinizle](https://ati-ozgur.github.io/article-template/tr/genetic-algorithm/sections/methods.html#sec-operators) birlikte [yöntem bölümünü](https://ati-ozgur.github.io/article-template/tr/genetic-algorithm/sections/methods.html) yazın.
+
+### Hafta 10
+
+- **Örnekler:** [istatistikleri saklama](examples/10_experiments/ex10_2_db_adapters.md) ve [çaprazlama karşılaştırması](examples/10_experiments/ex10_3_crossover_benchmark.md).
+- **Makaleler:** İki GA'nın karşılaştırılması [@Merten2024Comparative] ve GA parametrelerinin çalışma sırasında kontrolü [@Dalkilic2026Parameter].
+- **Projeniz:** hiçbir şey çalıştırmadan önce [deney düzeneğini](https://ati-ozgur.github.io/article-template/tr/genetic-algorithm/sections/experimental-results.html#sec-experimental-setup) ve [istatistiksel karşılaştırmayı](https://ati-ozgur.github.io/article-template/tr/genetic-algorithm/sections/experimental-results.html#sec-statistical-comparison) planlayın.
+
+### Hafta 11
+
+- **Projeniz:** deneyleri çalıştırın ve sorularınızı proje toplantısına getirin.
+
+### Hafta 12
+
+- **Örnekler:** [N vezir](examples/12_constraints/ex12_1_n_queens.md) ve [algılayıcı yerleştirme](examples/12_constraints/ex12_4_sensor_coverage.md).
+- **Projeniz:** [deney sonuçlarını](https://ati-ozgur.github.io/article-template/tr/genetic-algorithm/sections/experimental-results.html), [tartışmayı](https://ati-ozgur.github.io/article-template/tr/genetic-algorithm/sections/discussion.html) ve [sonuç bölümünü](https://ati-ozgur.github.io/article-template/tr/genetic-algorithm/sections/conclusion.html) yazın.
+  Sonra [metindeki sayıları verilerinizle karşılaştırın](https://github.com/ati-ozgur/article-template/blob/main/article/README.md#checking-numbers-against-the-data).
+
+### Hafta 13
+
+- **Örnekler:** [sekiz vezir](examples/13_permutations/ex13_2_eight_queens.md), [gezgin satıcı problemi](examples/13_permutations/ex13_3_tsp.md), [araç rotalama](examples/13_permutations/ex13_10_cvrp_hybrid_selection.md) ve [çelik örnekleri](examples/steel/ex_tsp_09_steel_slabs.md).
+- **Projeniz:** [özeti](https://ati-ozgur.github.io/article-template/tr/genetic-algorithm/index.html) yazın ve kısa bir sunum yapın.
+  Dergiye gönderecekseniz [ön yazıyı](https://github.com/ati-ozgur/article-template/blob/main/submissions/cover-letter.md) da yazın.
+- **Öğretmeninize gösterin:** son [yapay zeka bildirimi](https://github.com/ati-ozgur/article-template/blob/main/article/sections/_back-matter.qmd).
+
+### Ödev
+
 Fonksiyon en iyileme: [küre fonksiyonundan](examples/11_functions/ex11_1_sphere.md) [Schaffer F6 fonksiyonuna](examples/11_functions/ex11_5_schaffer.md).
 
 ## Kaynakça
