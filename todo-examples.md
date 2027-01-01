@@ -109,8 +109,8 @@ Every lesson asks the same question: what does one gene mean?
 
 | Lesson | Genome | Problem | One gene means | Replaces |
 |---|---|---|---|---|
-| 1 | Binary string | The thief in the shop (3.15a) | take this item or not | `ex_old_g1dbinstr` |
-| 2 | Integer list | Text matching | one letter | nothing, `ex04_2_text_matching` moves here |
+| 1 | Binary string | The thief in the shop (3.15a, done) | take this item or not | `ex_old_g1dbinstr` |
+| 2 | Integer list | Text matching (done, `ex04_2_text_matching`): a gene as a number or as a symbol | one letter | nothing |
 | 3 | Real list | The lowest point of a simple 2D function, drawn as a landscape | one coordinate | `ex_old_realgauss` |
 | 4 | Permutation | TSP with about 10 cities | the next city to visit | nothing, new |
 | 5 | 2D binary grid | Evolve a small picture, e.g. a smiley | one pixel, black or white | `ex_old_g2dbinstr` |

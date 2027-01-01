@@ -25,6 +25,24 @@ Then nearly all bags of the first population score 0, and selection cannot tell 
 The GA finds the best bag in 25, 27, 10 and 3 of 30 runs for 20, 10, 5 and 2 kg.
 Chapter 12 shows better ways to treat a bag that is too heavy.
 
+**4.2, exercises 1 and 2: the score and the mutation must fit.**
+Average of 5 runs, which stop after 1,000 generations:
+
+| Score | Mutation | Solved | Wrong letters at the end |
+|---|---|---|---|
+| distance (number) | small step (number) | 5 of 5, after 382 generations | 0 |
+| distance (number) | random letter (symbol) | 0 of 5 | 21 |
+| right or wrong (symbol) | small step (number) | 0 of 5 | 22 |
+| right or wrong (symbol) | random letter (symbol) | 5 of 5, after 824 generations | 0 |
+
+With the distance, a letter that is nearly right needs a small step, and a random letter is nearly always worse.
+With right or wrong, a small step from a wrong letter usually gives another wrong letter with the same score, so the GA does not see the way.
+The first pair is faster because the distance also says how wrong a letter is.
+
+**4.2, exercise 3: number or symbol?**
+A temperature and the number of trucks are numbers: 21 is close to 22, so small steps make sense.
+A colour, a nurse and a city are symbols: nurse 3 is not "nearly" nurse 4, so use a random new value.
+
 Filename: `examples/pyevolve_ex04_solutions.py`
 
 ```python

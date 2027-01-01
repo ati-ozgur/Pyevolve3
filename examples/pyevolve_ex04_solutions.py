@@ -19,11 +19,32 @@ With 20 kg, 7% of all bags fit; with 2 kg, only 0.03%.
 Then nearly all bags of the first population score 0, and selection cannot tell a bag that is a little too heavy from one that is much too heavy.
 The GA finds the best bag in 25, 27, 10 and 3 of 30 runs for 20, 10, 5 and 2 kg.
 Chapter 12 shows better ways to treat a bag that is too heavy.
+
+**4.2, exercises 1 and 2: the score and the mutation must fit.**
+Average of 5 runs, which stop after 1,000 generations:
+
+| Score | Mutation | Solved | Wrong letters at the end |
+|---|---|---|---|
+| distance (number) | small step (number) | 5 of 5, after 382 generations | 0 |
+| distance (number) | random letter (symbol) | 0 of 5 | 21 |
+| right or wrong (symbol) | small step (number) | 0 of 5 | 22 |
+| right or wrong (symbol) | random letter (symbol) | 5 of 5, after 824 generations | 0 |
+
+With the distance, a letter that is nearly right needs a small step, and a random letter is nearly always worse.
+With right or wrong, a small step from a wrong letter usually gives another wrong letter with the same score, so the GA does not see the way.
+The first pair is faster because the distance also says how wrong a letter is.
+
+**4.2, exercise 3: number or symbol?**
+A temperature and the number of trucks are numbers: 21 is close to 22, so small steps make sense.
+A colour, a nurse and a city are symbols: nurse 3 is not "nearly" nurse 4, so use a random new value.
 """  # noqa: E501
 from statistics import mean
 from unittest.mock import patch
 
 import pyevolve_ex04_1_thief_in_the_shop as thief
+import pyevolve_ex04_2_text_matching as matching
+
+from pyevolve.perturbations.MutatorG1DList import G1DListMutatorIntegerGaussian, G1DListMutatorIntegerRange
 
 SEEDS = range(1, 31)
 
@@ -56,6 +77,28 @@ def try_limit(limit):
     return fitting, best, found
 
 
+def wrong_letters(genome):
+    """Every letter is right or wrong, and no wrong letter is better than another"""
+    return sum(1 for gene, target in zip(genome, matching.TARGET) if gene != target)
+
+
+def try_matching(evaluator, mutator, seeds):
+    """Returns the average generations, the number of solved runs and the average number of wrong letters"""
+    results = [matching.run(seed, evaluator, mutator) for seed in seeds]
+    wrong = [wrong_letters(best) for _, best in results]
+    return mean(generations for generations, _ in results), wrong.count(0), mean(wrong)
+
+
+def text_matching(seeds=range(1, 6)):
+    scores = (("distance", matching.distance), ("right or wrong", wrong_letters))
+    mutators = (("small step", G1DListMutatorIntegerGaussian), ("random letter", G1DListMutatorIntegerRange))
+    for score_name, evaluator in scores:
+        for mutator_name, mutator in mutators:
+            generations, solved, wrong = try_matching(evaluator, mutator, seeds)
+            print("4.2    %-14s + %-13s: %4.0f generations, solved in %d of %d runs, %4.1f wrong letters" % (
+                score_name, mutator_name, generations, solved, len(seeds), wrong))
+
+
 def run_main():
     print("4.1, 1 most valuable first:       %s" % thief.describe(most_valuable_first()))
     print("4.1, 1 most value per kilo first: %s" % thief.describe(most_value_per_kilo_first()))
@@ -66,6 +109,7 @@ def run_main():
         fitting, best, found = try_limit(limit)
         print("4.1, 4 limit %2d kg: %.2f%% of the bags fit, best value %d, found in %d of %d runs" % (
             limit, 100 * fitting, best, found, len(SEEDS)))
+    text_matching()
 
 
 if __name__ == "__main__":

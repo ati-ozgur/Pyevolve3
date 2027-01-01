@@ -26,6 +26,7 @@ What's new on the release 0.10:
 
 > `pyevolve_ex03_1_onemax_by_hand.py` is a whole GA in plain Python for the OneMax problem, and `pyevolve_ex03_2_onemax_pyevolve.py` is the same GA with Pyevolve: both need about 28 generations.
 > `pyevolve_ex04_1_thief_in_the_shop.py` starts chapter 4 with the knapsack problem on a binary string, small enough to check the answer by trying all bags.
+> `pyevolve_ex04_2_text_matching.py` now shows that the score and the mutation must treat a gene in the same way, as a number or as a symbol.
 > The old first example is now `pyevolve_ex_old_simple.py`, because it is nearly the same problem.
 > The lessons of chapter 3 now explain the idea and have exercises, with the solutions in `pyevolve_ex03_solutions.py`.
 
