@@ -91,6 +91,8 @@ What's new on the release 0.10:
 > `pyevolve_ex09_1_initial_population.py` is now a lesson: a random start, one greedy tour, 52 greedy tours and 100 copies on berlin52 (before, it only showed the calls).
 > `pyevolve_ex09_2_elitism.py` shows the best score of every generation with 0, 1, 5, 25 and 45 elites.
 > `pyevolve_ex09_3_population_size.py` spends 6,000 evaluations on small and large populations: an easy problem needs few individuals, and a hard one the middle.
+> `pyevolve_ex09_4_early_convergence.py` shows a GA that converges too early, with the diversity of its population and four cures.
+> `pyevolve_ex09_6_why_a_ga_works.py` counts three schemata in a GA, compares them with the schema theorem, and shows "no free lunch" on 1024 small landscapes.
 > The old first example is now `pyevolve_ex_old_simple.py`, because it is nearly the same problem.
 > The lessons of chapter 3 now explain the idea and have exercises, with the solutions in `pyevolve_ex03_solutions.py`.
 

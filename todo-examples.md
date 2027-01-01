@@ -171,7 +171,7 @@ Decided: three lessons for each chapter.
 - [x] **3.10 What each operator does** (`ex08_3_what_each_operator_does`): a GA without crossover, a GA without mutation, and both together.
 - [x] **3.11 Elitism on and off** (`ex09_2_elitism`): the best score of every generation with and without elitism.
 - [x] **3.12 Population size against generations** (`ex09_3_population_size`) with the same number of evaluations.
-- [ ] **3.13 Premature convergence**: the diversity of the population over time, and what helps.
+- [x] **3.13 Premature convergence** (`ex09_4_early_convergence`): the diversity of the population over time, and what helps.
 - [ ] **3.14 Random search, hill climbing and restarts**, decided: with the same number of evaluations on the four landscapes of Luke's Figure 6 (unimodal, noisy, needle in a haystack, deceptive).
       No method wins on all of them; chapter 3 then adds the GA to the same comparison.
 - [ ] **3.15 Knapsack**, decided: two lessons with the story of the thief who can carry only so much.
@@ -342,7 +342,7 @@ Decided, compared with the usual topics of an introduction (Luke; Eiben and Smit
 - [ ] **10.3 Choosing parameters**: tuning before the run and control during the run, week 10.
 - [ ] **10.4 Simulated annealing** as an alternative to a GA, week 2.
 - [ ] **10.5 Baselines**: greedy and exact solutions to compare the GA with, e.g. dynamic programming for the knapsack, weeks 10 and 12.
-- [ ] **10.6 Theory**, a short lesson without proofs: building blocks, the schema theorem with its criticism, "no free lunch".
+- [x] **10.6 Theory** (`ex09_6_why_a_ga_works`), a short lesson without proofs: building blocks, the schema theorem with its criticism, "no free lunch".
 - [ ] **10.7 The relatives**, a short lesson: evolution strategies, differential evolution, particle swarm and ant colony.
 
 Not chosen for now: lessons on niching, crowding and islands, and on generational against steady-state GA.

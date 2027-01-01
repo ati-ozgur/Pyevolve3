@@ -134,7 +134,12 @@ Makaleler, GA ve benzeri yöntemlerin gerçek problemleri çözdüğünü göste
 
 ### Hafta 9
 
-- **Örnekler:** [başlangıç popülasyonu](examples/09_population/ex09_1_initial_population.md) ve [iyileşme olmayınca durdurma](examples/09_population/ex09_5_no_improvement.md).
+- **Örnekler:** [başlangıç popülasyonu](examples/09_population/ex09_1_initial_population.md), rastgele bir başlangıcı iyi bir başlangıçla karşılaştırır.
+  [Seçkincilik](examples/09_population/ex09_2_elitism.md) en iyi bireyleri korur, [popülasyon büyüklüğü mü, nesil sayısı mı?](examples/09_population/ex09_3_population_size.md) ise aynı sayıda değerlendirmeyi yedi farklı biçimde harcar.
+  [Erken yakınsama](examples/09_population/ex09_4_early_convergence.md), takılıp kalan bir genetik algoritmayı ve dört çareyi gösterir.
+  [İyileşme olmayınca durdurma](examples/09_population/ex09_5_no_improvement.md) zaman kazandırır ama sabır ister.
+  [Genetik algoritma neden çalışır?](examples/09_population/ex09_6_why_a_ga_works.md) örneği, bit kalıplarını sayar ve şema teoremiyle karşılaştırır.
+  [Alıştırmaların çözümleri](examples/09_population/ex09_solutions.md) de orada.
 - **Projeniz:** [genetik operatörlerinizle](https://ati-ozgur.github.io/article-template/tr/genetic-algorithm/sections/methods.html#sec-operators) birlikte [yöntem bölümünü](https://ati-ozgur.github.io/article-template/tr/genetic-algorithm/sections/methods.html) yazın.
 
 ### Hafta 10

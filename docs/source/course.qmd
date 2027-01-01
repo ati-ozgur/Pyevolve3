@@ -133,7 +133,12 @@ The articles show that GAs and their relatives solve real problems.
 
 ### Week 9
 
-- **Examples:** [initial population](examples/09_population/ex09_1_initial_population.md) and [stopping without improvement](examples/09_population/ex09_5_no_improvement.md).
+- **Examples:** [the initial population](examples/09_population/ex09_1_initial_population.md) compares a random start with a good one.
+  [Elitism](examples/09_population/ex09_2_elitism.md) keeps the best individuals, and [population size or generations?](examples/09_population/ex09_3_population_size.md) spends the same number of evaluations in seven ways.
+  [Early convergence](examples/09_population/ex09_4_early_convergence.md) shows a GA that gets stuck, and four cures.
+  [Stopping without improvement](examples/09_population/ex09_5_no_improvement.md) saves time, but it needs patience.
+  [Why does a GA work?](examples/09_population/ex09_6_why_a_ga_works.md) counts patterns of bits and compares them with the schema theorem.
+  The [solutions of the exercises](examples/09_population/ex09_solutions.md) are there too.
 - **Your project:** write the [Methods](https://ati-ozgur.github.io/article-template/en/genetic-algorithm/sections/methods.html), with your [genetic operators](https://ati-ozgur.github.io/article-template/en/genetic-algorithm/sections/methods.html#sec-operators).
 
 ### Week 10

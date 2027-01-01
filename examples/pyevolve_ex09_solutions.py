@@ -40,13 +40,34 @@ For the traps this is even better than with mutation (92.5%), because mutation b
 **9.3, exercise 3: your own project.**
 If one evaluation takes 1 second, 6,000 evaluations take 100 minutes, and 30 runs take 50 hours.
 Measure this first, and plan your experiments with the result.
+
+**9.4, exercise 1: two cures together.**
+A little: the larger population with weaker selection reaches 58.1, and with more mutation 57.8 (alone 57.4).
+An even larger population with 1,000 individuals reaches 57.1, because it has too few generations: its diversity is still 29.0% at the end.
+
+**9.4, exercise 2: random immigrants.**
+Hardly: 6 immigrants give 52.6 and 20 give 53.0, and the GA without them 52.2.
+Random individuals are much worse than the others, so selection removes them before crossover can use their genes.
+New genes are not enough, they also need time to prove themselves.
+
+**9.6, exercise 1: without crossover.**
+No: now both grow equally fast, to 37.9% and 37.8% after one generation.
+Only crossover sees the length of a schema.
+
+**9.6, exercise 2: no free lunch.**
+Over all 1024 landscapes, both searches find the height 2.4375 on average, exactly the same.
+On the 248 smooth ones, where all the steps together are at most 3 high, the climbing search is better (2.081 and 2.044).
+A clever search is only better if the problem has the structure that it expects.
 """  # noqa: E501
+from itertools import product
 from statistics import mean
 from unittest.mock import patch
 
 import pyevolve_ex09_1_initial_population as start
 import pyevolve_ex09_2_elitism as elitism
 import pyevolve_ex09_3_population_size as sizes
+import pyevolve_ex09_4_early_convergence as early
+import pyevolve_ex09_6_why_a_ga_works as theory
 
 from pyevolve import Consts, GSimpleGA
 from pyevolve.perturbations.CrossoverBinary import G1DBinaryStringXSinglePoint
@@ -123,7 +144,66 @@ def solve_population_size():
     sizes.report(sizes.compare(rate=0))
 
 
+def immigrants(number):
+    """A step callback that replaces the worst individuals by random ones"""
+    def replace_worst(engine):
+        population = engine.getPopulation()
+        for place in range(number):
+            individual = population[len(population) - 1 - place]
+            individual.initialize(ga_engine=engine)
+            individual.evaluate()
+        population.sort()
+    return replace_worst
+
+
+def solve_early_convergence():
+    for name, settings in (("weaker selection", {"size": 300, "tournament": 2}),
+                           ("more mutation", {"size": 300, "rate": 1 / early.BITS}),
+                           ("1,000 individuals", {"size": 1000})):
+        _, best, different = early.average_run(**settings)
+        print("9.4, 1 larger population, %-17s score %.1f, diversity at the end %.1f%%" % (
+            name, best[-1], different[-1]))
+    for number in (0, 6, 20):
+        # the immigrants are evaluated too, so there are fewer generations
+        share = early.EVALUATIONS * early.USUAL["size"] // (early.USUAL["size"] + number)
+        scores = [early.run_once(seed, evaluations=share, callback=immigrants(number), **early.USUAL)[-1][1]
+                  for seed in early.SEEDS]
+        print("9.4, 2 %2d immigrants: score %.1f" % (number, mean(scores)))
+
+
+def left_to_right(seen):
+    return len(seen)
+
+
+def climb(seen):
+    """The free place that is nearest to the best place so far"""
+    best = max(seen, key=seen.get) if seen else 2
+    return min((place for place in range(5) if place not in seen), key=lambda place: abs(place - best))
+
+
+def search(choose, landscape, evaluations=3):
+    """Returns the best height that the search finds"""
+    seen = {}
+    for _ in range(evaluations):
+        place = choose(seen)
+        seen[place] = landscape[place]
+    return max(seen.values())
+
+
+def solve_why_a_ga_works():
+    for name, (shares, _) in theory.average_run(crossover=False).items():
+        print("9.6, 1 without crossover, %-5s %.1f%%, then %.1f%%" % (name, shares[0], shares[1]))
+    landscapes = list(product(range(4), repeat=5))
+    smooth = [heights for heights in landscapes if sum(abs(a - b) for a, b in zip(heights, heights[1:])) <= 3]
+    for choose in (left_to_right, climb):
+        print("9.6, 2 %-13s all %d landscapes %.4f, %d smooth ones %.3f" % (
+            choose.__name__, len(landscapes), mean(search(choose, heights) for heights in landscapes),
+            len(smooth), mean(search(choose, heights) for heights in smooth)))
+
+
 if __name__ == "__main__":
     solve_initial_population()
     solve_elitism()
     solve_population_size()
+    solve_early_convergence()
+    solve_why_a_ga_works()

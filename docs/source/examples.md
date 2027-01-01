@@ -53,7 +53,9 @@ All the examples can be downloaded from the [download sec](intro.md#download_sec
 - [9.1: Initial population](examples/09_population/ex09_1_initial_population.md)
 - [9.2: Elitism](examples/09_population/ex09_2_elitism.md)
 - [9.3: Population size or generations?](examples/09_population/ex09_3_population_size.md)
+- [9.4: Early convergence](examples/09_population/ex09_4_early_convergence.md)
 - [9.5: Stop without improvement](examples/09_population/ex09_5_no_improvement.md)
+- [9.6: Why does a GA work?](examples/09_population/ex09_6_why_a_ga_works.md)
 - [Solutions of chapter 9](examples/09_population/ex09_solutions.md)
 
 ## 10. Fair experiments

@@ -1,6 +1,6 @@
 ---
 title: "Solutions of chapter 9"
-order: 5
+order: 7
 ---
 
 Solutions of the exercises of chapter 9, population and stopping.
@@ -45,6 +45,24 @@ For the traps this is even better than with mutation (92.5%), because mutation b
 **9.3, exercise 3: your own project.**
 If one evaluation takes 1 second, 6,000 evaluations take 100 minutes, and 30 runs take 50 hours.
 Measure this first, and plan your experiments with the result.
+
+**9.4, exercise 1: two cures together.**
+A little: the larger population with weaker selection reaches 58.1, and with more mutation 57.8 (alone 57.4).
+An even larger population with 1,000 individuals reaches 57.1, because it has too few generations: its diversity is still 29.0% at the end.
+
+**9.4, exercise 2: random immigrants.**
+Hardly: 6 immigrants give 52.6 and 20 give 53.0, and the GA without them 52.2.
+Random individuals are much worse than the others, so selection removes them before crossover can use their genes.
+New genes are not enough, they also need time to prove themselves.
+
+**9.6, exercise 1: without crossover.**
+No: now both grow equally fast, to 37.9% and 37.8% after one generation.
+Only crossover sees the length of a schema.
+
+**9.6, exercise 2: no free lunch.**
+Over all 1024 landscapes, both searches find the height 2.4375 on average, exactly the same.
+On the 248 smooth ones, where all the steps together are at most 3 high, the climbing search is better (2.081 and 2.044).
+A clever search is only better if the problem has the structure that it expects.
 
 Filename: `examples/pyevolve_ex09_solutions.py`
 

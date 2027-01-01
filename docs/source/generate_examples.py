@@ -61,7 +61,9 @@ GROUPS = {
         "ex09_1_initial_population": "9.1: Initial population",
         "ex09_2_elitism": "9.2: Elitism",
         "ex09_3_population_size": "9.3: Population size or generations?",
+        "ex09_4_early_convergence": "9.4: Early convergence",
         "ex09_5_no_improvement": "9.5: Stop without improvement",
+        "ex09_6_why_a_ga_works": "9.6: Why does a GA work?",
         "ex09_solutions": "Solutions of chapter 9",
     }),
     "10_experiments": ("10. Fair experiments", {

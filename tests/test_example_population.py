@@ -2,6 +2,7 @@
 import importlib
 import sys
 import unittest
+from itertools import product
 from pathlib import Path
 from statistics import mean
 from unittest.mock import patch
@@ -11,6 +12,8 @@ with patch.object(sys, "path", [EXAMPLES] + sys.path):
     start = importlib.import_module("pyevolve_ex09_1_initial_population")
     elitism = importlib.import_module("pyevolve_ex09_2_elitism")
     sizes = importlib.import_module("pyevolve_ex09_3_population_size")
+    early = importlib.import_module("pyevolve_ex09_4_early_convergence")
+    theory = importlib.import_module("pyevolve_ex09_6_why_a_ga_works")
     solutions = importlib.import_module("pyevolve_ex09_solutions")
 
 
@@ -56,3 +59,39 @@ class PopulationSizeTestCase(unittest.TestCase):
 
     def test_small_populations_need_mutation(self):
         self.assertLess(self.average(sizes.one_max, 10, rate=0), 85)
+
+
+class EarlyConvergenceTestCase(unittest.TestCase):
+    def test_diversity(self):
+        self.assertEqual(early.diversity([[0] * 60] * 4), 0)
+        self.assertEqual(early.diversity([[0] * 60, [1] * 60]), 100)
+
+    def test_a_larger_population_stays_different_and_finds_more(self):
+        with patch.object(early, "SEEDS", (1, 2, 3, 4)):
+            stuck, large = early.average_run(), early.average_run(size=300)
+        self.assertGreater(large[1][-1], stuck[1][-1] + 2)
+        self.assertLess(stuck[2][20], 5)  # after 1,260 evaluations
+        self.assertGreater(large[2][3], 40)  # after 1,200 evaluations
+
+    def test_restarts_share_the_evaluations(self):
+        history = early.run(1, runs=5)
+        # the callback sees every generation but the last one
+        self.assertEqual(history[-1][0], early.EVALUATIONS - early.USUAL["size"])
+        self.assertEqual([step[1] for step in history], sorted(step[1] for step in history))
+
+
+class WhyAGAWorksTestCase(unittest.TestCase):
+    def test_the_theorem_is_a_lower_limit(self):
+        with patch.object(theory, "SEEDS", range(1, 31)):
+            results = theory.average_run(generations=4)
+        for shares, predicted in results.values():
+            self.assertGreater(shares[1], predicted[0])
+        self.assertGreater(results["short"][0][-1], results["long"][0][-1])
+        self.assertLess(results["bad"][0][-1], results["bad"][0][0])
+
+    def test_no_free_lunch(self):
+        landscapes = list(product(range(4), repeat=5))
+        for evaluations in (1, 2, 3, 4):
+            in_order, climbing = (sum(solutions.search(choose, heights, evaluations) for heights in landscapes)
+                                  for choose in (solutions.left_to_right, solutions.climb))
+            self.assertEqual(in_order, climbing)
