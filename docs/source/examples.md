@@ -34,6 +34,11 @@ All the examples can be downloaded from the [download sec](intro.md#download_sec
 - [6.3: Selectors compared](examples/06_selection/ex06_3_selectors_compared.md)
 - [Solutions of chapter 6](examples/06_selection/ex06_solutions.md)
 
+## 7. Crossover
+
+- [7.1: Cut and mix](examples/07_crossover/ex07_1_cut_and_mix.md)
+- [Solutions of chapter 7](examples/07_crossover/ex07_solutions.md)
+
 ## 9. Population and stopping
 
 - [9.1: Initial population](examples/09_population/ex09_1_initial_population.md)

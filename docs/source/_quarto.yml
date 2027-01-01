@@ -85,6 +85,8 @@ website:
             contents: "examples/05_fitness/*.md"
           - section: "6. Selection"
             contents: "examples/06_selection/*.md"
+          - section: "7. Crossover"
+            contents: "examples/07_crossover/*.md"
           - section: "9. Population and stopping"
             contents: "examples/09_population/*.md"
           - section: "10. Fair experiments"

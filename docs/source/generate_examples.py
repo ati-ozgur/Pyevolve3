@@ -45,6 +45,10 @@ GROUPS = {
         "ex06_3_selectors_compared": "6.3: Selectors compared",
         "ex06_solutions": "Solutions of chapter 6",
     }),
+    "07_crossover": ("7. Crossover", {
+        "ex07_1_cut_and_mix": "7.1: Cut and mix",
+        "ex07_solutions": "Solutions of chapter 7",
+    }),
     "09_population": ("9. Population and stopping", {
         "ex09_1_initial_population": "9.1: Initial population",
         "ex09_5_no_improvement": "9.5: Stop without improvement",
