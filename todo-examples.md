@@ -64,14 +64,14 @@ Chapter 1, "What can a GA solve?" (decision 1.10), is one docs page with the pro
 | Sensor placement | `ex12_4_sensor_coverage` |
 | Text matching | `ex04_2_text_matching` |
 | Staff rostering | to be added, 3.19 |
-| Knapsack (binary genes) | to be added, 3.15 |
+| Knapsack (binary genes) | `ex04_1_thief_in_the_shop`; 3.15b to be added |
 
 | Chapter | Existing examples | New lessons |
 |---|---|---|
 | 1. What can a GA solve? | links to all problems above | the articles (section 9) |
 | 2. Random search and hill climbing | none | 3.14, 3.23 |
 | 3. First GA | `ex03_1_onemax_by_hand`, `ex03_2_onemax_pyevolve`, `ex03_3_minimize`, `ex03_4_step_callback` | 3.1, 3.2 |
-| 4. Representation | `ex_old_g1dbinstr`, `ex_old_realgauss`, `ex_old_g2dbinstr`, `ex_old_allele` (all replaced), `ex04_2_text_matching` | section 2.1 |
+| 4. Representation | `ex_old_g1dbinstr`, `ex_old_realgauss`, `ex_old_g2dbinstr`, `ex_old_allele` (all replaced), `ex04_1_thief_in_the_shop`, `ex04_2_text_matching` | section 2.1 |
 | 5. Fitness and scaling | `ex_old_sigmatrunc` | section 2.2 |
 | 6. Selection | none | section 2.3 |
 | 7. Crossover | none | section 2.4 |
@@ -175,7 +175,7 @@ Decided: three lessons for each chapter.
       No method wins on all of them; chapter 3 then adds the GA to the same comparison.
 - [ ] **3.15 Knapsack**, decided: two lessons with the story of the thief who can carry only so much.
       One gene per item, 1 = take it and 0 = leave it (`G1DBinaryString`).
-  - [ ] **3.15a The thief in the shop** (chapter Representation): about 15 named items with a weight and a value, e.g. laptop, painting, gold ring, television.
+  - [x] **3.15a The thief in the shop** (`ex04_1_thief_in_the_shop`, chapter Representation): about 15 named items with a weight and a value, e.g. laptop, painting, gold ring, television.
         Overweight loot scores 0, and the answer is checked by trying all combinations.
   - [ ] **3.15b The thief in the warehouse** (chapter Constraints): about 100 generated items with a tight limit and values close to the weights, which is harder for the greedy choice.
         It compares four ways to treat overweight loot: score 0, a penalty per kilo too much, a repair (remove the items with the worst value per kilo) and a decoder (skip an item that does not fit).

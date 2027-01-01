@@ -85,7 +85,8 @@ Makaleler, GA ve benzeri yöntemlerin gerçek problemleri çözdüğünü göste
 
 ### Hafta 4
 
-- **Örnek:** [metin eşleştirme](examples/04_representation/ex04_2_text_matching.md); bir gen bir harftir.
+- **Örnekler:** [dükkândaki hırsız](examples/04_representation/ex04_1_thief_in_the_shop.md); bir gen "bu eşyayı al" demektir, ve [metin eşleştirme](examples/04_representation/ex04_2_text_matching.md); bir gen bir harftir.
+  [Alıştırmaların çözümleri](examples/04_representation/ex04_solutions.md) de orada.
 - **Makale:** Saldırı tespiti için GA ile özellik seçimi [@Oezguer2018Feature].
 - **Projeniz:** [problem tanımının](https://ati-ozgur.github.io/article-template/tr/genetic-algorithm/sections/problem-definition.html) ilk parçaları, yani sözcüklerle problem, küçük bir örnek ve gösterim (notasyon).
   Sonra [genomunuzu](https://ati-ozgur.github.io/article-template/tr/genetic-algorithm/sections/methods.html#sec-genome) tanımlayın.

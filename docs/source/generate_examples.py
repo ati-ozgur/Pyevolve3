@@ -25,7 +25,9 @@ GROUPS = {
         "ex03_solutions": "Solutions of chapter 3",
     }),
     "04_representation": ("4. Representation", {
+        "ex04_1_thief_in_the_shop": "4.1: The thief in the shop",
         "ex04_2_text_matching": "4.2: Text matching",
+        "ex04_solutions": "Solutions of chapter 4",
     }),
     "09_population": ("9. Population and stopping", {
         "ex09_1_initial_population": "9.1: Initial population",

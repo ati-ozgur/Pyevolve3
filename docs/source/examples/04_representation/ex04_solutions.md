@@ -1,0 +1,32 @@
+---
+title: "Solutions of chapter 4"
+order: 3
+---
+
+Solutions of the exercises of chapter 4, representation.
+
+**4.1, exercise 1: two simple rules.**
+Most valuable first gives 3450 euros: the heavy carpet takes more than half of the bag.
+Most value per kilo first gives 4600 euros, but it leaves 3.5 kg empty.
+The best bag has 5050 euros: it leaves the telephone and takes the vase, and is then exactly full.
+The second rule is quick and quite good, so a GA should always be compared with such a rule.
+
+**4.1, exercise 2: without the limit.**
+The thief takes everything, 74.5 kg.
+The GA does exactly what the score says, not what you meant, so look at the solutions and not only at the scores.
+
+**4.1, exercise 3: more items.**
+Every new item doubles the number of bags.
+15 items take 0.03 seconds, 30 items 18 minutes, and 50 items about 36 years.
+
+**4.1, exercise 4: a smaller bag.**
+With 20 kg, 7% of all bags fit; with 2 kg, only 0.03%.
+Then nearly all bags of the first population score 0, and selection cannot tell a bag that is a little too heavy from one that is much too heavy.
+The GA finds the best bag in 25, 27, 10 and 3 of 30 runs for 20, 10, 5 and 2 kg.
+Chapter 12 shows better ways to treat a bag that is too heavy.
+
+Filename: `examples/pyevolve_ex04_solutions.py`
+
+```python
+{{< include ../../../../examples/pyevolve_ex04_solutions.py >}}
+```
