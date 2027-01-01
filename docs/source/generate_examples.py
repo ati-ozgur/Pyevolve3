@@ -70,6 +70,7 @@ GROUPS = {
         "ex10_1_fair_comparison": "10.1: A fair comparison",
         "ex10_2_db_adapters": "10.2: Store statistics with DB adapters",
         "ex10_3_crossover_benchmark": "10.3: Crossover benchmark",
+        "ex10_4_choosing_parameters": "10.4: Choosing parameters",
         "ex10_solutions": "Solutions of chapter 10",
     }),
     "11_functions": ("11. Function optimization", {

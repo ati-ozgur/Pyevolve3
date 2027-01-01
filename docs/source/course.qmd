@@ -145,6 +145,7 @@ The articles show that GAs and their relatives solve real problems.
 
 - **Examples:** [a fair comparison](examples/10_experiments/ex10_1_fair_comparison.md) uses many runs, baselines, box plots and a statistical test.
   [Storing statistics](examples/10_experiments/ex10_2_db_adapters.md) keeps the results, and the [crossover benchmark](examples/10_experiments/ex10_3_crossover_benchmark.md) compares many methods on many problems.
+  [Choosing parameters](examples/10_experiments/ex10_4_choosing_parameters.md) tunes a GA before the run, and controls it during the run.
   The [solutions of the exercises](examples/10_experiments/ex10_solutions.md) are there too.
 - **Articles:** @Merten2024Comparative compare two GAs, and @Dalkilic2026Parameter control the parameters of a GA while it runs.
 - **Your project:** plan the [experimental setup](https://ati-ozgur.github.io/article-template/en/genetic-algorithm/sections/experimental-results.html#sec-experimental-setup) and the [statistical comparison](https://ati-ozgur.github.io/article-template/en/genetic-algorithm/sections/experimental-results.html#sec-statistical-comparison) before you run anything.

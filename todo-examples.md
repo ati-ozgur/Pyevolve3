@@ -77,7 +77,7 @@ Chapter 1, "What can a GA solve?" (decision 1.10), is one docs page with the pro
 | 7. Crossover | `ex07_1_cut_and_mix`, `ex07_2_does_the_cut_matter`, `ex07_3_real_crossover` | none, the chapter is finished (section 2.4) |
 | 8. Mutation | `ex08_1_step_size`, `ex08_2_mutation_rate`, `ex08_3_what_each_operator_does`, `ex_old_gauss_int` | the chapter is finished (section 2.4); delete `ex_old_gauss_int`, which 8.1 replaces |
 | 9. Population and stopping | `ex09_1_initial_population` to `ex09_6_why_a_ga_works` | none, the chapter is finished |
-| 10. Fair experiments | `ex10_2_db_adapters`, `ex10_3_crossover_benchmark` | 3.17 |
+| 10. Fair experiments | `ex10_1_fair_comparison` to `ex10_4_choosing_parameters` | none, the chapter is finished |
 | 11. Function optimization | `ex11_1_sphere`, `ex11_2_rosenbrock`, `ex11_3_rastrigin`, `ex11_4_ackley`, `ex11_5_schaffer`, `ex11_6_putnam_b1` | none |
 | 12. Constraints | `ex12_1_n_queens`, `ex12_4_sensor_coverage` | 3.15b, 3.19 |
 | 13. Permutations and TSP | `ex13_2_eight_queens`, `ex13_3_tsp` to `ex13_9_tsp_hybrid_selection`, `ex13_10_cvrp_hybrid_selection` | 3.16 |
@@ -339,7 +339,7 @@ Decided, compared with the usual topics of an introduction (Luke; Eiben and Smit
 - [ ] **10.1 Several objectives** as a weighted sum, week 12.
       Multi-objective optimization (Pareto front, NSGA-II) is only mentioned, not covered.
 - [ ] **10.2 Hybrid GA**: a GA with local search (memetic algorithm), e.g. 2-opt on a TSP, week 13.
-- [ ] **10.3 Choosing parameters**: tuning before the run and control during the run, week 10.
+- [x] **10.3 Choosing parameters** (`ex10_4_choosing_parameters`): tuning before the run and control during the run, week 10.
 - [ ] **10.4 Simulated annealing** as an alternative to a GA, week 2.
 - [ ] **10.5 Baselines**: greedy and exact solutions to compare the GA with, e.g. dynamic programming for the knapsack, weeks 10 and 12.
 - [x] **10.6 Theory** (`ex09_6_why_a_ga_works`), a short lesson without proofs: building blocks, the schema theorem with its criticism, "no free lunch".

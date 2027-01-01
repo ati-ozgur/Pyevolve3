@@ -1,5 +1,13 @@
 """TSP crossover benchmark with a fixed protocol, for results that can go into a paper.
 
+**The idea.**
+Lesson 10.1 compares methods on one problem, but a method that is best there can be bad on the next one.
+So this program runs every method on many problems, and gives it a rank on each: 1 for the best, 2 for the second one, and so on.
+The *Friedman test* asks if the average ranks differ by more than luck, and the *critical difference diagram* shows which methods do.
+Methods that are connected by a bar are not significantly different.
+One problem counts once, no matter how many runs it has: 10 problems with 10 seeds are not 100 problems.
+
+**The protocol.**
 Every crossover runs on every instance with every seed under one GA budget; the tour lengths are TSPLIB lengths, so the gaps compare with the published optima.
 The default protocol: all 31 permutation crossovers of the package (the 11 ``run_tsp`` ones plus CX1, CutCrossfill, OX6, HX, SRX, PropMC, TPX, CSOX, CSRX, ICX, CX2, UPMX, PPX, UPPX, PBX, DPX, GSX, UHX, EAX and GPX2) on ten TSPLIB instances of 26-105 cities, seeds 1-10, 1000 generations of 100 tours, with tournament selection and swap mutation (3100 runs, about 5 CPU-hours: roughly 40-45 minutes on 8 cores).
 

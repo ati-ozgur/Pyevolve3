@@ -1,6 +1,6 @@
 ---
 title: "Solutions of chapter 10"
-order: 4
+order: 5
 ---
 
 Solutions of the exercises of chapter 10, fair experiments.
@@ -31,6 +31,21 @@ Fix the number of runs first.
 
 **10.1, exercise 4: your own plan.**
 A good plan names everything before the first run, and it also says what result would show that your idea does *not* work.
+
+**10.4, exercise 1: tuning with one seed.**
+On average, the tuning promises 1.79, and with new seeds the chosen settings give 2.81.
+With seed 6 it promises even 0.32.
+The more settings you try and the fewer seeds you use, the more the winner is only the luckiest one.
+
+**10.4, exercise 2: tuning on another problem.**
+On the bowl, the best pair is 10 individuals and the step size 1, with the score 0.0008.
+On the valleys, the same pair gives 105.9, because steps of this size do not reach the next valley.
+The pair from the valleys is good enough on both (0.0026 on the bowl).
+So tune on problems that are like the ones you want to solve, and take more than one.
+
+**10.4, exercise 3: fixed or shrinking steps?**
+No: p = 0.13 and A12 = 0.62, so the difference is small, and 30 runs do not show it.
+The honest sentence in an article is: "the schedule had a better mean, but the difference was not significant".
 
 Filename: `examples/pyevolve_ex10_solutions.py`
 

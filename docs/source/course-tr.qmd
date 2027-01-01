@@ -146,6 +146,7 @@ Makaleler, GA ve benzeri yöntemlerin gerçek problemleri çözdüğünü göste
 
 - **Örnekler:** [adil karşılaştırma](examples/10_experiments/ex10_1_fair_comparison.md), çok sayıda çalıştırma, basit karşılaştırma yöntemleri, kutu grafikleri ve istatistiksel bir test kullanır.
   [İstatistikleri saklama](examples/10_experiments/ex10_2_db_adapters.md) sonuçları korur, [çaprazlama karşılaştırması](examples/10_experiments/ex10_3_crossover_benchmark.md) ise birçok yöntemi birçok problemde karşılaştırır.
+  [Parametre seçimi](examples/10_experiments/ex10_4_choosing_parameters.md), genetik algoritmayı çalıştırmadan önce ayarlar ve çalışma sırasında kontrol eder.
   [Alıştırmaların çözümleri](examples/10_experiments/ex10_solutions.md) de orada.
 - **Makaleler:** İki GA'nın karşılaştırılması [@Merten2024Comparative] ve GA parametrelerinin çalışma sırasında kontrolü [@Dalkilic2026Parameter].
 - **Projeniz:** hiçbir şey çalıştırmadan önce [deney düzeneğini](https://ati-ozgur.github.io/article-template/tr/genetic-algorithm/sections/experimental-results.html#sec-experimental-setup) ve [istatistiksel karşılaştırmayı](https://ati-ozgur.github.io/article-template/tr/genetic-algorithm/sections/experimental-results.html#sec-statistical-comparison) planlayın.

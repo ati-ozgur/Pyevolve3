@@ -26,11 +26,27 @@ Fix the number of runs first.
 
 **10.1, exercise 4: your own plan.**
 A good plan names everything before the first run, and it also says what result would show that your idea does *not* work.
+
+**10.4, exercise 1: tuning with one seed.**
+On average, the tuning promises 1.79, and with new seeds the chosen settings give 2.81.
+With seed 6 it promises even 0.32.
+The more settings you try and the fewer seeds you use, the more the winner is only the luckiest one.
+
+**10.4, exercise 2: tuning on another problem.**
+On the bowl, the best pair is 10 individuals and the step size 1, with the score 0.0008.
+On the valleys, the same pair gives 105.9, because steps of this size do not reach the next valley.
+The pair from the valleys is good enough on both (0.0026 on the bowl).
+So tune on problems that are like the ones you want to solve, and take more than one.
+
+**10.4, exercise 3: fixed or shrinking steps?**
+No: p = 0.13 and A12 = 0.62, so the difference is small, and 30 runs do not show it.
+The honest sentence in an article is: "the schedule had a better mean, but the difference was not significant".
 """  # noqa: E501
 import random
 from statistics import mean
 
 import pyevolve_ex10_1_fair_comparison as fair
+import pyevolve_ex10_4_choosing_parameters as parameters
 
 from pyevolve.statistical_tests import mann_whitney_u, vargha_delaney_a12
 
@@ -63,5 +79,28 @@ def solve_fair_comparison():
             vargha_delaney_a12(mapped[:runs], order[:runs])))
 
 
+def solve_choosing_parameters():
+    real = parameters.tune(seeds=parameters.TEST_SEEDS)
+    promised, chosen = [], []
+    for seed in parameters.TUNING_SEEDS:
+        scores = parameters.tune(seeds=[seed])
+        best = min(scores, key=scores.get)
+        promised.append(scores[best])
+        chosen.append(real[best])
+    print("10.4, 1 tuning with one seed promises %.2f and gives %.2f" % (mean(promised), mean(chosen)))
+
+    scores = parameters.tune(parameters.bowl)
+    size, step = min(scores, key=scores.get)
+    print("10.4, 2 best on the bowl: %d individuals, step size %s: %.4f, on the valleys %.1f" % (
+        size, step, scores[size, step], real[size, step]))
+    print("10.4, 2 best on the valleys: on the bowl %.4f" % scores[10, 3])
+
+    fixed, shrinking = ([parameters.run(seed, 10, step) for seed in parameters.TEST_SEEDS]
+                        for step in (parameters.fixed(3), parameters.shrinking(10, 1)))
+    print("10.4, 3 fixed or shrinking steps: p = %.2f, A12 = %.2f" % (
+        mann_whitney_u(fixed, shrinking).pvalue, vargha_delaney_a12(fixed, shrinking)))
+
+
 if __name__ == "__main__":
     solve_fair_comparison()
+    solve_choosing_parameters()
