@@ -270,6 +270,10 @@
 
     Default number of generations.
 
+    #### `CDefGANoImprovementGenerations`
+
+    Default number of generations without a better raw score after which `GSimpleGA.NoImprovementCriteria` stops.
+
     #### `CDefGAMutationRate`
 
     Default mutation rate.
@@ -436,6 +440,7 @@ CDefPopScale = Scaling.LinearScaling
 
 # - GA Engine defaults
 CDefGAGenerations = 100
+CDefGANoImprovementGenerations = 50
 CDefGAMutationRate = 0.02
 CDefGACrossoverRate = 0.9
 CDefGAPopulationSize = 80

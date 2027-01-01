@@ -147,6 +147,45 @@ def FitnessStatsCriteria(ga_engine):
     return False
 
 
+def NoImprovementCriteria(ga_engine):
+    """
+        Terminate the evolution when the best raw score has not improved for a number of generations
+
+        The number is the GA engine parameter **noimprovement_generations** (an integer >= 1).
+        The default is `Consts.CDefGANoImprovementGenerations`.
+        Each generation is compared with the best score of the run so far, so it also works without elitism.
+        `setGenerations` remains the upper limit.
+
+        Example:
+        ```pycon
+        >>> ga_engine.setGenerations(1200)
+        >>> ga_engine.setParams(noimprovement_generations=100)
+        >>> ga_engine.terminationCriteria.set(GSimpleGA.NoImprovementCriteria)
+        ```
+
+        ::: {.callout-note title="Added in version 0.10"}
+        The `NoImprovementCriteria` function.
+        :::
+    """
+    patience = ga_engine.getParam("noimprovement_generations", Consts.CDefGANoImprovementGenerations)
+    if isinstance(patience, bool) or not isinstance(patience, int) or patience < 1:
+        Util.raiseException("noimprovement_generations must be an integer >= 1", ValueError)
+
+    score = ga_engine.bestIndividual().score
+    generation = ga_engine.getCurrentGeneration()
+
+    if ga_engine.lastImprovement is None:
+        improved = True
+    elif ga_engine.getMinimax() == Consts.minimaxType["maximize"]:
+        improved = score > ga_engine.lastImprovement[0]
+    else:
+        improved = score < ga_engine.lastImprovement[0]
+
+    if improved:
+        ga_engine.lastImprovement = (score, generation)
+    return generation - ga_engine.lastImprovement[1] >= patience
+
+
 class GSimpleGA(object):
     """
         GA Engine Class - The Genetic Algorithm Core
@@ -200,7 +239,8 @@ class GSimpleGA(object):
     Now, when you run your GA, it will stop when the population converges.
 
     There are those termination criteria functions: :func:`GSimpleGA.RawScoreCriteria`,
-    :func:`GSimpleGA.ConvergenceCriteria`, :func:`GSimpleGA.RawStatsCriteria`, :func:`GSimpleGA.FitnessStatsCriteria`
+    :func:`GSimpleGA.ConvergenceCriteria`, :func:`GSimpleGA.RawStatsCriteria`, :func:`GSimpleGA.FitnessStatsCriteria`,
+    :func:`GSimpleGA.NoImprovementCriteria`
 
     But you can create your own termination function, this function receives
     one parameter which is the GA Engine, follows an example: ::
@@ -256,6 +296,7 @@ class GSimpleGA(object):
         self.internalParams = {}
 
         self.currentGeneration = 0
+        self.lastImprovement = None  # (best raw score, its generation), kept by NoImprovementCriteria
 
         logging.debug("A GA Engine was created, nGenerations=%d", self.nGenerations)
 
@@ -812,6 +853,7 @@ class GSimpleGA(object):
 
         self.time_init = time()
         self.lastDumpedGeneration = None
+        self.lastImprovement = None
 
         logging.debug("Starting the DB Adapter and the Migration Adapter if any")
         if self.dbAdapter:

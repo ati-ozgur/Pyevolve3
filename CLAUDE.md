@@ -56,7 +56,7 @@ The package version comes from `pyevolve.__version__`.
 
 - `pyevolve/GSimpleGA.py` — `GSimpleGA` engine.
   `evolve()` loops `step()`; each step clones the population, selects pairs, applies crossover (always if `pCrossover >= 1.0`, else by coin flip), mutates, evaluates, applies elitism (respecting `minimax`), and sorts.
-  Termination is via `nGenerations`, `setMaxTime`, or the `terminationCriteria` slot (e.g. `RawScoreCriteria`, `ConvergenceCriteria`).
+  Termination is via `nGenerations`, `setMaxTime`, or the `terminationCriteria` slot (e.g. `RawScoreCriteria`, `ConvergenceCriteria`, `NoImprovementCriteria`).
   `stepCallback` slot runs every generation.
 - `pyevolve/GPopulation.py` — holds individuals, evaluation (optional multiprocessing), scaling, sorting, statistics.
 - `pyevolve/representations/GenomeBase.py` — every genome has four `FunctionSlot`s: `evaluator`, `initializator`, `mutator`, `crossover`.

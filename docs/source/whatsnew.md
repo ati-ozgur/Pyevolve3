@@ -15,6 +15,12 @@ What's new on the release 0.10:
 > `MutatorG1DList.G1DListMutatorVirtualForceBlock` is a local search for discs on a map, e.g. sensors with a range: overlapping discs push each other apart and the borders push them inwards (virtual forces, Yoon and Kim 2013), without calling the evaluator.
 > The new example 25 (`pyevolve_ex25_sensor_coverage.py`) places 37 sensors of two types on a 2D map and compares the block operators with the other operators for real genes; the docs page [Sensor placement on a 2D map](sensor_coverage.qmd) shows the map, the tables and a critical difference diagram over ten maps, with a greedy placement as the baseline and as a start of the GA, from a quick version of the comparison.
 
+**New termination criterion: stop when the best score no longer improves**
+
+> `GSimpleGA.NoImprovementCriteria` stops the evolution when the best raw score of the run has not improved for *noimprovement_generations* generations, a parameter of the GA engine (`ga.setParams(noimprovement_generations=100)`, default `Consts.CDefGANoImprovementGenerations = 50`).
+> Unlike `ConvergenceCriteria`, it does not need the individuals to become equal, so it also stops runs in which mutation keeps the population diverse, e.g. on permutations.
+> The new example `pyevolve_ex_tsp_17_no_improvement_criteria.py` uses it on berlin52 with several numbers of generations and shows what a full run still finds after the stop.
+
 **Changes results: `GPopulation.setInitialPopulation` keeps the given individuals**
 
 > `GSimpleGA.evolve()` initialized all individuals again, so the individuals given with `setInitialPopulation` were replaced by random ones and the method had no effect.
