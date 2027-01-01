@@ -34,6 +34,10 @@ GROUPS = {
         "ex04_7_three_codings": "4.7: One problem, three codings",
         "ex04_solutions": "Solutions of chapter 4",
     }),
+    "05_fitness": ("5. Fitness", {
+        "ex05_1_problem_to_score": "5.1: From problem to score",
+        "ex05_solutions": "Solutions of chapter 5",
+    }),
     "09_population": ("9. Population and stopping", {
         "ex09_1_initial_population": "9.1: Initial population",
         "ex09_5_no_improvement": "9.5: Stop without improvement",

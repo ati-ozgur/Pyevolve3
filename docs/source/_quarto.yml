@@ -81,6 +81,8 @@ website:
             contents: "examples/03_first_ga/*.md"
           - section: "4. Representation"
             contents: "examples/04_representation/*.md"
+          - section: "5. Fitness"
+            contents: "examples/05_fitness/*.md"
           - section: "9. Population and stopping"
             contents: "examples/09_population/*.md"
           - section: "10. Fair experiments"

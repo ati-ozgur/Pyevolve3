@@ -21,6 +21,11 @@ All the examples can be downloaded from the [download sec](intro.md#download_sec
 - [4.7: One problem, three codings](examples/04_representation/ex04_7_three_codings.md)
 - [Solutions of chapter 4](examples/04_representation/ex04_solutions.md)
 
+## 5. Fitness
+
+- [5.1: From problem to score](examples/05_fitness/ex05_1_problem_to_score.md)
+- [Solutions of chapter 5](examples/05_fitness/ex05_solutions.md)
+
 ## 9. Population and stopping
 
 - [9.1: Initial population](examples/09_population/ex09_1_initial_population.md)

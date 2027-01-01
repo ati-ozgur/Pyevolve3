@@ -126,7 +126,7 @@ Every lesson asks the same question: what does one gene mean?
 
 | Lesson | Topic | Problem | Message |
 |---|---|---|---|
-| 1 | From problem to score (3.21) | N queens with two fitness functions | "solved or not" gives the GA no direction, counting the conflicts does |
+| 1 | From problem to score (3.21, done, `ex05_1_problem_to_score`) | N queens with two fitness functions | "solved or not" gives the GA no direction, counting the conflicts does |
 | 2 | Why scaling (3.4) | scores that are close together, e.g. 1001 and 1005 | roulette hardly prefers the better one, and scaling brings the difference back |
 
 - Lesson 2 takes the place of `ex_old_sigmatrunc`, whose function is artificial; sigma truncation becomes one of the scaling methods that it compares.
@@ -192,7 +192,7 @@ Decided: three lessons for each chapter.
       Both use the same fitness function and the same number of evaluations, over several seeds.
       Waiting for the answers in `handoff-staff-rostering.md`, which an agent fills in inside that project.
 - [ ] **3.20 Feature selection**: a link to machine learning (suggested, not decided).
-- [ ] **3.21 From problem to score**, decided: the same N queens problem with a good and a bad fitness function, everything else equal.
+- [x] **3.21 From problem to score** (`ex05_1_problem_to_score`): the same N queens problem with a good and a bad fitness function, everything else equal.
 - [ ] **3.22 Who gets chosen?**, decided: how often each selector picks each individual of one small population, without a GA.
 - [ ] **3.23 From random search to hill climbing**: one setting, the step size or the time between restarts, moves the search from one extreme to the other.
 - [ ] **3.24 Does the cut matter?**: the trap problem, decided (Luke's book gives the trap problems as classic deceptive functions); the picture of the representation chapter becomes an exercise.
