@@ -85,7 +85,7 @@ def random_tour(genome, **args):
     genome.genomeList = random.sample(CITIES, len(CITIES))
 
 
-def run(seed, given, callback=None):
+def run(seed, given, generations=GENERATIONS, callback=None):
     """Returns the best tour length of every generation"""
     genome = G1DList(len(CITIES))
     genome.evaluator.set(length)
@@ -96,7 +96,7 @@ def run(seed, given, callback=None):
     ga = GSimpleGA.GSimpleGA(genome, seed=seed)
     ga.setMinimax(Consts.minimaxType["minimize"])
     ga.setPopulationSize(POPULATION)
-    ga.setGenerations(GENERATIONS)
+    ga.setGenerations(generations)
     ga.setMutationRate(0.2)
     ga.selector.set(SelectorTournament)
     ga.getPopulation().setParams(tournamentPool=3)
@@ -117,9 +117,9 @@ def run(seed, given, callback=None):
     return lengths
 
 
-def compare(workers=None):
+def compare(generations=GENERATIONS, workers=None):
     """Returns all runs for every start"""
-    tasks = [(seed, given) for given in STARTS.values() for seed in SEEDS]
+    tasks = [(seed, given, generations) for given in STARTS.values() for seed in SEEDS]
     runs = list(run_parallel(run, tasks, workers=workers))
     size = len(SEEDS)
     return {name: runs[index * size:(index + 1) * size] for index, name in enumerate(STARTS)}

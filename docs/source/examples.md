@@ -79,6 +79,7 @@ All the examples can be downloaded from the [download sec](intro.md#download_sec
 
 - [12.1: N queens](examples/12_constraints/ex12_1_n_queens.md)
 - [12.2: The thief in the warehouse](examples/12_constraints/ex12_2_thief_in_the_warehouse.md)
+- [12.3: Staff rostering](examples/12_constraints/ex12_3_staff_rostering.md)
 - [12.4: Sensor coverage](examples/12_constraints/ex12_4_sensor_coverage.md)
 - [Solutions of chapter 12](examples/12_constraints/ex12_solutions.md)
 

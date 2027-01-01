@@ -19,8 +19,9 @@ with patch.object(sys, "path", [EXAMPLES] + sys.path):
 
 class InitialPopulationTestCase(unittest.TestCase):
     def test_different_good_tours_are_the_best_start(self):
-        with patch.object(start, "SEEDS", (1, 2, 3)), patch.object(start, "GENERATIONS", 100):
-            results = start.compare(workers=1)
+        with patch.object(start, "SEEDS", (1, 2, 3)):
+            results = start.compare(generations=100, workers=1)
+        self.assertEqual(len(results["random"][0]), 100)
         ends = {name: mean(lengths[-1] for lengths in runs) for name, runs in results.items()}
         self.assertEqual(min(ends, key=ends.get), "52 greedy tours")
         self.assertEqual(max(ends, key=ends.get), "random")

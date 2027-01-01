@@ -63,8 +63,8 @@ Chapter 1, "What can a GA solve?" (decision 1.10), is one docs page with the pro
 | Steel production sequencing | `ex_tsp_09` to `ex_tsp_15` |
 | Sensor placement | `ex12_4_sensor_coverage` |
 | Text matching | `ex04_2_text_matching` |
-| Staff rostering | to be added, 3.19 |
-| Knapsack (binary genes) | `ex04_1_thief_in_the_shop`; 3.15b to be added |
+| Staff rostering | `ex12_3_staff_rostering`, `ex12_5_a_year_of_rosters` |
+| Knapsack (binary genes) | `ex04_1_thief_in_the_shop`, `ex12_2_thief_in_the_warehouse` |
 
 | Chapter | Existing examples | New lessons |
 |---|---|---|
@@ -187,7 +187,7 @@ Decided: three lessons for each chapter.
 - [ ] **3.16 Why one-point crossover breaks tours**: the invalid children, and the permutation crossovers as the answer.
 - [x] **3.17 A fair comparison** (`ex10_1_fair_comparison`): many seeds, box plots and a statistical test (`pyevolve.statistical_tests`) instead of one lucky run.
 - [x] **3.18 Symbolic regression with bloat**: dropped, no genetic programming (1.11).
-- [ ] **3.19 Staff rostering**: assign people to duties, from a students' project about guard duties; it also covers timetabling.
+- [x] **3.19 Staff rostering** (`ex12_3_staff_rostering` for a month, `ex12_5_a_year_of_rosters` for a year): assign people to duties, from a students' project about guard duties; it also covers timetabling.
       Decision: solve the same instance in two ways and compare them: with the genome of the project, and with a 2D list (`G2DList`), people as rows and days as columns.
       Both use the same fitness function and the same number of evaluations, over several seeds.
       Waiting for the answers in `handoff-staff-rostering.md`, which an agent fills in inside that project.

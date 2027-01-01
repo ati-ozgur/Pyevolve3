@@ -84,6 +84,7 @@ GROUPS = {
     "12_constraints": ("12. Constraints", {
         "ex12_1_n_queens": "12.1: N queens",
         "ex12_2_thief_in_the_warehouse": "12.2: The thief in the warehouse",
+        "ex12_3_staff_rostering": "12.3: Staff rostering",
         "ex12_4_sensor_coverage": "12.4: Sensor coverage",
         "ex12_solutions": "Solutions of chapter 12",
     }),

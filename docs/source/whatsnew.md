@@ -96,6 +96,7 @@ What's new on the release 0.10:
 > `pyevolve_ex10_1_fair_comparison.py` compares three crossovers, a greedy rule and random search with 30 runs, box plots, the Mann-Whitney U test and A12.
 > `pyevolve_ex10_4_choosing_parameters.py` tunes two settings with a grid search, controls the step size during the run, and tests both with new seeds.
 > `pyevolve_ex12_2_thief_in_the_warehouse.py` compares four ways to treat solutions that break a rule (score 0, penalty, repair, decoder) with the greedy rule and the exact optimum.
+> `pyevolve_ex12_3_staff_rostering.py` plans the guard duties of a month with a list and with a table, and compares both with a greedy rule; it comes from a project of Atilla Özgür, Furkan Korkmaz and Kahraman Berkay.
 > The old first example is now `pyevolve_ex_old_simple.py`, because it is nearly the same problem.
 > The lessons of chapter 3 now explain the idea and have exercises, with the solutions in `pyevolve_ex03_solutions.py`.
 

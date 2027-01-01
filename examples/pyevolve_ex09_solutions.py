@@ -82,19 +82,17 @@ def relatives(generations=15, seeds=range(1, 11)):
 
     greedy = start.greedy_tour(0)
     shares = []
-    with patch.object(start, "GENERATIONS", generations):
-        for seed in seeds:
-            history = []
-            start.run(seed, [greedy], lambda engine, history=history: history.append(100 * mean(
-                len(steps(list(tour)) & steps(greedy)) > len(greedy) / 2 for tour in engine.getPopulation())))
-            shares.append(history)
+    for seed in seeds:
+        history = []
+        start.run(seed, [greedy], generations, lambda engine, history=history: history.append(100 * mean(
+            len(steps(list(tour)) & steps(greedy)) > len(greedy) / 2 for tour in engine.getPopulation())))
+        shares.append(history)
     return [mean(values) for values in zip(*shares)]
 
 
 def solve_initial_population():
-    with patch.object(start, "GENERATIONS", 1200):
-        for name, runs in start.compare().items():
-            print("9.1, 1 %-16s after 1200 generations %.0f" % (name, mean(lengths[-1] for lengths in runs)))
+    for name, runs in start.compare(generations=1200).items():
+        print("9.1, 1 %-16s after 1200 generations %.0f" % (name, mean(lengths[-1] for lengths in runs)))
     print("9.1, 2 relatives of the greedy tour: %s" % " ".join("%.0f%%" % share for share in relatives()))
 
 
