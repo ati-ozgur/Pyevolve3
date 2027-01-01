@@ -2,10 +2,12 @@ from .. import Util
 from random import randint as rand_randint, gauss as rand_gauss
 
 from .. import Consts
+from .MutationRate import expected_mutations, mutation_unit
 
 
 # 2D List
 
+@mutation_unit("gene")
 def G2DListMutatorSwap(genome, **args):
     """
         The mutator of G1DList, Swap Mutator
@@ -20,7 +22,7 @@ def G2DListMutatorSwap(genome, **args):
     height, width = genome.getSize()
     elements = height * width
 
-    mutations = args["pmut"] * elements
+    mutations = expected_mutations(args, elements)
 
     if mutations < 1.0:
         mutations = 0
@@ -39,6 +41,7 @@ def G2DListMutatorSwap(genome, **args):
     return int(mutations)
 
 
+@mutation_unit("gene")
 def G2DListMutatorIntegerRange(genome, **args):
     """ Simple integer range mutator for G2DList
 
@@ -51,7 +54,7 @@ def G2DListMutatorIntegerRange(genome, **args):
     height, width = genome.getSize()
     elements = height * width
 
-    mutations = args["pmut"] * elements
+    mutations = expected_mutations(args, elements)
 
     range_min = genome.getParam("rangemin", Consts.CDefRangeMin)
     range_max = genome.getParam("rangemax", Consts.CDefRangeMax)
@@ -75,6 +78,7 @@ def G2DListMutatorIntegerRange(genome, **args):
     return int(mutations)
 
 
+@mutation_unit("gene")
 def G2DListMutatorIntegerGaussianGradient(genome, **args):
     """ A gaussian mutator for G2DList of Integers
 
@@ -90,7 +94,7 @@ def G2DListMutatorIntegerGaussianGradient(genome, **args):
     height, width = genome.getSize()
     elements = height * width
 
-    mutations = args["pmut"] * elements
+    mutations = expected_mutations(args, elements)
 
     mu = Consts.CDefGaussianGradientMU
     sigma = Consts.CDefGaussianGradientSIGMA
@@ -124,6 +128,7 @@ def G2DListMutatorIntegerGaussianGradient(genome, **args):
     return int(mutations)
 
 
+@mutation_unit("gene")
 def G2DListMutatorIntegerGaussian(genome, **args):
     """ A gaussian mutator for G2DList of Integers
 
@@ -137,7 +142,7 @@ def G2DListMutatorIntegerGaussian(genome, **args):
     height, width = genome.getSize()
     elements = height * width
 
-    mutations = args["pmut"] * elements
+    mutations = expected_mutations(args, elements)
 
     mu = genome.getParam("gauss_mu")
     sigma = genome.getParam("gauss_sigma")
@@ -177,6 +182,7 @@ def G2DListMutatorIntegerGaussian(genome, **args):
     return int(mutations)
 
 
+@mutation_unit("gene")
 def G2DListMutatorAllele(genome, **args):
     """
         The mutator of G2DList, Allele Mutator
@@ -193,7 +199,7 @@ def G2DListMutatorAllele(genome, **args):
     if args["pmut"] <= 0.0:
         return 0
     listSize = genome.getHeight() * genome.getWidth() - 1
-    mutations = args["pmut"] * (listSize + 1)
+    mutations = expected_mutations(args, listSize + 1)
 
     allele = genome.getParam("allele", None)
     if allele is None:
@@ -222,6 +228,7 @@ def G2DListMutatorAllele(genome, **args):
     return int(mutations)
 
 
+@mutation_unit("gene")
 def G2DListMutatorRealGaussian(genome, **args):
     """ A gaussian mutator for G2DList of Real
 
@@ -235,7 +242,7 @@ def G2DListMutatorRealGaussian(genome, **args):
     height, width = genome.getSize()
     elements = height * width
 
-    mutations = args["pmut"] * elements
+    mutations = expected_mutations(args, elements)
 
     mu = genome.getParam("gauss_mu")
     sigma = genome.getParam("gauss_sigma")
@@ -275,6 +282,7 @@ def G2DListMutatorRealGaussian(genome, **args):
     return int(mutations)
 
 
+@mutation_unit("gene")
 def G2DListMutatorRealGaussianGradient(genome, **args):
     """ A gaussian gradient mutator for G2DList of Real
 
@@ -289,7 +297,7 @@ def G2DListMutatorRealGaussianGradient(genome, **args):
     height, width = genome.getSize()
     elements = height * width
 
-    mutations = args["pmut"] * elements
+    mutations = expected_mutations(args, elements)
 
     mu = Consts.CDefGaussianGradientMU
     sigma = Consts.CDefGaussianGradientSIGMA

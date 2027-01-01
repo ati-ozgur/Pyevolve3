@@ -5,6 +5,7 @@
 """
 
 from .. import Util
+from .MutationRate import expected_mutations, mutation_unit
 from random import randint as rand_randint, gauss as rand_gauss, uniform as rand_uniform
 from random import choice as rand_choice
 from ..representations import GTree
@@ -12,6 +13,7 @@ from ..representations import GTree
 
 # Tree
 
+@mutation_unit("gene")
 def GTreeMutatorSwap(genome, **args):
     """
         The mutator of GTree, Swap Mutator
@@ -23,7 +25,7 @@ def GTreeMutatorSwap(genome, **args):
     if args["pmut"] <= 0.0:
         return 0
     elements = len(genome)
-    mutations = args["pmut"] * elements
+    mutations = expected_mutations(args, elements)
 
     if mutations < 1.0:
         mutations = 0
@@ -42,6 +44,7 @@ def GTreeMutatorSwap(genome, **args):
     return int(mutations)
 
 
+@mutation_unit("gene")
 def GTreeMutatorIntegerRange(genome, **args):
     """
         The mutator of GTree, Integer Range Mutator
@@ -57,7 +60,7 @@ def GTreeMutatorIntegerRange(genome, **args):
     if args["pmut"] <= 0.0:
         return 0
     elements = len(genome)
-    mutations = args["pmut"] * elements
+    mutations = expected_mutations(args, elements)
 
     range_min = genome.getParam("rangemin", Consts.CDefRangeMin)
     range_max = genome.getParam("rangemax", Consts.CDefRangeMax)
@@ -80,6 +83,7 @@ def GTreeMutatorIntegerRange(genome, **args):
     return int(mutations)
 
 
+@mutation_unit("gene")
 def GTreeMutatorRealRange(genome, **args):
     """
         The mutator of GTree, Real Range Mutator
@@ -95,7 +99,7 @@ def GTreeMutatorRealRange(genome, **args):
     if args["pmut"] <= 0.0:
         return 0
     elements = len(genome)
-    mutations = args["pmut"] * elements
+    mutations = expected_mutations(args, elements)
 
     range_min = genome.getParam("rangemin", Consts.CDefRangeMin)
     range_max = genome.getParam("rangemax", Consts.CDefRangeMax)
@@ -118,6 +122,7 @@ def GTreeMutatorRealRange(genome, **args):
     return int(mutations)
 
 
+@mutation_unit("gene")
 def GTreeMutatorIntegerGaussian(genome, **args):
     """ A gaussian mutator for GTree of Integers
 
@@ -130,7 +135,7 @@ def GTreeMutatorIntegerGaussian(genome, **args):
     if args["pmut"] <= 0.0:
         return 0
     elements = len(genome)
-    mutations = args["pmut"] * elements
+    mutations = expected_mutations(args, elements)
 
     mu = genome.getParam("gauss_mu", Consts.CDefG1DListMutIntMU)
     sigma = genome.getParam("gauss_sigma", Consts.CDefG1DListMutIntSIGMA)
@@ -156,6 +161,7 @@ def GTreeMutatorIntegerGaussian(genome, **args):
     return int(mutations)
 
 
+@mutation_unit("gene")
 def GTreeMutatorRealGaussian(genome, **args):
     """ A gaussian mutator for GTree of Real numbers
 
@@ -167,7 +173,7 @@ def GTreeMutatorRealGaussian(genome, **args):
     if args["pmut"] <= 0.0:
         return 0
     elements = len(genome)
-    mutations = args["pmut"] * elements
+    mutations = expected_mutations(args, elements)
 
     mu = genome.getParam("gauss_mu", Consts.CDefG1DListMutRealMU)
     sigma = genome.getParam("gauss_sigma", Consts.CDefG1DListMutRealSIGMA)
@@ -195,6 +201,7 @@ def GTreeMutatorRealGaussian(genome, **args):
 
 # Tree GP
 
+@mutation_unit("gene")
 def GTreeGPMutatorOperation(genome, **args):  # noqa: C901, PLR0912
     """
         The mutator of GTreeGP, Operation Mutator
@@ -207,7 +214,7 @@ def GTreeGPMutatorOperation(genome, **args):  # noqa: C901, PLR0912
     if args["pmut"] <= 0.0:
         return 0
     elements = len(genome)
-    mutations = args["pmut"] * elements
+    mutations = expected_mutations(args, elements)
     ga_engine = args["ga_engine"]
 
     gp_terminals = ga_engine.getParam("gp_terminals")
@@ -259,6 +266,7 @@ def GTreeGPMutatorOperation(genome, **args):  # noqa: C901, PLR0912
     return int(mutations)
 
 
+@mutation_unit("part")
 def GTreeGPMutatorSubtree(genome, **args):
     """
         The mutator of GTreeGP, Subtree Mutator

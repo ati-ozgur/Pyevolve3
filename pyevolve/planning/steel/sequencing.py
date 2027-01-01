@@ -17,6 +17,7 @@ from random import randrange as rand_randrange
 from random import sample as rand_sample
 from typing import Optional
 
+from pyevolve.perturbations.MutationRate import mutation_unit
 from pyevolve.perturbations.permutation import G1DListCrossoverOX, G1DListMutatorInsertion
 from pyevolve.perturbations.permutation.greedy import _igx_child
 from pyevolve.planning.steel.slabs import order_attributes
@@ -911,6 +912,7 @@ def make_heat_mutator(slab_orders, heat_size=200, grade=carbon_content_of, move_
         "max_weight": campaign_rules.max_weight if campaign_rules is not None else None,
     }
 
+    @mutation_unit("genome")
     def heat_mutator(genome, **args):
         if not randomFlipCoin(args["pmut"]):
             return 0
@@ -981,6 +983,7 @@ def make_block_move_mutator(slab_orders):
     """  # noqa: E501
     order_of_slab = slab_orders.order_of_slab
 
+    @mutation_unit("genome")
     def block_move_mutator(genome, **args):
         if not randomFlipCoin(args["pmut"]):
             return 0
@@ -1025,6 +1028,7 @@ def make_run_mutator(slab_orders, mutator=G1DListMutatorInsertion):
     Returns the mutator's count (0 or 1); a sequence of a single run is left unchanged.
     """  # noqa: E501
 
+    @mutation_unit("genome")
     def run_mutator(genome, **args):
         runs = slab_orders.runs(genome.genomeList)
         if len(runs) < 2:

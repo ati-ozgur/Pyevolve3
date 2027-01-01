@@ -1,9 +1,11 @@
 from .. import Util
+from .MutationRate import expected_mutations, mutation_unit
 from random import randint as rand_randint
 
 
 # 1D Binary String
 
+@mutation_unit("gene")
 def G1DBinaryStringMutatorSwap(genome, **args):
     """
         The 1D Binary String Swap Mutator
@@ -12,7 +14,7 @@ def G1DBinaryStringMutatorSwap(genome, **args):
     if args["pmut"] <= 0.0:
         return 0
     stringLength = len(genome)
-    mutations = args["pmut"] * (stringLength)
+    mutations = expected_mutations(args, stringLength)
 
     if mutations < 1.0:
         mutations = 0
@@ -29,6 +31,7 @@ def G1DBinaryStringMutatorSwap(genome, **args):
     return int(mutations)
 
 
+@mutation_unit("gene")
 def G1DBinaryStringMutatorFlip(genome, **args):
     """
         The classical flip mutator for binary strings
@@ -36,7 +39,7 @@ def G1DBinaryStringMutatorFlip(genome, **args):
     if args["pmut"] <= 0.0:
         return 0
     stringLength = len(genome)
-    mutations = args["pmut"] * (stringLength)
+    mutations = expected_mutations(args, stringLength)
 
     if mutations < 1.0:
         mutations = 0
@@ -61,6 +64,7 @@ def G1DBinaryStringMutatorFlip(genome, **args):
 
 # 2D Binary String
 
+@mutation_unit("gene")
 def G2DBinaryStringMutatorSwap(genome, **args):
     """
         The mutator of G2DBinaryString, Swap Mutator
@@ -75,7 +79,7 @@ def G2DBinaryStringMutatorSwap(genome, **args):
     height, width = genome.getSize()
     elements = height * width
 
-    mutations = args["pmut"] * elements
+    mutations = expected_mutations(args, elements)
 
     if mutations < 1.0:
         mutations = 0
@@ -94,6 +98,7 @@ def G2DBinaryStringMutatorSwap(genome, **args):
     return int(mutations)
 
 
+@mutation_unit("gene")
 def G2DBinaryStringMutatorFlip(genome, **args):
     """
         A flip mutator for G2DBinaryString
@@ -107,7 +112,7 @@ def G2DBinaryStringMutatorFlip(genome, **args):
     height, width = genome.getSize()
     elements = height * width
 
-    mutations = args["pmut"] * elements
+    mutations = expected_mutations(args, elements)
 
     if mutations < 1.0:
         mutations = 0

@@ -65,6 +65,7 @@ from time import time
 from sys import stdout as sys_stdout
 from .GPopulation import GPopulation
 from .FunctionSlot import FunctionSlot
+from .perturbations.MutationRate import check_gene_rate
 from .representations.GenomeBase import GenomeBase
 from .DBAdapters import DBBaseAdapter
 from . import Consts
@@ -270,6 +271,7 @@ class GSimpleGA(object):
         self.internalPop = GPopulation(genome)
         self.nGenerations = Consts.CDefGAGenerations
         self.pMutation = Consts.CDefGAMutationRate
+        self.mutationPerGene = False  # see setMutationRate and setGeneMutationRate
         self.pCrossover = Consts.CDefGACrossoverRate
         self.nElitismReplacement = Consts.CDefGAElitismReplacement
         self.setPopulationSize(Consts.CDefGAPopulationSize)
@@ -428,7 +430,10 @@ class GSimpleGA(object):
         ret += "\tPopulation Size:\t %d\n" % self.internalPop.popSize
         ret += "\tGenerations:\t\t %d\n" % self.nGenerations
         ret += "\tCurrent Generation:\t %d\n" % self.currentGeneration
-        ret += "\tMutation Rate:\t\t %.2f\n" % self.pMutation
+        if self.mutationPerGene:
+            ret += "\tGene Mutation Rate:\t %g\n" % self.pMutation
+        else:
+            ret += "\tMutation Rate:\t\t %.2f\n" % self.pMutation
         ret += "\tCrossover Rate:\t\t %.2f\n" % self.pCrossover
         ret += "\tMinimax Type:\t\t %s\n" % minimax_type.capitalize()
         ret += "\tElitism:\t\t %s\n" % self.elitism
@@ -507,13 +512,53 @@ class GSimpleGA(object):
         """
             Sets the mutation rate, between 0.0 and 1.0
 
+            For most mutators this rate has two meanings:
+
+            - while the rate times the number of genes is below 1, every gene is mutated with this probability, so some children do not change
+            - from 1 on, every child gets that number of mutations, rounded, at random places
+
+            With 50 genes, the rate 0.01 is a chance of 1% for every gene, and the rate 0.02 is one mutation in every child.
+            `setGeneMutationRate` has one meaning for every rate.
+            The permutation mutators make one move per child with this probability.
+
             ### Parameters
 
             - `rate`: the rate, between 0.0 and 1.0
-        """
+        """  # noqa: E501
         if (rate > 1.0) or (rate < 0.0):
             Util.raiseException("Mutation rate must be >= 0.0 and <= 1.0", ValueError)
         self.pMutation = rate
+        self.mutationPerGene = False
+
+    def setGeneMutationRate(self, rate):
+        """
+            Sets the probability that a gene is mutated, between 0.0 and 1.0
+
+            Every gene gets its own chance, as in most books, so the number of mutations differs from child to child.
+            It replaces the rate of `setMutationRate`: the last call counts.
+
+            The step raises a `ValueError` for a mutator that makes at most one move per child, e.g. the permutation mutators: they have no rate per gene.
+
+            ::: {.callout-note title="Added in version 0.10"}
+            The `setGeneMutationRate` method.
+            :::
+
+            ### Parameters
+
+            - `rate`: the rate, between 0.0 and 1.0
+        """  # noqa: E501
+        self.setMutationRate(rate)
+        self.mutationPerGene = True
+
+    def _mutationArguments(self):
+        """
+            Returns the arguments for the mutators, after a check that the mutators fit to the setting
+        """
+        arguments = {"pmut": self.pMutation, "ga_engine": self}
+        if self.mutationPerGene:
+            check_gene_rate(self.internalPop[0])
+            arguments["per_gene"] = True
+        return arguments
 
     def setCrossoverRate(self, rate):
         """
@@ -708,6 +753,7 @@ class GSimpleGA(object):
         if size_iterate % 2 != 0:
             size_iterate -= 1
 
+        mutation_arguments = self._mutationArguments()
         crossover_empty = self.select(popID=self.currentGeneration).crossover.isEmpty()
 
         for i in range(0, size_iterate, 2):
@@ -725,8 +771,8 @@ class GSimpleGA(object):
                     sister = genomeMom.clone()
                     brother = genomeDad.clone()
 
-            sister.mutate(pmut=self.pMutation, ga_engine=self)
-            brother.mutate(pmut=self.pMutation, ga_engine=self)
+            sister.mutate(**mutation_arguments)
+            brother.mutate(**mutation_arguments)
 
             newPop.internalPop.append(sister)
             newPop.internalPop.append(brother)
@@ -743,7 +789,7 @@ class GSimpleGA(object):
                 sister = random.choice([genomeMom, genomeDad])
                 sister = sister.clone()
 
-            sister.mutate(pmut=self.pMutation, ga_engine=self)
+            sister.mutate(**mutation_arguments)
 
             newPop.internalPop.append(sister)
 

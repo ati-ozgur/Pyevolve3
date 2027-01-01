@@ -193,6 +193,7 @@ quartodoc:
         - perturbations.permutation.mutation
         - perturbations.CrossoverG2DList
         - perturbations.CrossoverTree
+        - perturbations.MutationRate
         - perturbations.MutatorBinary
         - perturbations.MutatorG1DList
         - perturbations.MutatorG2DList

@@ -6,11 +6,13 @@ from random import randint as rand_randint, gauss as rand_gauss, uniform as rand
 
 
 from .. import Consts
+from .MutationRate import expected_mutations, mutation_unit
 from ._blocks import _block_groups, _block_size, _gene_values, _group_of, _range_function
 
 
 # 1D List
 
+@mutation_unit("gene")
 def G1DListMutatorSwap(genome, **args):
     """
         The mutator of G1DList, Swap Mutator
@@ -22,7 +24,7 @@ def G1DListMutatorSwap(genome, **args):
     if args["pmut"] <= 0.0:
         return 0
     listSize = len(genome)
-    mutations = args["pmut"] * listSize
+    mutations = expected_mutations(args, listSize)
 
     if mutations < 1.0:
         mutations = 0
@@ -37,6 +39,7 @@ def G1DListMutatorSwap(genome, **args):
     return int(mutations)
 
 
+@mutation_unit("gene")
 def G1DListMutatorIntegerRange(genome, **args):
     """ Simple integer range mutator for G1DList
 
@@ -47,7 +50,7 @@ def G1DListMutatorIntegerRange(genome, **args):
     if args["pmut"] <= 0.0:
         return 0
     listSize = len(genome)
-    mutations = args["pmut"] * listSize
+    mutations = expected_mutations(args, listSize)
 
     if mutations < 1.0:
         mutations = 0
@@ -66,6 +69,7 @@ def G1DListMutatorIntegerRange(genome, **args):
     return int(mutations)
 
 
+@mutation_unit("gene")
 def G1DListMutatorRealRange(genome, **args):
     """ Simple real range mutator for G1DList
 
@@ -76,7 +80,7 @@ def G1DListMutatorRealRange(genome, **args):
     if args["pmut"] <= 0.0:
         return 0
     listSize = len(genome)
-    mutations = args["pmut"] * (listSize)
+    mutations = expected_mutations(args, listSize)
 
     if mutations < 1.0:
         mutations = 0
@@ -95,6 +99,7 @@ def G1DListMutatorRealRange(genome, **args):
     return int(mutations)
 
 
+@mutation_unit("gene")
 def G1DListMutatorIntegerGaussianGradient(genome, **args):
     """ A gaussian mutator for G1DList of Integers
 
@@ -109,7 +114,7 @@ def G1DListMutatorIntegerGaussianGradient(genome, **args):
     if args["pmut"] <= 0.0:
         return 0
     listSize = len(genome)
-    mutations = args["pmut"] * (listSize)
+    mutations = expected_mutations(args, listSize)
 
     mu = Consts.CDefGaussianGradientMU
     sigma = Consts.CDefGaussianGradientSIGMA
@@ -138,6 +143,7 @@ def G1DListMutatorIntegerGaussianGradient(genome, **args):
     return int(mutations)
 
 
+@mutation_unit("gene")
 def G1DListMutatorIntegerGaussian(genome, **args):
     """ A gaussian mutator for G1DList of Integers
 
@@ -149,7 +155,7 @@ def G1DListMutatorIntegerGaussian(genome, **args):
     if args["pmut"] <= 0.0:
         return 0
     listSize = len(genome)
-    mutations = args["pmut"] * (listSize)
+    mutations = expected_mutations(args, listSize)
 
     mu = genome.getParam("gauss_mu")
     sigma = genome.getParam("gauss_sigma")
@@ -184,6 +190,7 @@ def G1DListMutatorIntegerGaussian(genome, **args):
     return int(mutations)
 
 
+@mutation_unit("gene")
 def G1DListMutatorRealGaussian(genome, **args):
     """ The mutator of G1DList, Gaussian Mutator
 
@@ -195,7 +202,7 @@ def G1DListMutatorRealGaussian(genome, **args):
     if args["pmut"] <= 0.0:
         return 0
     listSize = len(genome)
-    mutations = args["pmut"] * (listSize)
+    mutations = expected_mutations(args, listSize)
 
     mu = genome.getParam("gauss_mu")
     sigma = genome.getParam("gauss_sigma")
@@ -230,6 +237,7 @@ def G1DListMutatorRealGaussian(genome, **args):
     return int(mutations)
 
 
+@mutation_unit("gene")
 def G1DListMutatorRealGaussianGradient(genome, **args):
     """ The mutator of G1DList, Gaussian Gradient Mutator
 
@@ -248,7 +256,7 @@ def G1DListMutatorRealGaussianGradient(genome, **args):
     if args["pmut"] <= 0.0:
         return 0
     listSize = len(genome)
-    mutations = args["pmut"] * (listSize)
+    mutations = expected_mutations(args, listSize)
 
     mu = Consts.CDefGaussianGradientMU
     sigma = Consts.CDefGaussianGradientSIGMA
@@ -300,6 +308,7 @@ def _population_spread(ga_engine):
     return spread
 
 
+@mutation_unit("genome")
 def G1DListMutatorRealGaussianSpread(genome, **args):
     """ A gaussian mutator for G1DList of real values whose step follows the spread of the population
 
@@ -347,6 +356,7 @@ def G1DListMutatorRealGaussianSpread(genome, **args):
     return len(genome)
 
 
+@mutation_unit("part")
 def G1DListMutatorRealGaussianBlock(genome, **args):
     """ A gaussian mutator for G1DList of real values that moves whole blocks of genes
 
@@ -394,6 +404,7 @@ def G1DListMutatorRealGaussianBlock(genome, **args):
     return mutations
 
 
+@mutation_unit("genome", own_rate="block_range_rate")
 def G1DListMutatorRealRangeBlock(genome, **args):
     """ A mutator for G1DList of real values that moves one block of genes to a random place
 
@@ -438,6 +449,7 @@ def G1DListMutatorRealRangeBlock(genome, **args):
     return 1
 
 
+@mutation_unit("genome", own_rate="block_swap_rate")
 def G1DListMutatorSwapBlock(genome, **args):
     """ A mutator for G1DList that exchanges two blocks of genes inside the genome
 
@@ -592,6 +604,7 @@ def G1DListMutatorVirtualForceBlock(genome, **args):
     return moved
 
 
+@mutation_unit("gene")
 def G1DListMutatorIntegerBinary(genome, **args):
     """ The mutator of G1DList, the binary mutator
 
@@ -601,7 +614,7 @@ def G1DListMutatorIntegerBinary(genome, **args):
     if args["pmut"] <= 0.0:
         return 0
     listSize = len(genome)
-    mutations = args["pmut"] * (listSize)
+    mutations = expected_mutations(args, listSize)
 
     if mutations < 1.0:
         mutations = 0
@@ -624,6 +637,7 @@ def G1DListMutatorIntegerBinary(genome, **args):
     return int(mutations)
 
 
+@mutation_unit("gene")
 def G1DListMutatorAllele(genome, **args):
     """
         The mutator of G1DList, Allele Mutator
@@ -636,7 +650,7 @@ def G1DListMutatorAllele(genome, **args):
     if args["pmut"] <= 0.0:
         return 0
     listSize = len(genome)
-    mutations = args["pmut"] * listSize
+    mutations = expected_mutations(args, listSize)
 
     allele = genome.getParam("allele", None)
     if allele is None:
@@ -658,6 +672,7 @@ def G1DListMutatorAllele(genome, **args):
     return int(mutations)
 
 
+@mutation_unit("gene")
 def G1DListMutatorAlleleGaussian(genome, **arguments):
     """An allele-based mutator based on G1DListMutatorRealGaussian.
 
@@ -667,7 +682,7 @@ def G1DListMutatorAlleleGaussian(genome, **arguments):
     if arguments["pmut"] <= 0.0:
         return 0
     listSize = len(genome)
-    mutations = arguments["pmut"] * listSize
+    mutations = expected_mutations(arguments, listSize)
 
     mu = genome.getParam("gauss_mu")
     sigma = genome.getParam("gauss_sigma")

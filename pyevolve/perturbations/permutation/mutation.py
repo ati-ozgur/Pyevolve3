@@ -17,8 +17,10 @@ from ... import Util
 from random import randint as rand_randint
 from random import shuffle as rand_shuffle
 from ...representations.G1DList import G1DList
+from ..MutationRate import mutation_unit
 
 
+@mutation_unit("genome")
 def G1DListMutatorExchange(genome: G1DList, **args):
     """
         The mutator of G1DList, Exchange Mutation (EM): swaps the cities at two different positions.
@@ -49,6 +51,7 @@ def G1DListMutatorExchange(genome: G1DList, **args):
     return mutations
 
 
+@mutation_unit("genome")
 def G1DListMutatorSimpleInversion(genome, **args):
     """
         The mutator of G1DList, Simple Inversion Mutation (SIM): reverses the segment between two cut points.
@@ -84,6 +87,7 @@ def G1DListMutatorSimpleInversion(genome, **args):
     return mutations
 
 
+@mutation_unit("genome")
 def G1DListMutatorScramble(genome, **args):
     """
         The mutator of G1DList, Scramble Mutation (SM): shuffles the segment between two cut points.
@@ -119,6 +123,7 @@ def G1DListMutatorScramble(genome, **args):
     return mutations
 
 
+@mutation_unit("genome")
 def G1DListMutatorDisplacement(genome, **args):
     """
         The mutator of G1DList, Displacement Mutation (DM): moves a segment to a random position.
@@ -154,6 +159,7 @@ def G1DListMutatorDisplacement(genome, **args):
     return mutations
 
 
+@mutation_unit("genome")
 def G1DListMutatorInversion(genome, **args):
     """
         The mutator of G1DList, Inversion Mutation (IVM): moves a segment to a random position and reverses it.
@@ -190,6 +196,7 @@ def G1DListMutatorInversion(genome, **args):
     return mutations
 
 
+@mutation_unit("genome")
 def G1DListMutatorInsertion(genome, **args):
     """
         The mutator of G1DList, Insertion Mutation (ISM): moves one city to another position.
