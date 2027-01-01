@@ -213,7 +213,40 @@ Decided: three lessons for each chapter.
 
 ## 6. Renames
 
-The new names depend on decision 1.4, so the table of old and new names comes after it.
+Names by the decisions 1.4 and 1.8:
+
+| Now | New name |
+|---|---|
+| `ex01_simple` | `ex03_1_simple` |
+| `ex01_simple_minimize` | `ex03_2_minimize` |
+| `ex05_callback` | `ex03_3_step_callback` |
+| `ex22_monkey` | `ex04_2_text_matching` |
+| `ex23_initial_population` | `ex09_1_initial_population` |
+| `ex_tsp_17_no_improvement_criteria` | `ex09_5_no_improvement` |
+| `ex06_dbadapter` | `ex10_2_db_adapters` |
+| `ex_tsp_16_crossover_benchmark` | `ex10_3_crossover_benchmark` |
+| `ex13_sphere` | `ex11_1_sphere` |
+| `ex15_rosenbrock` | `ex11_2_rosenbrock` |
+| `ex07_rastrigin` | `ex11_3_rastrigin` |
+| `ex14_ackley` | `ex11_4_ackley` |
+| `ex03_schaffer` | `ex11_5_schaffer` |
+| `ex24_real_minimum_Putnam_B1` | `ex11_6_putnam_b1` |
+| `ex21_nqueens` | `ex12_1_n_queens` |
+| `ex25_sensor_coverage` | `ex12_4_sensor_coverage` |
+| `ex21_8queens` | `ex13_2_eight_queens` |
+| `ex_tsp_01` | `ex13_3_tsp` |
+| `ex_tsp_02_selector` | `ex13_4_tsp_linear_ranking` |
+| `ex_tsp_03_crossovers` | `ex13_5_tsp_three_crossovers` |
+| `ex_tsp_04_SelectorExplorationExploitationBalance` | `ex13_6_tsp_balance_selector` |
+| `ex_tsp_05_crossovers_many_seeds` | `ex13_7_tsp_all_crossovers` |
+| `ex_tsp_06_ga_hybrid_selection_coordinate` | `ex13_8_tsp_hybrid_selection_images` |
+| `ex_tsp_07_ga_hybrid_selection_distance` | `ex13_9_tsp_hybrid_selection` |
+| `ex_cvrp_ga_hybrid_selection` | `ex13_10_cvrp_hybrid_selection` |
+| `ex17_gtree`, `ex18_gp`, `ex19_gp`, `ex20_gp_dotwrite` | `ex_gp_1_tree`, `ex_gp_2_formula`, `ex_gp_3_lists`, `ex_gp_4_dot_files` |
+
+- The gaps in the numbers are for the new lessons, e.g. `ex12_2` and `ex12_3` for the knapsack and staff rostering.
+- `ex02_realgauss`, `ex04_sigmatrunc`, `ex08_gauss_int`, `ex09_g2dlist`, `ex10_g1dbinstr`, `ex11_allele` and `ex16_g2dbinstr` get no new name: new lessons replace them.
+  Until then they move to `ex_old_*`, so their numbers are not taken for chapters.
 
 - [ ] **6.1** No number for two different examples: now `ex01` and `ex21` stand for two files each.
 - [ ] **6.2** No abbreviations in the names: `realgauss`, `gauss_int`, `sigmatrunc`, `g1dbinstr` and `g2dbinstr`.
@@ -258,12 +291,20 @@ Each week has a GA part and a small writing step, so the article grows with the 
 
 Decision: the first lesson introduces them, as real problems solved with a GA, and each is explained in the lesson whose topic is similar.
 
-| Article | Problem | Explained in | What it shows there |
-|---|---|---|---|
-| Merten, Hütt, Uygun, Özgür, Klein (2024), "Novel Genetic Algorithm for Simultaneous Scheduling of Two Distinct Steel Production Lines", in *Steel 4.0*, Springer, pp. 167-187 | scheduling of two steel production lines | week 13, and week 5 for its synthetic data generator | a real permutation problem; the generator of `pyevolve/planning/steel/generator.py` follows its Table 1 |
-| to be added | | | |
+The list is in `docs/source/uses-pyevolve.bib`.
+The lessons are suggested from the titles only, the articles are not read yet.
 
-- [ ] **9.1** The full list of the articles: the owner adds a BibTeX file.
+| Article | Topic | Explained in |
+|---|---|---|
+| `Oezguer2009Stochastic`, pharmacies on duty | a duty roster, close to the staff rostering example | chapter 12, constraints |
+| `Oezguer2018Feature`, feature selection and classifier fusion for intrusion detection | one yes or no per feature, a link to machine learning | chapter 4, binary genes, and example 3.20 |
+| `Oezguer2020review`, planning and scheduling of hot rolling mills | a review of methods | chapter 1, and as a model for the literature search |
+| `Dalkilic2024Comparison`, crossover operators for the steel domain | comparing crossovers | chapter 7 or 13, and chapter 10 (fair experiments) |
+| `Merten2024Novel`, two steel production lines | scheduling, synthetic data (the generator follows its Table 1) | chapter 13, and week 5 for the data |
+| `Merten2024Comparative`, two GAs under different order backlogs | comparing two GAs | chapter 10, fair experiments |
+| `Dalkilic2026Parameter`, parameter control with a hybrid selection operator | parameter control, exploration and exploitation | chapter 6 and lesson 10.3, choosing parameters |
+
+- [x] **9.1** The full list of the articles: `docs/source/uses-pyevolve.bib`.
 - [ ] **9.2** For each article: the problem, the genome, the fitness function, the operators and the lesson that it fits.
 - [ ] **9.3** Link the articles from the page "What can a GA solve?" and from their lessons.
 - [ ] **9.4** Where the data allows it, a small example that solves a simple version of the article's problem.
