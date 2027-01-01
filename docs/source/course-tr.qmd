@@ -89,6 +89,7 @@ Makaleler, GA ve benzeri yöntemlerin gerçek problemleri çözdüğünü göste
   [Gölün en derin noktası](examples/04_representation/ex04_3_deepest_point.md) örneğinde bir gen bir koordinattır.
   [On şehirlik tur](examples/04_representation/ex04_4_tour.md) örneğinde bir gen bir sonraki şehirdir.
   [Gülen yüz](examples/04_representation/ex04_5_smiley.md) örneğinde bir gen bir pikseldir.
+  [1.000 avroluk bilgisayar](examples/04_representation/ex04_6_pc.md) örneğinde bir gen seçilen parçadır.
   [Alıştırmaların çözümleri](examples/04_representation/ex04_solutions.md) de orada.
 - **Makale:** Saldırı tespiti için GA ile özellik seçimi [@Oezguer2018Feature].
 - **Projeniz:** [problem tanımının](https://ati-ozgur.github.io/article-template/tr/genetic-algorithm/sections/problem-definition.html) ilk parçaları, yani sözcüklerle problem, küçük bir örnek ve gösterim (notasyon).

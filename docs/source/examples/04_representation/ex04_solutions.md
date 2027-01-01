@@ -1,6 +1,6 @@
 ---
 title: "Solutions of chapter 4"
-order: 6
+order: 7
 ---
 
 Solutions of the exercises of chapter 4, representation.
@@ -86,6 +86,20 @@ This is good here because no pixel depends on another one; chapter 7 shows a pro
 Every run draws another symmetric pattern, because very many pictures have the best score.
 Nobody gave the GA a picture to copy: the score only says what is good, not what the answer is.
 Real problems are like this.
+
+
+**4.6, exercise 1: the most expensive part first.**
+This PC has only 49 points: the best processor takes more than half of the money, and then the small graphics card slows down every game.
+With the graphics card first it has 84 points, still less than the 90 points of the GA.
+The genes depend on each other, so choosing them one after the other does not work.
+
+**4.6, exercise 2: other budgets.**
+400 euros is the most difficult: the GA finds the best PC in 14 of 30 runs, and sometimes no PC that it can pay at all.
+Only 25 of the 4,800 PCs are cheap enough, so nearly all scores are 0, as with the small bag of the thief.
+
+**4.6, exercise 3: swapping genes.**
+Nearly every swap puts a part in the wrong place, e.g. a disk where the processor should be.
+Such a genome has no meaning: the operators must know what a gene means.
 
 Filename: `examples/pyevolve_ex04_solutions.py`
 

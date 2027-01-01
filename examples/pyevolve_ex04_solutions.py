@@ -69,7 +69,7 @@ Only 3% of the children are valid; the others visit one city twice and miss anot
 Chapter 13 shows crossovers that always give valid tours.
 
 **4.5, exercise 1: one dimension.**
-It makes no difference, about 48 generations in both cases: every pixel counts for itself, and the uniform crossover does not care about neighbours.
+It makes no difference, 47 generations in both cases: every pixel counts for itself, and the uniform crossover does not care about neighbours.
 The 2D genome is easier to read, and it allows crossovers that cut along rows or columns.
 
 **4.5, exercise 2: one cut.**
@@ -82,6 +82,20 @@ Every run draws another symmetric pattern, because very many pictures have the b
 Nobody gave the GA a picture to copy: the score only says what is good, not what the answer is.
 Real problems are like this.
 
+
+**4.6, exercise 1: the most expensive part first.**
+This PC has only 49 points: the best processor takes more than half of the money, and then the small graphics card slows down every game.
+With the graphics card first it has 84 points, still less than the 90 points of the GA.
+The genes depend on each other, so choosing them one after the other does not work.
+
+**4.6, exercise 2: other budgets.**
+400 euros is the most difficult: the GA finds the best PC in 14 of 30 runs, and sometimes no PC that it can pay at all.
+Only 25 of the 4,800 PCs are cheap enough, so nearly all scores are 0, as with the small bag of the thief.
+
+**4.6, exercise 3: swapping genes.**
+Nearly every swap puts a part in the wrong place, e.g. a disk where the processor should be.
+Such a genome has no meaning: the operators must know what a gene means.
+
 """  # noqa: E501
 import random
 from math import factorial
@@ -93,6 +107,7 @@ import pyevolve_ex04_2_text_matching as matching
 import pyevolve_ex04_3_deepest_point as lake
 import pyevolve_ex04_4_tour as trip
 import pyevolve_ex04_5_smiley as smiley
+import pyevolve_ex04_6_pc as computer
 
 from pyevolve import Consts, GSimpleGA
 from pyevolve.perturbations.CrossoverBinary import G1DBinaryStringXUniform, G2DBinaryStringXSingleHPoint
@@ -242,6 +257,34 @@ def draw_smiley(seeds=range(1, 11)):
         print("4.5, 3 symmetric, seed %d:\n%s" % (seed, smiley.text(best)))
 
 
+def most_expensive_first(order):
+    """Starts with the cheapest parts, and then buys the most expensive one that the budget allows, in this order"""
+    chosen = {name: min(parts, key=lambda part: part[1]) for name, parts in computer.PARTS.items()}
+    for name in order:
+        for part in sorted(computer.PARTS[name], key=lambda part: part[1], reverse=True):
+            if computer.price({**chosen, name: part}.values()) <= computer.BUDGET:
+                chosen[name] = part
+                break
+    return list(chosen.values())
+
+
+def try_budget(budget):
+    """Returns the best score, in how many runs the GA finds it, and its worst result"""
+    with patch.object(computer, "BUDGET", budget):
+        best = max(map(computer.score, computer.all_pcs()))
+        scores = [computer.score(computer.run(seed)) for seed in computer.SEEDS]
+    return best, scores.count(best), min(scores)
+
+
+def build_pc():
+    names = list(computer.PARTS)
+    print("4.6, 1 processor first: %s" % computer.describe(most_expensive_first(names)))
+    print("4.6, 1 graphics first:  %s" % computer.describe(most_expensive_first(sorted(names, key="graphics".__ne__))))
+    for budget in (400, 700, 1000, 1300, 2300):
+        print("4.6, 2 budget %4d: best %3d points, found in %2d of 30 runs, worst run %3d" % (
+            (budget,) + try_budget(budget)))
+
+
 def run_main():
     print("4.1, 1 most valuable first:       %s" % thief.describe(most_valuable_first()))
     print("4.1, 1 most value per kilo first: %s" % thief.describe(most_value_per_kilo_first()))
@@ -256,6 +299,7 @@ def run_main():
     deepest_point()
     tour()
     draw_smiley()
+    build_pc()
 
 
 if __name__ == "__main__":

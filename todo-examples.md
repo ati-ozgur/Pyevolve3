@@ -114,7 +114,7 @@ Every lesson asks the same question: what does one gene mean?
 | 3 | Real list | The deepest point of a lake, drawn as a landscape (done, `ex04_3_deepest_point`) | one coordinate | `ex_old_realgauss` |
 | 4 | Permutation | A round trip through ten Turkish cities (done, `ex04_4_tour`) | the next city to visit | nothing, new |
 | 5 | 2D binary grid | Evolve a smiley (done, `ex04_5_smiley`) | one pixel, black or white | `ex_old_g2dbinstr` |
-| 6 | Alleles | Build a PC within a budget: processor, memory, disk, ... | the chosen part | `ex_old_allele` |
+| 6 | Alleles | Build a PC within a budget: processor, memory, disk, ... (done, `ex04_6_pc`) | the chosen part | `ex_old_allele` |
 | 7 | One function, three codings (3.3) | The same function with binary, Gray and real genes | depends on the coding | nothing, new |
 
 - Core: lessons 1 to 4 and 7; lessons 5 and 6 are extra material.

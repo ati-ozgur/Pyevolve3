@@ -30,6 +30,7 @@ GROUPS = {
         "ex04_3_deepest_point": "4.3: The deepest point of the lake",
         "ex04_4_tour": "4.4: A tour of ten cities",
         "ex04_5_smiley": "4.5: The smiley",
+        "ex04_6_pc": "4.6: A PC for 1,000 euros",
         "ex04_solutions": "Solutions of chapter 4",
     }),
     "09_population": ("9. Population and stopping", {

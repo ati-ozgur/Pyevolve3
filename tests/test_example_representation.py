@@ -12,6 +12,7 @@ with patch.object(sys, "path", [EXAMPLES] + sys.path):
     lake = importlib.import_module("pyevolve_ex04_3_deepest_point")
     trip = importlib.import_module("pyevolve_ex04_4_tour")
     smiley = importlib.import_module("pyevolve_ex04_5_smiley")
+    computer = importlib.import_module("pyevolve_ex04_6_pc")
     solutions = importlib.import_module("pyevolve_ex04_solutions")
 
 
@@ -114,3 +115,22 @@ class SmileyTestCase(unittest.TestCase):
     def test_the_ga_draws_a_symmetric_picture(self):
         _, best = smiley.run(seed=1, evaluator=solutions.mirror_pixels, best=smiley.PIXELS // 2)
         self.assertTrue(all(list(row) == list(row)[::-1] for row in best))
+
+
+class ComputerTestCase(unittest.TestCase):
+    def test_the_ga_finds_the_best_pc(self):
+        pcs = sorted(computer.all_pcs(), key=computer.score, reverse=True)
+        self.assertEqual(len(pcs), 4800)
+        self.assertEqual([computer.score(pc) for pc in pcs[:2]], [90, 89])
+        best = computer.run(seed=1)
+        self.assertEqual(tuple(best), pcs[0])
+        self.assertLessEqual(computer.price(best), computer.BUDGET)
+
+    def test_every_gene_is_a_part_of_its_own_list(self):
+        for seed in range(5):
+            self.assertTrue(all(part in parts for part, parts in zip(computer.run(seed), computer.PARTS.values())))
+
+    def test_the_most_expensive_part_first_is_worse(self):
+        names = list(computer.PARTS)
+        self.assertEqual(computer.score(solutions.most_expensive_first(names)), 49)
+        self.assertEqual(computer.score(solutions.most_expensive_first(names[1::-1] + names[2:])), 84)
