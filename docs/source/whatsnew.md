@@ -40,6 +40,12 @@ What's new on the release 0.10:
 > `genome.setParams(sbx_gene_rate=1.0)` gives the old children with the old random draws.
 > The new genome parameter *sbx_eta* sets the distribution index, which was only the constant `Consts.CDefG1DListSBXEtac`.
 
+**The elitism no longer evaluates the best individuals again in every generation**
+
+> Before, it called `evaluate()` again on the best individuals of the old population.
+> With a normal evaluator the results stay the same, and a run needs fewer evaluations.
+> Only an evaluator that can give another score to the same individual (noise, or a problem that changes during the run) gives other results; `ga.setElitismReevaluation(True)` brings the old behaviour back.
+
 **New mutation settings: `setGeneMutationRate` and `setGenomeMutationCount`**
 
 > `GSimpleGA.setGeneMutationRate(rate)` mutates every gene with this probability, as in most books, and `GSimpleGA.setGenomeMutationCount(count)` gives every child the same number of mutations.

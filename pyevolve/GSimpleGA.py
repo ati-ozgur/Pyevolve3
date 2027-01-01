@@ -278,7 +278,7 @@ class GSimpleGA(object):
         self.setPopulationSize(Consts.CDefGAPopulationSize)
         self.minimax = Consts.minimaxType["maximize"]
         self.elitism = True
-        self.elitismReevaluation = True
+        self.elitismReevaluation = False
 
         # Adapters
         self.dbAdapter = None
@@ -674,11 +674,11 @@ class GSimpleGA(object):
 
     def setElitismReevaluation(self, flag):
         """
-            Sets whether the elitism evaluates the best individuals of the old population again, True (the default) or False
+            Sets whether the elitism evaluates the best individuals of the old population again, True or False (the default)
 
-            Before it compares them with the best children, the elitism calls `evaluate()` on each of the `nElitismReplacement` best individuals of the old population.
-            That matters only for an evaluator that can give another score to the same genome (a noisy or changing evaluator).
-            With a deterministic evaluator the scores stay the same, so `False` saves these evaluations (e.g. 6 per generation with 6 elites) and gives the same run.
+            With `True`, the elitism calls `evaluate()` on each of the `nElitismReplacement` best individuals of the old population, before it compares them with the best children.
+            Use it only for an evaluator that can give another score to the same genome, e.g. a random simulation or a problem that changes during the run: an individual that was lucky once then does not stay the best one forever.
+            With a deterministic evaluator the scores stay the same, so `True` gives the same run with more evaluations (e.g. 6 more per generation with 6 elites).
 
             ### Parameters
 
@@ -686,6 +686,10 @@ class GSimpleGA(object):
 
             ::: {.callout-note title="Added in version 0.9"}
             The *setElitismReevaluation* method.
+            :::
+
+            ::: {.callout-note title="Changed in version 0.10"}
+            The default is now `False`.
             :::
         """  # noqa: E501
         if not isinstance(flag, bool):

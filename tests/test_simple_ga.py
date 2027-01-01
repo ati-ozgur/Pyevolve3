@@ -165,7 +165,7 @@ class GSimpleGADBAdapterTestCase(TestCase):
 
 
 class GSimpleGAElitismReevaluationTestCase(TestCase):
-    """setElitismReevaluation(False) saves one evaluation per elite and generation, and changes nothing else."""
+    """setElitismReevaluation(True) costs one evaluation per elite and generation, and changes nothing else."""
 
     def _run(self, reevaluation=None):
         calls = []
@@ -185,9 +185,9 @@ class GSimpleGAElitismReevaluationTestCase(TestCase):
         ga.evolve()
         return len(calls), [(individual.genomeList, individual.score) for individual in ga.getPopulation()]
 
-    def test_default_reevaluates(self):
-        self.assertTrue(GSimpleGA.GSimpleGA(G1DList.G1DList(2)).elitismReevaluation)
-        self.assertEqual(self._run(), self._run(True))
+    def test_default_does_not_reevaluate(self):
+        self.assertFalse(GSimpleGA.GSimpleGA(G1DList.G1DList(2)).elitismReevaluation)
+        self.assertEqual(self._run(), self._run(False))
 
     def test_counts_the_evaluations(self):
         with_calls, with_population = self._run(True)
@@ -203,5 +203,6 @@ class GSimpleGAElitismReevaluationTestCase(TestCase):
 
     def test_repr(self):
         ga = GSimpleGA.GSimpleGA(G1DList.G1DList(2))
-        ga.setElitismReevaluation(False)
         self.assertIn("Elitism Reevaluation:\t False", repr(ga))
+        ga.setElitismReevaluation(True)
+        self.assertIn("Elitism Reevaluation:\t True", repr(ga))
