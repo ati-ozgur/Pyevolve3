@@ -4,6 +4,7 @@
 
 - `GSimpleGA.setMutationRate` (the default) is a mix: while the rate times the number of genes is below 1, every gene gets its own chance; from 1 on, every child gets that (rounded) number of mutations at random places.
 - `GSimpleGA.setGeneMutationRate` gives every gene its own chance, whatever the rate and the length of the genome are, as in most books.
+- `GSimpleGA.setGenomeMutationCount` gives every child the same number of mutations at random places.
 
 A mutator says with `mutation_unit` what its *pmut* belongs to, so that `GSimpleGA` can refuse a setting that does not fit.
 """  # noqa: E501
@@ -21,7 +22,7 @@ def mutation_unit(unit, own_rate=None):
     - `unit`: `"gene"` for a mutator that takes its number of mutations from `expected_mutations`, `"part"` for one that gives every block or branch its own chance, `"genome"` for one that makes at most one move per genome with the probability *pmut*
     - `own_rate`: the genome parameter that replaces *pmut* in this mutator, if there is one
 
-    Your own mutators work without it, as long as they use *pmut* as the chance of a gene.
+    Your own mutators need it only for `GSimpleGA.setGenomeMutationCount`; without it, *pmut* should be the chance of a gene.
     """  # noqa: E501
     if unit not in UNITS:
         Util.raiseException(f"the unit must be one of {UNITS}, got {unit!r}", ValueError)
@@ -39,9 +40,11 @@ def expected_mutations(args, genes):
 
     ### Parameters
 
-    - `args`: the arguments of the mutator: *pmut*, and *per_gene* if it was set by `GSimpleGA.setGeneMutationRate`
+    - `args`: the arguments of the mutator: *pmut*, and *per_gene* (from `GSimpleGA.setGeneMutationRate`) or *mutation_count* (from `GSimpleGA.setGenomeMutationCount`)
     - `genes`: the number of genes
-    """
+    """  # noqa: E501
+    if args.get("mutation_count") is not None:
+        return args["mutation_count"]
     if args.get("per_gene"):
         return 0
     return args["pmut"] * genes
@@ -58,3 +61,13 @@ def check_gene_rate(genome):
             Util.raiseException(
                 f"{mutator.__name__} makes at most one move per genome, so it has no rate per gene: "
                 f"use setMutationRate{hint}", ValueError)
+
+
+def check_mutation_count(genome):
+    """Raise a `ValueError` if a mutator of the genome cannot make a given number of mutations."""
+    for mutator in genome.mutator:
+        if getattr(mutator, "mutation_unit", None) != "gene":
+            name = getattr(mutator, "__name__", repr(mutator))
+            Util.raiseException(
+                f"{name} cannot make a given number of mutations: use setMutationRate "
+                "(your own mutator can, with expected_mutations and mutation_unit('gene'))", ValueError)

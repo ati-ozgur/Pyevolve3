@@ -5,7 +5,7 @@ from statistics import mean
 
 from pyevolve import GSimpleGA
 from pyevolve.perturbations import MutatorBinary, MutatorG1DList, MutatorG2DList, MutatorTree
-from pyevolve.perturbations.MutationRate import mutation_unit
+from pyevolve.perturbations.MutationRate import expected_mutations, mutation_unit
 from pyevolve.perturbations.permutation import mutation as permutation_mutation
 from pyevolve.planning.steel import SlabOrders, make_block_move_mutator, make_heat_mutator, make_run_mutator
 from pyevolve.representations.G1DBinaryString import G1DBinaryString
@@ -72,8 +72,31 @@ class GeneRateTestCase(unittest.TestCase):
             self.assertEqual(count, expected)
 
 
+class MutationCountTestCase(unittest.TestCase):
+    def setUp(self):
+        self.engine = make_engine()
+
+    def test_every_child_gets_this_number_of_mutations(self):
+        for mutator in MUTATORS:
+            with self.subTest(mutator=mutator.__name__):
+                for number in (1, 3, GENES + 2):
+                    for seed in range(20):
+                        before, after, count = mutate(mutator, seed, pmut=1.0, mutation_count=number,
+                                                      ga_engine=self.engine)
+                        self.assertEqual(count, number)
+                        changed = sum(a != b for a, b in zip(before, after))
+                        self.assertLessEqual(changed, 2 * number if "Swap" in mutator.__name__ else number)
+
+    def test_it_is_the_mixed_rate_above_the_switch(self):
+        for mutator in MUTATORS:
+            with self.subTest(mutator=mutator.__name__):
+                for seed in range(5):
+                    self.assertEqual(mutate(mutator, seed, pmut=1.0, mutation_count=6, ga_engine=self.engine),
+                                     mutate(mutator, seed, pmut=6 / GENES, ga_engine=self.engine))
+
+
 class EngineTestCase(unittest.TestCase):
-    def record_arguments(self, set_rate, population_size=5):
+    def record_arguments(self, set_rate, population_size=5, unit=None):
         """Return the arguments that a mutator of a user gets"""
         calls = []
 
@@ -81,6 +104,8 @@ class EngineTestCase(unittest.TestCase):
             calls.append({name: value for name, value in args.items() if name != "ga_engine"})
             return 0
 
+        if unit is not None:
+            mutation_unit(unit)(my_mutator)
         ga = make_ga(G1DList(3), my_mutator, population_size)
         set_rate(ga)
         ga.initialize()
@@ -94,7 +119,22 @@ class EngineTestCase(unittest.TestCase):
         self.assertEqual(self.record_arguments(lambda ga: ga.setMutationRate(0.1)), {"pmut": 0.1})
         self.assertEqual(self.record_arguments(lambda ga: ga.setGeneMutationRate(0.1)), {"pmut": 0.1, "per_gene": True})
 
+        self.assertEqual(self.record_arguments(lambda ga: ga.setGenomeMutationCount(2), unit="gene"),
+                         {"pmut": 1.0, "mutation_count": 2})
+        self.assertEqual(self.record_arguments(lambda ga: ga.setGenomeMutationCount(0), unit="gene"),
+                         {"pmut": 0.0, "mutation_count": 0})
+
     def test_the_last_call_counts(self):
+        def count_then_gene(ga):
+            ga.setGenomeMutationCount(3)
+            ga.setGeneMutationRate(0.2)
+
+        def gene_then_count(ga):
+            ga.setGeneMutationRate(0.2)
+            ga.setGenomeMutationCount(3)
+        self.assertEqual(self.record_arguments(count_then_gene), {"pmut": 0.2, "per_gene": True})
+        self.assertEqual(self.record_arguments(gene_then_count, unit="gene"), {"pmut": 1.0, "mutation_count": 3})
+
         def gene_then_mixed(ga):
             ga.setGeneMutationRate(0.1)
             ga.setMutationRate(0.2)
@@ -104,12 +144,27 @@ class EngineTestCase(unittest.TestCase):
         ga = make_ga(G1DList(3))
         for rate in (-0.1, 1.1):
             self.assertRaises(ValueError, ga.setGeneMutationRate, rate)
+        for count in (-1, 1.5, True, "1"):
+            self.assertRaises(ValueError, ga.setGenomeMutationCount, count)
 
     def test_the_settings_are_printed(self):
         ga = make_ga(G1DList(3))
         self.assertIn("\tMutation Rate:\t\t 0.02", repr(ga))
         ga.setGeneMutationRate(0.005)
         self.assertIn("Gene Mutation Rate:\t 0.005", repr(ga))
+        ga.setGenomeMutationCount(2)
+        self.assertIn("Mutations per Child:\t 2", repr(ga))
+
+    def test_every_child_changes_in_exactly_one_gene(self):
+        genome = G1DBinaryString(20)
+        genome.initializator.set(lambda genome, **args: setattr(genome, "genomeList", [0] * 20))
+        genome.crossover.clear()
+        ga = make_ga(genome, population_size=51)
+        ga.setElitism(False)
+        ga.setGenomeMutationCount(1)
+        ga.initialize()
+        ga.step()
+        self.assertEqual([sum(individual) for individual in ga.getPopulation()], [1] * 51)
 
     def test_some_children_do_not_change(self):
         """With 1/length the mixed rate changes every child, and the gene rate does not"""
@@ -155,6 +210,24 @@ class MutationUnitTestCase(unittest.TestCase):
                         make_run_mutator(slab_orders)):
             with self.subTest(mutator=mutator.__name__):
                 self.assert_no_gene_rate(mutator)
+
+    def test_mutators_without_a_number_of_mutations(self):
+        def my_mutator(genome, **args):
+            return 0
+
+        for mutator in (permutation_mutation.G1DListMutatorExchange, MutatorG1DList.G1DListMutatorRealGaussianBlock,
+                        MutatorG1DList.G1DListMutatorVirtualForceBlock, MutatorTree.GTreeGPMutatorSubtree, my_mutator):
+            with self.subTest(mutator=mutator.__name__):
+                ga = make_ga(G1DList(4), mutator)
+                ga.setGenomeMutationCount(1)
+                ga.initialize()
+                with self.assertRaisesRegex(ValueError, "cannot make a given number of mutations"):
+                    ga.step()
+
+    def test_expected_mutations(self):
+        self.assertEqual(expected_mutations({"pmut": 0.5}, 10), 5)
+        self.assertEqual(expected_mutations({"pmut": 0.5, "per_gene": True}, 10), 0)
+        self.assertEqual(expected_mutations({"pmut": 1.0, "mutation_count": 2}, 10), 2)
 
     def test_block_mutators_need_their_own_rate(self):
         for mutator, rate in ((MutatorG1DList.G1DListMutatorRealRangeBlock, "block_range_rate"),

@@ -65,7 +65,7 @@ from time import time
 from sys import stdout as sys_stdout
 from .GPopulation import GPopulation
 from .FunctionSlot import FunctionSlot
-from .perturbations.MutationRate import check_gene_rate
+from .perturbations.MutationRate import check_gene_rate, check_mutation_count
 from .representations.GenomeBase import GenomeBase
 from .DBAdapters import DBBaseAdapter
 from . import Consts
@@ -272,6 +272,7 @@ class GSimpleGA(object):
         self.nGenerations = Consts.CDefGAGenerations
         self.pMutation = Consts.CDefGAMutationRate
         self.mutationPerGene = False  # see setMutationRate and setGeneMutationRate
+        self.mutationCount = None  # see setGenomeMutationCount
         self.pCrossover = Consts.CDefGACrossoverRate
         self.nElitismReplacement = Consts.CDefGAElitismReplacement
         self.setPopulationSize(Consts.CDefGAPopulationSize)
@@ -430,7 +431,9 @@ class GSimpleGA(object):
         ret += "\tPopulation Size:\t %d\n" % self.internalPop.popSize
         ret += "\tGenerations:\t\t %d\n" % self.nGenerations
         ret += "\tCurrent Generation:\t %d\n" % self.currentGeneration
-        if self.mutationPerGene:
+        if self.mutationCount is not None:
+            ret += "\tMutations per Child:\t %d\n" % self.mutationCount
+        elif self.mutationPerGene:
             ret += "\tGene Mutation Rate:\t %g\n" % self.pMutation
         else:
             ret += "\tMutation Rate:\t\t %.2f\n" % self.pMutation
@@ -518,7 +521,7 @@ class GSimpleGA(object):
             - from 1 on, every child gets that number of mutations, rounded, at random places
 
             With 50 genes, the rate 0.01 is a chance of 1% for every gene, and the rate 0.02 is one mutation in every child.
-            `setGeneMutationRate` has one meaning for every rate.
+            `setGeneMutationRate` and `setGenomeMutationCount` have one meaning each.
             The permutation mutators make one move per child with this probability.
 
             ### Parameters
@@ -529,13 +532,14 @@ class GSimpleGA(object):
             Util.raiseException("Mutation rate must be >= 0.0 and <= 1.0", ValueError)
         self.pMutation = rate
         self.mutationPerGene = False
+        self.mutationCount = None
 
     def setGeneMutationRate(self, rate):
         """
             Sets the probability that a gene is mutated, between 0.0 and 1.0
 
             Every gene gets its own chance, as in most books, so the number of mutations differs from child to child.
-            It replaces the rate of `setMutationRate`: the last call counts.
+            It replaces `setMutationRate` and `setGenomeMutationCount`: the last call counts.
 
             The step raises a `ValueError` for a mutator that makes at most one move per child, e.g. the permutation mutators: they have no rate per gene.
 
@@ -550,10 +554,36 @@ class GSimpleGA(object):
         self.setMutationRate(rate)
         self.mutationPerGene = True
 
+    def setGenomeMutationCount(self, count):
+        """
+            Sets the number of mutations that every child gets, at random places
+
+            A place can be drawn twice, and a new value can be equal to the old one, so a child can have fewer changed genes.
+            A swap is one mutation, but it moves two genes.
+            It replaces `setMutationRate` and `setGeneMutationRate`: the last call counts.
+
+            The step raises a `ValueError` for a mutator that cannot make a given number of mutations, e.g. the permutation mutators and the block mutators.
+
+            ::: {.callout-note title="Added in version 0.10"}
+            The `setGenomeMutationCount` method.
+            :::
+
+            ### Parameters
+
+            - `count`: the number of mutations, a whole number of at least 0
+        """  # noqa: E501
+        if not isinstance(count, int) or isinstance(count, bool) or count < 0:
+            Util.raiseException("The number of mutations must be a whole number >= 0", ValueError)
+        self.mutationCount = count
+
     def _mutationArguments(self):
         """
             Returns the arguments for the mutators, after a check that the mutators fit to the setting
         """
+        if self.mutationCount is not None:
+            check_mutation_count(self.internalPop[0])
+            # a mutator does nothing if pmut is 0, and reads the number from mutation_count otherwise
+            return {"pmut": float(self.mutationCount > 0), "mutation_count": self.mutationCount, "ga_engine": self}
         arguments = {"pmut": self.pMutation, "ga_engine": self}
         if self.mutationPerGene:
             check_gene_rate(self.internalPop[0])
