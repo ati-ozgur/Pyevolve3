@@ -43,6 +43,9 @@ deepest_point.png
 /cut_and_mix.png
 /does_the_cut_matter.png
 /real_crossover.png
+/step_size.png
+/mutation_rate.png
+/what_each_operator_does.png
 
 *tspimg*
 benchmark/

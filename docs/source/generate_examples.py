@@ -51,6 +51,10 @@ GROUPS = {
         "ex07_3_real_crossover": "7.3: Crossover for real numbers",
         "ex07_solutions": "Solutions of chapter 7",
     }),
+    "08_mutation": ("8. Mutation", {
+        "ex08_1_step_size": "8.1: Small and large steps",
+        "ex08_solutions": "Solutions of chapter 8",
+    }),
     "09_population": ("9. Population and stopping", {
         "ex09_1_initial_population": "9.1: Initial population",
         "ex09_5_no_improvement": "9.5: Stop without improvement",

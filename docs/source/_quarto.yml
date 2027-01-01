@@ -87,6 +87,8 @@ website:
             contents: "examples/06_selection/*.md"
           - section: "7. Crossover"
             contents: "examples/07_crossover/*.md"
+          - section: "8. Mutation"
+            contents: "examples/08_mutation/*.md"
           - section: "9. Population and stopping"
             contents: "examples/09_population/*.md"
           - section: "10. Fair experiments"

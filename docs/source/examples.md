@@ -41,6 +41,11 @@ All the examples can be downloaded from the [download sec](intro.md#download_sec
 - [7.3: Crossover for real numbers](examples/07_crossover/ex07_3_real_crossover.md)
 - [Solutions of chapter 7](examples/07_crossover/ex07_solutions.md)
 
+## 8. Mutation
+
+- [8.1: Small and large steps](examples/08_mutation/ex08_1_step_size.md)
+- [Solutions of chapter 8](examples/08_mutation/ex08_solutions.md)
+
 ## 9. Population and stopping
 
 - [9.1: Initial population](examples/09_population/ex09_1_initial_population.md)
