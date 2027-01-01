@@ -1,3 +1,5 @@
+*_files/*
+site_libs/*
 /.quarto/
 **/*.quarto_ipynb
 objects.json
