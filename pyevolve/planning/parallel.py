@@ -12,6 +12,7 @@ Typical use::
         print(task, result)
 
 The calling script needs the usual ``if __name__ == "__main__":`` guard (worker processes may import it).
+Finish one call before you start the next one, e.g. with ``list(...)``: two pools at the same time can hang on Linux, because new workers are forked from a process with running threads.
 """  # noqa: E501
 
 import os
@@ -41,8 +42,11 @@ def run_parallel(function, tasks, workers=None):
         return
     with ProcessPoolExecutor(max_workers=workers) as executor:
         futures = [executor.submit(function, *task) for task in tasks]
-        for future in futures:
+        for future in futures[:-1]:
             yield future.result()
+        last_result = futures[-1].result()
+    # The pool is closed before the last result, so a caller that takes one result per task leaves no pool behind.
+    yield last_result
 
 
 def run_parallel_as_completed(function, tasks, workers=None):
@@ -50,6 +54,7 @@ def run_parallel_as_completed(function, tasks, workers=None):
 
     Unlike :func:`run_parallel`, a finished result is not held back by an earlier, slower task, so a caller that saves every result at once (e.g. to resume after an interruption) loses no finished work.
     ``workers=None`` uses :func:`default_workers`; ``workers=1`` (or a single task) runs in the calling process, in task order.
+    If the caller stops early or a task fails, the queued tasks are dropped, and the call returns when the tasks that already run are done.
     """  # noqa: E501
     tasks = [tuple(task) for task in tasks]
     workers = min(workers or default_workers(), len(tasks))
@@ -63,7 +68,8 @@ def run_parallel_as_completed(function, tasks, workers=None):
         for future in as_completed(futures):
             yield futures[future], future.result()
     except BaseException:
-        # interrupted (Ctrl+C) or a task failed: drop the queued tasks instead of running them all first
-        executor.shutdown(wait=False, cancel_futures=True)
+        # Stopped early, interrupted (Ctrl+C) or a task failed: drop the queued tasks instead of running them all first.
+        # Wait for the running ones: workers that are forked while the threads of this pool still run can hang forever.
+        executor.shutdown(wait=True, cancel_futures=True)
         raise
     executor.shutdown()

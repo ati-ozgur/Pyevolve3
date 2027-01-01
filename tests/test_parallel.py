@@ -1,5 +1,7 @@
 import os
 import random
+import threading
+from multiprocessing import active_children
 from unittest import TestCase
 
 from pyevolve.planning.parallel import default_workers, run_parallel, run_parallel_as_completed
@@ -26,6 +28,15 @@ class RunParallelTestCase(TestCase):
         self.assertEqual(list(run_parallel(seeded_draws, [])), [])
         self.assertGreaterEqual(default_workers(), 1)
 
+    def test_no_pool_is_left_after_the_last_result(self):
+        """next() does not run the generator to its end, so the pool must be closed before the last result"""
+        threads = threading.active_count()
+        results = run_parallel(seeded_draws, [(seed, 2) for seed in range(6)], workers=2)
+        draws = [next(results)[0] for _ in range(6)]
+        self.assertEqual(draws, [seeded_draws(seed, 2)[0] for seed in range(6)])
+        self.assertEqual(threading.active_count(), threads)
+        self.assertEqual(active_children(), [])
+
 
 class RunParallelAsCompletedTestCase(TestCase):
     def test_every_task_once_with_its_result(self):
@@ -44,3 +55,19 @@ class RunParallelAsCompletedTestCase(TestCase):
         results = run_parallel_as_completed(seeded_draws, [(seed, 2) for seed in range(20)], workers=2)
         next(results)
         results.close()  # the queued tasks are dropped
+
+    def assert_no_pool_left(self, threads):
+        """A pool that still runs can lock up the workers of the next pool, because they are forked from this process"""
+        self.assertEqual(threading.active_count(), threads)
+        self.assertEqual(active_children(), [])
+
+    def test_no_pool_is_left_after_stopping_early_or_a_failed_task(self):
+        threads = threading.active_count()
+        for _ in range(5):
+            results = run_parallel_as_completed(seeded_draws, [(seed, 2) for seed in range(20)], workers=2)
+            next(results)
+            results.close()
+            self.assert_no_pool_left(threads)
+            with self.assertRaises(TypeError):
+                list(run_parallel_as_completed(seeded_draws, [(1, 2), (1, "two"), (3, 2)], workers=2))
+            self.assert_no_pool_left(threads)

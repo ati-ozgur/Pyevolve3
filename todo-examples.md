@@ -207,10 +207,8 @@ Decided: three lessons for each chapter.
   - [ ] Its two weights are global variables of the module, so they are shared by all runs of a program: in `ex13_6_tsp_balance_selector` each of the 31 crossover runs starts with the weights that the run before it left, so the comparison is not fair.
         They should belong to one GA run.
   - [ ] `pyevolve/planning/selector_helper.py` offers the same selector as `"EEBS"`: check whether an article used it as a comparison, and whether its results change.
-- [ ] **4.4** `pyevolve/planning/parallel.py` can hang: twice, a run of the whole test suite never ended at the same place; the first time, a worker process waited for a lock.
-      `tests/test_parallel.py` alone ran 24 times without a hang, so it is rare and needs the other tests before it.
-      Python warns about it in `tests/test_parallel.py`: "This process is multi-threaded, use of fork() may lead to deadlocks in the child".
-      The usual remedy is another start method, `forkserver` or `spawn`; check that the results, the examples and the steel runs stay the same.
+- [x] **4.4** `pyevolve/planning/parallel.py` could hang when a new pool of workers started while the threads of an older pool were still running.
+      Both functions now close their pool first, and `tests/test_parallel.py` checks it.
 
 ## 5. Merges
 
