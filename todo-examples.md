@@ -201,8 +201,11 @@ Decided: three lessons for each chapter.
 
 - [x] **4.1** `ex_tsp_04_SelectorExplorationExploitationBalance` loops over all permutation crossovers but never passes the crossover to `run_tsp`, so it repeats the same run with the default crossover.
 - [x] **4.2** `ex06_dbadapter` has all its adapters commented out, so it shows nothing.
-- [ ] **4.3** `SelectorExplorationExploitationBalance` seems to have its two names swapped: the population is sorted best first, and `exploration_candidates` are its first individuals.
-      Compare it with the paper (<https://link.springer.com/article/10.1007/s12065-025-01028-8>) before it is used in the course.
+- [ ] **4.3** Check `SelectorExplorationExploitationBalance` against its paper (<https://link.springer.com/article/10.1007/s12065-025-01028-8>), before it is used in the course or in an article.
+  - [ ] Its two groups may be swapped, a suspicion and not a confirmed bug: the population is sorted best first, and `exploration_candidates` are its first, i.e. best, individuals, while `exploitation_candidates` are the rest.
+  - [ ] Its two weights are global variables of the module, so they are shared by all runs of a program: in `ex13_6_tsp_balance_selector` each of the 31 crossover runs starts with the weights that the run before it left, so the comparison is not fair.
+        They should belong to one GA run.
+  - [ ] `pyevolve/planning/selector_helper.py` offers the same selector as `"EEBS"`: check whether an article used it as a comparison, and whether its results change.
 
 ## 5. Merges
 
@@ -312,6 +315,12 @@ The lessons are suggested from the titles and the owner's remarks, the articles 
 - [ ] **9.4** Where the data allows it, a small example that solves a simple version of the article's problem.
 - [x] **9.5** "Scientific articles that use Pyevolve3" in `README.md` and on the docs page `publications.qmd`, which lists all entries of `uses-pyevolve.bib` by itself.
       A new article needs a line in `README.md` too.
+- [ ] **9.6** Compare the articles that use Pyevolve3 (`uses-pyevolve.bib`) with the library as it is now, because the code has changed a lot since they were written.
+      The owner does this check.
+  - [ ] For each article: the version or commit that it used, and the operators, selectors and settings that it describes.
+  - [ ] What is different now, and whether it changes the results: start with the entries "Changes results" and "backward incompatible" in `whatsnew.md`, e.g. the default selector (0.8) and the roulette wheel (0.8).
+  - [ ] `Dalkilic2026Parameter` first, because the hybrid selection code contains the selector of 4.3.
+  - [ ] Correct the code where it is wrong, and explain the differences to each article in the docs, e.g. on the page `publications.qmd`.
 
 ## 10. Added after the comparison with a standard GA course
 
