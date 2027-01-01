@@ -174,11 +174,11 @@ Decided: three lessons for each chapter.
 - [x] **3.13 Premature convergence** (`ex09_4_early_convergence`): the diversity of the population over time, and what helps.
 - [ ] **3.14 Random search, hill climbing and restarts**, decided: with the same number of evaluations on the four landscapes of Luke's Figure 6 (unimodal, noisy, needle in a haystack, deceptive).
       No method wins on all of them; chapter 3 then adds the GA to the same comparison.
-- [ ] **3.15 Knapsack**, decided: two lessons with the story of the thief who can carry only so much.
+- [x] **3.15 Knapsack**, decided: two lessons with the story of the thief who can carry only so much.
       One gene per item, 1 = take it and 0 = leave it (`G1DBinaryString`).
   - [x] **3.15a The thief in the shop** (`ex04_1_thief_in_the_shop`, chapter Representation): about 15 named items with a weight and a value, e.g. laptop, painting, gold ring, television.
         Overweight loot scores 0, and the answer is checked by trying all combinations.
-  - [ ] **3.15b The thief in the warehouse** (chapter Constraints): about 100 generated items with a tight limit and values close to the weights, which is harder for the greedy choice.
+  - [x] **3.15b The thief in the warehouse** (`ex12_2_thief_in_the_warehouse`, chapter Constraints): about 100 generated items with a tight limit and values close to the weights, which is harder for the greedy choice.
         It compares four ways to treat overweight loot: score 0, a penalty per kilo too much, a repair (remove the items with the worst value per kilo) and a decoder (skip an item that does not fit).
         Baselines: the exact optimum by dynamic programming and the greedy choice by value per kilo, over several seeds.
         Show that random loot is nearly always too heavy with a tight limit, so score 0 gives the GA no direction, and that the penalty weight matters.
@@ -341,7 +341,7 @@ Decided, compared with the usual topics of an introduction (Luke; Eiben and Smit
 - [ ] **10.2 Hybrid GA**: a GA with local search (memetic algorithm), e.g. 2-opt on a TSP, week 13.
 - [x] **10.3 Choosing parameters** (`ex10_4_choosing_parameters`): tuning before the run and control during the run, week 10.
 - [ ] **10.4 Simulated annealing** as an alternative to a GA, week 2.
-- [ ] **10.5 Baselines**: greedy and exact solutions to compare the GA with, e.g. dynamic programming for the knapsack, weeks 10 and 12.
+- [x] **10.5 Baselines** (`ex10_1_fair_comparison`, `ex12_2_thief_in_the_warehouse`): greedy and exact solutions to compare the GA with, e.g. dynamic programming for the knapsack, weeks 10 and 12.
 - [x] **10.6 Theory** (`ex09_6_why_a_ga_works`), a short lesson without proofs: building blocks, the schema theorem with its criticism, "no free lunch".
 - [ ] **10.7 The relatives**, a short lesson: evolution strategies, differential evolution, particle swarm and ant colony.
 

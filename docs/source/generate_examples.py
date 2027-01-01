@@ -83,7 +83,9 @@ GROUPS = {
     }),
     "12_constraints": ("12. Constraints", {
         "ex12_1_n_queens": "12.1: N queens",
+        "ex12_2_thief_in_the_warehouse": "12.2: The thief in the warehouse",
         "ex12_4_sensor_coverage": "12.4: Sensor coverage",
+        "ex12_solutions": "Solutions of chapter 12",
     }),
     "13_permutations": ("13. Permutations and TSP", {
         "ex13_2_eight_queens": "13.2: Eight queens",

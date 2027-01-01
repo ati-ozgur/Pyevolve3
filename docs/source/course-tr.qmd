@@ -158,6 +158,8 @@ Makaleler, GA ve benzeri yöntemlerin gerçek problemleri çözdüğünü göste
 ### Hafta 12
 
 - **Örnekler:** [N vezir](examples/12_constraints/ex12_1_n_queens.md) ve [algılayıcı yerleştirme](examples/12_constraints/ex12_4_sensor_coverage.md).
+  [Depodaki hırsız](examples/12_constraints/ex12_2_thief_in_the_warehouse.md), bir kuralı bozan çözümlere karşı dört yolu karşılaştırır.
+  [Alıştırmaların çözümleri](examples/12_constraints/ex12_solutions.md) de orada.
 - **Projeniz:** [deney sonuçlarını](https://ati-ozgur.github.io/article-template/tr/genetic-algorithm/sections/experimental-results.html), [tartışmayı](https://ati-ozgur.github.io/article-template/tr/genetic-algorithm/sections/discussion.html) ve [sonuç bölümünü](https://ati-ozgur.github.io/article-template/tr/genetic-algorithm/sections/conclusion.html) yazın.
   Sonra [metindeki sayıları verilerinizle karşılaştırın](https://github.com/ati-ozgur/article-template/blob/main/article/README.md#checking-numbers-against-the-data).
 
