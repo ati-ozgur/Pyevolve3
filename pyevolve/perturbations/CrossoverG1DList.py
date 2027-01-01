@@ -259,6 +259,10 @@ def G1DListCrossoverRealSBX(genome, **args):  # noqa: C901, PLR0912
         must be used for 1D genome of real values.
         :::
 
+        Every gene is crossed.
+        Other implementations, e.g. DEAP and jMetalPy, cross each gene only with a probability of 0.5 and keep the parent's gene otherwise, so their children are closer to the parents.
+        The distribution index is `Consts.CDefG1DListSBXEtac` (10): a larger one also keeps the children closer to the parents.
+
         ::: {.callout-note title="Changed in version 0.9"}
         Up to version 0.8 it swapped the genes of the parents in place where `mom[i] > dad[i]`, so the selected individuals of the current population had other genes than their scores.
         The parents are now left unchanged; the children and the random draws of one call are the same as before, but the runs of a GA that uses this crossover are not.

@@ -36,6 +36,20 @@ Nothing can be broken here, so mixing more is better.
 One-point crossover solves 5.0, 6.2 and 8.0 groups with 50, 100 and 400 individuals.
 A large first population contains more solved groups, and the crossover only has to collect them.
 Uniform crossover solves 2.8, 2.8 and 2.0 groups: more individuals do not help an operator that breaks what they have found.
+
+**7.3, exercise 1: near or far children.**
+With 2, the children lie far from their parents, and the GA also reaches the goal outside: the distance is 0.5 instead of 36.9.
+With 50, they stay so close that SBX behaves like uniform crossover (51.4 and 51.8).
+For a goal inside, 2 is a little worse than 10 (0.4 and 0.3): large steps explore better and finish worse.
+
+**7.3, exercise 2: line recombination.**
+Now 34% of the children are outside, but the distance to the goal outside is still 109.1.
+It can only walk along the line through both parents, and this line seldom points to the goal.
+
+**7.3, exercise 3: SBX that changes half of the genes.**
+Now 44% of the children are outside instead of 75%, and the distance to the goal outside is 49.5 instead of 36.9.
+For the goal inside, both end at 0.3.
+So "we used SBX" does not say enough in an article: write also the library and the distribution index.
 """  # noqa: E501
 import random
 from itertools import product
@@ -44,8 +58,10 @@ from unittest.mock import patch
 
 import pyevolve_ex07_1_cut_and_mix as mix
 import pyevolve_ex07_2_does_the_cut_matter as cut
+import pyevolve_ex07_3_real_crossover as real
 
 from pyevolve import Consts
+from pyevolve.perturbations.CrossoverG1DList import G1DListCrossoverRealSBX
 
 
 def two_point_of_the_book(genome, **args):
@@ -91,6 +107,35 @@ def solve_does_the_cut_matter():
             for name in ("one-point", "uniform"))))
 
 
+def line_recombination(genome, **args):
+    """Arithmetic crossover with weights between -0.25 and 1.25, cut off at the range"""
+    mom, dad = args["mom"], args["dad"]
+    low, high = mom.getParam("rangemin"), mom.getParam("rangemax")
+    children = (mom.clone(), dad.clone())
+    for child in children:
+        weight = random.uniform(-0.25, 1.25)
+        child[:] = [min(high, max(low, weight * a + (1 - weight) * b)) for a, b in zip(mom, dad)]
+    return children
+
+
+def half_sbx(genome, **args):
+    """SBX that crosses each gene only with a chance of 50%"""
+    mom, dad = args["mom"], args["dad"]
+    sister, brother = G1DListCrossoverRealSBX(genome, mom=mom, dad=dad, count=2)
+    for gene in range(len(mom)):
+        if random.random() < 0.5:
+            sister[gene], brother[gene] = mom[gene], dad[gene]
+    return sister, brother
+
+
+def solve_real_crossover():
+    for index in (2, 50):
+        with patch.object(Consts, "CDefG1DListSBXEtac", index):
+            real.report({"7.3, SBX, %d" % index: G1DListCrossoverRealSBX})
+    real.report({"7.3, line": line_recombination, "7.3, half SBX": half_sbx})
+
+
 if __name__ == "__main__":
     solve_cut_and_mix()
     solve_does_the_cut_matter()
+    solve_real_crossover()

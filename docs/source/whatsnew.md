@@ -70,6 +70,7 @@ What's new on the release 0.10:
 > `pyevolve_ex06_3_selectors_compared.py` runs the same GA with seven selectors on berlin52: the middle beats both too little and too much selection pressure.
 > `pyevolve_ex07_1_cut_and_mix.py` starts chapter 7: it shows which genes of a child come from which parent with one-point, two-point and uniform crossover.
 > `pyevolve_ex07_2_does_the_cut_matter.py` runs the same GA with three crossovers on a trap problem: crossover helps only if genes that depend on each other are neighbours.
+> `pyevolve_ex07_3_real_crossover.py` draws 1,000 children of two parents with uniform, arithmetic and simulated binary crossover, and shows which of them can leave the region of the first population.
 > The old first example is now `pyevolve_ex_old_simple.py`, because it is nearly the same problem.
 > The lessons of chapter 3 now explain the idea and have exercises, with the solutions in `pyevolve_ex03_solutions.py`.
 

@@ -74,7 +74,7 @@ Chapter 1, "What can a GA solve?" (decision 1.10), is one docs page with the pro
 | 4. Representation | `ex04_1_thief_in_the_shop` to `ex04_7_three_codings` | none, the chapter is finished (section 2.1) |
 | 5. Fitness and scaling | `ex05_1_problem_to_score`, `ex05_2_why_scaling` | none, the chapter is finished (section 2.2) |
 | 6. Selection | `ex06_1_who_gets_chosen`, `ex06_2_takeover_time`, `ex06_3_selectors_compared` | none, the chapter is finished (section 2.3) |
-| 7. Crossover | `ex07_1_cut_and_mix`, `ex07_2_does_the_cut_matter` | section 2.4 |
+| 7. Crossover | `ex07_1_cut_and_mix`, `ex07_2_does_the_cut_matter`, `ex07_3_real_crossover` | none, the chapter is finished (section 2.4) |
 | 8. Mutation | `ex_old_gauss_int` | section 2.4 |
 | 9. Population and stopping | `ex09_1_initial_population`, `ex09_5_no_improvement` | 3.11, 3.12, 3.13 |
 | 10. Fair experiments | `ex10_2_db_adapters`, `ex10_3_crossover_benchmark` | 3.17 |
@@ -151,7 +151,7 @@ Decided: three lessons for each chapter.
 |---|---|---|
 | Crossover 1 | Cut and mix (3.7, done, `ex07_1_cut_and_mix`) | two parents, all A and all B: which genes come from whom with one-point, two-point and uniform crossover |
 | Crossover 2 | Does the cut matter? (3.24, done, `ex07_2_does_the_cut_matter`) | the same GA with the three crossovers on the trap problem, whose groups of 4 or 5 bits only pay off together |
-| Crossover 3 | Crossover for real numbers (3.8) | a plot of two parents and 1,000 children: arithmetic stays between the parents, SBX also goes outside |
+| Crossover 3 | Crossover for real numbers (3.8, done, `ex07_3_real_crossover`) | a plot of two parents and 1,000 children: arithmetic stays between the parents, SBX also goes outside |
 | Mutation 1 | Small and large steps (3.25) | Gaussian mutation with a small and a large step, as a plot; it replaces `ex_old_gauss_int` |
 | Mutation 2 | The mutation rate (3.9) | one curve over many rates: too low gets stuck, too high becomes a random search |
 | Mutation 3 | What does each operator do? (3.10) | the same GA without crossover, without mutation and with both |
@@ -165,7 +165,7 @@ Decided: three lessons for each chapter.
 - [x] **3.5 Selectors compared** (`ex06_3_selectors_compared`): roulette, ranking and tournament on berlin52, over several seeds.
 - [x] **3.6 Takeover time** (`ex06_2_takeover_time`): how fast the best individual fills the population without crossover and mutation, per selector and tournament size.
 - [x] **3.7 One-point, two-point and uniform crossover** (`ex07_1_cut_and_mix`): which genes come from whom.
-- [ ] **3.8 Crossover for real genes**: SBX and arithmetic crossover, and where the children lie.
+- [x] **3.8 Crossover for real genes** (`ex07_3_real_crossover`): SBX and arithmetic crossover, and where the children lie.
 - [ ] **3.9 The mutation rate**: too low, good and too high.
       Compare also `setMutationRate`, `setGeneMutationRate` and `setGenomeMutationCount` at 1 divided by the number of genes (docs page `mutation_rate.md`).
 - [ ] **3.10 What each operator does**: a GA without crossover, a GA without mutation, and both together.

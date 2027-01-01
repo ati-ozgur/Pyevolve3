@@ -118,6 +118,7 @@ Makaleler, GA ve benzeri yöntemlerin gerçek problemleri çözdüğünü göste
 
 - **Örnekler:** [kes ve karıştır](examples/07_crossover/ex07_1_cut_and_mix.md), çocuğun hangi geninin hangi ebeveynden geldiğini gösterir.
   [Kesim yeri önemli mi?](examples/07_crossover/ex07_2_does_the_cut_matter.md) örneği, çaprazlamanın birbirine bağlı gen gruplarını bozabildiğini gösterir.
+  [Gerçek sayılar için çaprazlama](examples/07_crossover/ex07_3_real_crossover.md), iki ebeveynin çocuklarının nerede yer aldığını gösterir.
   [Alıştırmaların çözümleri](examples/07_crossover/ex07_solutions.md) de orada.
 - **Makale:** Çelik problemlerinde çaprazlama operatörlerinin karşılaştırılması [@Dalkilic2024Comparison].
 - **Projeniz:** [ilgili çalışmaları](https://ati-ozgur.github.io/article-template/tr/genetic-algorithm/sections/related-works.html) ve CARS modeliyle [girişi](https://ati-ozgur.github.io/article-template/tr/genetic-algorithm/index.html#sec-introduction) yazın.
