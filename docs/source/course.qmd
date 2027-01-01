@@ -89,6 +89,7 @@ The articles show that GAs and their relatives solve real problems.
   In [a tour of ten cities](examples/04_representation/ex04_4_tour.md), one gene is the next city.
   In [the smiley](examples/04_representation/ex04_5_smiley.md), one gene is a pixel.
   In [a PC for 1,000 euros](examples/04_representation/ex04_6_pc.md), one gene is the chosen part.
+  At the end, [one problem in three codings](examples/04_representation/ex04_7_three_codings.md) shows how much the coding matters.
   The [solutions of the exercises](examples/04_representation/ex04_solutions.md) are there too.
 - **Article:** @Oezguer2018Feature choose the features for intrusion detection with a GA.
 - **Your project:** the first parts of the [problem definition](https://ati-ozgur.github.io/article-template/en/genetic-algorithm/sections/problem-definition.html), i.e. the problem in words, a small example and the notation.

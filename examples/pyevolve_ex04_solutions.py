@@ -96,8 +96,30 @@ Only 25 of the 4,800 PCs are cheap enough, so nearly all scores are 0, as with t
 Nearly every swap puts a part in the wrong place, e.g. a disk where the processor should be.
 Such a genome has no meaning: the operators must know what a gene means.
 
+
+**4.7, exercise 1: 7 and 8.**
+In binary 0111 and 1000: all four bits change.
+In Gray code 0100 and 1100: one bit changes.
+
+**4.7, exercise 2: other secret numbers.**
+
+| Secret number | Binary | Gray | Real |
+|---|---|---|---|
+| 512 | 2 of 30 | 20 of 30 | 28 of 30 |
+| 1023 | 24 of 30 | 13 of 30 | 29 of 30 |
+| 300 | 2 of 30 | 16 of 30 | 27 of 30 |
+
+1023 is 1111111111 in binary, so this is nearly OneMax and easy for the binary code, even easier than for Gray code.
+A test problem whose answer is 0 or the largest number can make a bad coding look good.
+
+**4.7, exercise 3: the step.**
+The GA solves 1, 25, 28, 5 and 0 of 30 runs with steps of 1, 3, 10, 30 and 100.
+Small steps do not get there in 100 generations, and large steps jump over the answer.
+So the real coding is the best one only with a good step: a coding always comes with its mutation.
+
 """  # noqa: E501
 import random
+from functools import partial
 from math import factorial
 from statistics import mean
 from unittest.mock import patch
@@ -108,6 +130,7 @@ import pyevolve_ex04_3_deepest_point as lake
 import pyevolve_ex04_4_tour as trip
 import pyevolve_ex04_5_smiley as smiley
 import pyevolve_ex04_6_pc as computer
+import pyevolve_ex04_7_three_codings as dials
 
 from pyevolve import Consts, GSimpleGA
 from pyevolve.perturbations.CrossoverBinary import G1DBinaryStringXUniform, G2DBinaryStringXSingleHPoint
@@ -285,6 +308,20 @@ def build_pc():
             (budget,) + try_budget(budget)))
 
 
+def coding(seeds=dials.SEEDS):
+    for number in (7, 8):
+        print("4.7, 1 %d is %s in binary and %s in Gray code" % (
+            number, dials.to_binary(number)[-4:], dials.to_gray(number)[-4:]))
+    for secret in (1023, 300):
+        print("4.7, 2 secret number %d" % secret)
+        dials.report(dials.compare(secret), secret)
+    for step in (1, 3, 10, 30, 100):
+        runs = [dials.run(seed, partial(dials.real_genome, step))[0] for seed in seeds]
+        errors = [dials.error(run, dials.SECRET) for run in runs]
+        print("4.7, 3 step %3d: solved in %2d of %d runs, average error %4.1f" % (
+            step, errors.count(0), len(errors), mean(errors)))
+
+
 def run_main():
     print("4.1, 1 most valuable first:       %s" % thief.describe(most_valuable_first()))
     print("4.1, 1 most value per kilo first: %s" % thief.describe(most_value_per_kilo_first()))
@@ -300,6 +337,7 @@ def run_main():
     tour()
     draw_smiley()
     build_pc()
+    coding()
 
 
 if __name__ == "__main__":

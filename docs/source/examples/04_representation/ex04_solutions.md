@@ -1,6 +1,6 @@
 ---
 title: "Solutions of chapter 4"
-order: 7
+order: 8
 ---
 
 Solutions of the exercises of chapter 4, representation.
@@ -74,7 +74,7 @@ Only 3% of the children are valid; the others visit one city twice and miss anot
 Chapter 13 shows crossovers that always give valid tours.
 
 **4.5, exercise 1: one dimension.**
-It makes no difference, about 48 generations in both cases: every pixel counts for itself, and the uniform crossover does not care about neighbours.
+It makes no difference, 47 generations in both cases: every pixel counts for itself, and the uniform crossover does not care about neighbours.
 The 2D genome is easier to read, and it allows crossovers that cut along rows or columns.
 
 **4.5, exercise 2: one cut.**
@@ -100,6 +100,27 @@ Only 25 of the 4,800 PCs are cheap enough, so nearly all scores are 0, as with t
 **4.6, exercise 3: swapping genes.**
 Nearly every swap puts a part in the wrong place, e.g. a disk where the processor should be.
 Such a genome has no meaning: the operators must know what a gene means.
+
+
+**4.7, exercise 1: 7 and 8.**
+In binary 0111 and 1000: all four bits change.
+In Gray code 0100 and 1100: one bit changes.
+
+**4.7, exercise 2: other secret numbers.**
+
+| Secret number | Binary | Gray | Real |
+|---|---|---|---|
+| 512 | 2 of 30 | 20 of 30 | 28 of 30 |
+| 1023 | 24 of 30 | 13 of 30 | 29 of 30 |
+| 300 | 2 of 30 | 16 of 30 | 27 of 30 |
+
+1023 is 1111111111 in binary, so this is nearly OneMax and easy for the binary code, even easier than for Gray code.
+A test problem whose answer is 0 or the largest number can make a bad coding look good.
+
+**4.7, exercise 3: the step.**
+The GA solves 1, 25, 28, 5 and 0 of 30 runs with steps of 1, 3, 10, 30 and 100.
+Small steps do not get there in 100 generations, and large steps jump over the answer.
+So the real coding is the best one only with a good step: a coding always comes with its mutation.
 
 Filename: `examples/pyevolve_ex04_solutions.py`
 

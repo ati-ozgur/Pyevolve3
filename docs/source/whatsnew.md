@@ -36,6 +36,7 @@ What's new on the release 0.10:
 > `pyevolve_ex04_4_tour.py` introduces permutations with a round trip through ten Turkish cities.
 > `pyevolve_ex04_5_smiley.py` evolves a small picture on a 2D binary string.
 > `pyevolve_ex04_6_pc.py` chooses the parts of a PC with alleles: every gene has its own list of possible values.
+> `pyevolve_ex04_7_three_codings.py` compares binary numbers, Gray code and real genes on the same problem.
 > The old first example is now `pyevolve_ex_old_simple.py`, because it is nearly the same problem.
 > The lessons of chapter 3 now explain the idea and have exercises, with the solutions in `pyevolve_ex03_solutions.py`.
 

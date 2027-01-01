@@ -115,7 +115,7 @@ Every lesson asks the same question: what does one gene mean?
 | 4 | Permutation | A round trip through ten Turkish cities (done, `ex04_4_tour`) | the next city to visit | nothing, new |
 | 5 | 2D binary grid | Evolve a smiley (done, `ex04_5_smiley`) | one pixel, black or white | `ex_old_g2dbinstr` |
 | 6 | Alleles | Build a PC within a budget: processor, memory, disk, ... (done, `ex04_6_pc`) | the chosen part | `ex_old_allele` |
-| 7 | One function, three codings (3.3) | The same function with binary, Gray and real genes | depends on the coding | nothing, new |
+| 7 | One problem, three codings (3.3, done, `ex04_7_three_codings`) | The same problem with binary, Gray and real genes | depends on the coding | nothing, new |
 
 - Core: lessons 1 to 4 and 7; lessons 5 and 6 are extra material.
 - Lesson 4 only introduces permutations: why one-point crossover breaks tours comes in the TSP chapter (3.16).
@@ -160,7 +160,7 @@ Decided: three lessons for each chapter.
 
 - [x] **3.1 OneMax on a binary string** (`ex03_2_onemax_pyevolve`): the standard first problem of most courses.
 - [x] **3.2 A GA by hand** (`ex03_1_onemax_by_hand`): a whole GA in about 40 lines of plain Python, then the same GA in Pyevolve.
-- [ ] **3.3 One function, three codings**: the same function with binary, Gray and real coding.
+- [x] **3.3 One function, three codings** (`ex04_7_three_codings`): the same function with binary, Gray and real coding.
 - [ ] **3.4 Why scaling**, decided: how roulette selection loses its pressure when all scores are close, and how scaling brings it back.
 - [ ] **3.5 Selectors compared**, decided: roulette, ranking and tournament on berlin52, over several seeds.
 - [ ] **3.6 Takeover time**, decided: how fast the best individual fills the population without crossover and mutation, per selector and tournament size.

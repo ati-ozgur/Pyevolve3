@@ -13,6 +13,7 @@ with patch.object(sys, "path", [EXAMPLES] + sys.path):
     trip = importlib.import_module("pyevolve_ex04_4_tour")
     smiley = importlib.import_module("pyevolve_ex04_5_smiley")
     computer = importlib.import_module("pyevolve_ex04_6_pc")
+    dials = importlib.import_module("pyevolve_ex04_7_three_codings")
     solutions = importlib.import_module("pyevolve_ex04_solutions")
 
 
@@ -134,3 +135,24 @@ class ComputerTestCase(unittest.TestCase):
         names = list(computer.PARTS)
         self.assertEqual(computer.score(solutions.most_expensive_first(names)), 49)
         self.assertEqual(computer.score(solutions.most_expensive_first(names[1::-1] + names[2:])), 84)
+
+
+class ThreeCodingsTestCase(unittest.TestCase):
+    def test_the_codes(self):
+        for number in range(dials.LARGEST + 1):
+            self.assertEqual(dials.from_binary(map(int, dials.to_binary(number))), number)
+            self.assertEqual(dials.from_gray(map(int, dials.to_gray(number))), number)
+
+    def test_neighbours_differ_in_one_bit_of_the_gray_code(self):
+        def changed(code, number):
+            return sum(a != b for a, b in zip(code(number), code(number + 1)))
+        self.assertEqual({changed(dials.to_gray, number) for number in range(dials.LARGEST)}, {1})
+        self.assertEqual(changed(dials.to_binary, 511), 10)
+
+    def test_a_run_of_every_coding_comes_close(self):
+        for name, make_genome in dials.CODINGS.items():
+            with self.subTest(coding=name):
+                numbers, errors = dials.run(1, make_genome)
+                self.assertEqual(len(numbers), dials.DIALS)
+                self.assertEqual(len(errors), dials.GENERATIONS)
+                self.assertLess(dials.error(numbers, dials.SECRET), 10)

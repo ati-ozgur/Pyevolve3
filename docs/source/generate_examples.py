@@ -31,6 +31,7 @@ GROUPS = {
         "ex04_4_tour": "4.4: A tour of ten cities",
         "ex04_5_smiley": "4.5: The smiley",
         "ex04_6_pc": "4.6: A PC for 1,000 euros",
+        "ex04_7_three_codings": "4.7: One problem, three codings",
         "ex04_solutions": "Solutions of chapter 4",
     }),
     "09_population": ("9. Population and stopping", {
