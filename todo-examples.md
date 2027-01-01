@@ -169,8 +169,8 @@ Decided: three lessons for each chapter.
 - [x] **3.9 The mutation rate** (`ex08_2_mutation_rate`): too low, good and too high.
       Compare also `setMutationRate`, `setGeneMutationRate` and `setGenomeMutationCount` at 1 divided by the number of genes (docs page `mutation_rate.md`).
 - [x] **3.10 What each operator does** (`ex08_3_what_each_operator_does`): a GA without crossover, a GA without mutation, and both together.
-- [ ] **3.11 Elitism on and off**: the best score of every generation with and without elitism.
-- [ ] **3.12 Population size against generations** with the same number of evaluations.
+- [x] **3.11 Elitism on and off** (`ex09_2_elitism`): the best score of every generation with and without elitism.
+- [x] **3.12 Population size against generations** (`ex09_3_population_size`) with the same number of evaluations.
 - [ ] **3.13 Premature convergence**: the diversity of the population over time, and what helps.
 - [ ] **3.14 Random search, hill climbing and restarts**, decided: with the same number of evaluations on the four landscapes of Luke's Figure 6 (unimodal, noisy, needle in a haystack, deceptive).
       No method wins on all of them; chapter 3 then adds the GA to the same comparison.

@@ -1,6 +1,6 @@
 ---
 title: "9.5: Stop without improvement"
-order: 2
+order: 4
 ---
 
 Stop the GA when the best tour no longer improves: `GSimpleGA.NoImprovementCriteria` on berlin52.

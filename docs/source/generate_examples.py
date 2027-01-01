@@ -59,6 +59,8 @@ GROUPS = {
     }),
     "09_population": ("9. Population and stopping", {
         "ex09_1_initial_population": "9.1: Initial population",
+        "ex09_2_elitism": "9.2: Elitism",
+        "ex09_3_population_size": "9.3: Population size or generations?",
         "ex09_5_no_improvement": "9.5: Stop without improvement",
         "ex09_solutions": "Solutions of chapter 9",
     }),

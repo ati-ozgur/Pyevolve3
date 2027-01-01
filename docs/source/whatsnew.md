@@ -89,6 +89,8 @@ What's new on the release 0.10:
 > `pyevolve_ex08_2_mutation_rate.py` runs the same GA with eight mutation rates: too low is slow, too high is a random search, and the best rates are near 1 / number of genes.
 > `pyevolve_ex08_3_what_each_operator_does.py` runs the same GA with crossover and mutation, with only one of them, and with selection alone.
 > `pyevolve_ex09_1_initial_population.py` is now a lesson: a random start, one greedy tour, 52 greedy tours and 100 copies on berlin52 (before, it only showed the calls).
+> `pyevolve_ex09_2_elitism.py` shows the best score of every generation with 0, 1, 5, 25 and 45 elites.
+> `pyevolve_ex09_3_population_size.py` spends 6,000 evaluations on small and large populations: an easy problem needs few individuals, and a hard one the middle.
 > The old first example is now `pyevolve_ex_old_simple.py`, because it is nearly the same problem.
 > The lessons of chapter 3 now explain the idea and have exercises, with the solutions in `pyevolve_ex03_solutions.py`.
 
