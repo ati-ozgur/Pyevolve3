@@ -10,6 +10,7 @@ with patch.object(sys, "path", [EXAMPLES] + sys.path):
     thief = importlib.import_module("pyevolve_ex04_1_thief_in_the_shop")
     matching = importlib.import_module("pyevolve_ex04_2_text_matching")
     lake = importlib.import_module("pyevolve_ex04_3_deepest_point")
+    trip = importlib.import_module("pyevolve_ex04_4_tour")
     solutions = importlib.import_module("pyevolve_ex04_solutions")
 
 
@@ -72,3 +73,27 @@ class DeepestPointTestCase(unittest.TestCase):
         east, north = ga.bestIndividual()
         self.assertIn(east, [point[0] for point in first])
         self.assertIn(north, [point[1] for point in first])
+
+
+class TourTestCase(unittest.TestCase):
+    def test_the_distances(self):
+        names = [city[0] for city in trip.CITIES]
+        self.assertAlmostEqual(trip.KM[names.index("Ankara")][names.index("İstanbul")], 350, delta=10)
+        self.assertEqual(trip.KM[0][0], 0)
+
+    def test_the_ga_finds_the_best_tour(self):
+        best = trip.best_tour()
+        self.assertAlmostEqual(trip.length(best), 3073, delta=1)
+        self.assertEqual(solutions.same_tour(trip.run(seed=2)), solutions.same_tour(best))
+
+    def test_twenty_genomes_are_the_same_tour(self):
+        tour = [3, 1, 4, 0, 5, 9, 2, 6, 8, 7]
+        genomes = [turned[i:] + turned[:i] for turned in (tour, tour[::-1]) for i in range(10)]
+        self.assertEqual(len(set(map(tuple, genomes))), 20)
+        self.assertEqual({tuple(solutions.same_tour(genome)) for genome in genomes}, {(0, 4, 1, 3, 7, 8, 6, 2, 9, 5)})
+        self.assertEqual(len({round(trip.length(genome), 6) for genome in genomes}), 1)
+
+    def test_the_nearest_city_first(self):
+        tours = [solutions.nearest_city_first(start) for start in range(10)]
+        self.assertTrue(all(sorted(tour) == list(range(10)) for tour in tours))
+        self.assertAlmostEqual(max(map(trip.length, tours)), 3775, delta=1)

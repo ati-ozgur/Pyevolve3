@@ -1,6 +1,6 @@
 ---
 title: "Solutions of chapter 4"
-order: 4
+order: 5
 ---
 
 Solutions of the exercises of chapter 4, representation.
@@ -54,6 +54,24 @@ So the GA can reach only the crossings of the coordinates in the first populatio
 **4.3, exercise 3: the step.**
 With steps of 0.05 km the GA finds the hole in 17 of 30 runs, and with 5 km in 24.
 Large steps can jump from the basin into the hole.
+
+
+**4.4, exercise 1: one trip, many genomes.**
+20 genomes describe the same trip: it can start in each of the 10 cities, and go in both directions.
+See `same_tour`.
+Such a representation is *redundant*: two parents can be the same trip and look completely different.
+
+**4.4, exercise 2: more cities.**
+15 cities have about 44 billion tours, which take 12 hours.
+20 cities have about 6 * 10^16 tours, which take about 1,900 years.
+
+**4.4, exercise 3: the nearest city first.**
+The result depends on the first city: from Kayseri or Samsun the rule finds the best tour, and from İzmir it needs 3775 km, 23% more.
+So try every first city, and use the best result as the baseline for your GA.
+
+**4.4, exercise 4: a normal crossover.**
+Only 3% of the children are valid; the others visit one city twice and miss another.
+Chapter 13 shows crossovers that always give valid tours.
 
 Filename: `examples/pyevolve_ex04_solutions.py`
 

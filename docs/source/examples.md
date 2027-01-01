@@ -15,6 +15,7 @@ All the examples can be downloaded from the [download sec](intro.md#download_sec
 - [4.1: The thief in the shop](examples/04_representation/ex04_1_thief_in_the_shop.md)
 - [4.2: Text matching](examples/04_representation/ex04_2_text_matching.md)
 - [4.3: The deepest point of the lake](examples/04_representation/ex04_3_deepest_point.md)
+- [4.4: A tour of ten cities](examples/04_representation/ex04_4_tour.md)
 - [Solutions of chapter 4](examples/04_representation/ex04_solutions.md)
 
 ## 9. Population and stopping

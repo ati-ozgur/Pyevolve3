@@ -50,13 +50,33 @@ So the GA can reach only the crossings of the coordinates in the first populatio
 With steps of 0.05 km the GA finds the hole in 17 of 30 runs, and with 5 km in 24.
 Large steps can jump from the basin into the hole.
 
+
+**4.4, exercise 1: one trip, many genomes.**
+20 genomes describe the same trip: it can start in each of the 10 cities, and go in both directions.
+See `same_tour`.
+Such a representation is *redundant*: two parents can be the same trip and look completely different.
+
+**4.4, exercise 2: more cities.**
+15 cities have about 44 billion tours, which take 12 hours.
+20 cities have about 6 * 10^16 tours, which take about 1,900 years.
+
+**4.4, exercise 3: the nearest city first.**
+The result depends on the first city: from Kayseri or Samsun the rule finds the best tour, and from İzmir it needs 3775 km, 23% more.
+So try every first city, and use the best result as the baseline for your GA.
+
+**4.4, exercise 4: a normal crossover.**
+Only 3% of the children are valid; the others visit one city twice and miss another.
+Chapter 13 shows crossovers that always give valid tours.
 """  # noqa: E501
+import random
+from math import factorial
 from statistics import mean
 from unittest.mock import patch
 
 import pyevolve_ex04_1_thief_in_the_shop as thief
 import pyevolve_ex04_2_text_matching as matching
 import pyevolve_ex04_3_deepest_point as lake
+import pyevolve_ex04_4_tour as trip
 
 from pyevolve.perturbations.MutatorG1DList import G1DListMutatorIntegerGaussian, G1DListMutatorIntegerRange
 
@@ -130,6 +150,44 @@ def deepest_point():
             title, found, len(lake.SEEDS), average))
 
 
+def same_tour(tour):
+    """Returns the same text for all genomes of one round trip: start in city 0, and go to the smaller neighbour first"""  # noqa: E501
+    start = list(tour).index(0)
+    tour = list(tour[start:]) + list(tour[:start])
+    return tour if tour[1] < tour[-1] else tour[:1] + tour[:0:-1]
+
+
+def nearest_city_first(start):
+    """Always drives to the nearest city that is still missing"""
+    tour = [start]
+    while len(tour) < len(trip.CITIES):
+        missing = [city for city in range(len(trip.CITIES)) if city not in tour]
+        tour.append(min(missing, key=lambda city: trip.KM[tour[-1]][city]))
+    return tour
+
+
+def share_of_valid_children(pairs=10000):
+    """One-point crossover of two random tours: in how many children is every city there once?"""
+    random.seed(1)
+    cities = range(len(trip.CITIES))
+    valid = 0
+    for _ in range(pairs):
+        mom, dad = (random.sample(cities, len(cities)) for _ in range(2))
+        cut = random.randint(1, len(cities) - 1)
+        valid += len(set(mom[:cut] + dad[cut:])) == len(cities)
+    return valid / pairs
+
+
+def tour():
+    print("4.4, 1 the GA finds: %s" % trip.describe(trip.run(seed=1)))
+    print("4.4, 1 the same as:  %s" % trip.describe(same_tour(trip.run(seed=1))))
+    for cities in (10, 15, 20):
+        print("4.4, 2 %d cities: %d tours" % (cities, factorial(cities - 1) // 2))
+    for start, city in enumerate(trip.CITIES):
+        print("4.4, 3 nearest city first, from %-10s %4.0f km" % (city[0], trip.length(nearest_city_first(start))))
+    print("4.4, 4 valid children of a one-point crossover: %.0f%%" % (100 * share_of_valid_children()))
+
+
 def run_main():
     print("4.1, 1 most valuable first:       %s" % thief.describe(most_valuable_first()))
     print("4.1, 1 most value per kilo first: %s" % thief.describe(most_value_per_kilo_first()))
@@ -142,6 +200,7 @@ def run_main():
             limit, 100 * fitting, best, found, len(SEEDS)))
     text_matching()
     deepest_point()
+    tour()
 
 
 if __name__ == "__main__":

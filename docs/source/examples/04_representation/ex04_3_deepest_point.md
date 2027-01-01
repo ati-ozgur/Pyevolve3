@@ -18,7 +18,7 @@ The lake has a trap: a wide basin of 60 m, and far away from it a narrow hole of
 **What to look for.**
 At first the points are everywhere (*exploration*), and then they move together (*exploitation*).
 The GA finds the deep hole in 18 of 30 runs.
-In the other runs no point of the first generations was near the hole, and when all points are in the basin, a small step cannot leave it.
+In the other runs the points gather in the wide basin too early, and a small step cannot leave it.
 The basin is a *local optimum*.
 
 **Exercises** ([solutions](/examples/04_representation/ex04_solutions.md)):
