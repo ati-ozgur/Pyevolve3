@@ -43,18 +43,19 @@ A large first population contains more solved groups, and the crossover only has
 Uniform crossover solves 2.8, 2.8 and 2.0 groups: more individuals do not help an operator that breaks what they have found.
 
 **7.3, exercise 1: near or far children.**
-With 2, the children lie far from their parents, and the GA also reaches the goal outside: the distance is 0.5 instead of 36.9.
-With 50, they stay so close that SBX behaves like uniform crossover (51.4 and 51.8).
-For a goal inside, 2 is a little worse than 10 (0.4 and 0.3): large steps explore better and finish worse.
+With 2, the children lie far from their parents, and the GA also reaches the goal outside: the distance is 0.5 instead of 47.4.
+With 50, they stay so close that SBX is no better than uniform crossover (54.8 and 51.8).
+For a goal inside, all three values end at 0.3.
+So the distribution index can matter more than the name of the crossover.
 
 **7.3, exercise 2: line recombination.**
 Now 34% of the children are outside, but the distance to the goal outside is still 109.1.
 It can only walk along the line through both parents, and this line seldom points to the goal.
 
-**7.3, exercise 3: SBX that changes half of the genes.**
-Now 44% of the children are outside instead of 75%, and the distance to the goal outside is 49.5 instead of 36.9.
+**7.3, exercise 3: SBX that crosses every gene.**
+Now 75% of the children are outside instead of 43%, and the distance to the goal outside is 36.9 instead of 47.4.
 For the goal inside, both end at 0.3.
-So "we used SBX" does not say enough in an article: write also the library and the distribution index.
+So "we used SBX" does not say enough in an article: write also the chance per gene and the distribution index.
 
 Filename: `examples/pyevolve_ex07_solutions.py`
 

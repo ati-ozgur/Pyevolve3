@@ -200,6 +200,14 @@
 
     Default *gauss_sigma_max* of the 1D List Gaussian Spread Mutator, the upper limit of sigma; infinite, so no limit.
 
+    #### `CDefG1DListSBXGeneRate`
+
+    Default *sbx_gene_rate* of the SBX crossover (`CrossoverG1DList.G1DListCrossoverRealSBX`), the probability per gene; 0.5, as in Deb and Agrawal (1995).
+
+    #### `CDefG1DListSBXEtac`
+
+    Default *sbx_eta* of the SBX crossover, the distribution index; 10.
+
     #### `CDefG1DListBlockSize`
 
     Default *block_size* of the 1D List block operators (e.g. `CrossoverG1DList.G1DListCrossoverUniformBlock`), the number of neighbouring genes that form one block; 1, so every gene is its own block.
@@ -493,6 +501,8 @@ CDefG1DListRangeMode = "clip"
 # Smaller Etac = far away from parents
 CDefG1DListSBXEtac = 10
 CDefG1DListSBXEPS = 1.0e-14
+# The probability that SBX crosses a gene, as in Deb and Agrawal (1995)
+CDefG1DListSBXGeneRate = 0.5
 
 # - G2DList defaults
 CDefG2DListMutIntMU = 2

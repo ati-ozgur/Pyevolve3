@@ -5,7 +5,8 @@ Real genes can do more than change places: a crossover can also compute new numb
 
 - **Uniform:** toss a coin for every gene, as in lesson 7.1.
 - **Arithmetic:** every child is a weighted average of both parents, with one random weight for all genes.
-- **SBX** (simulated binary crossover): every gene of a child lies near the same gene of one of the parents, a little inside or outside.
+- **SBX** (simulated binary crossover): toss a coin for every gene.
+  Either the gene stays as it is, or its new value lies near the value of one of the parents, a little inside or outside.
   The further apart the parents are, the larger the steps.
 
 Two parents with two genes each are two points on a map.
@@ -19,29 +20,36 @@ In one case the goal is inside the region of the first population, and in the ot
 **What to look for.**
 Uniform crossover only finds the corners of the rectangle between the parents, and arithmetic crossover only the line between them.
 SBX makes clouds around the corners.
+The crosses in the clouds are the children with only one new gene.
 
 | Crossover | Children outside the rectangle | Distance at the end, goal inside | Distance at the end, goal outside |
 |---|---|---|---|
 | uniform | 0% | 0.3 | 51.8 |
 | arithmetic | 0% | 0.3 | 120.1 |
-| SBX | 75% | 0.3 | 36.9 |
+| SBX | 43% | 0.3 | 47.4 |
 
 If the goal is inside, all three are equally good.
 If it is outside, the crossover must be able to leave the region of the parents.
 Arithmetic crossover pulls the population to its middle, so only mutation can move it, and that is slow.
+SBX can leave the region, but with its usual setting the steps are small, and it is only a little better than uniform crossover.
+Exercise 1 changes this.
 
 **Pyevolve and the books.**
-Pyevolve's SBX changes every gene.
-The well-known libraries DEAP and jMetalPy change each gene only with a chance of 50%, and keep the gene of the parent otherwise.
-So the children of Pyevolve are further from their parents (exercise 3).
+Books describe both crossovers in more than one way, so write in an article which one you used.
+
+- **SBX:** the paper of Deb and Agrawal (1995) crosses each gene with a chance of 50%, and so does Pyevolve.
+  Up to version 0.9, Pyevolve crossed every gene (exercise 3).
+- **Arithmetic:** Pyevolve draws a new weight for each of the two children.
+  In other books the second child gets the rest: if the first one takes 30% of mom, the second one takes 70%.
 
 **Exercises** ([solutions](/examples/07_crossover/ex07_solutions.md)):
 
-1. `Consts.CDefG1DListSBXEtac` says how close the children stay to their parents (10 by default).
-   Try 2 and 50.
+1. The parameter `sbx_eta` says how close the children stay to their parents (10 by default).
+   Try 2 and 50 with `genome.setParams(sbx_eta=2)`.
 2. Write *line recombination* of Luke's book: arithmetic crossover with a weight between -0.25 and 1.25.
    Does it reach the goal outside?
-3. Write the SBX that changes each gene only with a chance of 50%, and compare it.
+3. Cross every gene with `sbx_gene_rate=1.0`, as in the older versions of Pyevolve.
+   What changes?
 """  # noqa: E501
 import random
 from math import dist
@@ -68,17 +76,17 @@ STARTS = {  # the first population is between low and high, and the goal is the 
 }
 
 
-def real_genome(genes):
+def real_genome(genes, **params):
     genome = G1DList(len(genes))
     genome.genomeList = list(genes)
-    genome.setParams(rangemin=-100, rangemax=100, gauss_mu=0, gauss_sigma=1)
+    genome.setParams(rangemin=-100, rangemax=100, gauss_mu=0, gauss_sigma=1, **params)
     return genome
 
 
-def make_children(crossover, number=500, seed=1):
+def make_children(crossover, number=500, seed=1, **params):
     """Returns both children of many crossovers of the same two parents"""
     random.seed(seed)
-    mom, dad = real_genome(MOM), real_genome(DAD)
+    mom, dad = real_genome(MOM, **params), real_genome(DAD, **params)
     return [list(child) for _ in range(number) for child in crossover(None, mom=mom, dad=dad, count=2)]
 
 
@@ -87,10 +95,10 @@ def share_outside(children):
     return 100 * mean(any(not low <= gene <= high for gene, low, high in zip(child, MOM, DAD)) for child in children)
 
 
-def run(seed, crossover, start):
+def run(seed, crossover, start, **params):
     """Returns the distance of the best individual from the goal"""
     low, high, goal = start
-    genome = real_genome([0] * GENES)
+    genome = real_genome([0] * GENES, **params)
 
     def random_start(individual, **args):
         individual.genomeList = [random.uniform(low, high) for _ in range(GENES)]
@@ -111,12 +119,12 @@ def run(seed, crossover, start):
     return ga.bestIndividual().score
 
 
-def report(crossovers):
+def report(crossovers, **params):
     for name, crossover in crossovers.items():
-        ends = ["%s %5.1f" % (label, mean(run(seed, crossover, start) for seed in SEEDS))
+        ends = ["%s %5.1f" % (label, mean(run(seed, crossover, start, **params) for seed in SEEDS))
                 for label, start in STARTS.items()]
         print("%-16s %3.0f%% of the children outside; distance at the end: %s" % (
-            name, share_outside(make_children(crossover)), ", ".join(ends)))
+            name, share_outside(make_children(crossover, **params)), ", ".join(ends)))
 
 
 def draw(filename):

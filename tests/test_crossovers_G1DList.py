@@ -1,4 +1,5 @@
 import random
+import unittest
 from unittest.mock import patch
 
 from pyevolve.representations.G1DList import G1DList
@@ -65,6 +66,7 @@ class G1DListCrossoversTestCase(CrossoverTestCase):
     @patch('pyevolve.perturbations.CrossoverG1DList.rand_random')
     def test_crossfill_crossover_sbx(self, rand_mock):
         rand_mock.return_value = 0.6
+        self.mom.setParams(sbx_gene_rate=1.0)
         self.assertCrossoverResultsEqual(
             G1DListCrossoverRealSBX,
             [0.9696386870268516, 1.9692699516972016, 2.9692611909097177],
@@ -90,7 +92,8 @@ class G1DListCrossoverRealSBXParentsTestCase(CrossoverTestCase):
         self.assertEqual(self.dad.genomeList, [200.0, 700.0])
 
     def test_children_and_draws_as_before_the_fix(self):
-        # recorded with the code of version 0.8 (commit edc573c)
+        # recorded with the code of version 0.8 (commit edc573c), which crossed every gene
+        self.mom.setParams(sbx_gene_rate=1.0)
         random.seed(1)
         self.assertCrossoverResultsEqual(
             G1DListCrossoverRealSBX,
@@ -99,6 +102,43 @@ class G1DListCrossoverRealSBXParentsTestCase(CrossoverTestCase):
             crossover_extra_kwargs={'count': 2},
         )
         self.assertEqual(random.random(), 0.49543508709194095)
+
+
+class G1DListCrossoverRealSBXSettingsTestCase(unittest.TestCase):
+    """sbx_gene_rate (0.5 as in Deb and Agrawal 1995) and sbx_eta"""
+
+    def children(self, genes=2000, **params):
+        mom, dad = G1DList(genes), G1DList(genes)
+        mom.genomeList, dad.genomeList = [20.0] * genes, [60.0] * genes
+        mom.setParams(rangemin=-1000, rangemax=1000, **params)
+        random.seed(1)
+        return [list(child) for child in G1DListCrossoverRealSBX(None, mom=mom, dad=dad, count=2)]
+
+    def test_half_of_the_genes_are_crossed(self):
+        sister, brother = self.children()
+        kept = [s == 20 and b == 60 for s, b in zip(sister, brother)]
+        self.assertAlmostEqual(sum(kept) / len(kept), 0.5, delta=0.045)  # 4 standard errors
+        for s, b in zip(sister, brother):
+            self.assertAlmostEqual(s + b, 80, places=3)  # the same distance to the middle
+
+    def test_the_rate_sets_the_share(self):
+        self.assertEqual(self.children(sbx_gene_rate=0), [[20.0] * 2000, [60.0] * 2000])
+        self.assertFalse({20.0, 60.0} & set(self.children(sbx_gene_rate=1)[0]))
+
+    def test_a_single_gene_is_always_crossed(self):
+        for _ in range(20):
+            self.assertNotIn(self.children(genes=1)[0][0], (20.0, 60.0))
+        self.assertEqual(self.children(genes=1, sbx_gene_rate=0), [[20.0], [60.0]])
+
+    def test_a_larger_index_keeps_the_children_closer(self):
+        near, far = (sum(min(abs(gene - 20), abs(gene - 60)) for gene in self.children(sbx_eta=eta)[0])
+                     for eta in (50, 2))
+        self.assertLess(near * 3, far)
+
+    def test_wrong_settings(self):
+        for params in ({"sbx_gene_rate": 1.1}, {"sbx_gene_rate": -0.1}, {"sbx_eta": -1}):
+            with self.subTest(**params), self.assertRaises(ValueError):
+                self.children(**params)
 
 
 class G1DListCrossoverRealArithmeticTestCase(CrossoverTestCase):

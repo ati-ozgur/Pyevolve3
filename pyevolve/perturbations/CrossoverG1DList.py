@@ -247,21 +247,43 @@ def G1DListCrossoverRegion(genome, **args):
     return tuple(children)
 
 
+def _sbx_settings(genome):
+    """The distribution index and the probability per gene of SBX, checked"""
+    from .. import Consts
+    eta = genome.getParam("sbx_eta", Consts.CDefG1DListSBXEtac)
+    # Deb and Agrawal (1995): "in the case of single-variable functions [...] the SBX is performed with probability 1.0"
+    gene_rate = genome.getParam("sbx_gene_rate", Consts.CDefG1DListSBXGeneRate if len(genome) > 1 else 1.0)
+    if eta < 0:
+        Util.raiseException(f"sbx_eta must be 0 or larger, not {eta}", ValueError)
+    if not 0 <= gene_rate <= 1:
+        Util.raiseException(f"sbx_gene_rate must be between 0 and 1, not {gene_rate}", ValueError)
+    return eta, gene_rate
+
+
 def G1DListCrossoverRealSBX(genome, **args):  # noqa: C901, PLR0912
     """
-        Experimental SBX Implementation - Follows the implementation in NSGA-II (Deb, et.al)
+        The G1DList simulated binary crossover (SBX), for real values
 
-        Some implementation [reference](http://vision.ucsd.edu/~sagarwal/icannga.pdf).
-        And another reference to the [Simulated Binary Crossover](http://www.mitpressjournals.org/doi/abs/10.1162/106365601750190406).
+        It is the crossover of Deb and Agrawal (1995), [Simulated Binary Crossover for Continuous Search Space](https://www.complex-systems.com/abstracts/v09_i02_a02/), with the limits *rangemin* and *rangemax* as in NSGA-II.
+        Each gene is crossed with the probability *sbx_gene_rate*, and otherwise the sister keeps the gene of mom and the brother the gene of dad.
+        The two new values of a crossed gene lie near the values of the two parents, with the same distance to their middle if no limit is near.
+
+        Genome parameters, all optional:
+
+        - *sbx_gene_rate*: the probability per gene (default `Consts.CDefG1DListSBXGeneRate`, 0.5 as in the paper; a genome with one gene is always crossed, also as in the paper)
+        - *sbx_eta*: the distribution index, 0 or larger (default `Consts.CDefG1DListSBXEtac`, 10); a larger one keeps the children closer to the parents
+        - *rangemin*, *rangemax*: the limits of the genes
 
         ::: {.callout-warning}
         This crossover method is Data Type Dependent, which means that
         must be used for 1D genome of real values.
         :::
 
-        Every gene is crossed.
-        Other implementations, e.g. DEAP and jMetalPy, cross each gene only with a probability of 0.5 and keep the parent's gene otherwise, so their children are closer to the parents.
-        The distribution index is `Consts.CDefG1DListSBXEtac` (10): a larger one also keeps the children closer to the parents.
+        ::: {.callout-warning title="Changed in version 0.10 (changes results)"}
+        Up to version 0.9 every gene was crossed, so the children were further from their parents.
+        `genome.setParams(sbx_gene_rate=1.0)` gives the old children with the old random draws.
+        The parameters *sbx_gene_rate* and *sbx_eta* are new.
+        :::
 
         ::: {.callout-note title="Changed in version 0.9"}
         Up to version 0.8 it swapped the genes of the parents in place where `mom[i] > dad[i]`, so the selected individuals of the current population had other genes than their scores.
@@ -271,11 +293,10 @@ def G1DListCrossoverRealSBX(genome, **args):  # noqa: C901, PLR0912
     from .. import Consts
 
     EPS = Consts.CDefG1DListSBXEPS
-    # Crossover distribution index
-    eta_c = Consts.CDefG1DListSBXEtac
 
     gMom = args["mom"]
     gDad = args["dad"]
+    eta_c, gene_rate = _sbx_settings(gMom)
 
     # Get the variable bounds ('gDad' could have been used; but I love Mom:-))
     lb = gMom.getParam("rangemin", Consts.CDefRangeMin)
@@ -288,7 +309,8 @@ def G1DListCrossoverRealSBX(genome, **args):  # noqa: C901, PLR0912
     brother.resetStats()
 
     for i in range(0, len(gMom)):
-        if math.fabs(gMom[i] - gDad[i]) > EPS:
+        # a rate of 1 draws no random number, so it repeats the runs of version 0.9
+        if math.fabs(gMom[i] - gDad[i]) > EPS and (gene_rate >= 1 or rand_random() < gene_rate):
             # The smaller and the larger of the two genes.
             # Local copies: the parents are individuals of the current population and must not change.
             low, high = sorted((gMom[i], gDad[i]))

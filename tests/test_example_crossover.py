@@ -57,15 +57,16 @@ class RealCrossoverTestCase(unittest.TestCase):
         for x, y in children["arithmetic"]:
             self.assertAlmostEqual(y, x + 10)  # the line between the parents
             self.assertTrue(20 <= x <= 60)
-        self.assertGreater(real.share_outside(children["SBX"]), 65)
+        self.assertAlmostEqual(real.share_outside(children["SBX"]), 44, delta=7)
 
-    def test_sbx_of_other_libraries_changes_half_of_the_genes(self):
-        children = real.make_children(solutions.half_sbx)
-        changed = sum(gene not in (20, 30, 60, 70) for child in children for gene in child)
-        self.assertAlmostEqual(changed / (2 * len(children)), 0.5, delta=0.06)
+    def test_the_settings_of_sbx(self):
+        sbx = real.CROSSOVERS["SBX"]
+        self.assertGreater(real.share_outside(real.make_children(sbx, sbx_gene_rate=1.0)), 65)
+        start = real.STARTS["goal outside the start"]
+        self.assertLess(real.run(1, sbx, start, sbx_eta=2), 2)
 
     def test_arithmetic_crossover_does_not_reach_a_goal_outside(self):
         start = real.STARTS["goal outside the start"]
         for seed in (1, 2, 3):
             arithmetic, sbx = (real.run(seed, real.CROSSOVERS[name], start) for name in ("arithmetic", "SBX"))
-            self.assertGreater(arithmetic, sbx + 30)
+            self.assertGreater(arithmetic, sbx + 20)

@@ -222,7 +222,7 @@ In the names, "virtual forces" is the Gaussian block mutator with the virtual fo
 - The results hold for these problems and this budget only; they do not rank the operators in general.
 - "No significant difference" does not mean that two operators are equal, only that these runs do not show a difference.
 - The runs are seeded, so the coverages do not depend on the machine; the times do.
-  The coverage of a sensor that was seen before is taken from a cache, so operators that change every gene (SBX, arithmetic, Gaussian spread, virtual forces) take longer; the matching takes time too.
+  The coverage of a sensor that was seen before is taken from a cache, so operators that change many genes (SBX, arithmetic, Gaussian spread, virtual forces) take longer; the matching takes time too.
 
 ## Running it
 

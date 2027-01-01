@@ -32,6 +32,14 @@ What's new on the release 0.10:
 > Only the names changed: the results are the same.
 > The old names raise an error that says the new name.
 
+**Changes results: the SBX crossover crosses each gene with a probability of 0.5**
+
+> `G1DListCrossoverRealSBX` crossed every gene up to version 0.9.
+> Now it crosses each gene with the probability 0.5, as in the paper of Deb and Agrawal (1995), and a genome with one gene always.
+> So the children are closer to their parents, and every GA run that uses SBX on more than one gene gives different results.
+> `genome.setParams(sbx_gene_rate=1.0)` gives the old children with the old random draws.
+> The new genome parameter *sbx_eta* sets the distribution index, which was only the constant `Consts.CDefG1DListSBXEtac`.
+
 **New mutation settings: `setGeneMutationRate` and `setGenomeMutationCount`**
 
 > `GSimpleGA.setGeneMutationRate(rate)` mutates every gene with this probability, as in most books, and `GSimpleGA.setGenomeMutationCount(count)` gives every child the same number of mutations.
