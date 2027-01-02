@@ -112,6 +112,18 @@ The group AB, DT, LR, KNN, average of 6 runs on the test data:
   The test file has kinds of attacks that the training file does not have, and the GA sees some of them in the validation data.
   This can be a part of the advantage of the GA against the classifiers alone, in the article and here.
 
+## Small corrections
+
+While we repeated the article, we found three small mistakes in it.
+They do not change its conclusions.
+
+- **Table 13:** two labels are swapped.
+  The accuracy 0.9088 belongs to 4 classifiers and 0.9075 to 3 classifiers, as Table 6 shows.
+- **The number of groups:** the article says that it tried 255 groups of classifiers, without the empty group and the single classifiers.
+  But 8 classifiers have 247 such groups; 255 also counts the 8 single classifiers.
+- **Table 7:** in the column for 5 classifiers, the values are not in the right places.
+  For example, the minimum of the simple vote would be 0.84, and its maximum 0.83.
+
 ## Run it yourself
 
 The program is in the folder [`articleReproduce/feature_selection_2018`](https://github.com/ati-ozgur/Pyevolve3/tree/master/articleReproduce/feature_selection_2018), and it needs scikit-learn (`pip install -e ".[examples]"`).
