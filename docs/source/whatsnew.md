@@ -63,6 +63,12 @@ What's new on the release 0.10:
 > `GSimpleGA` now prints a warning if the genome uses this default and is not a permutation.
 > Choosing any mutator, also `G1DListMutatorSwap`, switches the warning off, and no result changes.
 
+**Changes results: the hybrid selection uses the limits of the article**
+
+> In `pyevolve.planning.selector_helper`, EEBS is now used for alpha up to and including 0.7, NTS up to and including 0.8, and RPS above 0.8, as in Dalkılıç, Özgür and Erdem (2026).
+> Before, the limits themselves belonged to the next selector, and alpha = 1 kept the selector of the last generation.
+> This matters most for the strategies `qlearning` and `bandit`, which choose 0.7 often.
+
 **New on the web site: lessons that run in the browser**
 
 > The examples have a button "Run in the browser": it opens the program as a [marimo](https://marimo.io) notebook, which runs in the browser without an installation or an account, and students can change the code there.

@@ -3,7 +3,7 @@
 **The idea.**
 Different selectors are good at different times of a run.
 So this GA has several selectors, and a *controller* chooses one of them in every generation.
-The controller calculates a number between 0 and 1: below 0.7 it uses the balance selector of lesson 13.6, below 0.8 a tournament, and above that a selection by rank.
+The controller calculates a number between 0 and 1: up to 0.7 it uses the balance selector of lesson 13.6, up to 0.8 a tournament, and above that a selection by rank.
 
 `STRATEGY` says how the number is calculated:
 

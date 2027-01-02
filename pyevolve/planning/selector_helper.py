@@ -42,6 +42,14 @@ dict_selector_operators = {
 }
 
 
+def selector_for(alpha):
+    """The name of the selector for the number *alpha* of the controller, with the limits of Dalkılıç et al. (2026)"""
+    alpha = round(alpha, 9)  # 0.1 + 0.8 * 0.75 is a little more than 0.7
+    if alpha <= 0.7:
+        return "EEBS"
+    return "NTS" if alpha <= 0.8 else "RPS"
+
+
 def _shannon_entropy_base2(counts):
     """Shannon entropy in bits of a vector of counts (same result as ``scipy.stats.entropy(counts, base=2)``)."""
     probabilities = np.asarray(counts, dtype=float)
@@ -205,12 +213,7 @@ class SelectorController:
             best = ga_engine.bestIndividual()
             alpha = self.calculate_alpha(current_generation, ga_engine.internalPop, best)
 
-            if alpha < 0.7:
-                ga_engine.selector.set(dict_selector_operators["EEBS"])
-            elif alpha < 0.8:
-                ga_engine.selector.set(dict_selector_operators["NTS"])
-            elif alpha < 1:
-                ga_engine.selector.set(dict_selector_operators["RPS"])
+            ga_engine.selector.set(dict_selector_operators[selector_for(alpha)])
 
             log_file.write(str(best.getRawScore()) + "\n")
             self.last_score = best.getRawScore()
