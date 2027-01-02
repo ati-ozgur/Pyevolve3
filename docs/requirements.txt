@@ -3,4 +3,5 @@ quartodoc>=0.11.1
 jupyter
 # the lessons that run in the browser (docs/source/generate_notebooks.py); pinned, because their format can change
 marimo==0.26.1
+uv
 build
