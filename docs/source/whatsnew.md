@@ -63,6 +63,11 @@ What's new on the release 0.10:
 > `GSimpleGA` now prints a warning if the genome uses this default and is not a permutation.
 > Choosing any mutator, also `G1DListMutatorSwap`, switches the warning off, and no result changes.
 
+**New on the web site: lessons that run in the browser**
+
+> Some lessons have a button "Run in the browser": it opens the program as a [marimo](https://marimo.io) notebook, which runs in the browser without an installation or an account, and students can change the code there.
+> The first ones are 3.2, 3.3 and 8.1.
+
 **New on the web site: articles**
 
 > The new menu item [Articles](publications.qmd) has pages that repeat the experiments of articles that used Pyevolve3.

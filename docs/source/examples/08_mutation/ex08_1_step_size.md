@@ -3,6 +3,10 @@ title: "8.1: Small and large steps"
 order: 1
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex08_1_step_size.html">Run in the browser</a></p>
+```
+
 Small and large steps: how far should a mutation move a real number?
 
 **The idea.**

@@ -39,7 +39,7 @@ for f in examples/pyevolve_ex13_*.py; do python "$f"; done
 
 # Docs (Quarto + quartodoc, published to GitHub Pages from docs/source)
 python docs/source/generate_examples.py        # regenerates docs/source/examples.md and one page per example in docs/source/examples/
-docs/build_docs.sh                             # quartodoc build && quarto render
+docs/build_docs.sh                             # quartodoc build && quarto render && generate_notebooks.py
 # docs/source/eight_queens.qmd runs examples/pyevolve_ex13_2_eight_queens.py in {python} cells at render time (no freeze, no stored results):
 # docs/source/sensor_coverage.qmd does the same with examples/pyevolve_ex12_4_sensor_coverage.py, but only its short runs (QUICK) to keep the build short.
 # rendering needs jupyter (docs/requirements.txt) and the examples extra.
@@ -130,6 +130,8 @@ Operators receive data through parameter dicts, not globals:
   Every number in a lesson must be printed by its program (or by the solutions program), so run them after a change that can alter results.
   A lesson that uses `run_parallel` passes its settings to the worker as arguments, because patched module values do not reach workers that are started with `spawn` (Windows, macOS).
   The course pages are `docs/source/course*.qmd`, each in English and Turkish (`-tr`); a new lesson goes into the week of both.
+  The lessons in `BROWSER_LESSONS` there get a "Run in the browser" button: `docs/source/generate_notebooks.py` wraps their `.py` file into a marimo notebook (WebAssembly) and exports it into `_site/run` after `quarto render`; notebooks are never stored in the repository.
+  Such a lesson has no worker processes (`run_parallel`) and needs at most about a minute.
   A new example needs its title in `GROUPS` there (the generator refuses an example without one); the left menu picks the page up by itself.
   TSP/CVRP examples import from `pyevolve.planning`.
 

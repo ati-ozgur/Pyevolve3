@@ -3,6 +3,10 @@ title: "3.3: Minimizing"
 order: 3
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex03_3_minimize.html">Run in the browser</a></p>
+```
+
 A GA that looks for the lowest score: the sum of 50 integers from 0 to 10.
 
 **The idea.**

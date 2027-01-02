@@ -3,6 +3,10 @@ title: "3.2: OneMax with Pyevolve"
 order: 2
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex03_2_onemax_pyevolve.html">Run in the browser</a></p>
+```
+
 The same GA as in lesson 3.1, now with Pyevolve: OneMax with 50 bits.
 
 **The idea.**

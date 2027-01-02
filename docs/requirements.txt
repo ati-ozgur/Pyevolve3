@@ -1,3 +1,6 @@
 quartodoc>=0.11.1
 # runs the {python} cells of eight_queens.qmd and sensor_coverage.qmd
 jupyter
+# the lessons that run in the browser (docs/source/generate_notebooks.py); pinned, because their format can change
+marimo==0.26.1
+build

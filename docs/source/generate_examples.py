@@ -15,6 +15,10 @@ OVERVIEW_FILE = SOURCE_DIR / "examples.md"
 PAGES_DIR = SOURCE_DIR / "examples"  # holds only generated pages
 PREFIX = "pyevolve_"
 
+# These lessons get a "Run in the browser" button; generate_notebooks.py makes the pages behind it.
+# A lesson fits if it has no worker processes (run_parallel) and needs at most about a minute.
+BROWSER_LESSONS = ("ex03_2_onemax_pyevolve", "ex03_3_minimize", "ex08_1_step_size")
+
 # folder: (heading, {example file without "pyevolve_" and ".py": title})
 GROUPS = {
     "02_before_the_ga": ("2. Before the GA", {
@@ -145,10 +149,18 @@ def check_titles() -> None:
             raise ValueError(f"{problem} in GROUPS of {Path(__file__).name}: {', '.join(sorted(names))}")
 
 
+def page_of(name: str) -> str:
+    """The docs page of an example, relative to docs/source."""
+    return next(f"examples/{folder}/{name}.md" for folder, (_, titles) in GROUPS.items() if name in titles)
+
+
 def page(name: str, title: str, order: int) -> str:
     file_name = f"{PREFIX}{name}.py"
     docstring = ast.get_docstring(ast.parse((EXAMPLES_DIR / file_name).read_text(encoding="utf-8")))
     lines = ["---", f'title: "{title}"', f"order: {order}", "---", ""]
+    if name in BROWSER_LESSONS:  # raw HTML, because the page does not exist yet when Quarto checks the links
+        button = f'<a class="btn btn-primary" href="../../run/{name}.html">Run in the browser</a>'
+        lines += ["```{=html}", f"<p>{button}</p>", "```", ""]
     if docstring:
         docstring = "\n".join(line.rstrip() for line in docstring.splitlines())
         # The docstrings link relative to docs/source; a leading slash means that folder on every page
