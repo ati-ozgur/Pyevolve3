@@ -7,6 +7,14 @@ nocite: |
 
 These articles ran their genetic algorithms with Pyevolve3.
 
+## Repeated articles
+
+For these articles there is a page that repeats the experiments, compares the numbers, and explains the differences:
+
+- [Feature selection and classifier fusion for intrusion detection (2018)](articles/feature_selection_2018.qmd)
+
+## All articles
+
 If you used Pyevolve3 in an article, please open an [issue](https://github.com/ati-ozgur/Pyevolve3/issues) so that we can add it.
 
 ::: {#refs}

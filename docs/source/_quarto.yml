@@ -7,6 +7,7 @@ project:
     - "crossovers/*.md"
     - "crossovers/*.qmd"
     - "examples/*/*.md"
+    - "articles/*.qmd"
     - "reference/**/*.qmd"
 
 website:
@@ -21,6 +22,8 @@ website:
         text: Course
       - href: examples.md
         text: Examples
+      - href: publications.qmd
+        text: Articles
       - href: https://github.com/ati-ozgur/Pyevolve3
         text: GitHub
   sidebar:
@@ -108,6 +111,10 @@ website:
           - section: "Genetic programming"
             contents: "examples/gp/*.md"
           - sensor_coverage.qmd
+      - section: Articles
+        href: publications.qmd
+        contents:
+          - articles/feature_selection_2018.qmd
       - section: Guides
         contents:
           - section: Permutation crossovers
@@ -146,7 +153,6 @@ website:
           - permutation_mutations.qmd
           - external_steel_datasets.md
           - graphs.md
-          - publications.qmd
           - testing.md
           - faq.md
           - contributors.md

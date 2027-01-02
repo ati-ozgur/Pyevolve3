@@ -51,6 +51,11 @@ What's new on the release 0.10:
 > Now it is 0 (`Consts.CDefG1DListMutIntMU` and `Consts.CDefG2DListMutIntMU`), as in books and in the Gaussian mutators for real numbers.
 > Programs that set *gauss_mu* keep their results, and `genome.setParams(gauss_mu=2)` brings the old steps back.
 
+**New on the web site: articles**
+
+> The new menu item [Articles](publications.qmd) has pages that repeat the experiments of articles that used Pyevolve3.
+> The first one is [feature selection and classifier fusion (2018)](articles/feature_selection_2018.qmd), with its program in the folder `articleReproduce`.
+
 **Changes results: the EEBS selector follows its article**
 
 > `SelectionRank.SelectorExplorationExploitationBalance` is now Algorithm 1 of Dalkılıç, Özgür and Erdem (2025).

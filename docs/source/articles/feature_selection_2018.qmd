@@ -1,0 +1,131 @@
+---
+title: "Feature selection and classifier fusion for intrusion detection (2018)"
+bibliography: ../uses-pyevolve.bib
+---
+
+@Oezguer2018Feature choose the features of a dataset and the weights of several classifiers at the same time, with one genetic algorithm.
+This page repeats the method of the article with a new program, and compares the results.
+
+::: {.callout-important title="What we can and cannot repeat"}
+The article used 6 random seeds but does not give their values, and the original program is not available.
+So we cannot repeat its exact numbers, only its method.
+The classifiers alone have no GA, so their results can be compared directly.
+:::
+
+## The question of the article
+
+A network connection in the dataset NSL-KDD has 41 features, and a classifier must say if it is an attack.
+Two decisions make this better:
+
+- **Which features?**
+  Some of them do not help, and they cost time.
+- **Whose vote counts how much?**
+  Several classifiers give a probability, and the *weighted vote* adds them with different weights.
+
+The article lets a GA take both decisions together.
+The genome is a binary string with two parts:
+
+| Part | Bits | Meaning |
+|---|---|---|
+| features | 41 | 1: the classifiers see this feature |
+| weights | 4 for each classifier | a number from 0 to 15 |
+
+The score is the accuracy on *validation* data, and the result is then measured on *test* data that the GA never sees.
+
+## The settings
+
+| Setting | Article | Our program |
+|---|---|---|
+| Population, generations | 80, 100 | the same |
+| Crossover rate, mutation rate, elitism | 0.9, 0.02, 1 | the same |
+| Selection | roulette wheel | the same |
+| Crossover operator | not given | one-point, the default of Pyevolve |
+| Validation and test data | 10% and 90% of the test file | the same |
+| Training rows for the GA | 125,973 in Table 3 | a sample of **1,000** |
+| Classifiers | 8, in all groups of 2 to 8 | 4 groups of 2 to 5 |
+| Runs | 6 seeds for each group | the same |
+
+The sample is the largest difference.
+Table 12 of the article gives about 40 seconds for one training with all rows, and one GA run needs up to 8,000 trainings.
+
+**About the mutation rate.**
+Pyevolve reads 0.02 in its old way: 0.02 times 49 to 61 bits is about 1, so nearly every child gets one changed bit.
+The page [What does the mutation rate mean?](../mutation_rate.md) explains this.
+
+## Result 1: each classifier alone
+
+All 41 features and all training rows, accuracy on the whole test file (Table 11 of the article):
+
+| Classifier | Our program | Article |
+|---|---|---|
+| AdaBoost | 0.77 | 0.77 |
+| Decision tree | 0.77 | 0.78 |
+| Gradient boosting | 0.81 | 0.83 |
+| Nearest neighbours | 0.77 | 0.77 |
+| Logistic regression | 0.69 | 0.67 |
+| Naive Bayes | 0.45 | 0.45 |
+| Random forest | 0.78 | 0.77 |
+| Neural network | 0.75 | 0.75 |
+
+All eight are within 0.02 of the article.
+We get these numbers only if the features are *not scaled*, so the article probably used the raw values.
+
+## Result 2: the GA
+
+Accuracy of the weighted vote on the test data.
+Ours is one group of classifiers for each number, with 6 runs; the article shows all groups of this size together (Table 7).
+
+| Number | Our group | Our average | Our best | Article, average | Article, best |
+|---|---|---|---|---|---|
+| 2 | DT, LR | 0.880 | 0.890 | 0.88 | 0.89 |
+| 3 | AB, DT, LR | 0.884 | 0.903 | 0.89 | 0.91 |
+| 4 | AB, DT, LR, KNN | 0.887 | 0.900 | 0.88 | 0.91 |
+| 5 | AB, DT, LR, KNN, NB | 0.900 | 0.927 | | |
+
+(AB: AdaBoost, DT: decision tree, LR: logistic regression, KNN: nearest neighbours, NB: naive Bayes.)
+
+For 5 classifiers we give no value of the article, because the numbers in this column of Table 7 are not in the right places.
+
+## Result 3: what does the GA add?
+
+The group AB, DT, LR, KNN, average of 6 runs on the test data:
+
+| Vote | All 41 features | Features chosen by the GA |
+|---|---|---|
+| simple: every classifier has one vote | 0.752 | 0.825 |
+| probability: add the probabilities | 0.770 | 0.863 |
+| weighted: with the weights of the GA | | 0.887 |
+
+- Both parts of the genome help: first the features, and then the weights.
+- Our GA keeps 19.5 features on average (15 to 26), and the GA of the article 20.78 (11 to 28).
+- `service` is the feature that is chosen most often, in 23 of our 24 runs.
+  It is also the first one in the article, with 91.58%.
+
+## What we learned
+
+- **The main results can be repeated:** the GA with feature selection and weights reaches about 0.88 to 0.90, and all classifiers alone stay at 0.81 or less.
+  A sample of 1,000 training rows is enough for that.
+- **One result looks different:** in the article the accuracy falls when more than 4 classifiers vote.
+  Our group of 5 is the best of our four groups.
+  But it is only one of the 56 groups with 5 classifiers, so this does not contradict the article.
+- **Validation and test data come from the same file.**
+  The test file has kinds of attacks that the training file does not have, and the GA sees some of them in the validation data.
+  This can be a part of the advantage of the GA against the classifiers alone, in the article and here.
+
+## Run it yourself
+
+The program is in the folder [`articleReproduce/feature_selection_2018`](https://github.com/ati-ozgur/Pyevolve3/tree/master/articleReproduce/feature_selection_2018), and it needs scikit-learn (`pip install -e ".[examples]"`).
+It downloads the data once, from the address in the article.
+
+```bash
+python articleReproduce/feature_selection_2018/run.py single   # result 1, about a minute
+python articleReproduce/feature_selection_2018/run.py ga       # results 2 and 3, less than half an hour on 12 cores
+```
+
+Other groups and more training rows are options, e.g. `--fusion DT+GB+RF --training 5000`.
+Lesson [4.8](../examples/04_representation/ex04_8_feature_selection.md) has the same idea in a small version for the course.
+
+## Reference
+
+::: {#refs}
+:::
