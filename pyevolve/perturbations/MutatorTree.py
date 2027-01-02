@@ -128,6 +128,7 @@ def GTreeMutatorIntegerGaussian(genome, **args):
 
     Accepts the *rangemin* and *rangemax* genome parameters, both optional.
     Also accepts the parameter *gauss_mu* and the *gauss_sigma* which respectively represents the mean and the std. dev. of the random distribution.
+    The step is rounded to the nearest integer (until version 0.9 its fraction was cut off).
 
     """  # noqa: E501
     from .. import Consts
@@ -146,14 +147,14 @@ def GTreeMutatorIntegerGaussian(genome, **args):
             if Util.randomFlipCoin(args["pmut"]):
                 mutations += 1
                 rand_node = genome.getRandomNode()
-                final_value = rand_node.getData() + int(rand_gauss(mu, sigma))
+                final_value = rand_node.getData() + round(rand_gauss(mu, sigma))
                 final_value = min(final_value, genome.getParam("rangemax", Consts.CDefRangeMax))
                 final_value = max(final_value, genome.getParam("rangemin", Consts.CDefRangeMin))
                 rand_node.setData(final_value)
     else:
         for it in range(int(round(mutations))):
             rand_node = genome.getRandomNode()
-            final_value = rand_node.getData() + int(rand_gauss(mu, sigma))
+            final_value = rand_node.getData() + round(rand_gauss(mu, sigma))
             final_value = min(final_value, genome.getParam("rangemax", Consts.CDefRangeMax))
             final_value = max(final_value, genome.getParam("rangemin", Consts.CDefRangeMin))
             rand_node.setData(final_value)

@@ -30,9 +30,9 @@ Average of 5 runs, which stop after 1,000 generations:
 
 | Score | Mutation | Solved | Wrong letters at the end |
 |---|---|---|---|
-| distance (number) | small step (number) | 5 of 5, after 382 generations | 0 |
+| distance (number) | small step (number) | 5 of 5, after 413 generations | 0 |
 | distance (number) | random letter (symbol) | 0 of 5 | 21 |
-| right or wrong (symbol) | small step (number) | 0 of 5 | 22 |
+| right or wrong (symbol) | small step (number) | 0 of 5 | 21 |
 | right or wrong (symbol) | random letter (symbol) | 5 of 5, after 824 generations | 0 |
 
 With the distance, a letter that is nearly right needs a small step, and a random letter is nearly always worse.

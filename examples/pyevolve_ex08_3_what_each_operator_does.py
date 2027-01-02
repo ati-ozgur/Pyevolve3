@@ -28,6 +28,7 @@ The problem is OneMax with 100 bits again, with 50 individuals, 100 generations 
 A `G1DList` uses `G1DListMutatorSwap` if you do not choose a mutator.
 It exchanges two genes, and books recommend this for permutations.
 For a list of numbers it is a trap, because it never makes a new number (exercise 3).
+So Pyevolve prints a warning if you forget to choose a mutator and the genome is not a permutation.
 
 **Exercises** ([solutions](/examples/08_mutation/ex08_solutions.md)):
 

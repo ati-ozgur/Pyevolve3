@@ -61,11 +61,13 @@ Class
 
 import random
 import logging
+import warnings
 from time import time
 from sys import stdout as sys_stdout
 from .GPopulation import GPopulation
 from .FunctionSlot import FunctionSlot
 from .perturbations.MutationRate import check_gene_rate, check_mutation_count
+from .representations.G1DList import G1DList
 from .representations.GenomeBase import GenomeBase
 from .DBAdapters import DBBaseAdapter
 from . import Consts
@@ -752,7 +754,22 @@ class GSimpleGA(object):
         """
         self.internalPop.create(minimax=self.minimax)
         self.internalPop.initialize(ga_engine=self)
+        self._warn_about_default_mutator()
         logging.debug("The GA Engine was initialized !")
+
+    def _warn_about_default_mutator(self):
+        """ The default mutator of `G1DList` only swaps genes: right for a permutation, a trap for everything else"""
+        genome = self.internalPop.oneSelfGenome
+        mutations = self.pMutation if self.mutationCount is None else self.mutationCount
+        if not (isinstance(genome, G1DList) and genome.mutator.is_default and mutations > 0):
+            return
+        genes = [sorted(individual.genomeList, key=repr) for individual in self.internalPop]
+        if any(other != genes[0] for other in genes):  # in a permutation, every individual has the same genes
+            warnings.warn(
+                "This G1DList uses its default mutator, G1DListMutatorSwap, which only exchanges genes and never makes "
+                "a new value, so the evolution can stop improving early. Choose a mutator that changes values, e.g. "
+                "genome.mutator.set(G1DListMutatorIntegerRange), or set G1DListMutatorSwap yourself if you want it.",
+                stacklevel=4)
 
     def getPopulation(self):
         """

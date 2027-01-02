@@ -26,6 +26,7 @@ The first line of `pyevolve.csv` is the first generation:
   Without them nobody can repeat the experiment, and that includes you.
 """  # noqa: E501
 from pyevolve import DBAdapters, GSimpleGA
+from pyevolve.perturbations.MutatorG1DList import G1DListMutatorIntegerRange
 from pyevolve.representations.G1DList import G1DList
 from pyevolve.selections import Selectors
 
@@ -41,10 +42,12 @@ def run(adapter):
     genome = G1DList(50)
     genome.setParams(rangemin=0, rangemax=10)
     genome.evaluator.set(eval_func)
+    genome.mutator.set(G1DListMutatorIntegerRange)
 
     ga = GSimpleGA.GSimpleGA(genome, seed=SEED)
     ga.selector.set(Selectors.GRouletteWheel)
     ga.setGenerations(500)
+    ga.setGeneMutationRate(0.005)
     ga.terminationCriteria.set(GSimpleGA.ConvergenceCriteria)
 
     # From now on the engine gives the statistics of every generation to the adapter

@@ -107,7 +107,7 @@ def G1DListMutatorIntegerGaussianGradient(genome, **args):
     The random distribution is set with mu=1.0 and std=0.0333
 
     Same as IntegerGaussian, except that this uses relative gradient rather than absolute gaussian.
-    A value is randomly generated about gauss(mu=1, sigma=.0333) and multiplied by the gene to drift it up or down (depending on what side of 1 the random value falls on) and cast to integer
+    A value is randomly generated about gauss(mu=1, sigma=.0333) and multiplied by the gene to drift it up or down (depending on what side of 1 the random value falls on) and rounded to an integer
 
     """  # noqa: E501
 
@@ -123,7 +123,7 @@ def G1DListMutatorIntegerGaussianGradient(genome, **args):
         mutations = 0
         for it in range(listSize):
             if Util.randomFlipCoin(args["pmut"]):
-                final_value = int(genome[it] * abs(rand_gauss(mu, sigma)))
+                final_value = round(genome[it] * abs(rand_gauss(mu, sigma)))
 
                 final_value = min(final_value, genome.getParam("rangemax", Consts.CDefRangeMax))
                 final_value = max(final_value, genome.getParam("rangemin", Consts.CDefRangeMin))
@@ -133,7 +133,7 @@ def G1DListMutatorIntegerGaussianGradient(genome, **args):
     else:
         for it in range(int(round(mutations))):
             which_gene = rand_randint(0, listSize - 1)
-            final_value = int(genome[which_gene] * abs(rand_gauss(mu, sigma)))
+            final_value = round(genome[which_gene] * abs(rand_gauss(mu, sigma)))
 
             final_value = min(final_value, genome.getParam("rangemax", Consts.CDefRangeMax))
             final_value = max(final_value, genome.getParam("rangemin", Consts.CDefRangeMin))
@@ -149,6 +149,7 @@ def G1DListMutatorIntegerGaussian(genome, **args):
 
     Accepts the *rangemin* and *rangemax* genome parameters, both optional.
     Also accepts the parameter *gauss_mu* and the *gauss_sigma* which respectively represents the mean and the std. dev. of the random distribution.
+    The step is rounded to the nearest integer (until version 0.9 its fraction was cut off).
 
     """  # noqa: E501
 
@@ -170,7 +171,7 @@ def G1DListMutatorIntegerGaussian(genome, **args):
         mutations = 0
         for it in range(listSize):
             if Util.randomFlipCoin(args["pmut"]):
-                final_value = genome[it] + int(rand_gauss(mu, sigma))
+                final_value = genome[it] + round(rand_gauss(mu, sigma))
 
                 final_value = min(final_value, genome.getParam("rangemax", Consts.CDefRangeMax))
                 final_value = max(final_value, genome.getParam("rangemin", Consts.CDefRangeMin))
@@ -180,7 +181,7 @@ def G1DListMutatorIntegerGaussian(genome, **args):
     else:
         for it in range(int(round(mutations))):
             which_gene = rand_randint(0, listSize - 1)
-            final_value = genome[which_gene] + int(rand_gauss(mu, sigma))
+            final_value = genome[which_gene] + round(rand_gauss(mu, sigma))
 
             final_value = min(final_value, genome.getParam("rangemax", Consts.CDefRangeMax))
             final_value = max(final_value, genome.getParam("rangemin", Consts.CDefRangeMin))

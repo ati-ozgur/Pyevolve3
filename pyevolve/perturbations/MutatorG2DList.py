@@ -105,7 +105,7 @@ def G2DListMutatorIntegerGaussianGradient(genome, **args):
         for i in range(genome.getHeight()):
             for j in range(genome.getWidth()):
                 if Util.randomFlipCoin(args["pmut"]):
-                    final_value = int(genome[i][j] * abs(rand_gauss(mu, sigma)))
+                    final_value = round(genome[i][j] * abs(rand_gauss(mu, sigma)))
 
                     final_value = min(final_value, genome.getParam("rangemax", Consts.CDefRangeMax))
                     final_value = max(final_value, genome.getParam("rangemin", Consts.CDefRangeMin))
@@ -118,7 +118,7 @@ def G2DListMutatorIntegerGaussianGradient(genome, **args):
             which_x = rand_randint(0, genome.getWidth() - 1)
             which_y = rand_randint(0, genome.getHeight() - 1)
 
-            final_value = int(genome[which_y][which_x] * abs(rand_gauss(mu, sigma)))
+            final_value = round(genome[which_y][which_x] * abs(rand_gauss(mu, sigma)))
 
             final_value = min(final_value, genome.getParam("rangemax", Consts.CDefRangeMax))
             final_value = max(final_value, genome.getParam("rangemin", Consts.CDefRangeMin))
@@ -134,6 +134,7 @@ def G2DListMutatorIntegerGaussian(genome, **args):
 
     Accepts the *rangemin* and *rangemax* genome parameters, both optional.
     Also accepts the parameter *gauss_mu* and the *gauss_sigma* which respectively represents the mean and the std. dev. of the random distribution.
+    The step is rounded to the nearest integer (until version 0.9 its fraction was cut off).
 
     """  # noqa: E501
 
@@ -159,7 +160,7 @@ def G2DListMutatorIntegerGaussian(genome, **args):
         for i in range(genome.getHeight()):
             for j in range(genome.getWidth()):
                 if Util.randomFlipCoin(args["pmut"]):
-                    final_value = genome[i][j] + int(rand_gauss(mu, sigma))
+                    final_value = genome[i][j] + round(rand_gauss(mu, sigma))
 
                     final_value = min(final_value, genome.getParam("rangemax", Consts.CDefRangeMax))
                     final_value = max(final_value, genome.getParam("rangemin", Consts.CDefRangeMin))
@@ -172,7 +173,7 @@ def G2DListMutatorIntegerGaussian(genome, **args):
             which_x = rand_randint(0, genome.getWidth() - 1)
             which_y = rand_randint(0, genome.getHeight() - 1)
 
-            final_value = genome[which_y][which_x] + int(rand_gauss(mu, sigma))
+            final_value = genome[which_y][which_x] + round(rand_gauss(mu, sigma))
 
             final_value = min(final_value, genome.getParam("rangemax", Consts.CDefRangeMax))
             final_value = max(final_value, genome.getParam("rangemin", Consts.CDefRangeMin))

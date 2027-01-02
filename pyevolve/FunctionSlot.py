@@ -64,6 +64,7 @@ class FunctionSlot(object):
         self.funcWeights = []
         self.slotName = name
         self.rand_apply = rand_apply
+        self.is_default = False  # True while the slot holds the default operator that the user did not choose
 
     def __typeCheck(self, func):
         """
@@ -87,6 +88,7 @@ class FunctionSlot(object):
         """
         self.__typeCheck(func)
         self.funcList.append(func)
+        self.is_default = False
         return self
 
     def __getitem__(self, index):
@@ -101,6 +103,7 @@ class FunctionSlot(object):
         """
         self.__typeCheck(value)
         self.funcList[index] = value
+        self.is_default = False
 
     def __iter__(self):
         """
@@ -139,6 +142,7 @@ class FunctionSlot(object):
         if len(self.funcList) > 0:
             del self.funcList[:]
             del self.funcWeights[:]
+        self.is_default = False
 
     def add(self, func, weight=0.5):
         """
@@ -157,6 +161,7 @@ class FunctionSlot(object):
         self.__typeCheck(func)
         self.funcList.append(func)
         self.funcWeights.append(weight)
+        self.is_default = False
 
     def isEmpty(self):
         """

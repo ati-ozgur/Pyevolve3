@@ -121,6 +121,14 @@ class G1DListMutatorsTestCase(unittest.TestCase):
         MutatorG1DList.G1DListMutatorIntegerGaussianGradient(self.genome, pmut=0.5)
         self.assertEqual(self.genome.genomeList, expected_result)
 
+    @patch('pyevolve.Util.randomFlipCoin', return_value=1)
+    @patch('pyevolve.perturbations.MutatorG1DList.rand_gauss', side_effect=[0.6, -0.6, 0.4])
+    def test_integer_gauss_mutator_rounds_the_step(self, _gauss_mock, _coin_flip_mock):
+        self.genome.setParams(rangemin=-10)
+        before = list(self.genome.genomeList)
+        MutatorG1DList.G1DListMutatorIntegerGaussian(self.genome, pmut=0.1)
+        self.assertEqual([new - old for new, old in zip(self.genome.genomeList, before)], [1, -1, 0])
+
     @patch('pyevolve.Util.randomFlipCoin')
     @patch('pyevolve.perturbations.MutatorG1DList.rand_gauss')
     def test_integer_gauss_mutator_small_pmut(self, rand_mock, coin_flip_mock):

@@ -122,6 +122,7 @@ class G1DList(G1DBase):
         if not cloning:
             self.initializator.set(Consts.CDefG1DListInit)
             self.mutator.set(Consts.CDefG1DListMutator)
+            self.mutator.is_default = True
             self.crossover.set(Consts.CDefG1DListCrossover)
 
     def __mul__(self, other):  # TODO: __rmul__ is needed

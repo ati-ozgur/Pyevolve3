@@ -51,6 +51,18 @@ What's new on the release 0.10:
 > Now it is 0 (`Consts.CDefG1DListMutIntMU` and `Consts.CDefG2DListMutIntMU`), as in books and in the Gaussian mutators for real numbers.
 > Programs that set *gauss_mu* keep their results, and `genome.setParams(gauss_mu=2)` brings the old steps back.
 
+**Changes results: the integer Gaussian mutators round their step**
+
+> The Gaussian mutators for integers (`G1DListMutatorIntegerGaussian`, `G2DListMutatorIntegerGaussian`, `GTreeMutatorIntegerGaussian`) and the two `...IntegerGaussianGradient` mutators cut off the fraction of a step; now they round it.
+> Before, a step with *gauss_sigma* = 1 changed nothing in 68% of the cases, and now in 38%.
+> The gradient mutators also pulled every gene towards 0, because cutting makes a number smaller.
+
+**New warning: a `G1DList` of numbers without a mutator**
+
+> The default mutator of `G1DList` only swaps genes, which is right for permutations and a trap for other lists, because it never makes a new value.
+> `GSimpleGA` now prints a warning if the genome uses this default and is not a permutation.
+> Choosing any mutator, also `G1DListMutatorSwap`, switches the warning off, and no result changes.
+
 **New on the web site: articles**
 
 > The new menu item [Articles](publications.qmd) has pages that repeat the experiments of articles that used Pyevolve3.

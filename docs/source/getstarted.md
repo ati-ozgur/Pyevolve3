@@ -65,6 +65,11 @@ Where are the mutator, crossover and initialization functions?
 They are all set to their default parameters.
 Using these parameters keep things simple.
 
+::: {.callout-note}
+The default mutator only swaps genes, so it never makes a new value, and Pyevolve prints a warning about it.
+For real work choose a mutator that changes values, e.g. `genome.mutator.set(G1DListMutatorIntegerRange)` from `pyevolve.perturbations.MutatorG1DList`.
+:::
+
 By default (and you have the **documentation** to find these defaults), the range of the integers in the `G1DList.G1DList` is between the inverval \[ `Consts.CDefRangeMin`, `Consts.CDefRangeMax`\] inclusive, and genetic operators is the same I have cited before: Swap Mutator `Mutators.G1DListMutatorSwap`, One Point Crossover `Crossovers.G1DListCrossoverSinglePoint` and the Integer Initializator `Initializators.G1DListInitializatorInteger`.
 You can change everything with the API.
 For example, you can pass the ranges to the genome like so:

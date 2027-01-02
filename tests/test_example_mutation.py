@@ -37,7 +37,7 @@ class StepSizeTestCase(unittest.TestCase):
         self.assertAlmostEqual(mean(solutions.integer_steps(gauss_mu=2)), 2, delta=0.3)
         centred = solutions.integer_steps(gauss_sigma=1)
         self.assertAlmostEqual(mean(centred), 0, delta=0.03)
-        self.assertAlmostEqual(centred.count(0) / len(centred), 0.683, delta=0.014)
+        self.assertAlmostEqual(centred.count(0) / len(centred), 0.383, delta=0.014)
 
 
 class MutationRateTestCase(unittest.TestCase):

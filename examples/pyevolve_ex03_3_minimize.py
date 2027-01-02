@@ -8,6 +8,7 @@ The genes are now integers in a `G1DList`, with a smallest and a largest value.
 **What to look for.**
 In the statistics, the best score is now the one called `Min`, and it goes down to 0.
 The run does not use all its 500 generations: `ConvergenceCriteria` stops it when the whole population has the same score.
+Pyevolve also prints a warning about the default mutator; exercise 2 shows what it means.
 
 **Exercises** ([solutions](/examples/03_first_ga/ex03_solutions.md)):
 

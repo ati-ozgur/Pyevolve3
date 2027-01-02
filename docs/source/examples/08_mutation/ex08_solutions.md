@@ -20,8 +20,9 @@ So the best step size depends on the landscape, and on this one it pays to go on
 **8.1, exercise 3: integer steps.**
 With the default settings the average is 0.11, which is nearly 0 for steps of about 10.
 With `gauss_mu=2` it is 2.03, so the mutation pushes every gene upwards.
-With a step size of 1, nothing changes in 68.1% of the cases: the step is a real number, and its fraction is cut off.
-So leave `gauss_mu` at 0, and choose a step size clearly larger than 1.
+With a step size of 1, nothing changes in 38.2% of the cases: the step is a real number, and every step shorter than 0.5 is rounded to 0.
+Until version 0.9 the fraction was cut off, and then it was 68%.
+So leave `gauss_mu` at 0, and choose a step size larger than 1, or more mutations.
 
 **8.2, exercise 1: fewer genes.**
 The best rates are 0.01 and 0.03 (100%), and 0.1 is nearly as good (99.0%), although it was far too high for 100 bits.
@@ -54,6 +55,7 @@ Crossover alone cannot, however long it runs.
 With the default mutator (swap), a gene is 36.7 away from its goal on average, and with `G1DListMutatorIntegerRange` only 12.2.
 Swap brings 0.0 new numbers, and the other one 7.1 of 20.
 So always choose a mutator that fits your genes.
+Pyevolve prints a warning here, because a `G1DList` of numbers uses the default mutator.
 
 Filename: `examples/pyevolve_ex08_solutions.py`
 

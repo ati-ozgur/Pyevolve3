@@ -12,9 +12,9 @@ This is OneMax again, but every gene has 91 possible values instead of 2.
 The score is the distance to the right letters, and a mutation moves a letter by a small step, e.g. from a to c. Both treat a letter as a *number*.
 
 **What to look for.**
-The sentence appears slowly out of the noise, and after a while the wrong letters are neighbours of the right ones, e.g. "Iust" instead of "Just".
+The sentence appears slowly out of the noise, and after a while the wrong letters are neighbours of the right ones, e.g. "bttterfly" instead of "butterfly".
 A monkey that types at random would need about 10^88 attempts: this is the [infinite monkey theorem](https://en.wikipedia.org/wiki/Infinite_monkey_theorem).
-The GA needs about 300 generations, because it keeps what is already good.
+The GA needs about 330 generations, because it keeps what is already good.
 
 As in OneMax, we know the answer, so nobody needs a GA here.
 The lesson is about the meaning of an integer gene.
