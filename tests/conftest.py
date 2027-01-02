@@ -8,7 +8,7 @@ from pyevolve.selections import SelectionRank, Selectors
 _CACHING_SELECTORS = [
     Selectors.GRankBestSelector,
     Selectors.GRouletteWheel,
-    SelectionRank.SelectorFitnessProportional,
+    SelectionRank.SelectorRankProportional,
     SelectionRank.SelectorLinearRanking,
     SelectionRank.SelectorExponentialRanking,
     SelectionRank.SelectorSplitRanking,

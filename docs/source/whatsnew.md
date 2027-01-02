@@ -51,6 +51,20 @@ What's new on the release 0.10:
 > Now it is 0 (`Consts.CDefG1DListMutIntMU` and `Consts.CDefG2DListMutIntMU`), as in books and in the Gaussian mutators for real numbers.
 > Programs that set *gauss_mu* keep their results, and `genome.setParams(gauss_mu=2)` brings the old steps back.
 
+**Changes results: the EEBS selector follows its article**
+
+> `SelectionRank.SelectorExplorationExploitationBalance` is now Algorithm 1 of Dalkılıç, Özgür and Erdem (2025).
+> Before, its two lists had the opposite names, so a run started with parents from the best 80% of the population; now it starts with the worst 80%, as in the article.
+> Only the first 7 selections of a run choose from another side of the population; after that, both versions take turns between the two lists.
+> The two weights are no longer global variables: every GA has its own, and every run starts with 0.2 and 0.8.
+> On seven small TSP instances (30 runs each) the old and the new version show no significant difference.
+
+**Backward incompatible: `SelectorFitnessProportional` is now `SelectorRankProportional`**
+
+> It uses the ranks and not the fitness, and gives the same results as before; the old name raises an error that says the new one.
+> The fitness proportional selection of the books is the roulette wheel, `Selectors.GRouletteWheel`.
+> In `pyevolve.planning.selector_helper`, `"FPS"` is now this roulette wheel and the rank version is `"RPS"`; the hybrid selection still uses the rank version, so this part of it does not change.
+
 **The elitism no longer evaluates the best individuals again in every generation**
 
 > Before, it called `evaluate()` again on the best individuals of the old population.

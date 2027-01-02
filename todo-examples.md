@@ -202,11 +202,10 @@ Decided: three lessons for each chapter.
 
 - [x] **4.1** `ex_tsp_04_SelectorExplorationExploitationBalance` loops over all permutation crossovers but never passes the crossover to `run_tsp`, so it repeats the same run with the default crossover.
 - [x] **4.2** `ex06_dbadapter` has all its adapters commented out, so it shows nothing.
-- [ ] **4.3** Check `SelectorExplorationExploitationBalance` against its paper (<https://link.springer.com/article/10.1007/s12065-025-01028-8>), before it is used in the course or in an article.
-  - [ ] Its two groups may be swapped, a suspicion and not a confirmed bug: the population is sorted best first, and `exploration_candidates` are its first, i.e. best, individuals, while `exploitation_candidates` are the rest.
-  - [ ] Its two weights are global variables of the module, so they are shared by all runs of a program: in `ex13_6_tsp_balance_selector` each of the 31 crossover runs starts with the weights that the run before it left, so the comparison is not fair.
-        They should belong to one GA run.
-  - [ ] `pyevolve/planning/selector_helper.py` offers the same selector as `"EEBS"`: check whether an article used it as a comparison, and whether its results change.
+- [x] **4.3** Check `SelectorExplorationExploitationBalance` against its paper (<https://link.springer.com/article/10.1007/s12065-025-01028-8>), before it is used in the course or in an article.
+  - [x] Its two groups had the opposite names: now it follows Algorithm 1.
+  - [x] Its two weights were global variables: now they belong to one GA run.
+  - [x] `"EEBS"` in `pyevolve/planning/selector_helper.py` was used in the articles of 2025 and 2026: no significant difference between the old and the new version on seven TSP instances (30 runs each).
 - [x] **4.4** `pyevolve/planning/parallel.py` could hang when a new pool of workers started while the threads of an older pool were still running.
       Both functions now close their pool first, and `tests/test_parallel.py` checks it.
 
@@ -327,8 +326,8 @@ The lessons are suggested from the titles and the owner's remarks.
   - [ ] What is different now, and whether it changes the results: start with the entries "Changes results" and "backward incompatible" in `whatsnew.md`, e.g. the default selector (0.8) and the roulette wheel (0.8).
   - [ ] Which tournament each article used: `SelectorTournament` is the one of the books, and `SelectorRouletteTournament` (until 0.9 `GTournamentSelector`) draws its pool with the roulette wheel.
         `"TS"` in `pyevolve/planning/selector_helper.py` is the roulette version; decide whether to change it.
-  - [ ] `SelectorFitnessProportional` (`"FPS"` in the same file) uses the ranks and not the fitness: in books, fitness proportional selection is the roulette wheel.
-        Compare it with the paper that its docstring cites, then rename it.
+  - [x] `SelectorFitnessProportional` used the ranks and not the fitness: it is now `SelectorRankProportional` (`"RPS"`), and `"FPS"` is the roulette wheel.
+  - [ ] The `"FPS"` results of the 2025 article come from the rank version, although the article describes the roulette wheel.
   - [ ] How each article describes its mutation rate: `setMutationRate` is a chance per gene only while the rate times the number of genes is below 1 (docs page `mutation_rate.md`).
   - [ ] `Dalkilic2026Parameter` first, because the hybrid selection code contains the selector of 4.3.
   - [ ] Correct the code where it is wrong, and explain the differences to each article in the docs, e.g. on the page `publications.qmd`.

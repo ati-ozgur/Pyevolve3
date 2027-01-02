@@ -157,7 +157,7 @@ def test_linear_ranking_rejects_a_pressure_outside_1_2(pressure):
 
 
 RANK_SELECTORS = [
-    SelectionRank.SelectorFitnessProportional,
+    SelectionRank.SelectorRankProportional,
     SelectionRank.SelectorExponentialRanking,
     SelectionRank.SelectorSplitRanking,
     SelectionRank.SelectorNewTournament,
@@ -169,8 +169,8 @@ def _weights(selector, population, popID="weights"):
     return selector.probabilityWeights
 
 
-def test_fitness_proportional_weights_fall_linearly_with_rank():
-    weights = _weights(SelectionRank.SelectorFitnessProportional, _ga("maximize", "raw"))
+def test_rank_proportional_weights_fall_linearly_with_rank():
+    weights = _weights(SelectionRank.SelectorRankProportional, _ga("maximize", "raw"))
     assert weights == pytest.approx([count / 55 for count in range(10, 0, -1)])
 
 
@@ -275,35 +275,74 @@ def test_rank_selectors_work_without_popID(selector):
     assert selector(population) in population.internalPop
 
 
-@pytest.fixture
-def eebs_weights(monkeypatch):
-    # the selector adapts module-level weights on every call, so every test starts from the initial ones
-    monkeypatch.setattr(SelectionRank, "exploration_weight", 0.8)
-    monkeypatch.setattr(SelectionRank, "exploitation_weight", 0.2)
+EEBS = SelectionRank.SelectorExplorationExploitationBalance
 
 
-def test_eebs_first_pick_is_from_the_exploration_part(eebs_weights):
-    population = _ga("maximize", "raw")
+def _eebs_weights(population):
+    return population.getParam("eebs_state")["weights"]
+
+
+def test_eebs_first_pick_is_from_the_exploration_list_the_worst_80_percent():
     for _ in range(20):
-        SelectionRank.exploration_weight, SelectionRank.exploitation_weight = 0.8, 0.2
-        assert SelectionRank.SelectorExplorationExploitationBalance(population) in population.internalPop[:8]
-    assert SelectionRank.exploration_weight == pytest.approx(0.72)
-    assert SelectionRank.exploitation_weight == pytest.approx(0.22)
+        population = _ga("maximize", "raw")
+        assert EEBS(population) in population.internalPop[2:]
+        assert _eebs_weights(population) == pytest.approx((0.22, 0.72))
 
 
-def test_eebs_weights_stay_in_bounds_and_both_parts_get_picked(eebs_weights):
-    random.seed(2)
+def test_eebs_follows_algorithm_1_of_its_article(monkeypatch):
     population = _ga("maximize", "raw")
-    picked = set()
-    for _ in range(500):
-        picked.add(SelectionRank.SelectorExplorationExploitationBalance(population).score)
-        assert 0.1 <= SelectionRank.exploration_weight <= 1.0
-        assert 0.1 <= SelectionRank.exploitation_weight <= 1.0
-    assert picked == {float(score) for score in range(1, 11)}
+    lists = []
+    monkeypatch.setattr(SelectionRank.random, "choice", lambda part: lists.append(list(part)) or part[0])
+    exploitation, exploration = 0.2, 0.8
+    for _ in range(300):
+        EEBS(population)
+        cut = round(10 * exploitation)
+        if exploitation < exploration:
+            assert lists[-1] == population[cut:]
+            exploitation, exploration = min(1.0, exploitation * 1.1), max(0.1, exploration * 0.9)
+        else:
+            assert lists[-1] == population[:cut]
+            exploitation, exploration = max(0.1, exploitation * 0.9), min(1.0, exploration * 1.1)
+        assert _eebs_weights(population) == pytest.approx((exploitation, exploration))
+    assert exploitation < 0.13 and exploration < 0.13
+
+
+def test_eebs_equal_weights_choose_from_the_whole_population():
+    random.seed(1)
+    population = _ga("maximize", "raw")
+    population.setParams(eebs_state={"weights": (0.5, 0.5), "generation": None})
+    assert {EEBS(population).score for _ in range(300)} == {float(score) for score in range(1, 11)}
+    assert _eebs_weights(population) == (0.5, 0.5)
+
+
+def test_eebs_weights_belong_to_one_ga_and_a_new_run_starts_again():
+    first, second = _ga("maximize", "raw"), _ga("maximize", "raw")
+    for generation in range(5):
+        EEBS(first, popID=generation)
+    EEBS(second, popID=0)
+    assert _eebs_weights(second) == pytest.approx((0.22, 0.72))
+    EEBS(first, popID=0)
+    assert _eebs_weights(first) == pytest.approx((0.22, 0.72))
+
+
+def test_eebs_weights_go_on_in_the_next_generation():
+    genome = G1DList(5)
+    genome.evaluator.set(lambda chromosome: sum(chromosome))
+    ga = GSimpleGA.GSimpleGA(genome, seed=1)
+    ga.setPopulationSize(10)
+    ga.setGenerations(50)
+    ga.selector.set(EEBS)
+    ga.evolve()
+    assert max(_eebs_weights(ga.getPopulation())) < 0.13
 
 
 @pytest.mark.parametrize("size", [2, 3])
-def test_eebs_works_with_tiny_populations(eebs_weights, size):
+def test_eebs_works_with_tiny_populations(size):
     population = _ga("maximize", "raw", size=size)
     for _ in range(50):
-        assert SelectionRank.SelectorExplorationExploitationBalance(population) in population.internalPop
+        assert EEBS(population) in population.internalPop
+
+
+def test_the_old_name_of_the_rank_proportional_selector_says_the_new_one():
+    with pytest.raises(ImportError, match="SelectorRankProportional"):
+        SelectionRank.SelectorFitnessProportional

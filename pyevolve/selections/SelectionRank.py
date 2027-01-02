@@ -6,8 +6,22 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:  # type hints only: Consts imports this module and GPopulation imports Consts
     from ..GPopulation import GPopulation
 
-exploration_weight = 0.8
-exploitation_weight = 0.2
+# the first weights of SelectorExplorationExploitationBalance, as in its article
+EEBS_EXPLOITATION_WEIGHT = 0.2
+EEBS_EXPLORATION_WEIGHT = 0.8
+
+_RENAMED = {
+    "SelectorFitnessProportional": (
+        "SelectorRankProportional (the fitness proportional selection of the books is Selectors.GRouletteWheel)"
+    ),
+}
+
+
+def __getattr__(name):
+    """Say the new name of a renamed selector; an ImportError, so that its text also reaches `from ... import ...`"""
+    if name in _RENAMED:
+        raise ImportError(f"{name} was renamed in version 0.10 to {_RENAMED[name]}")
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 def _rank_counts(population):
@@ -39,22 +53,30 @@ def _select_by_rank_weights(selector, population, args, weights_from_counts, set
     return population[selected]
 
 
-def SelectorFitnessProportional(population: GPopulation, **args):
+def SelectorRankProportional(population: GPopulation, **args):
     """
-        The Fitness Proportional Selector
+        The Rank Proportional Selector: a roulette wheel with the ranks
 
-        See more information in the [SRS Selection Operator](https://www.tandfonline.com/doi/full/10.1080/00949655.2023.2217463?casa_token=-Bl8otfKRMUAAAAA%3AvnyhGaBQku8ComC-8InY2ig3uWKd0XAaJvW0-3A1lz2531_rBRh8W3TjUim2hGfY0NCaYeTLKVlH)
-    """
+        With n individuals the best one has the weight n, the next one n - 1, and the worst one 1.
+        Individuals that share the best score all have the weight n.
+        So the fitness values do not matter, only their order.
+        This is linear ranking with nearly the highest pressure, and the results are close to those of `SelectorNewTournament`.
+
+        ::: {.callout-warning title="Changed in version 0.10 (backward incompatible)"}
+        Renamed from `SelectorFitnessProportional`, with the same results.
+        In books, fitness proportional selection is the roulette wheel with the fitness values: `Selectors.GRouletteWheel`.
+        :::
+    """  # noqa: E501
 
     def weights(counts, pop_size):
         total = sum(counts)
         return [count / total for count in counts]
 
-    return _select_by_rank_weights(SelectorFitnessProportional, population, args, weights)
+    return _select_by_rank_weights(SelectorRankProportional, population, args, weights)
 
 
-SelectorFitnessProportional.probabilityWeights = None
-SelectorFitnessProportional.cacheKey = None
+SelectorRankProportional.probabilityWeights = None
+SelectorRankProportional.cacheKey = None
 
 
 def _linear_ranking_weights(population, selection_pressure):
@@ -201,36 +223,57 @@ SelectorNewTournament.probabilityWeights = None
 SelectorNewTournament.cacheKey = None
 
 
+def eebs_next_weights(exploitation, exploration):
+    """The two weights of `SelectorExplorationExploitationBalance` after one selection: the smaller grows by 10%, the larger shrinks by 10%"""  # noqa: E501
+    if exploitation < exploration:
+        return min(1.0, exploitation * 1.1), max(0.1, exploration * 0.9)
+    if exploitation > exploration:
+        return max(0.1, exploitation * 0.9), min(1.0, exploration * 1.1)
+    return exploitation, exploration
+
+
 def SelectorExplorationExploitationBalance(population: GPopulation, **args):
     """
-        The Exploration Exploitation Balance Selector
+        The Exploration Exploitation Balance Selector (EEBS)
 
-        See more information in the [EEBS Selection Operator](https://link.springer.com/article/10.1007/s12065-025-01028-8)
-    """
+        It is Algorithm 1 of Dalkılıç, Özgür and Erdem (2025), [Balancing exploration and exploitation in genetic algorithm optimization: a novel selection operator](https://doi.org/10.1007/s12065-025-01028-8).
 
-    global exploration_weight, exploitation_weight
+        - There are two weights: exploitation starts at 0.2 and exploration at 0.8.
+        - The population is sorted, best first. The first `round(size * exploitation)` individuals are the exploitation list, and the others are the exploration list.
+        - The larger weight chooses the list, and a random individual of this list is selected. Equal weights choose from the whole population.
+        - Then the larger weight shrinks by 10% (not below 0.1) and the smaller one grows by 10% (not above 1).
+
+        A weight that grows by 10% and then shrinks by 10% keeps only 99% of its value, so after some hundred selections both weights are near 0.1.
+        Then the two lists take turns, and the exploitation list is about the best tenth of the population: the selection pressure is low at the start of a run and high after it.
+
+        Every GA keeps its own weights, and a new run starts again with 0.2 and 0.8.
+
+        ::: {.callout-warning title="Changed in version 0.10"}
+        Before, the two lists had the opposite names, the run started with the best 80% of the population and not with the worst 80%, and the weights were global, so a run started with the weights that the run before it had left.
+        :::
+    """  # noqa: E501
 
     if not population.sorted:
         population.sort()
 
-    num_individuals = len(population)
-    exploration_count = int(num_individuals * exploration_weight)
+    # the parameters belong to the GA: all its populations share them;
+    # an earlier generation than the last one is a new run
+    generation = args.get("popID")
+    state = population.getParam("eebs_state")
+    last = state["generation"] if state else None
+    if state is None or (generation is not None and last is not None and generation < last):
+        state = {"weights": (EEBS_EXPLOITATION_WEIGHT, EEBS_EXPLORATION_WEIGHT)}
+        population.setParams(eebs_state=state)
+    state["generation"] = generation
 
-    exploration_candidates = population[:exploration_count]
-    exploitation_candidates = population[exploration_count:]
-
-    exploration_ratio = exploration_weight / (exploration_weight + exploitation_weight)
-    exploitation_ratio = exploitation_weight / (exploration_weight + exploitation_weight)
-
-    if exploitation_ratio < exploration_ratio:
-        exploration_weight = max(0.1, exploration_weight * 0.9)
-        exploitation_weight = min(1.0, exploitation_weight * 1.1)
-        # a small population can leave a part empty: then pick from the whole population
-        selected_individual = random.choice(exploration_candidates or population[:])
-    elif exploitation_ratio > exploration_ratio:
-        exploration_weight = min(1.0, exploration_weight * 1.1)
-        exploitation_weight = max(0.1, exploitation_weight * 0.9)
-        selected_individual = random.choice(exploitation_candidates or population[:])
+    exploitation, exploration = state["weights"]
+    state["weights"] = eebs_next_weights(exploitation, exploration)
+    cut = round(len(population) * exploitation)
+    if exploitation < exploration:
+        candidates = population[cut:]
+    elif exploitation > exploration:
+        candidates = population[:cut]
     else:
-        selected_individual = random.choice(population)
-    return selected_individual
+        candidates = population[:]
+    # a small population can leave a list empty: then pick from the whole population
+    return random.choice(candidates or population[:])

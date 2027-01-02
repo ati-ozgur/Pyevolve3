@@ -21,16 +21,18 @@ from pyevolve.representations import G1DList
 from pyevolve.selections.SelectionRank import (
     SelectorExponentialRanking,
     SelectorExplorationExploitationBalance,
-    SelectorFitnessProportional,
     SelectorLinearRanking,
     SelectorNewTournament,
+    SelectorRankProportional,
     SelectorSplitRanking,
 )
-from pyevolve.selections.Selectors import SelectorRouletteTournament
+from pyevolve.selections.Selectors import GRouletteWheel, SelectorRouletteTournament
 
 
+# Up to version 0.9 "FPS" was the selector that is now "RPS"; the hybrid selection still uses it, as in its article.
 dict_selector_operators = {
-    "FPS": SelectorFitnessProportional,
+    "FPS": GRouletteWheel,
+    "RPS": SelectorRankProportional,
     "LRS": SelectorLinearRanking,
     "ERS": SelectorExponentialRanking,
     "EEBS": SelectorExplorationExploitationBalance,
@@ -208,7 +210,7 @@ class SelectorController:
             elif alpha < 0.8:
                 ga_engine.selector.set(dict_selector_operators["NTS"])
             elif alpha < 1:
-                ga_engine.selector.set(dict_selector_operators["FPS"])
+                ga_engine.selector.set(dict_selector_operators["RPS"])
 
             log_file.write(str(best.getRawScore()) + "\n")
             self.last_score = best.getRawScore()
