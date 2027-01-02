@@ -62,6 +62,7 @@ What's new on the release 0.10:
 > `GSimpleGA.setGeneMutationRate(rate)` mutates every gene with this probability, as in most books, and `GSimpleGA.setGenomeMutationCount(count)` gives every child the same number of mutations.
 > `setMutationRate` is still the default and keeps its results: it is a mix of the two, which changes its meaning when the rate times the number of genes reaches 1.
 > The new page [What does the mutation rate mean?](mutation_rate.md) explains the difference, and how to describe it in an article.
+> The examples of the course use `setGeneMutationRate` wherever the mutator has a chance per gene, and `setMutationRate` only stays for older programs and for mutators that make one move per genome.
 > A mutator that does not fit the new setting, e.g. a permutation mutator, raises a `ValueError`.
 
 **Bug fix: `G2DBinaryStringMutatorFlip`**

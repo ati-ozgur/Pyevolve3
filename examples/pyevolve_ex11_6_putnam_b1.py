@@ -62,7 +62,7 @@ def run_main():
     pop.scaleMethod.set(Scaling.SigmaTruncScaling)
 
     ga.setGenerations(8000)
-    ga.setMutationRate(0.05)
+    ga.setGeneMutationRate(0.05)
     ga.setPopulationSize(100)
     ga.terminationCriteria.set(GSimpleGA.RawScoreCriteria)
 

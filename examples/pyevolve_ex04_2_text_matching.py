@@ -66,7 +66,7 @@ def run(seed, evaluator=distance, mutator=G1DListMutatorIntegerGaussian, callbac
     ga.setMinimax(Consts.minimaxType["minimize"])
     ga.setPopulationSize(80)
     ga.setGenerations(1000)
-    ga.setMutationRate(0.02)
+    ga.setGeneMutationRate(0.02)
     ga.selector.set(SelectorTournament)
     ga.setSortType(Consts.sortType["raw"])
     ga.terminationCriteria.set(GSimpleGA.RawScoreCriteria)

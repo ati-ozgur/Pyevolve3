@@ -13,9 +13,13 @@ Every function of lesson 3.1 has its place in the library, and every number its 
 | the list of bits | `G1DBinaryString(50)` |
 | `select` | `ga.selector.set(SelectorTournament)`, `tournamentPool` |
 | `crossover`, `CROSSOVER_RATE` | `genome.crossover.set(G1DBinaryStringXSinglePoint)`, `ga.setCrossoverRate` |
-| `mutate`, `MUTATION_RATE` | `genome.mutator.set(G1DBinaryStringMutatorFlip)`, `ga.setMutationRate` |
+| `mutate`, `MUTATION_RATE` | `genome.mutator.set(G1DBinaryStringMutatorFlip)`, `ga.setGeneMutationRate` |
 | elitism | on by default, for one individual |
 | stop at 50 ones | `RawScoreCriteria` with `bestrawscore` |
+
+**Pyevolve and the books.**
+`ga.setGeneMutationRate` gives every gene its own chance to mutate, as in lesson 3.1 and in most books.
+Older programs use `ga.setMutationRate`, which stays only so that they give the same results: with many genes it means something else ([more](/mutation_rate.md)).
 
 **What to look for.**
 Both programs are the same algorithm, so over 30 seeds they need about the same number of generations:

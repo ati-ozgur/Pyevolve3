@@ -262,7 +262,7 @@ def smiley_in_one_dimension(seed):
     ga = GSimpleGA.GSimpleGA(genome, seed=seed)
     ga.setPopulationSize(80)
     ga.setGenerations(300)
-    ga.setMutationRate(0.005)
+    ga.setGeneMutationRate(0.005)
     ga.selector.set(SelectorTournament)
     ga.setSortType(Consts.sortType["raw"])
     ga.terminationCriteria.set(GSimpleGA.RawScoreCriteria)

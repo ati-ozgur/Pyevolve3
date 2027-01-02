@@ -46,7 +46,7 @@ def run_main():
     ga.setGenerations(4000)
     ga.setCrossoverRate(0.9)
     ga.setPopulationSize(100)
-    ga.setMutationRate(0.03)
+    ga.setGeneMutationRate(0.03)
 
     ga.evolve(freq_stats=500)
 

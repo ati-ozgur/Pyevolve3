@@ -15,7 +15,7 @@ The run does not use all its 500 generations: `ConvergenceCriteria` stops it whe
 2. The default mutator swaps two genes, so it never changes the sum.
    Replace it by `G1DListMutatorIntegerRange`, which gives a gene a new random value.
    Is the result better?
-3. Switch the mutation off with `ga.setMutationRate(0)`.
+3. Switch the mutation off with `ga.setGeneMutationRate(0)`.
    Which sum does the GA reach now, and why?
 4. Let the genes go from 0 to 100.
    Is the problem harder for the GA?
@@ -54,6 +54,7 @@ def run_main():
     # Set the Roulette Wheel selector method, the number of generations and the termination criteria
     ga.selector.set(Selectors.GRouletteWheel)
     ga.setGenerations(500)
+    ga.setGeneMutationRate(0.02)  # the chance of every gene
     ga.terminationCriteria.set(GSimpleGA.ConvergenceCriteria)
     ga.setMinimax(Consts.minimaxType["minimize"])
 

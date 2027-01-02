@@ -8,9 +8,13 @@ Every function of lesson 3.1 has its place in the library, and every number its 
 | the list of bits | `G1DBinaryString(50)` |
 | `select` | `ga.selector.set(SelectorTournament)`, `tournamentPool` |
 | `crossover`, `CROSSOVER_RATE` | `genome.crossover.set(G1DBinaryStringXSinglePoint)`, `ga.setCrossoverRate` |
-| `mutate`, `MUTATION_RATE` | `genome.mutator.set(G1DBinaryStringMutatorFlip)`, `ga.setMutationRate` |
+| `mutate`, `MUTATION_RATE` | `genome.mutator.set(G1DBinaryStringMutatorFlip)`, `ga.setGeneMutationRate` |
 | elitism | on by default, for one individual |
 | stop at 50 ones | `RawScoreCriteria` with `bestrawscore` |
+
+**Pyevolve and the books.**
+`ga.setGeneMutationRate` gives every gene its own chance to mutate, as in lesson 3.1 and in most books.
+Older programs use `ga.setMutationRate`, which stays only so that they give the same results: with many genes it means something else ([more](/mutation_rate.md)).
 
 **What to look for.**
 Both programs are the same algorithm, so over 30 seeds they need about the same number of generations::
@@ -25,7 +29,7 @@ So never compare two algorithms by one run each.
 
 1. Try the mutation rates 0.001, 0.01 and 0.1.
    Which one is best, and what happens with 0.1?
-"""
+"""  # noqa: E501
 from statistics import mean, stdev
 
 import pyevolve_ex03_1_onemax_by_hand as by_hand
@@ -55,7 +59,7 @@ def make_ga(seed):
     ga.setPopulationSize(by_hand.POPULATION_SIZE)
     ga.setGenerations(by_hand.MAX_GENERATIONS)
     ga.setCrossoverRate(by_hand.CROSSOVER_RATE)
-    ga.setMutationRate(by_hand.MUTATION_RATE)
+    ga.setGeneMutationRate(by_hand.MUTATION_RATE)
     ga.selector.set(SelectorTournament)
     ga.getPopulation().setParams(tournamentPool=by_hand.TOURNAMENT_SIZE)
     ga.setSortType(Consts.sortType["raw"])  # the tournament compares the raw scores, without scaling

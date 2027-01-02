@@ -19,7 +19,7 @@ The printed table shows it: 0.01 is the best of the three.
 Maximize `500 - sum(genome)`: 500 is the largest possible sum, so the score is never negative.
 
 **3.3, exercise 2: another mutator.**
-It is worse: after 500 generations the sum is still about 34.
+It is worse: after 500 generations the sum is still about 39.
 Near the optimum nearly every new random value is worse than the old one, while a swap in a list of zeros does no harm.
 
 **3.3, exercise 3: no mutation.**
@@ -28,7 +28,7 @@ Crossover can only use values that the first population has at the same place.
 The default mutator makes no new values either, but it moves the small ones to new places.
 
 **3.3, exercise 4: genes from 0 to 100.**
-It is harder: the GA needs about 354 instead of 230 generations, and one of the 10 runs stops too early, with a sum of 50.
+It is harder: the GA needs about 362 instead of 254 generations, and 4 of the 10 runs stop too early, with a sum of 50.
 A gene now has 101 possible values instead of 11, so zeros are rare in the first population.
 
 **3.4, exercise 1: stop from the callback.**
@@ -60,6 +60,7 @@ def minimize_ga(seed, evaluator=lambda genome: sum(genome), rangemax=10, mutator
     ga = GSimpleGA.GSimpleGA(genome, seed=seed)
     ga.selector.set(Selectors.GRouletteWheel)
     ga.setGenerations(500)
+    ga.setGeneMutationRate(0.02)
     ga.setMinimax(Consts.minimaxType["minimize"])
     ga.terminationCriteria.set(GSimpleGA.ConvergenceCriteria)
     return ga
@@ -77,7 +78,7 @@ def new_values(seed):
 
 def no_mutation(seed):
     ga = minimize_ga(seed)
-    ga.setMutationRate(0)
+    ga.setGeneMutationRate(0)
     return ga
 
 

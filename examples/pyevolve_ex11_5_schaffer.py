@@ -50,7 +50,7 @@ def run_main():
 
     ga.setMinimax(Consts.minimaxType["minimize"])
     ga.setGenerations(8000)
-    ga.setMutationRate(0.05)
+    ga.setGeneMutationRate(0.05)
     ga.setPopulationSize(100)
     ga.terminationCriteria.set(GSimpleGA.RawScoreCriteria)
 

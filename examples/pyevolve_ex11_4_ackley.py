@@ -50,7 +50,7 @@ def run_main():
     ga = GSimpleGA.GSimpleGA(genome, seed=1)
     ga.setMinimax(Consts.minimaxType["minimize"])
     ga.setGenerations(1000)
-    ga.setMutationRate(0.04)
+    ga.setGeneMutationRate(0.04)
     ga.terminationCriteria.set(GSimpleGA.RawScoreCriteria)
 
     ga.evolve(freq_stats=50)

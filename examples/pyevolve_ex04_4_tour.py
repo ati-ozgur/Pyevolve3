@@ -87,7 +87,7 @@ def run(seed, evaluator=length):
     ga.setMinimax(Consts.minimaxType["minimize"])
     ga.setPopulationSize(40)
     ga.setGenerations(50)
-    ga.setMutationRate(0.2)
+    ga.setMutationRate(0.2)  # the chance of the whole tour: this mutator makes one move
     ga.selector.set(SelectorTournament)
     ga.setSortType(Consts.sortType["raw"])
     ga.evolve(freq_stats=0)

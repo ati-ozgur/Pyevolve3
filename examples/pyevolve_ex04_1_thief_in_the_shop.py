@@ -84,7 +84,7 @@ def run(seed, evaluator=score):
     ga = GSimpleGA.GSimpleGA(genome, seed=seed)
     ga.setPopulationSize(40)
     ga.setGenerations(50)
-    ga.setMutationRate(0.05)
+    ga.setGeneMutationRate(0.05)
     ga.selector.set(SelectorTournament)
     ga.setSortType(Consts.sortType["raw"])
     ga.evolve(freq_stats=0)

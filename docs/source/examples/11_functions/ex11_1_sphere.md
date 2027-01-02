@@ -16,7 +16,7 @@ That is why functions like this one are used to test an algorithm.
 
 - There is only one hill (here a pit), so every step in the right direction helps: this is "one hill" of lesson 2.1.
 - It is still a lot of work, because the genome has 140 genes.
-  The best score falls from 1023 to 18 in the first 500 generations, and then only to 6 and 4.3.
+  The best score falls from 1023 to 26 in the first 500 generations, and then only to 9.5 and 6.7.
 - The mutation makes steps of the same size during the whole run.
   At the end they are too large for the last details (lesson 8.1).
 

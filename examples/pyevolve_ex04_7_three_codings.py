@@ -124,7 +124,7 @@ def run(seed, make_genome, secret=SECRET):
     ga.setMinimax(Consts.minimaxType["minimize"])
     ga.setPopulationSize(50)
     ga.setGenerations(GENERATIONS)
-    ga.setMutationRate(mutation_rate)
+    ga.setGeneMutationRate(mutation_rate)
     ga.selector.set(SelectorTournament)
     ga.setSortType(Consts.sortType["raw"])
     errors = []

@@ -64,7 +64,7 @@ def make_ga(seed, population=40, mutation=0.3, step=0.5):
     ga = GSimpleGA.GSimpleGA(genome, seed=seed)
     ga.setPopulationSize(population)
     ga.setGenerations(40)
-    ga.setMutationRate(mutation)
+    ga.setGeneMutationRate(mutation)
     ga.selector.set(SelectorTournament)
     ga.setSortType(Consts.sortType["raw"])
     return ga

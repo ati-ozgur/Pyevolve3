@@ -13,10 +13,10 @@ But near every whole number there is a small pit, a local optimum: this is "many
 
 **What to look for.**
 
-- The best score of this run is 1.98, and the run never reaches 0.
-- Look at the genes: 19 of them are near 0, and one is at -0.972.
-  It sits in the pit next to the right one, and this costs about 1.
-  A small step makes it worse, so only a large step can help.
+- The best score of this run is 4.39, and the run never reaches 0.
+- Look at the genes: 17 of them are near 0, and three are near 1 or -1.
+  They sit in the pit next to the right one, and each of them costs about 1.
+  A small step makes them worse, so only a large step can help.
 - The GA stops early if the score is 0.00 (`RawScoreCriteria`, with `bestrawscore` and `rounddecimal`), which does not happen here.
 
 Filename: `examples/pyevolve_ex11_3_rastrigin.py`

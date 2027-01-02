@@ -37,7 +37,7 @@ Here are 40,000 children for each rate, with 50 bits and the flip mutator:
 
 ## Which one should I use?
 
-- **New experiments:** `setGeneMutationRate`, because readers of your article expect this meaning.
+- **New experiments:** `setGeneMutationRate`, because readers of your article expect this meaning; the lessons of the course use it too.
 - **Repeating older experiments:** `setMutationRate`.
 - **A fixed number of changes:** `setGenomeMutationCount`.
 
