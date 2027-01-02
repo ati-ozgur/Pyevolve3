@@ -70,12 +70,13 @@ This is a strong side of a GA: the rules of real problems change often, and a sp
 The rest is nearly perfect.
 
 **12.5, exercise 2: without a greedy start.**
-The cost is 18.93 instead of 18.21, but the difference is not significant (p = 0.17).
+The cost is 19.98 instead of 19.66, but the difference is not significant (p = 0.33).
 So the good start helps at most a little here: the moves are strong enough to repair random rosters.
 
 **12.5, exercise 3: a third move for the GA.**
-No: with *swap* the GA reaches 18.33, which is not better than without it (p = 0.67), and hill climbing is still better (p = 0.0003).
-Hill climbing spends all its 12,000 rosters on one solution, and the GA spreads them over 40.
+With 4,000 rosters we cannot say it: with *swap* the GA reaches 19.18, which is not significantly better than without it (p = 0.27), and it is as good as hill climbing (p = 0.81).
+With 12,000 rosters the answer is no: with *swap* the GA reaches 18.33, which is not better than without it (p = 0.67), and hill climbing is still better (p = 0.0003).
+Hill climbing spends all its rosters on one solution, and the GA spreads them over its population.
 This landscape seems to have few bad traps, so exploitation wins.
 
 **12.6, exercise 1: plain numbers.**
@@ -212,7 +213,6 @@ def parts_of_the_cost(genes):
 
 
 def solve_a_year_of_rosters():
-    """This one needs some minutes"""
     greedy = []
     for seed in year.SEEDS:
         random.seed(seed)
