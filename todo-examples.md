@@ -15,20 +15,18 @@ Each item has a suggestion, and the decision is filled in after we talk about it
 - [x] **1.2 Students.**
       Decision: master students, all graduates of computer engineering, with good programming knowledge.
       So the lessons do not explain Python, and exercises may ask for own operators.
-- [ ] **1.3 Length.**
+- [x] **1.3 Length.**
       How many weeks is the course, and do the 13 chapters fit?
-      The weekly plan (section 8) assumes 13 weeks, 11 of them with a lesson, as in autumn 2026.
-      Decision:
+      Decision: 14 weeks, 11 of them with a lesson; week 14 is for the short talks.
 - [x] **1.4 File names.**
       Decision: `pyevolve_ex<chapter>_<lesson>_<topic>.py`, e.g. `pyevolve_ex06_2_takeover_time.py`, so a new lesson never renumbers another chapter.
       The prefix `pyevolve_ex` stays, because the workflows and the docs generator find the files by it.
 - [x] **1.5 Plots.**
       Decision: the course examples may use matplotlib (the `graph` extra).
       They also print the numbers as text, so they still work without it.
-- [ ] **1.6 Format.**
+- [x] **1.6 Format.**
       Only scripts, or also docs pages that run the code and show the plots, like `eight_queens.qmd`?
-      Suggestion: such pages for chapters 6 to 9 (selection to population), scripts for the rest.
-      Decision:
+      Decision: scripts, whose text is the docs page; nearly all of them also run in the browser as marimo notebooks, which are made from the scripts.
 - [x] **1.7 Exercises.**
       Decision: the solutions are public.
 - [x] **1.8 Steel examples.**
@@ -271,7 +269,7 @@ The public version is on the docs pages `course.qmd` (English) and `course-tr.qm
 The introductions to Git, Quarto and AI tools are `course-git.qmd`, `course-quarto.qmd` and `course-ai.qmd`, each with a `-tr` version.
 The writing advice is only in <https://github.com/ati-ozgur/article-template>: the pages link to it and do not repeat it.
 
-Draft for the next course, 13 weeks as in autumn 2026, with the exam in week 8 and project meetings in week 11.
+Plan for the next course: 14 weeks, with the exam in week 8, project meetings in week 11 and short talks in week 14.
 Each week has a GA part and a small writing step, so the article grows with the project.
 
 | Week | GA part | Chapters | Luke's book | Writing step and project |
@@ -288,12 +286,13 @@ Each week has a GA part and a small writing step, so the article grows with the 
 | 10 | Fair experiments: seeds, baselines, tests, figures, choosing parameters | 10 | | the plan of the experiments |
 | 11 | Project meetings: no lesson | | | the experiments run |
 | 12 | Constraints: the thief in the warehouse, staff rostering; several objectives as a weighted sum | 12 | | results, discussion, conclusion; audit script |
-| 13 | Permutations and TSP, hybrid GA, the steel articles | 13 | | abstract, cover letter, short talks; final AI declaration |
+| 13 | Permutations and TSP, hybrid GA, the steel articles | 13 | | abstract, cover letter; final AI declaration |
+| 14 | Short talks: no lesson | | | every group presents its project |
 
 - Chapter 11 (function optimization) and the relatives of the GA (10.7) are homework or a reserve lesson.
 - The notes of 2026 have about five weeks on algorithms, then mostly writing; Pyevolve appears in week 5.
   This plan uses Pyevolve from week 3.
-- [ ] **8.1** Agree on the plan, and on the number of weeks (1.3).
+- [x] **8.1** Agree on the plan, and on the number of weeks (1.3).
 - [ ] **8.2** Check the sections of the book for every week.
 
 ## 9. The teacher's own GA articles

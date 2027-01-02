@@ -47,7 +47,8 @@ This plan is a draft and can change during the semester.
 | [10](#week-10) | Fair experiments: seeds, baselines, statistical tests, choosing parameters | | Plan of the experiments |
 | [11](#week-11) | *Project meetings, no lesson* | | Run the experiments |
 | [12](#week-12) | Constraints, and several objectives as a weighted sum | | Results, discussion and conclusion |
-| [13](#week-13) | Permutations, the travelling salesman problem and hybrid GAs | | Abstract, AI declaration, cover letter, short talks |
+| [13](#week-13) | Permutations, the travelling salesman problem and hybrid GAs | | Abstract, AI declaration, cover letter |
+| [14](#week-14) | *Short talks, no lesson* | | Present your project |
 
 : {tbl-colwidths="[8,46,14,32]"}
 
@@ -170,12 +171,15 @@ The articles show that GAs and their relatives solve real problems.
 ### Week 13
 
 - **Examples:** [why do tours break?](examples/13_permutations/ex13_1_why_tours_break.md), [eight queens](examples/13_permutations/ex13_2_eight_queens.md), the [travelling salesman problem](examples/13_permutations/ex13_3_tsp.md), [vehicle routing](examples/13_permutations/ex13_10_cvrp_hybrid_selection.md) and the [steel examples](examples/steel/ex_tsp_09_steel_slabs.md).
-  The [solutions of the exercises](examples/13_permutations/ex13_solutions.md) are there too.
   A [hybrid GA](examples/13_permutations/ex13_11_hybrid_ga.md) improves every child with a local search.
   The [solutions of the exercises](examples/13_permutations/ex13_solutions.md) are there too.
-- **Your project:** write the [abstract](https://ati-ozgur.github.io/article-template/en/genetic-algorithm/index.html), and give a short talk.
+- **Your project:** write the [abstract](https://ati-ozgur.github.io/article-template/en/genetic-algorithm/index.html).
   If you submit to the journal, write the [cover letter](https://github.com/ati-ozgur/article-template/blob/main/submissions/cover-letter.md) too.
 - **Show your teacher:** the final [AI declaration](https://github.com/ati-ozgur/article-template/blob/main/article/sections/_back-matter.qmd).
+
+### Week 14
+
+- **Your project:** every group gives a short talk about its problem, its GA and its results.
 
 ### Homework
 

@@ -48,7 +48,8 @@ Bu plan bir taslaktır ve dönem içinde değişebilir.
 | [10](#hafta-10) | Adil deneyler: rastgele tohumlar, karşılaştırma yöntemleri, istatistiksel testler, parametre seçimi | | Deney planı |
 | [11](#hafta-11) | *Proje toplantıları, ders yok* | | Deneylerin çalıştırılması |
 | [12](#hafta-12) | Kısıtlar ve ağırlıklı toplam ile birden çok amaç | | Sonuçlar, tartışma ve sonuç bölümü |
-| [13](#hafta-13) | Permütasyonlar, gezgin satıcı problemi ve melez GA | | Özet, yapay zeka bildirimi, ön yazı, kısa sunumlar |
+| [13](#hafta-13) | Permütasyonlar, gezgin satıcı problemi ve melez GA | | Özet, yapay zeka bildirimi, ön yazı |
+| [14](#hafta-14) | *Kısa sunumlar, ders yok* | | Projenizi sunun |
 
 : {tbl-colwidths="[8,46,14,32]"}
 
@@ -170,12 +171,15 @@ Makaleler, GA ve benzeri yöntemlerin gerçek problemleri çözdüğünü göste
 ### Hafta 13
 
 - **Örnekler:** [turlar neden bozulur?](examples/13_permutations/ex13_1_why_tours_break.md), [sekiz vezir](examples/13_permutations/ex13_2_eight_queens.md), [gezgin satıcı problemi](examples/13_permutations/ex13_3_tsp.md), [araç rotalama](examples/13_permutations/ex13_10_cvrp_hybrid_selection.md) ve [çelik örnekleri](examples/steel/ex_tsp_09_steel_slabs.md).
-  [Alıştırmaların çözümleri](examples/13_permutations/ex13_solutions.md) de orada.
   [Melez genetik algoritma](examples/13_permutations/ex13_11_hybrid_ga.md), her çocuğu yerel aramayla iyileştirir.
   [Alıştırmaların çözümleri](examples/13_permutations/ex13_solutions.md) de orada.
-- **Projeniz:** [özeti](https://ati-ozgur.github.io/article-template/tr/genetic-algorithm/index.html) yazın ve kısa bir sunum yapın.
+- **Projeniz:** [özeti](https://ati-ozgur.github.io/article-template/tr/genetic-algorithm/index.html) yazın.
   Dergiye gönderecekseniz [ön yazıyı](https://github.com/ati-ozgur/article-template/blob/main/submissions/cover-letter.md) da yazın.
 - **Öğretmeninize gösterin:** son [yapay zeka bildirimi](https://github.com/ati-ozgur/article-template/blob/main/article/sections/_back-matter.qmd).
+
+### Hafta 14
+
+- **Projeniz:** her grup problemini, genetik algoritmasını ve sonuçlarını kısa bir sunumla anlatır.
 
 ### Ödev
 
