@@ -3,6 +3,10 @@ title: "7.3: Crossover for real numbers"
 order: 3
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex07_3_real_crossover.html">Run in the browser</a></p>
+```
+
 Crossover for real numbers: where do the children of two parents lie?
 
 **The idea.**

@@ -3,6 +3,10 @@ title: "8.2: The mutation rate"
 order: 2
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex08_2_mutation_rate.html">Run in the browser</a></p>
+```
+
 The mutation rate: how many genes should a mutation change?
 
 **The idea.**

@@ -3,6 +3,10 @@ title: "13.7: TSP, all crossovers, many seeds"
 order: 7
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex13_7_tsp_all_crossovers.html">Run in the browser</a></p>
+```
+
 Run every permutation crossover on one TSPLIB instance, with one or many seeds.
 
 One run of a GA says little, because the next seed can give another winner.

@@ -3,6 +3,10 @@ title: "Solutions of chapter 8"
 order: 4
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex08_solutions.html">Run in the browser</a> This program needs several minutes in the browser; with fewer seeds or generations it is faster.</p>
+```
+
 Solutions of the exercises of chapter 8, mutation.
 
 **8.1, exercise 1: too fast and too slow.**

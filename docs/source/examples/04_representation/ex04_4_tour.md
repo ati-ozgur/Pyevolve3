@@ -3,6 +3,10 @@ title: "4.4: A tour of ten cities"
 order: 4
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex04_4_tour.html">Run in the browser</a></p>
+```
+
 A pilot visits ten Turkish cities and flies back to the first one: in which order is the round trip shortest?
 
 **One gene means:** the next city to visit.

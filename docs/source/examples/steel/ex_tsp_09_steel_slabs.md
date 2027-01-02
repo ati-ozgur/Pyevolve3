@@ -3,6 +3,10 @@ title: "TSP 9: Steel slabs as a TSP"
 order: 1
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex_tsp_09_steel_slabs.html">Run in the browser</a></p>
+```
+
 Steel slab sequencing as a TSP
 
 The bundled steel datasets (`pyevolve/planning/data/steel/*.csv`, 800 and 2000 slabs) are converted into TSPLIB files with `pyevolve.planning.steel` and the slab order is then optimized by the GA.

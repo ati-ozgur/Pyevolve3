@@ -3,6 +3,10 @@ title: "13.4: TSP, linear ranking selector"
 order: 4
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex13_4_tsp_linear_ranking.html">Run in the browser</a></p>
+```
+
 The travelling salesman problem with random cities, and with a selector that we choose.
 
 **What to look for.**

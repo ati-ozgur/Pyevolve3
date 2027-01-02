@@ -3,6 +3,10 @@ title: "TSP 11: Steel orders"
 order: 3
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex_tsp_11_steel_orders.html">Run in the browser</a></p>
+```
+
 Steel order sequencing: evolve orders instead of slabs
 
 In the bundled steel datasets (`pyevolve/planning/data/steel/*.csv`) every order has 10 pieces, identified by the `piece_id` prefix (`"12_118"` is a piece of order `12`).

@@ -3,6 +3,10 @@ title: "4.2: Text matching"
 order: 2
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex04_2_text_matching.html">Run in the browser</a></p>
+```
+
 A GA writes a sentence: it starts with random letters and ends with "Just living is not enough, said the butterfly".
 
 **One gene means:** one letter, stored as its character code, e.g. 97 for a and 98 for b. So the genome is a `G1DList` of integers, with one gene for each of the 45 letters.

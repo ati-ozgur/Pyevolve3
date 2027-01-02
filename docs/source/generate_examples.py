@@ -15,9 +15,21 @@ OVERVIEW_FILE = SOURCE_DIR / "examples.md"
 PAGES_DIR = SOURCE_DIR / "examples"  # holds only generated pages
 PREFIX = "pyevolve_"
 
-# These lessons get a "Run in the browser" button; generate_notebooks.py makes the pages behind it.
-# A lesson fits if it has no worker processes (run_parallel) and needs at most about a minute.
-BROWSER_LESSONS = ("ex03_2_onemax_pyevolve", "ex03_3_minimize", "ex08_1_step_size")
+# Every example gets a "Run in the browser" button (generate_notebooks.py makes the pages behind it), except these
+NOT_IN_BROWSER = {
+    "ex04_8_feature_selection": "downloads a dataset",
+    "ex_tsp_14_steel_crossover_comparison": "needs hours on many cores",
+    "ex_tsp_15_steel_literature_crossover_comparison": "downloads datasets, and needs hours on many cores",
+}
+# These need more than about two minutes in a browser, which uses only one core
+SLOW_IN_BROWSER = {
+    "ex04_solutions", "ex06_3_selectors_compared", "ex06_solutions", "ex07_solutions", "ex08_solutions",
+    "ex09_1_initial_population", "ex09_solutions", "ex10_1_fair_comparison", "ex10_3_crossover_benchmark",
+    "ex10_solutions", "ex11_7_relatives", "ex11_solutions", "ex12_1_n_queens", "ex12_2_thief_in_the_warehouse",
+    "ex12_3_staff_rostering", "ex12_4_sensor_coverage", "ex12_5_a_year_of_rosters", "ex12_solutions",
+    "ex13_1_why_tours_break", "ex13_11_hybrid_ga", "ex13_solutions", "ex_tsp_12_steel_coffin_campaigns",
+    "ex_tsp_13_steel_slab_campaigns",
+}
 
 # folder: (heading, {example file without "pyevolve_" and ".py": title})
 GROUPS = {
@@ -149,6 +161,18 @@ def check_titles() -> None:
             raise ValueError(f"{problem} in GROUPS of {Path(__file__).name}: {', '.join(sorted(names))}")
 
 
+def browser_lessons() -> list[str]:
+    """The examples that run in the browser, in the order of the menu."""
+    return [name for _, titles in GROUPS.values() for name in titles if name not in NOT_IN_BROWSER]
+
+
+def slow_note(name: str) -> str:
+    """What the reader of a slow lesson should know before the start, or an empty text."""
+    if name not in SLOW_IN_BROWSER:
+        return ""
+    return "This program needs several minutes in the browser; with fewer seeds or generations it is faster."
+
+
 def page_of(name: str) -> str:
     """The docs page of an example, relative to docs/source."""
     return next(f"examples/{folder}/{name}.md" for folder, (_, titles) in GROUPS.items() if name in titles)
@@ -158,9 +182,9 @@ def page(name: str, title: str, order: int) -> str:
     file_name = f"{PREFIX}{name}.py"
     docstring = ast.get_docstring(ast.parse((EXAMPLES_DIR / file_name).read_text(encoding="utf-8")))
     lines = ["---", f'title: "{title}"', f"order: {order}", "---", ""]
-    if name in BROWSER_LESSONS:  # raw HTML, because the page does not exist yet when Quarto checks the links
+    if name not in NOT_IN_BROWSER:  # raw HTML, because the page does not exist yet when Quarto checks the links
         button = f'<a class="btn btn-primary" href="../../run/{name}.html">Run in the browser</a>'
-        lines += ["```{=html}", f"<p>{button}</p>", "```", ""]
+        lines += ["```{=html}", f"<p>{button} {slow_note(name)}".rstrip() + "</p>", "```", ""]
     if docstring:
         docstring = "\n".join(line.rstrip() for line in docstring.splitlines())
         # The docstrings link relative to docs/source; a leading slash means that folder on every page

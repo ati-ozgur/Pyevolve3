@@ -3,6 +3,10 @@ title: "13.2: Eight queens"
 order: 2
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex13_2_eight_queens.html">Run in the browser</a></p>
+```
+
 The eight-queens problem solved with every permutation crossover
 
 Place eight queens on a chessboard so that no two attack each other.

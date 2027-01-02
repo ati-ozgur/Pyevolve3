@@ -3,6 +3,10 @@ title: "Solutions of chapter 13"
 order: 12
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex13_solutions.html">Run in the browser</a> This program needs several minutes in the browser; with fewer seeds or generations it is faster.</p>
+```
+
 Solutions of the exercises of chapter 13, permutations and the travelling salesman.
 
 **13.1, exercise 1: a broken child.**

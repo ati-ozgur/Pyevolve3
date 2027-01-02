@@ -3,6 +3,10 @@ title: "13.9: TSP, hybrid selection, distances"
 order: 9
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex13_9_tsp_hybrid_selection.html">Run in the browser</a></p>
+```
+
 Hybrid selection: a GA that changes its selector during the run.
 
 **The idea.**

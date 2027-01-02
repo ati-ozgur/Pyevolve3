@@ -3,6 +3,10 @@ title: "Solutions of chapter 10"
 order: 5
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex10_solutions.html">Run in the browser</a> This program needs several minutes in the browser; with fewer seeds or generations it is faster.</p>
+```
+
 Solutions of the exercises of chapter 10, fair experiments.
 
 **10.1, exercise 1: a method against itself.**

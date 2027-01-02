@@ -3,6 +3,10 @@ title: "2.2: From random search to hill climbing"
 order: 2
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex02_2_one_setting.html">Run in the browser</a></p>
+```
+
 From random search to hill climbing: one number decides between exploration and exploitation.
 
 **The idea.**

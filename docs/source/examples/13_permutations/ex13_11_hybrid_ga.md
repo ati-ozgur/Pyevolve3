@@ -3,6 +3,10 @@ title: "13.11: Hybrid GA with local search"
 order: 11
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex13_11_hybrid_ga.html">Run in the browser</a> This program needs several minutes in the browser; with fewer seeds or generations it is faster.</p>
+```
+
 A hybrid GA: what happens if every child may learn before it is evaluated?
 
 **The idea.**

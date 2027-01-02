@@ -3,6 +3,10 @@ title: "7.2: Does the cut matter?"
 order: 2
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex07_2_does_the_cut_matter.html">Run in the browser</a></p>
+```
+
 Does the cut matter?
 The same GA with three crossovers, on a problem whose bits work in groups.
 

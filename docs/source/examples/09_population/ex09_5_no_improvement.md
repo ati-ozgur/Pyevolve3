@@ -3,6 +3,10 @@ title: "9.5: Stop without improvement"
 order: 5
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex09_5_no_improvement.html">Run in the browser</a></p>
+```
+
 Stop the GA when the best tour no longer improves: `GSimpleGA.NoImprovementCriteria` on berlin52.
 
 The criterion stops a run when its best raw score has not improved for *noimprovement_generations* generations, here called the patience; `setGenerations` remains the upper limit:

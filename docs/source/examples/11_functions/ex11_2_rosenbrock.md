@@ -3,6 +3,10 @@ title: "11.2: Rosenbrock function"
 order: 2
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex11_2_rosenbrock.html">Run in the browser</a></p>
+```
+
 The Rosenbrock function: a long, curved valley.
 
 **One gene means:** one variable of the function, a real number between -1 and 1.1.

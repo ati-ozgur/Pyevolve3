@@ -3,6 +3,10 @@ title: "11.4: Ackley function"
 order: 4
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex11_4_ackley.html">Run in the browser</a></p>
+```
+
 The Ackley function: nearly flat outside, with a deep hole in the middle.
 
 **One gene means:** one variable of the function, a real number between -8 and 8.

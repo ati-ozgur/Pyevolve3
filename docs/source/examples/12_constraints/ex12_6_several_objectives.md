@@ -3,6 +3,10 @@ title: "12.6: Several objectives"
 order: 6
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex12_6_several_objectives.html">Run in the browser</a></p>
+```
+
 Several objectives: what if we want two things at the same time?
 
 **One gene means:** take this item (1) or leave it (0), as in lesson 4.1.

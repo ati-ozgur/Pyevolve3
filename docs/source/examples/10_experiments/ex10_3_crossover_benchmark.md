@@ -3,6 +3,10 @@ title: "10.3: Crossover benchmark"
 order: 3
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex10_3_crossover_benchmark.html">Run in the browser</a> This program needs several minutes in the browser; with fewer seeds or generations it is faster.</p>
+```
+
 TSP crossover benchmark with a fixed protocol, for results that can go into a paper.
 
 **The idea.**

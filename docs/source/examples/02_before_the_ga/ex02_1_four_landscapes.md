@@ -3,6 +3,10 @@ title: "2.1: Four landscapes"
 order: 1
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex02_1_four_landscapes.html">Run in the browser</a></p>
+```
+
 Random search, hill climbing and restarts: which search is the best one?
 
 **The problem.**

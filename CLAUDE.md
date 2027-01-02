@@ -130,8 +130,8 @@ Operators receive data through parameter dicts, not globals:
   Every number in a lesson must be printed by its program (or by the solutions program), so run them after a change that can alter results.
   A lesson that uses `run_parallel` passes its settings to the worker as arguments, because patched module values do not reach workers that are started with `spawn` (Windows, macOS).
   The course pages are `docs/source/course*.qmd`, each in English and Turkish (`-tr`); a new lesson goes into the week of both.
-  The lessons in `BROWSER_LESSONS` there get a "Run in the browser" button: `docs/source/generate_notebooks.py` wraps their `.py` file into a marimo notebook (WebAssembly) and exports it into `_site/run` after `quarto render`; notebooks are never stored in the repository.
-  Such a lesson has no worker processes (`run_parallel`) and needs at most about a minute.
+  Every example except the ones in `NOT_IN_BROWSER` there gets a "Run in the browser" button: `docs/source/generate_notebooks.py` wraps their `.py` file into a marimo notebook (WebAssembly) and exports it into `_site/run` after `quarto render`; notebooks are never stored in the repository.
+  A browser has one core and no processes (`default_workers()` is 1 there); a slow example goes into `SLOW_IN_BROWSER`, which adds a note, and a package that an example imports goes into `PACKAGES` of `generate_notebooks.py`.
   A new example needs its title in `GROUPS` there (the generator refuses an example without one); the left menu picks the page up by itself.
   TSP/CVRP examples import from `pyevolve.planning`.
 

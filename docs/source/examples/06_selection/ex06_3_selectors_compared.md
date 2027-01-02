@@ -3,6 +3,10 @@ title: "6.3: Selectors compared"
 order: 3
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex06_3_selectors_compared.html">Run in the browser</a> This program needs several minutes in the browser; with fewer seeds or generations it is faster.</p>
+```
+
 Selectors compared: the same GA with seven selectors, from weak to strong, on a tour of 52 places in Berlin.
 
 **One gene means:** the next place to visit, as in the tour of ten cities (lesson 4.4).

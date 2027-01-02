@@ -3,6 +3,10 @@ title: "5.1: From problem to score"
 order: 1
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex05_1_problem_to_score.html">Run in the browser</a></p>
+```
+
 From problem to score: put eight queens on a chessboard so that no queen attacks another one.
 
 **One gene means:** the row of the queen in one column.

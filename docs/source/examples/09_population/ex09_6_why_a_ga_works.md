@@ -3,6 +3,10 @@ title: "9.6: Why does a GA work?"
 order: 6
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex09_6_why_a_ga_works.html">Run in the browser</a></p>
+```
+
 Why does a GA work?
 Count patterns of bits, and compare them with the schema theorem.
 

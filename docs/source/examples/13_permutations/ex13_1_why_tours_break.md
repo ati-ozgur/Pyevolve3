@@ -3,6 +3,10 @@ title: "13.1: Why do tours break?"
 order: 1
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex13_1_why_tours_break.html">Run in the browser</a> This program needs several minutes in the browser; with fewer seeds or generations it is faster.</p>
+```
+
 Why do tours break, and what can a crossover do about it?
 
 **One gene means:** the city that comes next, so the genome is a tour and holds every city exactly once (lesson 4.4).

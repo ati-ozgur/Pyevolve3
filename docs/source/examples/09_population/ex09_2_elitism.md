@@ -3,6 +3,10 @@ title: "9.2: Elitism"
 order: 2
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex09_2_elitism.html">Run in the browser</a></p>
+```
+
 Elitism: should the best individuals survive without a change?
 
 **The idea.**

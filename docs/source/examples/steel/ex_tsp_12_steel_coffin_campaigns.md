@@ -3,6 +3,10 @@ title: "TSP 12: Order campaigns, coffin shape"
 order: 4
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex_tsp_12_steel_coffin_campaigns.html">Run in the browser</a> This program needs several minutes in the browser; with fewer seeds or generations it is faster.</p>
+```
+
 Steel order sequencing with rolling campaigns and the coffin shape
 
 Builds on the order-level example (`pyevolve_ex_tsp_11_steel_orders.py`): the GA evolves a permutation of orders, but the evaluator (`pyevolve.planning.steel.OrderCampaignModel`) walks the sequence with **state**, which a TSP edge cost cannot express:

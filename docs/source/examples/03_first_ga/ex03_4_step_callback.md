@@ -3,6 +3,10 @@ title: "3.4: Step callback"
 order: 4
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex03_4_step_callback.html">Run in the browser</a></p>
+```
+
 Look into a running GA: the engine calls your own function, the step callback, in every generation.
 
 **The idea.**

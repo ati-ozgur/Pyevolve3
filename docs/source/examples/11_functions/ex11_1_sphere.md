@@ -3,6 +3,10 @@ title: "11.1: Sphere function"
 order: 1
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex11_1_sphere.html">Run in the browser</a></p>
+```
+
 The sphere function: the easiest landscape for real numbers.
 
 **One gene means:** one variable of the function, a real number between -5.12 and 5.13.

@@ -3,6 +3,10 @@ title: "Solutions of chapter 7"
 order: 4
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex07_solutions.html">Run in the browser</a> This program needs several minutes in the browser; with fewer seeds or generations it is faster.</p>
+```
+
 Solutions of the exercises of chapter 7, crossover.
 
 **7.1, exercise 1: one-point by hand.**

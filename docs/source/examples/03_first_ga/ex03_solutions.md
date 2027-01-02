@@ -3,6 +3,10 @@ title: "Solutions of chapter 3"
 order: 5
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex03_solutions.html">Run in the browser</a></p>
+```
+
 Solutions of the exercises of chapter 3, the first GA.
 
 Every answer comes from 10 runs with the seeds 1 to 10, because one run can be luck.

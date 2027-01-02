@@ -3,6 +3,10 @@ title: "13.8: TSP, hybrid selection, coordinates"
 order: 8
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex13_8_tsp_hybrid_selection_images.html">Run in the browser</a></p>
+```
+
 Hybrid selection for the travelling salesman problem, with the coordinates of the cities.
 
 This is the program of lesson 13.9 for eil51 (51 cities, optimum 426).

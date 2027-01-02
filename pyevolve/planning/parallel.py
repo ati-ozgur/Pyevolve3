@@ -16,13 +16,19 @@ Finish one call before you start the next one, e.g. with ``list(...)``: two pool
 """  # noqa: E501
 
 import os
+import sys
 from concurrent.futures import ProcessPoolExecutor, as_completed
 
 __all__ = ["default_workers", "run_parallel", "run_parallel_as_completed"]
 
 
 def default_workers():
-    """Return the number of worker processes to use by default: the number of CPU cores available to us."""
+    """Return the number of worker processes to use by default: the number of CPU cores available to us.
+
+    It is 1 in a web browser (WebAssembly), which cannot start processes.
+    """
+    if sys.platform == "emscripten":
+        return 1
     if hasattr(os, "sched_getaffinity"):
         return len(os.sched_getaffinity(0)) or 1
     return os.cpu_count() or 1

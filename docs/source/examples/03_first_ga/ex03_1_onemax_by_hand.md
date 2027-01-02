@@ -3,6 +3,10 @@ title: "3.1: OneMax, a GA by hand"
 order: 1
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex03_1_onemax_by_hand.html">Run in the browser</a></p>
+```
+
 A whole genetic algorithm by hand, in plain Python and without Pyevolve.
 
 **The problem** is OneMax, the "hello world" of genetic algorithms: a string of 50 bits, and the score is the number of ones.

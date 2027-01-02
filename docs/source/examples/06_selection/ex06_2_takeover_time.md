@@ -3,6 +3,10 @@ title: "6.2: Takeover time"
 order: 2
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex06_2_takeover_time.html">Run in the browser</a></p>
+```
+
 Takeover time: how fast do copies of the best individual fill the whole population?
 
 **One gene means:** the name of the individual.

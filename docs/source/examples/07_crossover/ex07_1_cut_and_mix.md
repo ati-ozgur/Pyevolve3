@@ -3,6 +3,10 @@ title: "7.1: Cut and mix"
 order: 1
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex07_1_cut_and_mix.html">Run in the browser</a></p>
+```
+
 Cut and mix: cross two parents many times, and look which genes come from whom.
 
 **The idea.**

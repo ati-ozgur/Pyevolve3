@@ -3,6 +3,10 @@ title: "4.3: The deepest point of the lake"
 order: 3
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex04_3_deepest_point.html">Run in the browser</a></p>
+```
+
 A boat with a sonar looks for the deepest point of a lake of 10 km x 10 km.
 
 **One gene means:** one coordinate, a real number in km.

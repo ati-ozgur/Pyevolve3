@@ -3,6 +3,10 @@ title: "6.1: Who gets chosen?"
 order: 1
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex06_1_who_gets_chosen.html">Run in the browser</a></p>
+```
+
 Who gets chosen: ask each selector 10,000 times, and count how often it chooses each individual.
 
 **The idea.**

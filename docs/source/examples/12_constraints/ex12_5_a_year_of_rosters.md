@@ -3,6 +3,10 @@ title: "12.5: A year of rosters"
 order: 5
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex12_5_a_year_of_rosters.html">Run in the browser</a> This program needs several minutes in the browser; with fewer seeds or generations it is faster.</p>
+```
+
 A year of rosters: what if the problem is larger and has more rules?
 
 **One gene means:** the person who stands at this post on this day, as in lesson 12.3.

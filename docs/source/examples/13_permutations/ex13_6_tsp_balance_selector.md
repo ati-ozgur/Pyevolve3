@@ -3,6 +3,10 @@ title: "13.6: TSP, exploration/exploitation selector"
 order: 6
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex13_6_tsp_balance_selector.html">Run in the browser</a></p>
+```
+
 A selector that balances exploration and exploitation, with every permutation crossover.
 
 **The idea.**

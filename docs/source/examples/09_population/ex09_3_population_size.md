@@ -3,6 +3,10 @@ title: "9.3: Population size or generations?"
 order: 3
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex09_3_population_size.html">Run in the browser</a></p>
+```
+
 Population size or generations: how should a GA spend its evaluations?
 
 **The idea.**

@@ -3,6 +3,10 @@ title: "Solutions of chapter 12"
 order: 7
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex12_solutions.html">Run in the browser</a> This program needs several minutes in the browser; with fewer seeds or generations it is faster.</p>
+```
+
 Solutions of the exercises of chapter 12, constraints.
 
 **12.1, exercise 1: other crossovers.**

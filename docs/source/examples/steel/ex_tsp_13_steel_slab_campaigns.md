@@ -3,6 +3,10 @@ title: "TSP 13: Slab campaigns, coffin shape"
 order: 5
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex_tsp_13_steel_slab_campaigns.html">Run in the browser</a> This program needs several minutes in the browser; with fewer seeds or generations it is faster.</p>
+```
+
 Steel slab sequencing with rolling campaigns, the coffin shape and a warm-up counted in slabs
 
 Same rules as `pyevolve_ex_tsp_12_steel_coffin_campaigns.py`, but the genome is a permutation of **slabs**, so the model can score split orders (a few slabs of an order in a campaign's warm-up and the rest later, or an order spread over two campaigns), although the operators below never split one.

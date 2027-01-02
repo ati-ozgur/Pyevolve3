@@ -3,6 +3,10 @@ title: "12.4: Sensor coverage"
 order: 4
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex12_4_sensor_coverage.html">Run in the browser</a> This program needs several minutes in the browser; with fewer seeds or generations it is faster.</p>
+```
+
 Sensor placement: cover a 2D map with 37 sensors of two types, and compare the operators for lists of real genes
 
 Place 37 sensors on a map of 100 x 100 pixels so that they cover as many pixels as possible: 10 sensors with a radius of 14 pixels and 27 with a radius of 8 (`SENSOR_TYPES`).

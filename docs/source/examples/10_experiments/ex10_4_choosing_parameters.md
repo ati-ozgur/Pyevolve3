@@ -3,6 +3,10 @@ title: "10.4: Choosing parameters"
 order: 4
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex10_4_choosing_parameters.html">Run in the browser</a></p>
+```
+
 Choosing parameters: how do we find good settings, and can they change during the run?
 
 **The idea.**

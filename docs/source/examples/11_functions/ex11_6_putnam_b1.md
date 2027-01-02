@@ -3,6 +3,10 @@ title: "11.6: Putnam B1 problem"
 order: 6
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex11_6_putnam_b1.html">Run in the browser</a></p>
+```
+
 A problem of the Putnam competition, solved by a GA and by thinking.
 
 **One gene means:** the number x, so the genome has only one gene.

@@ -3,6 +3,10 @@ title: "10.2: Store statistics with DB adapters"
 order: 2
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex10_2_db_adapters.html">Run in the browser</a></p>
+```
+
 Store the statistics of every generation, to draw or analyse them later.
 
 **The idea.**

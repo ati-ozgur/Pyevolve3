@@ -3,6 +3,10 @@ title: "11.3: Rastrigin function"
 order: 3
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex11_3_rastrigin.html">Run in the browser</a></p>
+```
+
 The Rastrigin function: a large pit with many small pits in it.
 
 **One gene means:** one variable of the function, a real number between -5.2 and 5.3.

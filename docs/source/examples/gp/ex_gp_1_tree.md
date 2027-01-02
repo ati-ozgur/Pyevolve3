@@ -3,6 +3,10 @@ title: "GP 1: Tree genome"
 order: 1
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex_gp_1_tree.html">Run in the browser</a></p>
+```
+
 A tree as the genome: the first step to genetic programming.
 
 **One gene means:** the number in one node of a tree.

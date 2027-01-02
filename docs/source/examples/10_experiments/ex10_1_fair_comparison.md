@@ -3,6 +3,10 @@ title: "10.1: A fair comparison"
 order: 1
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex10_1_fair_comparison.html">Run in the browser</a> This program needs several minutes in the browser; with fewer seeds or generations it is faster.</p>
+```
+
 A fair comparison: which method is really better?
 
 **The idea.**

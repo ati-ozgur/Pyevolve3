@@ -3,6 +3,10 @@ title: "13.3: Travelling salesman problem"
 order: 3
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex13_3_tsp.html">Run in the browser</a></p>
+```
+
 The travelling salesman problem (TSP): visit every city once, return home, and keep the tour short.
 
 **One gene means:** the city that comes next.

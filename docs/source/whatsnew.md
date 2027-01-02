@@ -65,8 +65,8 @@ What's new on the release 0.10:
 
 **New on the web site: lessons that run in the browser**
 
-> Some lessons have a button "Run in the browser": it opens the program as a [marimo](https://marimo.io) notebook, which runs in the browser without an installation or an account, and students can change the code there.
-> The first ones are 3.2, 3.3 and 8.1.
+> The examples have a button "Run in the browser": it opens the program as a [marimo](https://marimo.io) notebook, which runs in the browser without an installation or an account, and students can change the code there.
+> Only three are missing: 4.8 and the steel examples 14 and 15, which download data or need hours on many cores.
 
 **New on the web site: articles**
 

@@ -3,6 +3,10 @@ title: "Solutions of chapter 5"
 order: 3
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex05_solutions.html">Run in the browser</a></p>
+```
+
 Solutions of the exercises of chapter 5, fitness.
 
 **5.1, exercise 1: random boards.**

@@ -3,6 +3,10 @@ title: "12.1: N queens"
 order: 1
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex12_1_n_queens.html">Run in the browser</a> This program needs several minutes in the browser; with fewer seeds or generations it is faster.</p>
+```
+
 N queens: can the genome keep a rule, so that the score does not have to?
 
 **The idea.**

@@ -3,6 +3,10 @@ title: "9.4: Early convergence"
 order: 4
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex09_4_early_convergence.html">Run in the browser</a></p>
+```
+
 Early convergence: what can we do if the GA gets stuck too soon?
 
 **The idea.**

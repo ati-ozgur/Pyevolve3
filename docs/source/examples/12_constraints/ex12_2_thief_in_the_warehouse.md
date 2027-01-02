@@ -3,6 +3,10 @@ title: "12.2: The thief in the warehouse"
 order: 2
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex12_2_thief_in_the_warehouse.html">Run in the browser</a> This program needs several minutes in the browser; with fewer seeds or generations it is faster.</p>
+```
+
 The thief in the warehouse: what should a GA do with solutions that break a rule?
 
 **One gene means:** load this item into the van (1) or leave it (0).

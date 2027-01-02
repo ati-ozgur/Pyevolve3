@@ -3,6 +3,10 @@ title: "GP 2: Find a formula"
 order: 2
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex_gp_2_formula.html">Run in the browser</a></p>
+```
+
 Genetic programming: find a formula from examples.
 
 **One gene means:** one part of a formula, a variable or an operation.

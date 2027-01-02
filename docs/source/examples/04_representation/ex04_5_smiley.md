@@ -3,6 +3,10 @@ title: "4.5: The smiley"
 order: 5
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex04_5_smiley.html">Run in the browser</a></p>
+```
+
 A GA draws a smiley: it starts with random black and white pixels.
 
 **One gene means:** one pixel, black (1) or white (0).

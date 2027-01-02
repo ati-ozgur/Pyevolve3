@@ -3,6 +3,10 @@ title: "5.2: Why scaling"
 order: 2
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex05_2_why_scaling.html">Run in the browser</a></p>
+```
+
 Why scaling: when all scores are close together, the roulette wheel hardly prefers the better ones.
 
 **One gene means:** one bit, as in OneMax (lesson 3.1).

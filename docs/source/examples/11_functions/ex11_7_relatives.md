@@ -3,6 +3,10 @@ title: "11.7: The relatives of the GA"
 order: 7
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex11_7_relatives.html">Run in the browser</a> This program needs several minutes in the browser; with fewer seeds or generations it is faster.</p>
+```
+
 The relatives of the GA: evolution strategy, differential evolution and particle swarm.
 
 **One gene means:** one variable of a function, a real number.

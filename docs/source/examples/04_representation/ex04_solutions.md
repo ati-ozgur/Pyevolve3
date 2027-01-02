@@ -3,6 +3,10 @@ title: "Solutions of chapter 4"
 order: 9
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex04_solutions.html">Run in the browser</a> This program needs several minutes in the browser; with fewer seeds or generations it is faster.</p>
+```
+
 Solutions of the exercises of chapter 4, representation.
 
 **4.1, exercise 1: two simple rules.**

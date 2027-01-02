@@ -3,6 +3,10 @@ title: "13.10: CVRP, hybrid selection"
 order: 10
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex13_10_cvrp_hybrid_selection.html">Run in the browser</a></p>
+```
+
 Vehicle routing (CVRP): several vans bring goods from one depot to all customers.
 
 **One gene means:** the customer who comes next.

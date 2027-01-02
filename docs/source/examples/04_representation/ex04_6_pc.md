@@ -3,6 +3,10 @@ title: "4.6: A PC for 1,000 euros"
 order: 6
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex04_6_pc.html">Run in the browser</a></p>
+```
+
 Build the best PC for games for 1,000 euros: a processor, a graphics card, memory, a disk, a screen and a case.
 
 **One gene means:** the chosen part.

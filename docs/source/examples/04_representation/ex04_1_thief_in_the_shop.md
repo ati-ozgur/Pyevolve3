@@ -3,6 +3,10 @@ title: "4.1: The thief in the shop"
 order: 1
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex04_1_thief_in_the_shop.html">Run in the browser</a></p>
+```
+
 A thief is in a shop at night, and the bag holds only 20 kg: which of the 15 items should go into it?
 
 **One gene means:** take this item (1) or leave it (0).

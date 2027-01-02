@@ -3,6 +3,10 @@ title: "GP 3: Genetic programming on lists"
 order: 3
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex_gp_3_lists.html">Run in the browser</a></p>
+```
+
 Genetic programming with lists: the variables can be more than numbers.
 
 **One gene means:** one part of a formula, a list or an operation on lists.

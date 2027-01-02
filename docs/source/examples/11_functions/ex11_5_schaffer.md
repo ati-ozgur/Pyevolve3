@@ -3,6 +3,10 @@ title: "11.5: Schaffer F6 function"
 order: 5
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex11_5_schaffer.html">Run in the browser</a></p>
+```
+
 The Schaffer F6 function: rings around the best point.
 
 **One gene means:** x or y, a real number between -100 and 100.

@@ -3,6 +3,10 @@ title: "Solutions of chapter 2"
 order: 4
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex02_solutions.html">Run in the browser</a></p>
+```
+
 Solutions of the exercises of chapter 2, random search, hill climbing and simulated annealing.
 
 **2.1, exercise 1: more time.**

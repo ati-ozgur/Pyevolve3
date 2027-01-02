@@ -3,6 +3,10 @@ title: "12.3: Staff rostering"
 order: 3
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex12_3_staff_rostering.html">Run in the browser</a> This program needs several minutes in the browser; with fewer seeds or generations it is faster.</p>
+```
+
 Staff rostering: who stands guard on which day?
 
 An institution has four buildings with a team of 10 people each, and two gates.

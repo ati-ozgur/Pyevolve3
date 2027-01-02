@@ -3,6 +3,10 @@ title: "4.7: One problem, three codings"
 order: 7
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex04_7_three_codings.html">Run in the browser</a></p>
+```
+
 One problem, three codings: open a safe with five dials, each from 0 to 1023, whose secret number is 512.
 
 **One gene means:** it depends on the coding.

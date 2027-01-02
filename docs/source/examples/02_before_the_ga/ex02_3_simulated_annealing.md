@@ -3,6 +3,10 @@ title: "2.3: Simulated annealing"
 order: 3
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex02_3_simulated_annealing.html">Run in the browser</a></p>
+```
+
 Simulated annealing: a hill climber that sometimes takes a step in the wrong direction.
 
 **The problem.**

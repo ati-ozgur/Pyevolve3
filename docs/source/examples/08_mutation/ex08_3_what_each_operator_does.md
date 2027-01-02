@@ -3,6 +3,10 @@ title: "8.3: What does each operator do?"
 order: 3
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex08_3_what_each_operator_does.html">Run in the browser</a></p>
+```
+
 What does each operator do?
 The same GA with both operators, with only one of them, and with none.
 

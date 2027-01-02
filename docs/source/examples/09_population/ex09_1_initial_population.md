@@ -3,6 +3,10 @@ title: "9.1: Initial population"
 order: 1
 ---
 
+```{=html}
+<p><a class="btn btn-primary" href="../../run/ex09_1_initial_population.html">Run in the browser</a> This program needs several minutes in the browser; with fewer seeds or generations it is faster.</p>
+```
+
 The initial population: does a good start help?
 
 **The idea.**
