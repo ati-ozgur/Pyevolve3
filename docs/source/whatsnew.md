@@ -116,6 +116,7 @@ What's new on the release 0.10:
 > `pyevolve_ex13_11_hybrid_ga.py` adds 2-opt to a GA, and compares it with the GA alone and with 2-opt alone on the same budget.
 > `pyevolve_ex13_1_why_tours_break.py` counts the tours that one-point crossover breaks, and compares a simple repair with four permutation crossovers.
 > `pyevolve_ex13_11_hybrid_ga.py` adds 2-opt to a GA, and compares it with the GA alone and with 2-opt alone on the same budget.
+> `pyevolve_ex04_8_feature_selection.py` chooses the features and the votes of three classifiers for the dataset KDD Cup 99, similar to the article of Özgür and Erdem (2018); it needs scikit-learn, which is now in the extra `examples`.
 > `pyevolve_ex02_1_four_landscapes.py` compares random search, hill climbing and restarts on four landscapes, before the first GA.
 > `pyevolve_ex02_2_one_setting.py` moves hill climbing step by step to random search, with the step size or the time until a restart.
 > `pyevolve_ex02_3_simulated_annealing.py` compares simulated annealing with hill climbing on berlin52.

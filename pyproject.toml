@@ -54,6 +54,7 @@ external = [
 # Dependencies of the scripts in examples/ (TSP/CVRP experiments)
 examples = [
     "Pyevolve3[graph,planning,external]",
+    "scikit-learn>=1.3",  # lesson 4.8, feature selection
 ]
 test = [
     "pytest",

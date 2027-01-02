@@ -17,6 +17,13 @@ with patch.object(sys, "path", [EXAMPLES] + sys.path):
     solutions = importlib.import_module("pyevolve_ex04_solutions")
 
 
+try:
+    with patch.object(sys, "path", [EXAMPLES] + sys.path):
+        selection = importlib.import_module("pyevolve_ex04_8_feature_selection")
+except ImportError:
+    selection = None
+
+
 class ThiefTestCase(unittest.TestCase):
     def test_a_bag_that_is_too_heavy_scores_zero(self):
         everything = [1] * len(thief.ITEMS)
@@ -156,3 +163,44 @@ class ThreeCodingsTestCase(unittest.TestCase):
                 self.assertEqual(len(numbers), dials.DIALS)
                 self.assertEqual(len(errors), dials.GENERATIONS)
                 self.assertLess(dials.error(numbers, dials.SECRET), 10)
+
+
+@unittest.skipIf(selection is None, "needs scikit-learn")
+class FeatureSelectionTestCase(unittest.TestCase):
+    """With invented connections, so that the tests need no download"""
+
+    def setUp(self):
+        numbers = selection.numpy.random.default_rng(1)
+        self.features = numbers.normal(size=(600, selection.FEATURES))
+        self.attack = self.features[:, 3] + self.features[:, 7] > 0  # only two features matter
+        sizes = {"TRAINING": 100, "VALIDATION": 200, "TEST": 300, "POPULATION": 10, "GENERATIONS": 4}
+        settings = patch.multiple(selection, **sizes)
+        settings.start()
+        self.addCleanup(settings.stop)
+
+    def test_the_two_parts_of_the_genome(self):
+        genome = [0] * selection.length()
+        genome[3] = genome[7] = 1
+        genome[41:] = [0, 0, 0, 1, 1, 0, 1, 0, 1, 1, 1, 1]
+        self.assertEqual(selection.read(genome), ([3, 7], [1, 10, 15]))
+
+    def test_the_parts_of_the_data_are_different_connections(self):
+        features = selection.numpy.arange(600.0).reshape(-1, 1)
+        parts = [set(part[:, 0]) for part, _ in selection.split(features, self.attack, 1)]
+        self.assertEqual([len(part) for part in parts], [100, 200, 300])
+        self.assertEqual(len(set.union(*parts)), 600)
+
+    def test_useless_features_make_the_model_worse(self):
+        training, validation, _ = selection.split(self.features, self.attack, 1)
+        useful = selection.accuracy([3, 7], [1, 1, 1], training, validation)
+        self.assertGreater(useful, selection.accuracy(range(41), [1, 1, 1], training, validation) + 5)
+        self.assertEqual(selection.accuracy([], [1, 1, 1], training, validation), 0)
+        self.assertEqual(selection.accuracy([3], [0, 0, 0], training, validation), 0)
+
+    def test_a_short_run_and_a_price_for_features(self):
+        data = selection.split(self.features, self.attack, 1)
+        result = selection.run(1, *data)
+        self.assertEqual(result["all features, equal votes"][2], list(range(41)))
+        self.assertGreater(result["GA"][0], result["all features, equal votes"][0])
+        free, dear = (solutions.select_features(1, *data, price)[0] for price in (0, 5))
+        self.assertLess(dear, free)

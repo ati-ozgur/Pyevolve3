@@ -32,7 +32,7 @@ A thief can carry only 20 kg, so which things are worth the most?
 
 - **One gene means:** take this thing, yes or no.
 - **The same problem:** which projects get the money, which features a machine learning model uses.
-- **Lessons:** [the thief in the shop](examples/04_representation/ex04_1_thief_in_the_shop.md), [the thief in the warehouse](examples/12_constraints/ex12_2_thief_in_the_warehouse.md)
+- **Lessons:** [the thief in the shop](examples/04_representation/ex04_1_thief_in_the_shop.md), [feature selection](examples/04_representation/ex04_8_feature_selection.md), [the thief in the warehouse](examples/12_constraints/ex12_2_thief_in_the_warehouse.md)
 
 ### Who works when?
 
@@ -83,12 +83,23 @@ They are useful because we know the answer, so we can see what the GA does.
 
 Your teacher has used GAs and their relatives for research:
 
-- @Oezguer2018Feature choose the features and combine the classifiers of a system that detects attacks on a network.
-- @Oezguer2009Stochastic plan the duties of pharmacies with simulated annealing.
-- @Oezguer2020review review planning and scheduling for hot rolling mills.
-- @Merten2024Novel schedule two steel production lines at the same time, and @Merten2024Comparative compare two GAs for steel production.
-- @Dalkilic2024Comparison compare crossover operators for steel problems.
-- @Dalkilic2026Parameter control the parameters of a GA with a hybrid selection operator.
+- **Who is open tonight?**
+  @Oezguer2009Stochastic plan the duties of 5,265 pharmacies in Ankara with simulated annealing: the pharmacies on duty should be far from each other, and everybody should have the same number of duties.
+- **Is this an attack?**
+  @Oezguer2018Feature use one GA to choose the features and the weights of up to eight classifiers that detect attacks on a network.
+  The GA keeps about half of the 41 features, and training becomes about 30% faster.
+  [Lesson 4.8](examples/04_representation/ex04_8_feature_selection.md) is a small version of it.
+- **In which order do we roll the steel?**
+  @Oezguer2020review review 90 articles about scheduling hot rolling mills: most of them use a kind of travelling salesman problem, and heuristics such as GAs.
+- **Which crossover?**
+  @Dalkilic2024Comparison compare seven crossovers: PMX is the best one on the public test problems, and MPX on the steel data.
+- **Two lines at once?**
+  @Merten2024Novel plan two steel production lines at the same time with a GA, and this is better than planning one line after the other.
+- **Everything at once, or step by step?**
+  @Merten2024Comparative compare two GAs: planning all production turns at once is better on average, but not always when the orders are uncertain.
+- **How greedy should the selection be?**
+  @Dalkilic2026Parameter switch between three selection operators during the run, and compare seven ways to control the switch on 40 routing problems.
+  No way is significantly better than the others, and this is a result too.
 
 ## When is a GA the wrong choice?
 

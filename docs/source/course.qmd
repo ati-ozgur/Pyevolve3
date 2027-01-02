@@ -60,7 +60,7 @@ The articles show that GAs and their relatives solve real problems.
 ### Week 1
 
 - **Lesson:** [What can a GA solve?](course-problems.qmd), the problems of the course.
-- **Article:** @Oezguer2020review review the planning and scheduling methods for hot rolling mills, where GAs are widely used.
+- **Article:** @Oezguer2020review review the planning and scheduling methods for hot rolling mills, where heuristics such as GAs are the first choice.
 - **Your project:** read [What is a scientific article?](https://ati-ozgur.github.io/article-template/en/scientific-article.html), [IMRaD](https://ati-ozgur.github.io/article-template/en/imrad.html), [Plagiarism](https://ati-ozgur.github.io/article-template/en/plagiarism.html) and the rule about [AI tools](course-ai.qmd).
   Collect ideas for your problem.
 - **Tools:** [Git and GitHub](course-git.qmd).
@@ -92,8 +92,9 @@ The articles show that GAs and their relatives solve real problems.
   In [the smiley](examples/04_representation/ex04_5_smiley.md), one gene is a pixel.
   In [a PC for 1,000 euros](examples/04_representation/ex04_6_pc.md), one gene is the chosen part.
   At the end, [one problem in three codings](examples/04_representation/ex04_7_three_codings.md) shows how much the coding matters.
+  [Feature selection](examples/04_representation/ex04_8_feature_selection.md) puts two kinds of genes into one genome, and links GAs to machine learning.
   The [solutions of the exercises](examples/04_representation/ex04_solutions.md) are there too.
-- **Article:** @Oezguer2018Feature choose the features for intrusion detection with a GA.
+- **Article:** @Oezguer2018Feature choose the features for intrusion detection with a GA; lesson 4.8 is a small version of it.
 - **Your project:** the first parts of the [problem definition](https://ati-ozgur.github.io/article-template/en/genetic-algorithm/sections/problem-definition.html), i.e. the problem in words, a small example and the notation.
   Then describe your [genome](https://ati-ozgur.github.io/article-template/en/genetic-algorithm/sections/methods.html#sec-genome).
 

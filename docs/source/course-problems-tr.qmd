@@ -33,7 +33,7 @@ Hırsız yalnızca 20 kg taşıyabiliyor; hangi eşyalar en değerlisidir?
 
 - **Bir genin anlamı:** bu eşyayı al, evet ya da hayır.
 - **Aynı problem:** hangi projeler para alacak, bir makine öğrenmesi modeli hangi öznitelikleri kullanacak?
-- **Dersler:** [dükkandaki hırsız](examples/04_representation/ex04_1_thief_in_the_shop.md), [depodaki hırsız](examples/12_constraints/ex12_2_thief_in_the_warehouse.md)
+- **Dersler:** [dükkandaki hırsız](examples/04_representation/ex04_1_thief_in_the_shop.md), [öznitelik seçimi](examples/04_representation/ex04_8_feature_selection.md), [depodaki hırsız](examples/12_constraints/ex12_2_thief_in_the_warehouse.md)
 
 ### Kim ne zaman çalışacak?
 
@@ -84,12 +84,23 @@ Cevabı bildiğimiz için yararlıdırlar: GA'nın ne yaptığını görebiliriz
 
 Öğretmeniniz GA'ları ve akrabalarını araştırmalarında kullandı:
 
-- Ağ saldırılarını algılayan bir sistemde özniteliklerin seçilmesi ve sınıflandırıcıların birleştirilmesi [@Oezguer2018Feature].
-- Eczane nöbetlerinin benzetimli tavlama ile planlanması [@Oezguer2009Stochastic].
-- Sıcak haddehanelerde planlama ve çizelgeleme yöntemlerinin derlemesi [@Oezguer2020review].
-- İki çelik üretim hattının aynı anda çizelgelenmesi [@Merten2024Novel] ve çelik üretimi için iki GA'nın karşılaştırılması [@Merten2024Comparative].
-- Çelik problemleri için çaprazlama operatörlerinin karşılaştırılması [@Dalkilic2024Comparison].
-- GA parametrelerinin melez bir seçilim operatörüyle kontrolü [@Dalkilic2026Parameter].
+- **Bu gece hangi eczane açık?**
+  Ankara'daki 5.265 eczanenin nöbetleri benzetimli tavlama ile planlanır: nöbetçi eczaneler birbirinden uzak olmalı ve herkes eşit sayıda nöbet tutmalıdır [@Oezguer2009Stochastic].
+- **Bu bir saldırı mı?**
+  Tek bir GA, ağ saldırılarını algılayan en çok sekiz sınıflandırıcının hem özniteliklerini hem ağırlıklarını seçer [@Oezguer2018Feature].
+  GA 41 özniteliğin yaklaşık yarısını tutar ve eğitim yaklaşık %30 hızlanır.
+  [Ders 4.8](examples/04_representation/ex04_8_feature_selection.md) bunun küçük bir örneğidir.
+- **Çelik hangi sırayla haddelenir?**
+  Sıcak haddehanelerin çizelgelenmesi üzerine 90 makalenin derlemesi: çoğu, gezgin satıcı probleminin bir türünü ve GA gibi sezgisel yöntemleri kullanır [@Oezguer2020review].
+- **Hangi çaprazlama?**
+  Yedi çaprazlama operatörü karşılaştırılır: herkese açık test problemlerinde PMX, çelik verisinde MPX en iyisidir [@Dalkilic2024Comparison].
+- **İki hat aynı anda mı?**
+  Bir GA iki çelik üretim hattını aynı anda planlar; bu, hatları art arda planlamaktan daha iyidir [@Merten2024Novel].
+- **Hepsi birden mi, adım adım mı?**
+  İki GA karşılaştırılır: bütün üretim turlarını birden planlamak ortalamada daha iyidir, ama siparişler belirsizse her zaman değil [@Merten2024Comparative].
+- **Seçilim ne kadar açgözlü olmalı?**
+  GA çalışırken üç seçilim operatörü arasında geçiş yapılır ve bu geçişi kontrol etmenin yedi yolu 40 rotalama probleminde karşılaştırılır [@Dalkilic2026Parameter].
+  Hiçbir yol ötekilerden anlamlı derecede iyi değildir ve bu da bir sonuçtur.
 
 ## GA ne zaman yanlış seçimdir?
 

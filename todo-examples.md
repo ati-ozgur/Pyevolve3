@@ -71,7 +71,7 @@ Chapter 1, "What can a GA solve?" (decision 1.10), is one docs page with the pro
 | 1. What can a GA solve? | the page `docs/source/course-problems.qmd`, also in Turkish | none, the chapter is finished |
 | 2. Before the GA | `ex02_1_four_landscapes` to `ex02_3_simulated_annealing` | none, the chapter is finished |
 | 3. First GA | `ex03_1_onemax_by_hand`, `ex03_2_onemax_pyevolve`, `ex03_3_minimize`, `ex03_4_step_callback` | 3.1, 3.2 |
-| 4. Representation | `ex04_1_thief_in_the_shop` to `ex04_7_three_codings` | none, the chapter is finished (section 2.1) |
+| 4. Representation | `ex04_1_thief_in_the_shop` to `ex04_8_feature_selection` | none, the chapter is finished (section 2.1) |
 | 5. Fitness and scaling | `ex05_1_problem_to_score`, `ex05_2_why_scaling` | none, the chapter is finished (section 2.2) |
 | 6. Selection | `ex06_1_who_gets_chosen`, `ex06_2_takeover_time`, `ex06_3_selectors_compared` | none, the chapter is finished (section 2.3) |
 | 7. Crossover | `ex07_1_cut_and_mix`, `ex07_2_does_the_cut_matter`, `ex07_3_real_crossover` | none, the chapter is finished (section 2.4) |
@@ -190,7 +190,8 @@ Decided: three lessons for each chapter.
 - [x] **3.19 Staff rostering** (`ex12_3_staff_rostering` for a month, `ex12_5_a_year_of_rosters` for a year): assign people to duties, from a students' project about guard duties; it also covers timetabling.
       Decision: solve the same instance in two ways and compare them: with the genome of the project, and with a 2D list (`G2DList`), people as rows and days as columns.
       Both use the same fitness function and the same number of evaluations, over several seeds.
-- [ ] **3.20 Feature selection**: a link to machine learning (suggested, not decided).
+- [x] **3.20 Feature selection** (`ex04_8_feature_selection`): a link to machine learning, similar to the article `Oezguer2018Feature`.
+      Decision: the dataset KDD Cup 99 from scikit-learn, which is downloaded and never committed.
 - [x] **3.21 From problem to score** (`ex05_1_problem_to_score`): the same N queens problem with a good and a bad fitness function, everything else equal.
 - [x] **3.22 Who gets chosen?** (`ex06_1_who_gets_chosen`): how often each selector picks each individual of one small population, without a GA.
 - [x] **3.23 From random search to hill climbing** (`ex02_2_one_setting`): one setting, the step size or the time between restarts, moves the search from one extreme to the other.
@@ -301,7 +302,7 @@ Each week has a GA part and a small writing step, so the article grows with the 
 Decision: the first lesson introduces them, as real problems solved with a GA, and each is explained in the lesson whose topic is similar.
 
 Two lists: `docs/source/uses-pyevolve.bib` (articles that use Pyevolve3) and `docs/source/course-examples.bib` (other articles for the course, which do not use Pyevolve3).
-The lessons are suggested from the titles and the owner's remarks, the articles are not read yet.
+The lessons are suggested from the titles and the owner's remarks.
 
 | Article | Topic | Explained in |
 |---|---|---|
@@ -314,10 +315,10 @@ The lessons are suggested from the titles and the owner's remarks, the articles 
 | `Dalkilic2026Parameter`, parameter control with a hybrid selection operator | parameter control, exploration and exploitation | chapter 6 and lesson 10.3, choosing parameters |
 
 - [x] **9.1** The full list of the articles, in the two BibTeX files.
-- [ ] **9.2** For each article: the problem, the genome, the fitness function, the operators and the lesson that it fits.
+- [x] **9.2** For each article: the problem and the result, read from the articles, on the page "What can a GA solve?".
 - [x] **9.3** Link the articles from the page "What can a GA solve?" and from their lessons.
       They are on that page and in the weeks of the course page.
-- [ ] **9.4** Where the data allows it, a small example that solves a simple version of the article's problem.
+- [x] **9.4** Where the data allows it, a small example that solves a simple version of the article's problem: `ex04_8_feature_selection`, next to the steel examples.
 - [x] **9.5** "Scientific articles that use Pyevolve3" in `README.md` and on the docs page `publications.qmd`, which lists all entries of `uses-pyevolve.bib` by itself.
       A new article needs a line in `README.md` too.
 - [ ] **9.6** Compare the articles that use Pyevolve3 (`uses-pyevolve.bib`) with the library as it is now, because the code has changed a lot since they were written.

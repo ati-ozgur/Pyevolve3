@@ -61,7 +61,7 @@ Makaleler, GA ve benzeri yöntemlerin gerçek problemleri çözdüğünü göste
 ### Hafta 1
 
 - **Ders:** [GA hangi problemleri çözer?](course-problems-tr.qmd), dersin problemleri.
-- **Makale:** Sıcak haddehanelerde planlama ve çizelgeleme yöntemlerinin derlemesi; GA bu alanda yaygın kullanılır [@Oezguer2020review].
+- **Makale:** Sıcak haddehanelerde planlama ve çizelgeleme yöntemlerinin derlemesi; bu alanda ilk tercih GA gibi sezgisel yöntemlerdir [@Oezguer2020review].
 - **Projeniz:** [Bilimsel makale nedir?](https://ati-ozgur.github.io/article-template/tr/scientific-article.html), [IMRaD](https://ati-ozgur.github.io/article-template/tr/imrad.html), [İntihal](https://ati-ozgur.github.io/article-template/tr/plagiarism.html) sayfalarını ve [yapay zeka araçları](course-ai-tr.qmd) kuralını okuyun.
   Probleminiz için fikir toplayın.
 - **Araçlar:** [Git ve GitHub](course-git-tr.qmd).
@@ -92,8 +92,9 @@ Makaleler, GA ve benzeri yöntemlerin gerçek problemleri çözdüğünü göste
   [Gülen yüz](examples/04_representation/ex04_5_smiley.md) örneğinde bir gen bir pikseldir.
   [1.000 avroluk bilgisayar](examples/04_representation/ex04_6_pc.md) örneğinde bir gen seçilen parçadır.
   Son olarak [bir problem, üç kodlama](examples/04_representation/ex04_7_three_codings.md), kodlamanın ne kadar önemli olduğunu gösterir.
+  [Öznitelik seçimi](examples/04_representation/ex04_8_feature_selection.md) tek bir genomda iki tür gen kullanır ve GA'yı makine öğrenmesine bağlar.
   [Alıştırmaların çözümleri](examples/04_representation/ex04_solutions.md) de orada.
-- **Makale:** Saldırı tespiti için GA ile özellik seçimi [@Oezguer2018Feature].
+- **Makale:** Saldırı tespiti için GA ile öznitelik seçimi; ders 4.8 bunun küçük bir örneğidir [@Oezguer2018Feature].
 - **Projeniz:** [problem tanımının](https://ati-ozgur.github.io/article-template/tr/genetic-algorithm/sections/problem-definition.html) ilk parçaları, yani sözcüklerle problem, küçük bir örnek ve gösterim (notasyon).
   Sonra [genomunuzu](https://ati-ozgur.github.io/article-template/tr/genetic-algorithm/sections/methods.html#sec-genome) tanımlayın.
 

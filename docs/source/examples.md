@@ -26,6 +26,7 @@ All the examples can be downloaded from the [download sec](intro.md#download_sec
 - [4.5: The smiley](examples/04_representation/ex04_5_smiley.md)
 - [4.6: A PC for 1,000 euros](examples/04_representation/ex04_6_pc.md)
 - [4.7: One problem, three codings](examples/04_representation/ex04_7_three_codings.md)
+- [4.8: Feature selection](examples/04_representation/ex04_8_feature_selection.md)
 - [Solutions of chapter 4](examples/04_representation/ex04_solutions.md)
 
 ## 5. Fitness

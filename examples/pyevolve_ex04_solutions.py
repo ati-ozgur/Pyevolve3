@@ -117,6 +117,21 @@ The GA solves 1, 25, 28, 5 and 0 of 30 runs with steps of 1, 3, 10, 30 and 100.
 Small steps do not get there in 100 generations, and large steps jump over the answer.
 So the real coding is the best one only with a good step: a coding always comes with its mutation.
 
+**4.8, exercise 1: a price for every feature.**
+Only 13.3 features are left instead of 21.6, and the accuracy on the test data is the same: 99.06% and 99.04%.
+So many of the 21.6 features do no harm and no good, and the GA keeps them by chance.
+A small price removes them, and a smaller model is faster and easier to explain.
+
+**4.8, exercise 2: little validation data.**
+The validation result looks better (99.83%), but the test result is worse: 98.33%.
+This is even less than equal votes with all features (98.46%).
+With 100 connections, one right answer more counts a whole percent, so the GA finds genomes that fit exactly these connections.
+More validation data makes the score honest, but every evaluation takes longer.
+
+**4.8, exercise 3: your own data.**
+It loses the honest answer.
+The test data has then helped to choose the model, so its result is too good, like the validation result here.
+Nobody can tell you any more how the model works on new data.
 """  # noqa: E501
 import random
 from functools import partial
@@ -135,6 +150,7 @@ import pyevolve_ex04_7_three_codings as dials
 from pyevolve import Consts, GSimpleGA
 from pyevolve.perturbations.CrossoverBinary import G1DBinaryStringXUniform, G2DBinaryStringXSingleHPoint
 from pyevolve.perturbations.MutatorG1DList import G1DListMutatorIntegerGaussian, G1DListMutatorIntegerRange
+from pyevolve.planning import run_parallel
 from pyevolve.representations.G1DBinaryString import G1DBinaryString
 from pyevolve.selections.Selectors import SelectorTournament
 
@@ -322,6 +338,35 @@ def coding(seeds=dials.SEEDS):
             step, errors.count(0), len(errors), mean(errors)))
 
 
+def select_features(seed, training, validation, test, price=0, rows=None):  # noqa: PLR0913
+    """The GA of lesson 4.8 with a price per feature, or with fewer validation connections"""
+    import pyevolve_ex04_8_feature_selection as selection
+    validation = [part[:rows] for part in validation]
+
+    def score(genome):
+        chosen, weights = selection.read(genome)
+        return max(0, selection.accuracy(chosen, weights, training, validation) - price * len(chosen))
+
+    with selection.threadpool_limits(1), selection.catch_warnings():
+        selection.simplefilter("ignore")
+        chosen, weights = selection.read(selection.ga(seed, score))
+        return (len(chosen), selection.accuracy(chosen, weights, training, validation),
+                selection.accuracy(chosen, weights, training, test))
+
+
+def feature_selection(seeds=SEEDS):
+    try:
+        import pyevolve_ex04_8_feature_selection as selection
+    except ImportError:
+        print("4.8 needs scikit-learn")
+        return
+    features, attack, _ = selection.load()
+    data = [(seed, *selection.split(features, attack, seed)) for seed in seeds]
+    for title, settings in (("the lesson", (0, None)), ("1 price 0.05", (0.05, None)), ("2 100 rows", (0, 100))):
+        results = run_parallel(select_features, [(*task, *settings) for task in data])
+        print("4.8, %-12s %4.1f features, validation %.2f%%, test %.2f%%" % (title, *map(mean, zip(*results))))
+
+
 def run_main():
     print("4.1, 1 most valuable first:       %s" % thief.describe(most_valuable_first()))
     print("4.1, 1 most value per kilo first: %s" % thief.describe(most_value_per_kilo_first()))
@@ -338,6 +383,7 @@ def run_main():
     draw_smiley()
     build_pc()
     coding()
+    feature_selection()
 
 
 if __name__ == "__main__":
