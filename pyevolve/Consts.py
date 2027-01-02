@@ -472,7 +472,7 @@ CDefG2DBinaryStringInit = InitializationBinary.G2DBinaryStringInitializator
 CDefG2DBinaryStringUniformProb = 0.5
 
 # - G1DList defaults
-CDefG1DListMutIntMU = 2
+CDefG1DListMutIntMU = 0
 CDefG1DListMutIntSIGMA = 10
 
 CDefG1DListMutRealMU = 0
@@ -505,7 +505,7 @@ CDefG1DListSBXEPS = 1.0e-14
 CDefG1DListSBXGeneRate = 0.5
 
 # - G2DList defaults
-CDefG2DListMutIntMU = 2
+CDefG2DListMutIntMU = 0
 CDefG2DListMutIntSIGMA = 10
 
 CDefG2DListMutRealMU = 0

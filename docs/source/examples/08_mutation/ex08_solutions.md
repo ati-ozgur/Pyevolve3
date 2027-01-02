@@ -18,9 +18,10 @@ The shrinking steps could jump at the start, but after generation 100 they are t
 So the best step size depends on the landscape, and on this one it pays to go on exploring.
 
 **8.1, exercise 3: integer steps.**
-With the default settings the average is 2.03 and not 0, so the mutation pushes every gene upwards.
-With an average of 0 and a step size of 1, nothing changes in 68.1% of the cases: the step is a real number, and its fraction is cut off.
-So set `gauss_mu=0`, and a step size clearly larger than 1.
+With the default settings the average is 0.11, which is nearly 0 for steps of about 10.
+With `gauss_mu=2` it is 2.03, so the mutation pushes every gene upwards.
+With a step size of 1, nothing changes in 68.1% of the cases: the step is a real number, and its fraction is cut off.
+So leave `gauss_mu` at 0, and choose a step size clearly larger than 1.
 
 **8.2, exercise 1: fewer genes.**
 The best rates are 0.01 and 0.03 (100%), and 0.1 is nearly as good (99.0%), although it was far too high for 100 bits.

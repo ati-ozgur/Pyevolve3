@@ -125,9 +125,3 @@ All the examples can be downloaded from the [download sec](intro.md#download_sec
 - [GP 2: Find a formula](examples/gp/ex_gp_2_formula.md)
 - [GP 3: Genetic programming on lists](examples/gp/ex_gp_3_lists.md)
 - [GP 4: Write trees as dot files](examples/gp/ex_gp_4_dot_files.md)
-
-## Older examples
-
-- [Simple GA: 50 integers become 0](examples/old/ex_old_simple.md)
-- [Integer Gaussian mutator](examples/old/ex_old_gauss_int.md)
-- [2D list genome](examples/old/ex_old_g2dlist.md)

@@ -18,8 +18,7 @@ What's new on the release 0.10:
 **Examples: new names, in the order of a genetic algorithm course**
 
 > The examples are now called `pyevolve_ex<chapter>_<lesson>_<topic>.py`, e.g. `pyevolve_ex03_3_minimize.py` (before: `pyevolve_ex01_simple_minimize.py`) and `pyevolve_ex11_3_rastrigin.py` (before: `pyevolve_ex07_rastrigin.py`), and the docs menu lists them by chapter.
-> The gaps in the numbers are for lessons that are still to come.
-> The steel examples (`pyevolve_ex_tsp_09` to `pyevolve_ex_tsp_15`) keep their names, genetic programming is `pyevolve_ex_gp_*`, and the examples that new lessons will replace are `pyevolve_ex_old_*`.
+> The steel examples (`pyevolve_ex_tsp_09` to `pyevolve_ex_tsp_15`) keep their names, and genetic programming is `pyevolve_ex_gp_*`.
 > Older entries of this page use the old names and numbers: example 16 is now `pyevolve_ex10_3_crossover_benchmark.py`.
 
 **Backward incompatible: the two tournament selectors have new names**
@@ -39,6 +38,12 @@ What's new on the release 0.10:
 > So the children are closer to their parents, and every GA run that uses SBX on more than one gene gives different results.
 > `genome.setParams(sbx_gene_rate=1.0)` gives the old children with the old random draws.
 > The new genome parameter *sbx_eta* sets the distribution index, which was only the constant `Consts.CDefG1DListSBXEtac`.
+
+**Changes results: the average step of the integer Gaussian mutators is 0**
+
+> `G1DListMutatorIntegerGaussian`, `G2DListMutatorIntegerGaussian` and `GTreeMutatorIntegerGaussian` had an average step of 2, so they pushed the genes upwards.
+> Now it is 0 (`Consts.CDefG1DListMutIntMU` and `Consts.CDefG2DListMutIntMU`), as in books and in the Gaussian mutators for real numbers.
+> Programs that set *gauss_mu* keep their results, and `genome.setParams(gauss_mu=2)` brings the old steps back.
 
 **The elitism no longer evaluates the best individuals again in every generation**
 
@@ -75,8 +80,8 @@ What's new on the release 0.10:
 > `pyevolve_ex04_5_smiley.py` evolves a small picture on a 2D binary string.
 > `pyevolve_ex04_6_pc.py` chooses the parts of a PC with alleles: every gene has its own list of possible values.
 > `pyevolve_ex04_7_three_codings.py` compares binary numbers, Gray code and real genes on the same problem.
-> The lessons of chapter 4 replace the examples `pyevolve_ex_old_g1dbinstr.py`, `pyevolve_ex_old_realgauss.py`, `pyevolve_ex_old_g2dbinstr.py` and `pyevolve_ex_old_allele.py`, which are gone.
-> `pyevolve_ex05_2_why_scaling.py` replaces `pyevolve_ex_old_sigmatrunc.py`.
+> The lessons of chapter 4 replace the examples `pyevolve_ex10_g1dbinstr.py`, `pyevolve_ex02_realgauss.py`, `pyevolve_ex16_g2dbinstr.py` and `pyevolve_ex11_allele.py`, which are gone.
+> `pyevolve_ex05_2_why_scaling.py` replaces `pyevolve_ex04_sigmatrunc.py`.
 > `pyevolve_ex05_1_problem_to_score.py` starts chapter 5: the eight queens with the score "solved or not" and with the number of pairs that do not attack each other.
 > `pyevolve_ex05_2_why_scaling.py` shows that roulette selection learns nothing when all scores are close together, and how linear, sigma truncation and rank scaling help.
 > `pyevolve_ex06_1_who_gets_chosen.py` starts chapter 6: it counts how often each selector chooses each individual, and compares it with the theory.
@@ -110,7 +115,7 @@ What's new on the release 0.10:
 > `pyevolve_ex11_7_relatives.py` compares a GA with an evolution strategy, differential evolution and a particle swarm on four functions.
 > `pyevolve_ex11_6_putnam_b1.py` now allows only positive numbers, so it finds the right answer, 6; before, it stopped at once with a negative number.
 > The Ackley function of `pyevolve_ex11_4_ackley.py` is now right for any number of genes, not only for 5.
-> The old first example is now `pyevolve_ex_old_simple.py`, because it is nearly the same problem.
+> The old first example `pyevolve_ex01_simple.py` is gone, because it is nearly the same problem, and so are `pyevolve_ex08_gauss_int.py` (now lesson 8.1) and `pyevolve_ex09_g2dlist.py` (now lesson 12.3).
 > The lessons of chapter 3 now explain the idea and have exercises, with the solutions in `pyevolve_ex03_solutions.py`.
 
 **Examples: merged duplicates and two fixes**

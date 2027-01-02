@@ -32,9 +32,10 @@ class StepSizeTestCase(unittest.TestCase):
         self.assertEqual(max(ends, key=ends.get), "small (1)")
         self.assertEqual(min(ends, key=ends.get), "medium (10)")
 
-    def test_the_default_integer_steps_go_upwards(self):
-        self.assertAlmostEqual(mean(solutions.integer_steps()), 2, delta=0.3)  # 4 standard errors
-        centred = solutions.integer_steps(gauss_mu=0, gauss_sigma=1)
+    def test_the_default_integer_steps_go_up_as_often_as_down(self):
+        self.assertAlmostEqual(mean(solutions.integer_steps()), 0, delta=0.3)  # 4 standard errors
+        self.assertAlmostEqual(mean(solutions.integer_steps(gauss_mu=2)), 2, delta=0.3)
+        centred = solutions.integer_steps(gauss_sigma=1)
         self.assertAlmostEqual(mean(centred), 0, delta=0.03)
         self.assertAlmostEqual(centred.count(0) / len(centred), 0.683, delta=0.014)
 

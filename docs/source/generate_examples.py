@@ -127,11 +127,6 @@ GROUPS = {
         "ex_gp_3_lists": "GP 3: Genetic programming on lists",
         "ex_gp_4_dot_files": "GP 4: Write trees as dot files",
     }),
-    "old": ("Older examples", {
-        "ex_old_simple": "Simple GA: 50 integers become 0",
-        "ex_old_gauss_int": "Integer Gaussian mutator",
-        "ex_old_g2dlist": "2D list genome",
-    }),
 }
 
 

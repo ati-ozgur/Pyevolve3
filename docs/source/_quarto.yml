@@ -107,8 +107,6 @@ website:
             contents: "examples/steel/*.md"
           - section: "Genetic programming"
             contents: "examples/gp/*.md"
-          - section: "Older examples"
-            contents: "examples/old/*.md"
           - sensor_coverage.qmd
       - section: Guides
         contents:

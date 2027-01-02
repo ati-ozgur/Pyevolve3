@@ -75,7 +75,7 @@ Chapter 1, "What can a GA solve?" (decision 1.10), is one docs page with the pro
 | 5. Fitness and scaling | `ex05_1_problem_to_score`, `ex05_2_why_scaling` | none, the chapter is finished (section 2.2) |
 | 6. Selection | `ex06_1_who_gets_chosen`, `ex06_2_takeover_time`, `ex06_3_selectors_compared` | none, the chapter is finished (section 2.3) |
 | 7. Crossover | `ex07_1_cut_and_mix`, `ex07_2_does_the_cut_matter`, `ex07_3_real_crossover` | none, the chapter is finished (section 2.4) |
-| 8. Mutation | `ex08_1_step_size`, `ex08_2_mutation_rate`, `ex08_3_what_each_operator_does`, `ex_old_gauss_int` | the chapter is finished (section 2.4); delete `ex_old_gauss_int`, which 8.1 replaces |
+| 8. Mutation | `ex08_1_step_size`, `ex08_2_mutation_rate`, `ex08_3_what_each_operator_does` | the chapter is finished (section 2.4) |
 | 9. Population and stopping | `ex09_1_initial_population` to `ex09_6_why_a_ga_works` | none, the chapter is finished |
 | 10. Fair experiments | `ex10_1_fair_comparison` to `ex10_4_choosing_parameters` | none, the chapter is finished |
 | 11. Function optimization | `ex11_1_sphere`, `ex11_2_rosenbrock`, `ex11_3_rastrigin`, `ex11_4_ackley`, `ex11_5_schaffer`, `ex11_6_putnam_b1`, `ex11_7_relatives` | none, the chapter is finished |
@@ -120,7 +120,7 @@ Every lesson asks the same question: what does one gene mean?
 - Core: lessons 1 to 4 and 7; lessons 5 and 6 are extra material.
 - Lesson 4 only introduces permutations: why one-point crossover breaks tours comes in the TSP chapter (3.16).
 - Lesson 7 closes the chapter: the same problem can be easy or hard depending on the coding, e.g. from 7 to 8 four bits change in binary (0111, 1000) and one in Gray code.
-- `ex_old_g2dlist` (2D list) has no lesson here: staff rostering (3.19) replaces it.
+- `ex_old_g2dlist` (2D list, now deleted) has no lesson here: staff rostering (3.19) replaces it.
 
 ### 2.2 The fitness chapter
 
@@ -190,7 +190,6 @@ Decided: three lessons for each chapter.
 - [x] **3.19 Staff rostering** (`ex12_3_staff_rostering` for a month, `ex12_5_a_year_of_rosters` for a year): assign people to duties, from a students' project about guard duties; it also covers timetabling.
       Decision: solve the same instance in two ways and compare them: with the genome of the project, and with a 2D list (`G2DList`), people as rows and days as columns.
       Both use the same fitness function and the same number of evaluations, over several seeds.
-      Waiting for the answers in `handoff-staff-rostering.md`, which an agent fills in inside that project.
 - [ ] **3.20 Feature selection**: a link to machine learning (suggested, not decided).
 - [x] **3.21 From problem to score** (`ex05_1_problem_to_score`): the same N queens problem with a good and a bad fitness function, everything else equal.
 - [x] **3.22 Who gets chosen?** (`ex06_1_who_gets_chosen`): how often each selector picks each individual of one small population, without a GA.
@@ -223,7 +222,7 @@ Done, names by the decisions 1.4 and 1.8:
 
 | Old name | New name |
 |---|---|
-| `ex01_simple` | `ex_old_simple` (OneMax replaces it) |
+| `ex01_simple` | deleted (OneMax replaces it) |
 | `ex01_simple_minimize` | `ex03_3_minimize` |
 | `ex05_callback` | `ex03_4_step_callback` |
 | `ex22_monkey` | `ex04_2_text_matching` |
@@ -252,7 +251,7 @@ Done, names by the decisions 1.4 and 1.8:
 
 - The gaps in the numbers are for the new lessons, e.g. `ex12_2` and `ex12_3` for the knapsack and staff rostering.
 - `ex02_realgauss`, `ex04_sigmatrunc`, `ex08_gauss_int`, `ex09_g2dlist`, `ex10_g1dbinstr`, `ex11_allele` and `ex16_g2dbinstr` get no new name: new lessons replace them.
-  Until then they move to `ex_old_*`, so their numbers are not taken for chapters.
+  All of them are deleted now.
 
 - [x] **6.1** No number for two different examples: now `ex01` and `ex21` stand for two files each.
 - [x] **6.2** No abbreviations in the names: `realgauss`, `gauss_int`, `sigmatrunc`, `g1dbinstr` and `g2dbinstr`.

@@ -33,8 +33,8 @@ The numbers are averages of 30 runs.
 **Pyevolve and the books.**
 
 - In books, the average step of Gaussian mutation is 0, so it goes up as often as down.
-  This is also true for `G1DListMutatorRealGaussian`.
-  But `G1DListMutatorIntegerGaussian`, for integers, has an average step of 2 if you do not set `gauss_mu=0` (exercise 3).
+  This is also true for the Gaussian mutators of Pyevolve.
+  Until version 0.9 the ones for integers had an average step of 2, so old programs without `gauss_mu=0` pushed their genes upwards (exercise 3).
 - If a step leaves the range, Pyevolve sets the gene to the limit.
   Luke's book draws a new step instead, so there the genes are not collected at the limits.
 
@@ -45,8 +45,8 @@ The numbers are averages of 30 runs.
 2. Use a landscape with many valleys: the score of a gene x is ((x - 10) / 5)² + 10 - 10 cos(2π (x - 10) / 5).
    Which step size is the best now?
 3. Mutate the integer 0 with `G1DListMutatorIntegerGaussian` 20,000 times.
-   What is the average with the default settings?
-   How often does nothing change with `gauss_mu=0` and `gauss_sigma=1`?
+   What is the average with the default settings, and with `gauss_mu=2`?
+   How often does nothing change with `gauss_sigma=1`?
 
 Filename: `examples/pyevolve_ex08_1_step_size.py`
 

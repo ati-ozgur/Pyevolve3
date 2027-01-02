@@ -125,7 +125,7 @@ Operators receive data through parameter dicts, not globals:
 
 ### Examples
 
-- `examples/pyevolve_ex<chapter>_<lesson>_<topic>.py` are the demos, numbered like the chapters of the course planned in `todo-examples.md` (the steel examples keep `pyevolve_ex_tsp_09` to `15`, `pyevolve_ex_old_*` wait for a replacement); their module docstrings are rendered into the docs by `docs/source/generate_examples.py`, one page per example in `docs/source/examples/<group>/` (generated and committed, never edit them by hand).
+- `examples/pyevolve_ex<chapter>_<lesson>_<topic>.py` are the demos, numbered like the chapters of the course planned in `todo-examples.md` (the steel examples keep `pyevolve_ex_tsp_09` to `15`); their module docstrings are rendered into the docs by `docs/source/generate_examples.py`, one page per example in `docs/source/examples/<group>/` (generated and committed, never edit them by hand).
   A chapter has its exercises in the lesson docstrings, the solutions in `pyevolve_ex<chapter>_solutions.py` and its tests in `tests/test_example_<topic>.py`.
   Every number in a lesson must be printed by its program (or by the solutions program), so run them after a change that can alter results.
   A lesson that uses `run_parallel` passes its settings to the worker as arguments, because patched module values do not reach workers that are started with `spawn` (Windows, macOS).
