@@ -8,8 +8,8 @@ dynamic = ["version"]
 description = "A complete, free and open-source genetic algorithms framework written in Python 3. Traveling salesperson problem related optimizations."
 readme = "README.md"
 requires-python = ">=3.9"
-license = "MIT"
-license-files = ["pyevolve/LICENSE.TXT"]
+license = "Apache-2.0 AND MIT AND LicenseRef-Pyevolve-0.6"
+license-files = ["LICENSE", "NOTICE", "licenses/*.txt"]
 authors = [
     { name = "Atilla Özgür" },
     { name = "Burak Dalkılıç" },

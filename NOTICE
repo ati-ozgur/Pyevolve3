@@ -1,0 +1,21 @@
+Pyevolve3
+Copyright 2026 Atilla Özgür and the contributors of Pyevolve3
+
+Pyevolve3 is licensed under the Apache License, Version 2.0 (file LICENSE).
+Versions up to 0.9 were published under the MIT License.
+
+Pyevolve3 contains work of others under their own licences:
+
+1. Pyevolve 0.6, Copyright (c) 2007-2010 Christian S. Perone; All Rights Reserved.
+   Pyevolve3 is a derivative work of it, and the licence is in licenses/Pyevolve-0.6.txt.
+   Summary of the changes: a port to Python 3 that started from BubaVV/Pyevolve, a new structure of the package,
+   corrected operators, new selectors, crossovers and mutators, tools to compare algorithms, the planning package,
+   and new examples and documentation.
+   The full list is in docs/source/whatsnew.md.
+
+2. GA-EAX, Copyright (c) 2021 Yuichi Nagata, MIT License.
+   pyevolve/perturbations/permutation/assembly.py is a port of a part of it, and the licence is in licenses/GA-EAX.txt.
+
+3. The staff rostering examples (examples/pyevolve_ex12_3_staff_rostering.py and
+   examples/pyevolve_ex12_5_a_year_of_rosters.py) come from a project that Atilla Özgür, Furkan Korkmaz and
+   Kahraman Berkay wrote together, Apache License, Version 2.0.

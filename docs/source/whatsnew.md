@@ -2,6 +2,12 @@
 
 What's new on the release 0.10:
 
+**New licence: Apache License 2.0**
+
+> Pyevolve3 is now under the Apache License 2.0 (before: MIT).
+> The licence of the original Pyevolve 0.6 is back in the repository, because it asks every derived version to keep it, and the MIT licence of GA-EAX, the source of the EAX crossover, is there too.
+> See [License](license.md) and the file `NOTICE`.
+
 **New block operators for `G1DList`: crossovers and mutators**
 
 > `CrossoverG1DList.G1DListCrossoverUniformBlock` is a uniform crossover that swaps whole blocks of neighbouring genes, for genomes in which a group of genes describes one object, e.g. `x1, y1, x2, y2, ...`.

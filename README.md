@@ -42,6 +42,11 @@ For development, from a clone of the repository:
 
 The BibTeX entries are in [`docs/source/uses-pyevolve.bib`](docs/source/uses-pyevolve.bib).
 
+## Licence
+
+Pyevolve3 is licensed under the [Apache License 2.0](LICENSE).
+It contains parts of Pyevolve 0.6 by Christian S. Perone and of GA-EAX by Yuichi Nagata, which keep their own licences: see [`NOTICE`](NOTICE).
+
 ## Python support
 
 The minimum supported Python version is 3.9.
