@@ -133,6 +133,12 @@ Operators receive data through parameter dicts, not globals:
   A new example needs its title in `GROUPS` there (the generator refuses an example without one); the left menu picks the page up by itself.
   TSP/CVRP examples import from `pyevolve.planning`.
 
+### Repeating articles
+
+- `articleReproduce/<article>/` repeats the experiments of an article with the code of its time; it is not part of the package.
+  `eebs_2025/run.py` takes the engine of commit `8ee9c8c` out of the git history (so its workers import the old package under the name `pyevolve`), and runs every selector as in the code of 2024 and as in the text of the article; the code version must give exactly the values of `published_results.csv`.
+  `eebs_2025/report.py` uses today's package for the tables; the workflow is `reproduce-eebs-2025.yml`.
+
 ### Other
 
 - `DBAdapters.py` — stats output adapters (CSV, SQLite → `pyevolve.db`, URL post, VPython, MySQL); `pyevolve/graph.py` (installed as the `pyevolve_graph` command) plots from the SQLite DB.

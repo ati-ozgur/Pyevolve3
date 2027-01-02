@@ -1,0 +1,124 @@
+# Repeats the experiments of Dalkilic, Ozgur and Erdem (2025), Evolutionary Intelligence 18, 40: seven selectors, 30
+# TSPLIB problems, PMX / OX / CX and 30 seeds, each selector as in the code of 2024 and as in the text of the article
+# (articleReproduce/README.md). All runs are 37,800; they are split into shards of about the same time, one job each.
+# The report job merges the results files and writes the comparison tables into the summary of the run.
+
+name: Reproduce the EEBS article (2025)
+run-name: "EEBS 2025: ${{ inputs.crossovers }}, seeds ${{ inputs.seeds }}, versions ${{ inputs.versions }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      crossovers:
+        description: "Crossovers: PMX OX CX or some of them"
+        default: "PMX OX CX"
+      problems:
+        description: "Problems: all, or names, e.g. gr21 berlin52 ftv33"
+        default: "all"
+      seeds:
+        description: "Seeds (the article used 1001-1030)"
+        default: "1001-1030"
+      versions:
+        description: "code article: also repeat the published runs; article: take them from published_results.csv (half the time)"
+        type: choice
+        default: "code article"
+        options: ["code article", "article"]
+      shards:
+        description: "Number of jobs the runs are split into (1 to 256; a job stops after 345 minutes)"
+        default: "60"
+
+permissions:
+  contents: read
+
+jobs:
+  matrix:
+    runs-on: ubuntu-24.04
+    outputs:
+      shards: ${{ steps.list.outputs.shards }}
+    steps:
+    - id: list
+      env:  # the free-text inputs reach the shell as variables, never pasted into the script
+        SHARDS: ${{ inputs.shards }}
+      run: |
+        python3 - >> "$GITHUB_OUTPUT" <<'PY'
+        import json, os, sys
+        shards = int(os.environ["SHARDS"])
+        if not 1 <= shards <= 256:
+            sys.exit(f"shards = {shards}: GitHub allows 1 to 256 jobs per matrix")
+        print("shards=" + json.dumps(list(range(1, shards + 1))))
+        PY
+
+  run:
+    needs: matrix
+    runs-on: ubuntu-24.04
+    timeout-minutes: 345
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.matrix.outputs.shards) }}
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        fetch-depth: 0  # the code of 2024 comes from the git history
+    - name: Set up Python
+      uses: actions/setup-python@v6
+      with:
+        python-version: "3.13"
+    - name: Install numpy (a module of 2024 imports it)
+      run: python -m pip install numpy
+    - name: Run shard ${{ matrix.shard }}
+      env:
+        CROSSOVERS: ${{ inputs.crossovers }}
+        PROBLEMS: ${{ inputs.problems }}
+        SEEDS: ${{ inputs.seeds }}
+        VERSIONS: ${{ inputs.versions }}
+        SHARD: ${{ matrix.shard }}/${{ inputs.shards }}
+      run: |
+        read -ra crossovers <<< "$CROSSOVERS"
+        read -ra versions <<< "$VERSIONS"
+        problems=()
+        if [ "$PROBLEMS" != "all" ]; then
+          read -ra names <<< "$PROBLEMS"
+          problems=(--problem "${names[@]}")
+        fi
+        python articleReproduce/eebs_2025/run.py --crossover "${crossovers[@]}" "${problems[@]}" \
+          --version "${versions[@]}" --seeds "$SEEDS" --shard "$SHARD" --csv "results/shard-${{ matrix.shard }}.csv"
+    - name: Upload the results of the shard
+      if: always()
+      uses: actions/upload-artifact@v7
+      with:
+        name: eebs-2025-shard-${{ matrix.shard }}
+        path: results/*.csv
+        if-no-files-found: warn
+
+  report:
+    needs: run
+    if: always() && needs.run.result != 'skipped'
+    runs-on: ubuntu-24.04
+    steps:
+    - uses: actions/checkout@v7
+    - name: Set up Python
+      uses: actions/setup-python@v6
+      with:
+        python-version: "3.13"
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        python -m pip install -e ".[graph]"
+    - name: Download the results of all shards
+      uses: actions/download-artifact@v8
+      with:
+        pattern: eebs-2025-shard-*
+        path: shards
+        merge-multiple: true
+    - name: Comparison tables
+      run: |
+        python articleReproduce/eebs_2025/report.py shards/*.csv --output report
+        awk 'FNR > 1 || NR == 1' shards/*.csv > report/all_runs.csv
+        cat report/report.md >> "$GITHUB_STEP_SUMMARY"
+    - name: Upload the report
+      if: always()
+      uses: actions/upload-artifact@v7
+      with:
+        name: eebs-2025-report
+        path: report/

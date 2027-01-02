@@ -1,4 +1,7 @@
 temp*
+articleReproduce/*/.engine_*/
+/eebs_2025_results.csv
+/eebs_2025_report/
 results/*
 examples/run*
 experiments/*

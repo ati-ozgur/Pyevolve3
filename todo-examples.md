@@ -327,6 +327,7 @@ The lessons are suggested from the titles and the owner's remarks.
   - [ ] Which tournament each article used: `SelectorTournament` is the one of the books, and `SelectorRouletteTournament` (until 0.9 `GTournamentSelector`) draws its pool with the roulette wheel.
         `"TS"` in `pyevolve/planning/selector_helper.py` is the roulette version; decide whether to change it.
   - [x] `SelectorFitnessProportional` used the ranks and not the fitness: it is now `SelectorRankProportional` (`"RPS"`), and `"FPS"` is the roulette wheel.
+  - [ ] `Dalkilic2025Balancing`: the code of 2024 repeats its published runs exactly, but five selectors differ from the text; `articleReproduce/eebs_2025` compares both, discuss the results with the co-authors.
   - [ ] The `"FPS"` results of the 2025 article come from the rank version, although the article describes the roulette wheel.
   - [ ] How each article describes its mutation rate: `setMutationRate` is a chance per gene only while the rate times the number of genes is below 1 (docs page `mutation_rate.md`).
   - [ ] `Dalkilic2026Parameter` first, because the hybrid selection code contains the selector of 4.3.
