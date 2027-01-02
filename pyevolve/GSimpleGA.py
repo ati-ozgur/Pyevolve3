@@ -68,6 +68,7 @@ from .GPopulation import GPopulation
 from .FunctionSlot import FunctionSlot
 from .perturbations.MutationRate import check_gene_rate, check_mutation_count
 from .representations.G1DList import G1DList
+from .representations.G2DList import G2DList
 from .representations.GenomeBase import GenomeBase
 from .DBAdapters import DBBaseAdapter
 from . import Consts
@@ -758,17 +759,20 @@ class GSimpleGA(object):
         logging.debug("The GA Engine was initialized !")
 
     def _warn_about_default_mutator(self):
-        """ The default mutator of `G1DList` only swaps genes: right for a permutation, a trap for everything else"""
+        """ The default mutator of a list only swaps genes: right for a permutation, a trap for everything else"""
         genome = self.internalPop.oneSelfGenome
         mutations = self.pMutation if self.mutationCount is None else self.mutationCount
-        if not (isinstance(genome, G1DList) and genome.mutator.is_default and mutations > 0):
+        if not (isinstance(genome, (G1DList, G2DList)) and genome.mutator.is_default and mutations > 0):
             return
-        genes = [sorted(individual.genomeList, key=repr) for individual in self.internalPop]
+        flat = isinstance(genome, G1DList)
+        name = "G1DList" if flat else "G2DList"
+        genes = [sorted(individual.genomeList if flat else sum(individual.genomeList, []), key=repr)
+                 for individual in self.internalPop]
         if any(other != genes[0] for other in genes):  # in a permutation, every individual has the same genes
             warnings.warn(
-                "This G1DList uses its default mutator, G1DListMutatorSwap, which only exchanges genes and never makes "
+                f"This {name} uses its default mutator, {name}MutatorSwap, which only exchanges genes and never makes "
                 "a new value, so the evolution can stop improving early. Choose a mutator that changes values, e.g. "
-                "genome.mutator.set(G1DListMutatorIntegerRange), or set G1DListMutatorSwap yourself if you want it.",
+                f"genome.mutator.set({name}MutatorIntegerRange), or set {name}MutatorSwap yourself if you want it.",
                 stacklevel=4)
 
     def getPopulation(self):

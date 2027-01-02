@@ -57,9 +57,9 @@ What's new on the release 0.10:
 > Before, a step with *gauss_sigma* = 1 changed nothing in 68% of the cases, and now in 38%.
 > The gradient mutators also pulled every gene towards 0, because cutting makes a number smaller.
 
-**New warning: a `G1DList` of numbers without a mutator**
+**New warning: a `G1DList` or `G2DList` of numbers without a mutator**
 
-> The default mutator of `G1DList` only swaps genes, which is right for permutations and a trap for other lists, because it never makes a new value.
+> The default mutator of `G1DList` and `G2DList` only swaps genes, which is right for permutations and a trap for other lists, because it never makes a new value.
 > `GSimpleGA` now prints a warning if the genome uses this default and is not a permutation.
 > Choosing any mutator, also `G1DListMutatorSwap`, switches the warning off, and no result changes.
 

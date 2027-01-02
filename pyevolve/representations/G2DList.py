@@ -108,6 +108,7 @@ class G2DList(GenomeBase):
         if not cloning:
             self.initializator.set(Consts.CDefG2DListInit)
             self.mutator.set(Consts.CDefG2DListMutator)
+            self.mutator.is_default = True
             self.crossover.set(Consts.CDefG2DListCrossover)
 
     def __eq__(self, other):
